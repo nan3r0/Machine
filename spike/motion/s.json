@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "id": "spike-motion-s",
+  "topic": "The sailing stones of Death Valley",
+  "template": "story",
+  "hook": "In Death Valley, rocks move across the desert on their own.",
+  "scenes": [
+    {
+      "narration": "Racetrack Playa is a dry lakebed in Death Valley National Park, California. Across its cracked floor, heavy rocks leave long tracks behind them.",
+      "on_screen_text": "Racetrack Playa",
+      "visual": {"type": "story", "data": {"camera": "push_in", "motion": "dust", "image": "High on a rocky desert ridge at dawn, looking down across a vast dry lakebed far below, its pale cracked floor stretching to dark mountains, soft pink light low in the sky, a few tiny rocks on the flat ground"}},
+      "source_fact_ids": [101]
+    },
+    {
+      "narration": "The tracks are often up to one hundred meters long, and eight to thirty centimeters wide. Something was pushing these rocks. But what?",
+      "on_screen_text": "Up to 100 m long",
+      "visual": {"type": "story", "data": {"camera": "pan_right", "motion": "dust", "image": "Down on the same pale cracked lakebed at dawn, low to the ground, a single long shallow groove curving away toward a dark heavy rock in the distance, long pink morning shadows, dark mountains behind"}},
+      "source_fact_ids": [102]
+    },
+    {
+      "narration": "The explanations ranged from the supernatural to the complex. Most geologists suspected strong winds, pushing the rocks across wet mud.",
+      "on_screen_text": "Wind? Mud? Something else?",
+      "visual": {"type": "story", "data": {"camera": "still", "motion": "fog", "image": "The same lakebed at dusk as a dark storm rolls in over the mountains, wind whipping pale dust across the cracked floor, the heavy rock and its groove in the foreground, rain puddles forming"}},
+      "source_fact_ids": [103, 104]
+    },
+    {
+      "narration": "Then a team led by Norris came to find out. They tracked the rocks with GPS and time-lapse cameras.",
+      "on_screen_text": "GPS and time-lapse cameras",
+      "visual": {"type": "story", "data": {"camera": "pan_left", "motion": "fog", "image": "Twilight after the storm on a rocky hillside above the same lakebed, a small camera on a tripod in the foreground looking down at the flat floor, the first stars appearing, mist drifting over the playa"}},
+      "source_fact_ids": [105]
+    },
+    {
+      "narration": "In winter, a shallow pond formed on the playa. Thin panels of ice, just a few millimeters thick, formed across the surface of the water.",
+      "on_screen_text": "Ice a few millimeters thick",
+      "visual": {"type": "story", "data": {"camera": "push_in", "motion": "ripples", "image": "Down on the same lakebed in winter, a shallow pond now covering the cracked floor, a thin sheet of ice catching cold blue morning light, the heavy rocks half submerged, frost on the dark mountains"}},
+      "source_fact_ids": [107]
+    },
+    {
+      "narration": "On the twentieth of December, 2013, light winds broke the ice into floating panels. And the team recorded more than 60 rocks moving at once.",
+      "on_screen_text": "60 rocks at once",
+      "visual": {"type": "story", "data": {"camera": "push_in", "motion": "ripples", "image": "Close over the same shallow winter pond, broken panels of thin ice drifting slowly among dozens of rocks, ripples in a light wind, pale winter sun, empty open sky filling the upper third of the picture", "image_mid": "Close over the same shallow winter pond, broken panels of thin ice drifting slowly among dozens of rocks, pale winter sun, a wide calm empty stretch of smooth water across the middle of the picture", "overlay": {"kind": "counter", "label": "rocks moving at once", "value": "60"}}},
+      "source_fact_ids": [106, 107]
+    },
+    {
+      "narration": "The drifting ice shoved the rocks at up to five meters per minute. Slowly, quietly. Some of them traveled as far as 224 meters.",
+      "on_screen_text": "Up to 224 m",
+      "visual": {"type": "story", "data": {"camera": "pan_left", "motion": "ripples", "image": "Following one large flat rock as a drifting slab of ice pushes it through the shallow pond, a muddy trail forming behind it, low golden light skimming the water, empty open sky filling the upper third of the picture", "image_mid": "Following one large flat rock as a drifting slab of ice pushes it through the shallow pond, a muddy trail behind it, low golden light, a wide calm empty band of smooth water across the middle of the picture", "overlay": {"kind": "timer", "label": "up to 5 m a minute", "value": "60"}}},
+      "source_fact_ids": [108]
+    },
+    {
+      "narration": "So the cause was not strong winds, and it was not thick ice. It was ice shove. The team published the results in PLOS ONE in 2014.",
+      "on_screen_text": "Ice shove",
+      "visual": {"type": "story", "data": {"camera": "push_in", "image": "Night over the same dry lakebed, the pond gone, long faint tracks behind the rocks glowing softly in moonlight, dark mountains on the horizon, empty starry sky filling the upper third of the picture", "image_mid": "Night over the same dry lakebed, the pond gone, faint tracks behind the rocks in moonlight, the Milky Way over dark mountains, a wide empty stretch of smooth dark ground across the middle of the picture", "overlay": {"kind": "percent", "label": "mystery solved", "value": "100%"}}},
+      "source_fact_ids": [105, 109]
+    }
+  ],
+  "loop_line": "Ice, a little water and a gentle wind. Because in Death Valley, rocks move across the desert on their own.",
+  "title": "Spike only: the sailing stones",
+  "description": "Spike narration, never published.",
+  "tags": ["spike"],
+  "platforms": ["youtube"],
+  "publish_after": "2026-11-28"
+}
