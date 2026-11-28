@@ -23,10 +23,10 @@ VOICE_REPO_REVISION = "f3ff3571791e39611d31c381e3a41a3af07b4987"
 VOICE_FILE_SHA256 = {
     "config.json": "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f",
     "kokoro-v1_0.pth": "496dba118d1a58f5f3db2efc88dbdc216e0483fc89fe6e47ee1f2c53f18ad1e4",
-    "voices/af_heart.pt": "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff",
+    "voices/bm_lewis.pt": "b5204750dcba01029d2ac9cec17aec3b20a6d64073c579d694a23cb40effbd0e",
 }
-VOICE_LANG_CODE = "a"  # American English
-VOICE_NAME = "af_heart"
+VOICE_LANG_CODE = "b"  # British English, which every bm_* voice needs
+VOICE_NAME = "bm_lewis"  # deep male voice (owner gate G1, 2026-11-28)
 VOICE_SPEED = 0.9  # slower, darker delivery for suspense (owner decision 2026-11-16)
 # A wav whose peak amplitude (full scale = 1.0) stays below this counts as silent.
 VOICE_MIN_PEAK = 0.01
@@ -35,18 +35,29 @@ VOICE_MIN_PEAK = 0.01
 ALIGN_MODEL_NAME = "small.en"
 
 # Speech rate (PLAN.md section 4)
-# Measured at VOICE_SPEED 0.9: sample-65s (167 words) spoke in 69.5 s in render run 43873059742,
-# about 144 wpm. Re-measure from a real render if VOICE_SPEED or VOICE_NAME changes.
-SPEECH_WPM = 144
+# Measured at VOICE_SPEED 0.9 in the p3c-voice-samples spike, through the production synthesize():
+# bm_lewis spoke sample-65s (167 words) in 72.55 s and demo-data (181 words) in 69.58 s, 348 words
+# in 142.13 s, about 147 wpm. Re-measure if VOICE_SPEED or VOICE_NAME changes.
+SPEECH_WPM = 147
 # Voice duration must lie within this fraction of the word count's expected duration at SPEECH_WPM.
 SPEECH_RATE_TOLERANCE = 0.4
+# Kokoro paces by syllables and full-stop pauses, not words (lessons.md 2026-11-27). Least-squares
+# fit, no intercept, of seconds = syllables / rate + full stops * pause over the spike's four texts
+# for bm_lewis at 0.9; largest residual 3.46 s. The fit only holds for the counting rules locked in
+# tests/script/test_validate_length.py.
+SPEECH_SYLLABLES_PER_MIN = 275.9
+SPEECH_FULL_STOP_PAUSE_S = 0.212
 
-# Format (PLAN.md section 4): every video is over a minute. (min, max) seconds and words.
-# TIKTOK_WORDS is TIKTOK_SECONDS at SPEECH_WPM, rounded inwards: 62 s * 144 / 60 = 148.8 -> 149,
-# 90 s * 144 / 60 = 216.0 -> 216.
+# Format (PLAN.md section 4): every video is over a minute. (min, max) seconds, words and syllables.
+# TIKTOK_WORDS is TIKTOK_SECONDS at SPEECH_WPM, rounded inwards: 62 s * 147 / 60 = 151.9 -> 152,
+# 90 s * 147 / 60 = 220.5 -> 220. It is a size cap; the length decision is the predicted seconds.
 TIKTOK_SECONDS = (62.0, 90.0)  # PLAN.md section 4: target about 65 s, accepted 62 to 90 s
-TIKTOK_WORDS = (149, 216)
-TARGET_WORDS = 156  # the 65 s target at SPEECH_WPM: 65 s * 144 / 60 = 156
+TIKTOK_WORDS = (152, 220)
+TARGET_WORDS = 159  # the 65 s target at SPEECH_WPM: 65 s * 147 / 60 = 159.25 -> 159
+# A size guide for the writer: TIKTOK_SECONDS and 65 s at the real scripts' 52 full stops per 607
+# syllables, k = 60 / 275.9 + 52 / 607 * 0.212 = 0.2356 s a syllable, rounded inwards.
+TIKTOK_SYLLABLES = (264, 381)
+TARGET_SYLLABLES = 276
 
 # QA
 MAX_SILENCE_S = 1.5

@@ -36,9 +36,15 @@ def test_good_script_has_no_problems() -> None:
     assert validate.problems(make_script()) == []
 
 
+def word_count_problems(count: int) -> list[str]:
+    """The word-count messages only: a one-syllable filler is also too short for the predicted
+    seconds rule (tests/script/test_validate_length.py), which is not under test here."""
+    return [m for m in validate.problems(script_with_words(count)) if f"{count} words" in m]
+
+
 @pytest.mark.parametrize("count", [LOW, HIGH, constants.TARGET_WORDS])
 def test_word_count_inside_bounds_passes(count: int) -> None:
-    assert validate.problems(script_with_words(count)) == []
+    assert word_count_problems(count) == []
 
 
 @pytest.mark.parametrize("count", [LOW - 1, HIGH + 1, 40, 400])
@@ -152,7 +158,7 @@ def test_acceptance() -> None:
     """A good script passes; each rule of R12.1 and the word bounds rejects with a message naming
     the field."""
     assert validate.problems(make_script()) == []
-    assert validate.problems(script_with_words(LOW)) == []
+    assert word_count_problems(LOW) == []
     assert any("word" in m for m in validate.problems(script_with_words(LOW - 1)))
     assert any("word" in m for m in validate.problems(script_with_words(HIGH + 1)))
     one_problem_naming("title", title="t" * 101)
