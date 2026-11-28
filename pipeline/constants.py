@@ -217,7 +217,8 @@ TAGS_MAX = 10
 TAG_MAX_CHARS = 30
 TAGS_TOTAL_MAX_CHARS = 500
 # Size caps that keep a 7-script PR body under PR_BODY_MAX_CHARS (arithmetic in
-# tests/script/test_batch.py). TIKTOK_WORDS[1] words at about 7 characters each fit NARRATION_MAX_CHARS.
+# tests/script/test_batch.py). TIKTOK_WORDS[1] words fit NARRATION_MAX_CHARS at up to
+# 6.8 characters a word, space included.
 SCENES_MAX = 10
 NARRATION_MAX_CHARS = 1500  # narration_text(): hook, scenes and loop line
 FACTS_PER_SOURCE_MAX = 10

@@ -175,7 +175,7 @@ Every video, on every platform, runs over a minute (owner rule, 2026-11-16). 65 
 
 | Format | Length | Words (~147 wpm at 0.9x voice speed) | Structure |
 |---|---|---|---|
-| 65 s (default, all platforms) | Target ~65 s; accepted 62–90 s | Target ~159; at most 152–220 (a size cap; the length is judged by predicted seconds) | 2–3 s hook → escalating facts → **mandatory** "curiosity reset" at ~25–30 s → loop ending |
+| 65 s (default, all platforms) | Target ~65 s; accepted 62–90 s | Target ~159; 152–220 as a size cap (the length is judged by predicted seconds) | 2–3 s hook → escalating facts → **mandatory** "curiosity reset" at ~25–30 s → loop ending |
 
 ### Tone (owner decision, 2026-11-16)
 

@@ -4,7 +4,7 @@
 Lock the deep male voice picked at G1 (bm_lewis at 0.9) and the length contract that comes with it: the new VOICE_* pin, the 147 wpm word sizes, and a syllable-based predicted-seconds rule that p3c-syllables builds in validate.py (p3c-plan.md, "Voice" and "Syllable check").
 
 ## Status
-done. Branch `plan/p3c-contracts-voice`, committed, not pushed. The owner merges the contracts PR before p3c-syllables starts.
+partial, awaiting CI. Branch `plan/p3c-contracts-voice`, committed, not pushed. The heavy tests (the bm_lewis sha256 pin and lang `b` through the production KPipeline, the golden render of sample-65s) skip locally, and a skipped heavy test is not a pass. Done once heavy CI is green on the PR. The owner merges the contracts PR before p3c-syllables starts.
 
 ## What changed
 - `pipeline/constants.py`:
@@ -45,7 +45,7 @@ done. Branch `plan/p3c-contracts-voice`, committed, not pushed. The owner merges
 - `pipeline/voice/kokoro.py` has no hard-coded voice or language; it reads the constants.
 
 ## Next step
-1. Owner: push `plan/p3c-contracts-voice`, open the PR and merge it once CI is green. CI's heavy voice tests run bm_lewis for real here for the first time; the spike already did that on the runner.
+1. Owner: push `plan/p3c-contracts-voice` and open a PR (a draft is enough to start CI). When CI, heavy jobs included, is green, set this handoff to done and merge. The heavy voice tests run bm_lewis through this branch's code for the first time; the spike already ran it on the runner. Every workflow that voices installs espeak-ng, which lang `b` needs.
 2. Then p3c-syllables (wave 6 in p3c-plan) can run against the locked tests.
 3. Consider a writer-prompt follow-up task (see Known risks).
 
@@ -54,7 +54,7 @@ done. Branch `plan/p3c-contracts-voice`, committed, not pushed. The owner merges
 - At close-out (outside paths_allowed):
   - workflow.md criterion map: R12.1 adds `tests/script/test_validate_length.py`, and the R2.1 row adds `tests/test_speech_rate.py` next to the pins.
   - architecture.md: section 7 weak points, the fit's -2.55 s on sample-65s.
-  - CLAUDE.md Status: p3c-contracts-voice done.
+  - CLAUDE.md Status: p3c-contracts-voice done. Its "speech-rate constants fix (144 wpm, ...)" is a Phase 1 history line and can stay, or gain "(now 147 wpm, bm_lewis)".
   - lessons.md: the 2026-11-27 Kokoro syllables entry can note that the syllable rule is now locked.
   - orchestrator State block.
 - p3c-plan.md: nothing; its Syllable check correction is already in.
