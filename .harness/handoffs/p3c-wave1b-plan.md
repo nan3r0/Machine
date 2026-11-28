@@ -98,20 +98,22 @@ Exact owner steps, in order:
    git push origin --delete spike/p3c-paint
    git branch -D spike/p3c-paint
    ```
-4. Orchestrator: launch wave 1b (p3c-motion-spike and p3c-i2v-spike, both Architect sessions) and wave 2 (p3c-flux-client, p3c-contracts-voice). If you have reference screenshots for the look, give them to the p3c-motion-spike session as look targets.
-5. Motion spike, once built: `git push -u origin spike/p3c-motion`. Do not open a PR. Then:
+4. Orchestrator, before any launch: mark p3c-voice-samples and p3c-render-spike done. Add both ids to `done` in `.harness/status.yaml`, and add a row for each to the `### Phase 3 status` table in workflow.md (the docs check reads only `### Phase <n> status` headings, so there is no Phase 3c table). Wave 1b and p3c-contracts-voice depend on them. Then launch wave 1b (p3c-motion-spike and p3c-i2v-spike, both Architect sessions) and wave 2 (p3c-flux-client, p3c-contracts-voice). If you have reference screenshots for the look, give them to the p3c-motion-spike session as look targets.
+5. **G4, still open:** answer (a) paintings made in Workflow A (recommended, every painting reviewed in the scripts PR) or (b) in Workflow B. p3c-contracts-render (wave 4) cannot start without it.
+6. Motion spike, once built: `git push -u origin spike/p3c-motion`. Do not open a PR. Then:
    ```
    gh run list --branch spike/p3c-motion --limit 1
    gh run download <run-id> -D out/spike-motion
    ```
    **G2b:** watch the mp4s and approve O1, O2 or both, each motion layer (M1 fog, M2 ripples, M3 particles), and C1 (camera carries across cuts) or C0.
-6. Image-to-video spike, stage 1 is a desk check in the session, with no owner step. For each provider it clears (at most 3):
+   Then the Architect writes the results into the motion spike's handoff, on its own branch `docs/p3c-motion-spike` (the .md only). Push and merge it **before wave 3**: p3c-contracts-script reads it.
+7. Image-to-video spike, stage 1 is a desk check in the session, with no owner step. For each provider it clears (at most 3):
    - Make a free account with **no payment method**. If sign-up asks for a card, stop and mark that provider no-go.
    - Add the key without pasting it on a command line: `gh secret set SPIKE_I2V_<PROVIDER>_KEY`, then paste it at the prompt.
    - Push the spike: `git push -u origin spike/p3c-i2v`, then `gh run download <run-id> -D out/spike-i2v`.
    - Do not run it on the same UTC day as the motion spike's Flux calls if it tests a Workers AI video model.
-7. **G5:** watch the diver clips and the go or no-go table, and answer go or no-go per provider.
-8. After each spike's handoff is on main: delete its branch the same way as step 3, and the spike secrets with `gh secret delete SPIKE_I2V_<PROVIDER>_KEY`.
+8. **G5:** watch the diver clips and the go or no-go table, and answer go or no-go per provider. Its handoff goes to main on `docs/p3c-i2v-spike` (the .md only).
+9. After each spike's handoff is on main: delete its branch the same way as step 3, and the spike secrets with `gh secret delete SPIKE_I2V_<PROVIDER>_KEY`.
 
 ## Docs
 - Applied here: p3c-plan.md, the two wave 1 handoffs (Results), the phase3c task YAMLs, and workflow.md "Phase 3c module order".
@@ -130,4 +132,8 @@ Exact owner steps, in order:
   - `out/spike-run/paint/flux.json`: 14 stills, 1.26 to 2.15 s a call, at steps 4.
   - `out/spike-run/quota/quota.json`: 84 ok calls at steps 8.
 - Arithmetic checked: ceil(62 × 147 / 60) = 152, floor(90 × 147 / 60) = 220, round(65 × 147 / 60) = 159. Neurons: 34 paid calls at 4 steps (the 3 seed calls and the bad-token call were refused) × 57.6, plus 84 × 96, is 10,022, about the 10,000 allowance.
-- `pytest .harness/tests` and `python tests/docs_check.py`: see the commit (run before committing).
+- Every phase3c YAML parses with `yaml.safe_load` and has an id and paths_allowed.
+- `python tests/docs_check.py`: passed.
+- `pytest .harness/tests -q`: 90 passed.
+- `pytest tests/test_docs_check.py tests/test_scope_check.py -q`: 72 passed, in the `p4b-drop-cottingley` worktree venv. The system Python fails collection on the known site-packages `tests` shadowing (lessons 2026-11-15).
+- Not run: the full suite. No code, contract or test changed.

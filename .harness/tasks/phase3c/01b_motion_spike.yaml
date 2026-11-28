@@ -10,7 +10,10 @@ notes: |
   Fixed base (approved at G2): K1 at 4x, F1 centre crop, T1 xfade zoomin at 0.5 s, FLUX_STYLE_PREFIX.
   Voice bm_lewis at 0.9 with lang "b", set at runtime on pipeline.voice.kokoro the way spike/p3c-voice
   did. Copy what helps from spike/p3c-paint (flux.py, paint.py) into spike/motion/; do not edit
-  pipeline/.
+  pipeline/. Keep spike-paint's job split: only the paint job holds the Cloudflare secrets, the
+  render job holds none, and the workflow has `contents: read`.
+  The handoff reaches main alone (the .md only, no spike code) on `docs/p3c-motion-spike`: wave 3
+  (p3c-contracts-script) lists it in context_files.
   - Stories, each voiced, aligned and rendered end to end:
     - (S) sailing stones, about 220 words so bm_lewis speaks about 90 s (147 wpm), for the budget
       case. Chained prompts: one continuous journey across Racetrack Playa (for example, from the

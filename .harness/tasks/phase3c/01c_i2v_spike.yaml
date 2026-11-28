@@ -38,7 +38,8 @@ notes: |
   plan with CSO and Auditor review, a fallback to the Ken Burns baseline, and runs where the owner
   reviews the clip before publishing (Workflow A). This spike builds none of that.
   A Workers AI video call, if one exists, shares the 10,000 daily neurons with Flux: run it on a
-  UTC day with no other Cloudflare spend. Delete the branch and the spike secrets afterwards.
+  UTC day with no other Cloudflare spend. The handoff reaches main alone (the .md only, no spike
+  code) on `docs/p3c-i2v-spike`. Delete the branch and the spike secrets afterwards.
 paths_allowed:
   - spike/i2v/**
   - .github/workflows/spike_i2v.yml
