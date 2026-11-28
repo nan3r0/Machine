@@ -18,8 +18,11 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-# sha256 at VOICE_REPO_REVISION, from .harness/handoffs/p3c-plan.md "Voice".
+# sha256 at VOICE_REPO_REVISION, from .harness/handoffs/p3c-plan.md "Voice". af_heart is the control:
+# its sample-65s spoke in 69.5 s in render run 43873059742, so its row shows whether this spike
+# measures what a render does.
 VOICE_HASHES = {
+    "af_heart": "0ab5709b8ffab19bfd849cd11d98f75b60af7733253ad0d67b12382a102cb4ff",
     "am_fenrir": "98e507eca1db08230ae3b6232d59c10aec9630022d19accac4f5d12fcec3c37a",
     "am_michael": "9a443b79a4b22489a5b0ab7c651a0bcd1a30bef675c28333f06971abbd47bd37",
     "am_onyx": "e8452be16cd0f6da7b4579eaf7b1e4506e92524882053d86d72b96b9a7fed584",

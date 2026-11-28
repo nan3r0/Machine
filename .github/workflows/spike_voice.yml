@@ -12,7 +12,8 @@ permissions:
 
 env:
   SPEED: "0.9"
-  VOICES: am_fenrir,am_michael,am_onyx,am_puck,am_echo,am_eric,am_liam,bm_george,bm_fable,bm_lewis,bm_daniel
+  # af_heart is the control (69.5 s on sample-65s in a real render), not a candidate.
+  VOICES: af_heart,am_fenrir,am_michael,am_onyx,am_puck,am_echo,am_eric,am_liam,bm_george,bm_fable,bm_lewis,bm_daniel
 
 jobs:
   voices:
