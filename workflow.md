@@ -358,3 +358,5 @@ Specialist reviews: visual QA for overlays, compose-stills and router-paint; sec
 | p3b-host-placement | done | push_in zooms about the frame centre via `\move`, `\org` dropped; render check is the owner's M1 re-render |
 | p3b-host-lipsync | done (PR #210) | mouth state machine over loudness windows; body cuts only at bob half-cycles and blinks |
 | p3b-lipsync-wiring | done (PR #214) | `voice_levels` reads voice.wav and the router passes levels to the host; acceptance test fixed on `plan/p3b-lipsync-wiring-tests` (PR #213); owner still watches the mouth in a render |
+| p3c-voice-samples | done | owner picked bm_lewis at 0.9 (G1) 2026-11-28; `spike/p3c-voice` is to be deleted |
+| p3c-render-spike | done | owner approved K1 4x, F1, T1 and the Flux stills (G2 partial); G4 decided: Workflow A. `spike/p3c-paint` kept until the motion spike copies its code |
