@@ -3,19 +3,40 @@ title: Deep male voice and length contracts - VOICE_* pin, speech rate, syllable
 depends_on: [p3c-voice-samples]
 role: test_author
 notes: |
-  Starts only after owner gate G1 (the owner picked the voice from the p3c-voice-samples mp3s).
-  .harness/handoffs/p3c-plan.md, "Voice" and "Syllable check".
-  - constants.py: VOICE_NAME, VOICE_LANG_CODE ("b" for bm_*), the voice's VOICE_FILE_SHA256 entry
-    (from the HF tree at VOICE_REPO_REVISION; drop af_heart), SPEECH_WPM, TIKTOK_WORDS and
-    TARGET_WORDS from the spike's numbers; SPEECH_SYLLABLES_PER_MIN, a full-stop pause and
-    TIKTOK_SYLLABLES, so the predicted seconds lie in TIKTOK_SECONDS. 62 to 90 s and the 65 s
-    target stay.
+  G1 is done (2026-11-28): bm_lewis at VOICE_SPEED 0.9. Numbers from
+  .harness/handoffs/p3c-voice-samples.md, Results, and p3c-plan.md, "Voice" and "Syllable check".
+  - constants.py:
+    - VOICE_NAME "bm_lewis", VOICE_LANG_CODE "b", VOICE_SPEED 0.9 (unchanged).
+    - VOICE_FILE_SHA256: replace af_heart's entry with "voices/bm_lewis.pt":
+      b5204750dcba01029d2ac9cec17aec3b20a6d64073c579d694a23cb40effbd0e (HF tree at
+      VOICE_REPO_REVISION; the weights entry and revision stay).
+    - SPEECH_WPM 147, TIKTOK_WORDS (152, 220), TARGET_WORDS 159. Rewrite the comments that cite
+      af_heart's run 43873059742: bm_lewis spoke sample-65s (167 words) in 72.55 s and demo-data
+      (181) in 69.58 s at 0.9.
+    - SPEECH_SYLLABLES_PER_MIN 275.9, a full-stop pause of 0.212 s, TIKTOK_SYLLABLES (264, 381)
+      and a syllable target of 276, so the predicted seconds lie in TIKTOK_SECONDS. 62 to 90 s
+      and the 65 s target stay.
+    - Before locking, read the per-text residuals in the spike's results.json (owner copy
+      out/spike-voice/results.json): the largest is 3.46 s, a big share of the 62 s floor margin.
+      If one text dominates, say which in the handoff.
   - Update the locked voice, pin and speech-rate tests that name af_heart or the old numbers.
-  - New tests/script/test_validate_length.py (p3c-syllables): the syllable heuristic (vowel groups,
-    a silent final e, digits read as words through the normaliser), the predicted-seconds rule, and
-    a regression case that the word rule passes and the syllable rule rejects, built from the new
-    voice's spike numbers (demo-data's 56.6 s was af_heart; use whichever spike narration ran short
-    with the picked voice, or a fixture of short words sized from the fit).
+  - New tests/script/test_validate_length.py (p3c-syllables). The fitted rate only holds for the
+    counting rules the spike used ("Counting rules the fit uses" in its handoff), so lock exactly
+    those and nothing more (no silent-e rule):
+    - words: len(text.split()).
+    - digits: no digits-to-words speller exists in pipeline (factcheck/normalise.py only goes
+      from words to numbers). Specify the spike's speller: `\d+(?:,\d{3})*(?:\.\d+)?` spelled as
+      Kokoro reads it; four-digit numbers 1100 to 1999 and 2010 up, with no comma, read as pairs
+      ("1997" nineteen ninety-seven, "1905" nineteen oh five, "1900" nineteen hundred); everything
+      else cardinal without "and" ("3,219" three thousand two hundred nineteen, "2005" two
+      thousand five); decimals read "point" plus digits. p3c-syllables writes it in validate.py.
+    - syllables: after spelling digits, each whitespace word containing a letter counts its
+      lowercased `[aeiouy]+` groups, minimum 1.
+    - full stops: `[.!?]+(?!\d)` ("..." counts once, "3.5" none).
+    - the predicted-seconds rule: syllables / rate + full stops * pause, inside TIKTOK_SECONDS.
+    - a regression case that the word rule passes and the syllable rule rejects, sized from the
+      bm_lewis fit (short-words voiced 175 words in 49.05 s; a short-word text inside
+      TIKTOK_WORDS predicts under 62 s).
   - PLAN.md section 4 and spec.md: the speech-rate numbers. Tell the owner first if a rule changes
     meaning.
   Full suite without LOOM_TASK.
@@ -34,6 +55,5 @@ context_files:
   - .harness/handoffs/p3c-voice-samples.md
   - pipeline/voice/kokoro.py
   - pipeline/script/validate.py
-  - pipeline/factcheck/normalise.py
   - lessons.md
 max_turns: 35

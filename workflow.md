@@ -318,12 +318,14 @@ Specialist reviews: visual QA for every task touching `pipeline/visuals/**`, `pi
 
 ## Phase 3c module order
 
-Planned 2026-11-28 by the Architect after the owner's M1 review (`.harness/handoffs/p3c-plan.md`): host retired, painted scenes, art overlays, deep male voice. Task files: `.harness/tasks/phase3c/`. Owner gates G1 to G4 are in the plan.
+Planned 2026-11-28 by the Architect after the owner's M1 review (`.harness/handoffs/p3c-plan.md`): host retired, painted scenes, art overlays, deep male voice. Task files: `.harness/tasks/phase3c/`. Owner gates G1 to G4 are in the plan. Wave 1b, G2b and G5 were added after wave 1 (`.harness/handoffs/p3c-wave1b-plan.md`).
 
 ```
 wave 1: p3c-voice-samples, p3c-render-spike   (G3 before; G1, G2, G4 after)
-wave 2: p3c-flux-client, p3c-contracts-script
-wave 3: p3c-validate-images, p3c-contracts-voice
+wave 1b: p3c-motion-spike, p3c-i2v-spike      (G2b, G5 after; nothing waits for G5)
+wave 2: p3c-flux-client, p3c-contracts-voice
+wave 3: p3c-contracts-script                  (needs G2b)
+wave 3b: p3c-validate-images
 wave 4: p3c-contracts-render, p3c-writer-images
 wave 5: p3c-overlays, p3c-batch-images
 wave 6: p3c-compose-stills, p3c-syllables

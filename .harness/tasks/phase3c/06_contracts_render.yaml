@@ -1,14 +1,28 @@
 id: p3c-contracts-render
 title: Painted render contracts - shots, Ken Burns, transitions, overlays, set fallback; retire host tests
-depends_on: [p3c-render-spike, p3c-contracts-script]
+depends_on: [p3c-render-spike, p3c-motion-spike, p3c-contracts-script]
 role: test_author
 notes: |
-  Starts only after owner gates G2 (the look) and G4 (where paintings are made).
-  .harness/handoffs/p3c-plan.md, "How a painted video is built", "Fallback" and "Retiring the host".
-  - constants.py: the spike's numbers (fit, Ken Burns scale and upscale factor, transition kind and
-    seconds, overlay position, sizes and ring geometry), IMAGES_DIR, and FLUX_STYLE_PREFIX as the
-    owner approved it.
-  - Stubs with docstring contracts: pipeline/visuals/overlays.py (counter, timer and ring events),
+  Starts only after owner gates G2b (motion look) and G4 (where paintings are made). It does not
+  wait for G5 (image-to-video): a go there gets its own plan.
+  .harness/handoffs/p3c-plan.md, "How a painted video is built", "Chained scenes", "Fallback" and
+  "Retiring the host"; .harness/handoffs/p3c-wave1b-plan.md.
+  - constants.py, approved at G2: Ken Burns K1 with KB_UPSCALE 4, IMAGE_FIT "crop" (F1),
+    TRANSITION "zoomin" xfade (T1) with TRANSITION_S 0.5, and the shot zooms and SHOT_MIN_S from
+    p3c-render-spike's "Proposed constants" (its RING_* and overlay layout rows are superseded).
+    From p3c-motion-spike and G2b: the overlay layout (large in-painting type, and the fog reveal
+    if approved), the motion layers, and the chained camera carry-over (end zoom, opening zoom,
+    easing). FLUX_STYLE_PREFIX stays as worded (approved). IMAGES_DIR.
+  - Chained camera: if G2b approved it, the router test pins that each picture change in a chained
+    script (template not "steps") ends the outgoing shot zoomed in and opens the next pulled out,
+    and that a "steps" script does not chain. Compose tests pin the numbers it receives, not how
+    the graph is spelled.
+  - Motion layers and the fog reveal are FFmpeg work in compose. If together with the stills they
+    are too big for one Sonnet session, split p3c-compose-stills into two tasks with disjoint
+    paths here, and say so in the handoff.
+  - The compose heavy test times a bm_lewis-length 90 s, 8-shot render with every approved layer
+    against RENDER_BUDGET_S (p3c-motion-spike measured the share).
+  - Stubs with docstring contracts: pipeline/visuals/overlays.py (counter, timer and percent events),
     pipeline/visuals/paint.py (paint a batch for the weekly job), and compose's new keyword-only
     `shots` argument (described in its test file). In router.py add new stubs only: the live
     build_scenes_ass keeps working until p3c-router-paint, so the current render never hits a
@@ -25,8 +39,9 @@ notes: |
     p3c-router-paint. New: tests/visuals/test_overlays.py, test_paint.py,
     tests/render/test_compose_stills.py (with a heavy test timing a 90 s, 8-shot render against
     RENDER_BUDGET_S) and tests/test_weekly_images.py (workflow rules).
-  - Paintings for the owner's M1 re-render: commit the spike's approved stills for sample-65s and
-    paint-demo under IMAGES_DIR/<id>/<scene>.jpg, on the same scene numbers whose prompts the spike
+  - Paintings for the owner's M1 re-render: commit the approved stills for sample-65s and
+    paint-demo under IMAGES_DIR/<id>/<scene>.jpg (p3c-motion-spike's chained stills if G2b
+    approved chaining, else p3c-render-spike's), on the same scene numbers whose prompts that spike
     recorded (copied into paint-demo.json by p3c-contracts-script and into sample-65s by
     p3c-validate-images), logged in assets/LICENSES.md.
   - Remove the host rows from tests/test_render_constants_visuals.py. The HOST_* constants go in
@@ -48,6 +63,8 @@ acceptance: null
 context_files:
   - .harness/handoffs/p3c-plan.md
   - .harness/handoffs/p3c-render-spike.md
+  - .harness/handoffs/p3c-motion-spike.md
+  - .harness/handoffs/p3c-wave1b-plan.md
   - pipeline/visuals/router.py
   - pipeline/render/compose.py
   - pipeline/render_one.py

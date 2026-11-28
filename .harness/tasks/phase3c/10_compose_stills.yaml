@@ -3,7 +3,9 @@ title: compose renders painted shots with Ken Burns and zoom transitions under s
 depends_on: [p3c-contracts-render]
 role: implementer
 notes: |
-  compose.py only. Method from the spike (.harness/handoffs/p3c-render-spike.md). Argument lists
+  compose.py only. Method from the spikes: K1 at 4x, F1, T1 (.harness/handoffs/p3c-render-spike.md)
+  and, as approved at G2b, the chained camera carry-over, motion layers and fog reveal
+  (.harness/handoffs/p3c-motion-spike.md). p3c-contracts-render may have split this task. Argument lists
   only, no shell; every image path escaped for the filtergraph; the call stays inside
   COMPOSE_TIMEOUT_S, and a heavy test times it against RENDER_BUDGET_S. Without `shots`, compose
   behaves as today (the set fallback). Security and visual QA.
@@ -16,6 +18,7 @@ acceptance: tests/render/test_compose_stills.py::test_acceptance
 context_files:
   - .harness/handoffs/p3c-plan.md
   - .harness/handoffs/p3c-render-spike.md
+  - .harness/handoffs/p3c-motion-spike.md
   - pipeline/render/compose.py
   - tests/render/test_compose_stills.py
   - lessons.md

@@ -1,0 +1,54 @@
+id: p3c-i2v-spike
+title: Throwaway spike - free image-to-video services for 2 or 3 hero scenes, go or no-go per provider
+depends_on: [p3c-render-spike]
+role: architect
+notes: |
+  .harness/handoffs/p3c-wave1b-plan.md. Throwaway branch `spike/p3c-i2v` (never merged). Runs in
+  parallel with p3c-motion-spike, so it touches only the paths below (spike/i2v/**, never
+  spike/motion/**). Nothing in the task graph waits for it: the Ken Burns, motion layer and chained
+  scene baseline ships whatever this finds.
+  Hard rules: $0 and no payment method on any account, ever; no new dependency (stdlib urllib, no
+  provider SDK); no scraping of a web UI (Hugging Face Spaces included); no secret in code, logs
+  or artifacts (redact every recorded body and header, public repo).
+  Candidates (unverified, from a search; check each from its own pages, dated): free.ai (Wan 2.2,
+  daily tokens), deAPI (starter credits), Magic Hour (free key, limited endpoints), Hugging Face
+  ZeroGPU Spaces, fal.ai and WaveSpeed (paid). Also check whether Cloudflare Workers AI (token
+  already held) lists any image-to-video or video model.
+  - Stage 1, desk check (this session, web only): per provider record
+    - the free quota and whether it recurs (daily or monthly) or is one-off credit;
+    - whether sign-up or API use needs a card;
+    - whether the free tier has an API, and whether its terms allow automated use and commercial
+      use of the output on a monetised channel (and any attribution);
+    - watermark on free output; clip length, resolution, fps; image-to-video from our own still;
+    - the model's licence.
+    No-go at once on: a card, no recurring free quota (one-off credit is not $0 at 7 videos a
+    week), terms that bar automation or commercial use, or a UI-only path.
+  - Stage 2, live test of at most 3 desk-check survivors, after the owner made each free account
+    (no card) and added its key as a repo secret named SPIKE_I2V_<PROVIDER>_KEY (deleted after the
+    spike). A push-triggered workflow, one job per provider, `contents: read`, only its own secret.
+    Input: one Flux still of a diver (prompt with FLUX_STYLE_PREFIX: a lone diver swimming down
+    through blue water past a shaft of light, made once and reused). Motion prompt: the diver
+    swims slowly downward, bubbles rising. At most 2 calls per provider. Record seconds to result,
+    the polling pattern, clip length, size, fps, format, a visible watermark, the error body of a
+    bad key and of a used-up quota if seen, and the quota left afterwards.
+  - Result: one go or no-go row per provider with the reason, the clips for the owner (does the
+    diver keep its shape, does the clip keep the painted style), and for a go: how many hero
+    clips a week the free quota covers (7 videos x 2 or 3), and which workflow would call it.
+  Owner gate G5: go or no-go per provider. A go is a new third-party integration: it gets its own
+  plan with CSO and Auditor review, a fallback to the Ken Burns baseline, and runs where the owner
+  reviews the clip before publishing (Workflow A). This spike builds none of that.
+  A Workers AI video call, if one exists, shares the 10,000 daily neurons with Flux: run it on a
+  UTC day with no other Cloudflare spend. Delete the branch and the spike secrets afterwards.
+paths_allowed:
+  - spike/i2v/**
+  - .github/workflows/spike_i2v.yml
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3c-wave1b-plan.md
+  - .harness/handoffs/p3c-plan.md
+  - .harness/handoffs/p3c-render-spike.md
+  - docs/threat-model.md
+  - spec.md
+  - lessons.md
+max_turns: 40

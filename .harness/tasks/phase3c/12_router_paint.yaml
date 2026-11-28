@@ -7,6 +7,9 @@ notes: |
   - router.py: spans with no intro or outro (the hook belongs to scene 1, the loop line to the last
     scene); one shot per painted scene, and a scene without its own image extends the previous shot;
     overlays from overlays.py; the flat set fallback for the whole video when no images exist.
+    If G2b approved the chained camera, shots of a script whose template is not "steps" carry the
+    camera across each picture change (p3c-plan "Chained scenes"; numbers locked by
+    p3c-contracts-render).
   - render_one.py: find the script's images under IMAGES_DIR and pass the shots to compose; stop
     calling voice levels.
   - Delete pipeline/visuals/character.py, cards.py, charts.py and pipeline/voice/levels.py, and every
