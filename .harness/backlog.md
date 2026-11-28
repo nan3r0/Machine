@@ -34,3 +34,7 @@ Severity: critical, high, medium, low. Source: the handoff or review that raised
 | medium | The writer or scenes step (p3-wiring) must strip `{`, `}` and backslash from Gemini text before it enters ASS events. Add `;`, `[`, `]` and backslash to the compose hostile-path test. Compose uses `if scenes` where `is not None` is meant | p3-compose review, 2026-11-26 | |
 | low | A stray `tests` package in global site-packages hides the repo `tests/` folder for plain local pytest. Owner to uninstall it | p3 handoffs (local env), 2026-11-26 | |
 | low | The place card shows only item 1. The router or validate should cap map scenes at 1 item | p3-cards review, 2026-11-26 | |
+| low | A token with an embedded newline leaks into a traceback (also gemini.py) | p3c-flux-client review, 2026-11-28 | |
+| low | Error excerpt control characters are not stripped | p3c-flux-client review, 2026-11-28 | |
+| low | Use `400 <= code < 500` for the quota check | p3c-flux-client review, 2026-11-28 | |
+| low | Code repeated from gemini.py | p3c-flux-client review, 2026-11-28 | |
