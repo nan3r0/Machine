@@ -79,24 +79,30 @@ NUM_FS, LABEL_FS, HALO_BLUR = 210, 60, 8
 DELAY_S, FADE_MS, DRIFT_PX = 0.3, 400, 24
 COUNT_S = COUNTER_STEPS * COUNTER_STEP_S
 
-# tag, story, camera, ease, motion ("scene" = each scene's own key), overlay, captions and type
+# tag, story, camera, ease, C1 end zoom, motion ("scene" = each scene's own key), overlay, captions and
+# type. The answers G2b needs most run first; the every-shot layers, likeliest to run long, run last.
 VARIANTS = (
-    ("s_c0", "s", "c0", "-", None, "top", True),
-    ("s_c1", "s", "c1", "surge", None, "top", True),
-    ("s_c1lin", "s", "c1", "lin", None, "top", True),
-    ("s_bare", "s", "c1", "surge", None, None, False),
-    ("s_m1fog", "s", "c1", "surge", "fog", "top", True),
-    ("s_m2ripples", "s", "c1", "surge", "ripples", "top", True),
-    ("s_m3particles", "s", "c1", "surge", "particles", "top", True),
-    ("s_full_o1top", "s", "c1", "surge", "scene", "top", True),
-    ("s_full_o1mid", "s", "c1", "surge", "scene", "mid", True),
-    ("s_full_o2", "s", "c1", "surge", "scene", "o2", True),
-    ("a_full_o1top", "a", "c1", "surge", "scene", "top", True),
-    ("a_full_o1mid", "a", "c1", "surge", "scene", "mid", True),
-    ("a_full_o2", "a", "c1", "surge", "scene", "o2", True),
+    ("s_c1", "s", "c1", "surge", C1_END, None, "top", True),
+    ("s_full_o1top", "s", "c1", "surge", C1_END, "scene", "top", True),
+    ("s_c0", "s", "c0", "-", None, None, "top", True),
+    ("a_full_o2", "a", "c1", "surge", C1_END, "scene", "o2", True),
+    ("s_full_o2", "s", "c1", "surge", C1_END, "scene", "o2", True),
+    ("s_full_o1mid", "s", "c1", "surge", C1_END, "scene", "mid", True),
+    ("a_full_o1top", "a", "c1", "surge", C1_END, "scene", "top", True),
+    ("a_full_o1mid", "a", "c1", "surge", C1_END, "scene", "mid", True),
+    ("s_c1_z115", "s", "c1", "surge", 1.15, None, "top", True),
+    ("s_c1_z140", "s", "c1", "surge", 1.4, None, "top", True),
+    ("s_c1lin", "s", "c1", "lin", C1_END, None, "top", True),
+    ("s_bare", "s", "c1", "surge", C1_END, None, None, False),
+    ("s_m1fog", "s", "c1", "surge", C1_END, "fog", "top", True),
+    ("s_m3particles", "s", "c1", "surge", C1_END, "particles", "top", True),
+    ("s_m2ripples", "s", "c1", "surge", C1_END, "ripples", "top", True),
+    ("s_c1_again", "s", "c1", "surge", C1_END, None, "top", True),  # run-to-run noise
 )
-# share of RENDER_BUDGET_S a layer adds: (name, with it, without it)
+# share of RENDER_BUDGET_S a layer adds: (name, with it, without it). A share smaller than
+# run_to_run_noise has no measurable cost.
 DELTAS = (
+    ("run_to_run_noise", "s_c1_again", "s_c1"),
     ("c1_over_c0", "s_c1", "s_c0"),
     ("captions_and_type", "s_c1", "s_bare"),
     ("m1_fog_all_shots", "s_m1fog", "s_c1"),
@@ -145,21 +151,21 @@ def shots(script: Script, starts: list[float], total: int) -> list[Shot]:
     return found
 
 
-def camera(shot: Shot, length: int, cam: str, ease: str) -> tuple[str, str]:
+def camera(shot: Shot, length: int, v: dict) -> tuple[str, str]:
     """(zoom, x fraction) zoompan expressions over a clip of `length` frames."""
     p = f"min(on/{length - 1},1)"
-    if cam == "c0":
+    if v["camera"] == "c0":
         zoom = {"push_in": f"(1+{PUSH_ZOOM - 1:g}*{p})", "still": f"(1+{STILL_ZOOM - 1:g}*{p})"}
         z = zoom.get(shot.camera, f"{PAN_ZOOM:g}")
     else:
-        u = p if ease == "lin" else f"({p}+{SURGE:g}*sin(2*PI*{p})/(2*PI))"
-        z = f"pow({C1_END:g},{u})"
+        u = p if v["ease"] == "lin" else f"({p}+{SURGE:g}*sin(2*PI*{p})/(2*PI))"
+        z = f"pow({v['end_zoom']:g},{u})"
     fx = {"pan_left": f"(1-{p})", "pan_right": p}.get(shot.camera, "0.5")
     return f"({z})", fx
 
 
-def painting(i: int, shot: Shot, length: int, cam: str, ease: str) -> str:
-    z, fx = camera(shot, length, cam, ease)
+def painting(i: int, shot: Shot, length: int, v: dict) -> str:
+    z, fx = camera(shot, length, v)
     w, h = W * KB_UPSCALE, H * KB_UPSCALE
     return (
         f"[{i}:v]crop='min(iw,ih*9/16)':'min(ih,iw*16/9)',scale={w}:{h}:flags=lanczos,setsar=1,"
@@ -277,7 +283,7 @@ def video_graph(
     for i, shot in enumerate(found):
         a, b = max(0, shot.start - h), min(total, shot.end + TRANSITION_F - h)
         name = motion_for(shot, v["motion"])
-        parts += [painting(i, shot, b - a, v["camera"], v["ease"]), layer(i, b - a, name)]
+        parts += [painting(i, shot, b - a, v), layer(i, b - a, name)]
         ranges.append(
             {"scene": shot.scene, "camera": shot.camera, "motion": name, "from_frame": a, "to_frame": b}
         )
@@ -541,7 +547,7 @@ def shares(results: list[dict]) -> dict[str, float]:
 def main(argv: list[str]) -> int:
     stills_dir, out, dry = Path(argv[0]), Path(argv[1]), "--dry" in argv
     (out / "logs").mkdir(parents=True, exist_ok=True)
-    keys = ("tag", "story", "camera", "ease", "motion", "overlay", "subs")
+    keys = ("tag", "story", "camera", "ease", "end_zoom", "motion", "overlay", "subs")
     variants = [dict(zip(keys, row, strict=True)) for row in VARIANTS]
     ctx = {}
     for story in sorted({v["story"] for v in variants}):

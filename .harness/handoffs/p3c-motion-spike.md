@@ -60,6 +60,7 @@ partial. The spike is built and committed on the throwaway branch `spike/p3c-mot
 |---|---|---|---|---|---|
 | s_c0 | S | C0 | none | O1 top | today's camera with the new type |
 | s_c1 | S | C1 surge | none | O1 top | base for the layer shares |
+| s_c1_z115, s_c1_z140 | S | C1 surge, end zoom 1.15 and 1.40 | none | O1 top | end zoom, beside s_c1 at 1.25 |
 | s_c1lin | S | C1 lin | none | O1 top | easing |
 | s_bare | S | C1 surge | none | none, no captions | captions and type share |
 | s_m1fog | S | C1 surge | fog on every shot | O1 top | M1 |
@@ -69,6 +70,9 @@ partial. The spike is built and committed on the throwaway branch `spike/p3c-mot
 | s_full_o1mid | S | C1 surge | per scene | O1 mid, `_mid` stills | second placement |
 | s_full_o2 | S | C1 surge | per scene | O2 for the percent, O1 top for the rest | O2 |
 | a_full_o1top, a_full_o1mid, a_full_o2 | A | C1 surge | per scene | as above | the same on sample-65s |
+| s_c1_again | S | as s_c1 | none | O1 top | run-to-run noise: a layer share below it has no measurable cost |
+
+16 variants. They run in this order: s_c1, s_full_o1top, s_c0, a_full_o2, s_full_o2, s_full_o1mid, a_full_o1top, a_full_o1mid, s_c1_z115, s_c1_z140, s_c1lin, s_bare, s_m1fog, s_m3particles, s_m2ripples, s_c1_again. The budget case and the looks come first. The every-shot layers come last, because they are the likeliest to run long (ripples converts every frame to gbrp and back), so a step timeout loses only them.
 
 ## Prompts and scene numbers (p3c-contracts-script and p3c-validate-images copy these)
 Style prefix FLUX_STYLE_PREFIX, added in front of each prompt. Scene numbers are 1-based. Stills land in the `paint` artifact as `stills/<s|a>/<scene>.jpg` and `<scene>_mid.jpg`.
@@ -87,6 +91,8 @@ Style prefix FLUX_STYLE_PREFIX, added in front of each prompt. Scene numbers are
 | 7 mid | | | Following one large flat rock as a drifting slab of ice pushes it through the shallow pond, a muddy trail behind it, low golden light, a wide calm empty band of smooth water across the middle of the picture | |
 | 8 | push_in | none | Night over the same dry lakebed, the pond gone, long faint tracks behind the rocks glowing softly in moonlight, dark mountains on the horizon, empty starry sky filling the upper third of the picture | percent, "mystery solved", 100% (spike look only) |
 | 8 mid | | | Night over the same dry lakebed, the pond gone, faint tracks behind the rocks in moonlight, the Milky Way over dark mountains, a wide empty stretch of smooth dark ground across the middle of the picture | |
+
+**paint-demo (p3c-contracts-script):** p3c-render-spike's draft took the s90 prompts of scenes 1, 2, 3, 5, 6 and 7. It now takes the (S) prompts of those scenes from the table above, because the old prompts were not chained. For an overlay scene, the still to commit is `<n>.jpg` if G2b picks the top zone and `<n>_mid.jpg` if it picks mid. The `image` text in the fixture is the prompt of that still.
 
 **(A) sample-65s, one journey: ship, down the cable, the deep, south through the ice, the glacier, the night ocean**
 | Scene | camera | motion | image | overlay |
@@ -115,7 +121,7 @@ Style prefix FLUX_STYLE_PREFIX, added in front of each prompt. Scene numbers are
 
 | Constant | Spike value | Decided by |
 |---|---|---|
-| CHAIN_END_ZOOM, CHAIN_OPEN_ZOOM | 1.25, 1.0 | C1 at G2b |
+| CHAIN_END_ZOOM, CHAIN_OPEN_ZOOM | 1.25 (1.15 and 1.40 also run), 1.0 | C1 at G2b: s_c1_z115, s_c1, s_c1_z140 |
 | CHAIN_EASE, CHAIN_SURGE | "surge", 0.6 (or "lin") | s_c1 against s_c1lin |
 | Pans under C1 | keep their drift on top of the push | G2b |
 | FOG_RGB, FOG_DRIFT_PX_PER_F, fog lut | C9D3DA, 0.3, `clip((val-100)*3,0,255)*0.4` | M1 |
@@ -145,7 +151,7 @@ Style prefix FLUX_STYLE_PREFIX, added in front of each prompt. Scene numbers are
 ## Known risks
 - **Nothing ran locally**, because FFmpeg is not installed (by rule). `--dry` checks only the graph text, the frame arithmetic and the .ass rules. Filter option errors show up on the first run. Expect one fix round on the branch. A fix push starts a fresh run that paints again (19 calls, about 1,100 neurons), because "Re-run failed jobs" reruns the old commit's code. Two runs in one UTC day stay well inside the allowance.
 - **The overlay timing is unproven:** the iris and fog streams are offset with setpts and rely on `overlay`'s pass-through before the first and after the last overlay frame. `sync_ok` and the frame counts would show a stall.
-- **The 13 variants may take 60 to 90 minutes** on the runner. The step limit is 130 minutes, and results.json is written after each variant.
+- **The 16 variants may take 70 to 110 minutes** on the runner. The step limit is 130 minutes, and results.json is written after each variant. The order puts the most important answers first.
 - **sample-65s has `template: "steps"`.** Under p3c-plan's chained rule, the production router would not chain it. The spike chains it, as the task asks. p3c-contracts-script or p3c-validate-images must either change sample-65s's template to "story" or narrow the rule. Owner or Architect decision before wave 3.
 - **The S timer (60) and the 100% percent have no fact behind them.** They are for the look only, as in p3c-render-spike. The O2 look on a real percent is a_full_o2 (95%).
 - **Clear space depends on Flux honouring the hint**, which schnell does loosely. The settled frames are the evidence. Nothing measures it automatically.
@@ -154,11 +160,11 @@ Style prefix FLUX_STYLE_PREFIX, added in front of each prompt. Scene numbers are
 ## Next step
 Exact owner steps:
 1. From the main checkout: `git push -u origin spike/p3c-motion`. Do not open a PR. The push starts `spike-motion`, since ci.yml runs only on pushes to main and scripts/**. Check first that no p3c-i2v-spike Workers AI video call ran, or will run, on the same UTC day.
-2. Watch it with `gh run list --branch spike/p3c-motion --limit 1`, or the Actions tab, then spike-motion. Expect about 5 minutes for paint and 60 to 90 minutes for render.
+2. Watch it with `gh run list --branch spike/p3c-motion --limit 1`, or the Actions tab, then spike-motion. Expect about 5 minutes for paint and 70 to 110 minutes for render.
 3. If **render** fails on a runner hiccup (a download or install error), use "Re-run failed jobs", so paint is not repeated. If it fails in `spike.motion.render` (an FFmpeg filter error, in results.json or `logs/`), send the run id to an Architect session for a fix. The fix push starts a fresh run that paints again: 19 calls, about 1,100 neurons, so two runs in one UTC day fit the allowance.
 4. Download both artifacts: `gh run download <run-id> -D out/spike-motion`. They hold no secrets. Keep `out/spike-motion/paint`: its stills may be committed by p3c-contracts-render.
 5. **G2b.** Watch the mp4s in `out/spike-motion/spike/` and answer:
-   - **Camera, C1 or C0:** compare `s_c1.mp4` with `s_c0.mp4` and look at the cut strips. If C1, pick the easing, surge (`s_c1`) or linear (`s_c1lin`), and say whether 1.25 at the end of each shot is too much or too little.
+   - **Camera, C1 or C0:** compare `s_c1.mp4` with `s_c0.mp4` and look at the cut strips. If C1, pick the easing, surge (`s_c1`) or linear (`s_c1lin`), and the end zoom: 1.15 (`s_c1_z115`), 1.25 (`s_c1`) or 1.40 (`s_c1_z140`).
    - **Each motion layer, yes or no:** M1 fog (`s_m1fog`), M2 ripples (`s_m2ripples`), M3 particles (`s_m3particles`, and snow, dust and bubbles in `a_full_*`). Then the per-scene mix (`s_full_o1top`, `a_full_o1top`): does the writer picking one per scene work?
    - **O1:** the type look (`*_settled.png` and the mp4s). Which zone kept the number on clear space, top (`*_full_o1top`) or mid (`*_full_o1mid`)?
    - **O2:** the fog reveal for a percent (`a_full_o2`, scene 7, with `*_reveal_midmove.png`). O1, O2 or both?
@@ -174,8 +180,9 @@ Exact owner steps:
 - lessons.md: none. No mistake was found in this session.
 
 ## Evidence
-- `python -m spike.motion.render out/stills out/spike-dry --dry`: all 13 variants built. The frame-join and shot-length asserts held for both stories. The control-character, safe-top and caption-band asserts held for both zones' scenes.ass.
+- `python -m spike.motion.render out/stills out/spike-dry --dry`: all 16 variants built. The frame-join and shot-length asserts held for both stories. The control-character, safe-top and caption-band asserts held for both zones' scenes.ass.
 - `python -c "from spike.motion.flux import plan; ..."`: 19 paintings planned (the limit is 20). The longest prompt is 215 characters, under IMAGE_PROMPT_MAX_CHARS 300.
 - `ruff check spike/motion`: clean, after `ruff format spike/motion`.
 - Read: the task YAML, p3c-wave1b-plan, p3c-plan ("The look", "Chained scenes", scene format, writer), p3c-render-spike, p3c-voice-samples, lessons.md, ass_kit.py, kokoro.py, the constants used, and spike/p3c-paint's flux.py, paint.py, s65.json, s90.json and spike_paint.yml.
-- Not run: FFmpeg, Kokoro, alignment and the Cloudflare calls (runner only). actionlint was not run locally.
+- The workflow parses with `yaml.safe_load`: jobs paint and render, `contents: read`. actionlint is not installed locally, so it was not run.
+- Not run: FFmpeg, Kokoro, alignment and the Cloudflare calls (runner only).
