@@ -35,7 +35,7 @@ Goal: a hand-written script JSON becomes a good 65 s MP4, inside GitHub Actions.
 - R1.2 A script with a missing or wrong-typed field is rejected with an error naming the field.
 
 **R2. Voice.** Kokoro turns narration text into a mono wav.
-- R2.1 The wav is non-empty and its duration fits the word count at roughly 144 wpm (voice speed 0.9).
+- R2.1 The wav is non-empty and its duration fits the word count at roughly 147 wpm (voice `bm_lewis`, speed 0.9).
 - R2.2 Model weights load from a cache directory given by the caller.
 - R2.3 If Kokoro fails, the run fails with an error. It never continues with a silent or empty file.
 
@@ -91,7 +91,7 @@ Goal: Workflow A opens a real pull request of 7 fact-checked scripts, with flags
 - R11.3 A batch never makes more model calls than the writer and checker budgets in `pipeline/constants.py`; when a budget is used up, lines are flagged instead of rewritten.
 
 **R12. Publishable fields** (CSO P1-3, phase review N5).
-- R12.1 A script is rejected if any spoken or published field contains a URL, a bare domain (a dot then a TLD of 2 or more letters, such as `example.com`), `www.`, `<` or `>`, a control, bidi or zero-width character, or any format, unassigned, private-use or surrogate character (newlines allowed in the description only), or exceeds the title, description, tag, scene-count or narration-length caps. The URL and angle-bracket checks run on text folded with NFKD and combining marks dropped, so full-width and look-alike forms are caught. A narration that contains a non-ASCII digit (any symbol that folds to an ASCII digit) is rejected too, so the exact fact-check never skips a number.
+- R12.1 A script is rejected if any spoken or published field contains a URL, a bare domain (a dot then a TLD of 2 or more letters, such as `example.com`), `www.`, `<` or `>`, a control, bidi or zero-width character, or any format, unassigned, private-use or surrogate character (newlines allowed in the description only), or exceeds the title, description, tag, scene-count or narration-length caps, or its narration's predicted length (syllables and full stops at the fitted rate, spec.md section 4) lies outside 62 to 90 s. The URL and angle-bracket checks run on text folded with NFKD and combining marks dropped, so full-width and look-alike forms are caught. A narration that contains a non-ASCII digit (any symbol that folds to an ASCII digit) is rejected too, so the exact fact-check never skips a number.
 - R12.2 The render command exits 2 before the voice step for a script outside `TIKTOK_WORDS`.
 - R12.3 Every JSON file under `queue/` passes R12.1 and the word bounds in CI, so a mobile edit of an approval PR is checked.
 
@@ -251,6 +251,7 @@ Assumed by Claude (owner can overrule):
 - 2026-11-25: The owner approved the Phase 3 plan (`.harness/handoffs/p3-plan.md`) with its defaults: D1 (character and flat sets first, Flux later behind the same layer interface), D2 (captions in the lower half, the host above them), D3 (no new drawing package), D4 (an unbacked data value is flagged and the card becomes a story scene), D5 (`map` is a place card), D6 (hold the first Workflow A run until M2), D7 (go-live waits for slice 1, not Flux), D10 (b-roll deferred out of Phase 3), D11 (captions keep the script's case), D12 (one original host, poses talk, wave, point, surprised, think, shrug), D13 (sets night_street, desert_rail, lamp_room, shore_night, forest, archive). D8 and D9 wait for slice 2.
 - 2026-11-25: Method A chosen after p3-spike: sets, host and cards are libass events in one `scenes.ass` (64 s render for 70 s of video against 140 s for PNG layers, and smoother).
 - 2026-11-26: The owner approved the host still sheet (`assets/character/host.yaml`) and made the host the channel mascot: every video opens with the host saying the hook on one generic backdrop (no house set), fades into the story scenes, and ends with a short host outro. The intro and outro reuse the hook and loop line, so the schema does not change; a long hook or loop line keeps its words and the next story scene shows for the rest.
+- 2026-11-28: The voice is the deep male `bm_lewis` at speed 0.9 (owner gate G1, p3c-voice-samples spike). Its measured 147 wpm makes the word range 152 to 220 and the target 159. Kokoro paces by syllables, so the length decision moves from the word count to the predicted seconds (syllables at 275.9 a minute plus 0.212 s per full stop) inside 62 to 90 s; the word range stays as a size cap (task p3c-contracts-voice, built by p3c-syllables). Supersedes the 144 wpm entry of 2026-11-16.
 
 ## 8. Open questions
 

@@ -6,9 +6,10 @@ from typing import Any
 
 from pipeline.schema import Script, SourceFile
 
-# 22 plain words: no number, no proper noun, nothing a check could object to.
-FILLER = ("the sound came back again and again across the cold dark water "
-          "and nobody on the ships could say what made it")
+# 22 plain words: no number, no proper noun, nothing a check could object to. 44 syllables, so
+# script_dict()'s narration predicts about 69 s, inside TIKTOK_SECONDS (validate's length rule).
+FILLER = ("the mysterious signal returned repeatedly across the freezing ocean and nobody "
+          "aboard the passing military vessels could ever explain what created it")
 
 
 def scene(narration: str, fact_ids: list[int], template: str = "steps") -> dict[str, Any]:

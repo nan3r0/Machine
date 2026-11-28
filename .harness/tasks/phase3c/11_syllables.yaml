@@ -8,6 +8,10 @@ notes: |
   pipeline (factcheck/normalise.py goes the other way), so write the speller p3c-contracts-voice
   specifies inside validate.py, following the locked tests' counting rules exactly. Standard
   library only. The existing validate tests must keep passing.
+  Public functions the locked tests call (their module docstring has the rules): spell_numbers,
+  syllables, full_stops and predicted_seconds, each on a text; problems() runs predicted_seconds on
+  script.narration_text() and reports a miss as a message starting "narration" that contains
+  "seconds".
 paths_allowed:
   - pipeline/script/validate.py
 tests:

@@ -173,9 +173,9 @@ Evergreen, and every "solved" claim can be checked against a source, which suits
 
 Every video, on every platform, runs over a minute (owner rule, 2026-11-16). 65 s is a target, not a requirement; QA accepts 62 to 90 s.
 
-| Format | Length | Words (~144 wpm at 0.9x voice speed) | Structure |
+| Format | Length | Words (~147 wpm at 0.9x voice speed) | Structure |
 |---|---|---|---|
-| 65 s (default, all platforms) | Target ~65 s; accepted 62–90 s | Target ~156; accepted 149–216 | 2–3 s hook → escalating facts → **mandatory** "curiosity reset" at ~25–30 s → loop ending |
+| 65 s (default, all platforms) | Target ~65 s; accepted 62–90 s | Target ~159; 152–220 as a size cap (the length is judged by predicted seconds) | 2–3 s hook → escalating facts → **mandatory** "curiosity reset" at ~25–30 s → loop ending |
 
 ### Tone (owner decision, 2026-11-16)
 
@@ -183,7 +183,8 @@ Slow, dark and mysterious, to build suspense. Slower speech means fewer words, n
 - Build suspense by withholding the answer. The hook poses the mystery inside the first 2–3 s and does not give the solution away.
 - Short sentences, with a deliberate beat (a full stop) before each reveal. Pauses come from full stops and commas, not ellipses or dashes.
 - Factual and advertiser-friendly: eerie, never graphic or sensational, no exaggeration and no claim the sources do not support.
-- The voice speaks at about 0.9x speed (`VOICE_SPEED`), about 144 wpm (measured), so a 65 s script is about 156 words.
+- The voice (deep male `bm_lewis`, owner gate G1 2026-11-28) speaks at about 0.9x speed (`VOICE_SPEED`), about 147 wpm (measured), so a 65 s script is about 159 words.
+- Kokoro paces by syllables and full stops, not words. A script is accepted only if its predicted length, syllables at about 276 a minute plus about 0.21 s per full stop, lies inside 62–90 s. The word range is a size cap on top: short-word scripts need more words, long-word ones fewer.
 
 ---
 

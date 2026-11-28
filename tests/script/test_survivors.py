@@ -227,13 +227,14 @@ def test_scheme_or_www_without_a_domain_is_a_url(hook: str) -> None:
 
 
 def at_cap_script(extra: int) -> Script:
-    """Plain letter words padded so narration_text() is NARRATION_MAX_CHARS + extra characters."""
-    words = ["sound"] * 25
+    """Plain two-syllable words padded so narration_text() is NARRATION_MAX_CHARS + extra characters.
+    The padding adds letters, not syllables, so the predicted seconds stay inside TIKTOK_SECONDS."""
+    words = ["harbour"] * 25
     scenes = [scene(" ".join(words), [101 + i]) for i in range(7)]
     base = make_script(hook="Listen.", loop_line="Gone.", scenes=scenes)
     pad = constants.NARRATION_MAX_CHARS + extra - len(base.narration_text())
     assert pad > 0
-    scenes[0] = scene(" ".join(words[:-1] + ["sound" + "s" * pad]), [101])
+    scenes[0] = scene(" ".join(words[:-1] + ["harbour" + "s" * pad]), [101])
     return make_script(hook="Listen.", loop_line="Gone.", scenes=scenes)
 
 
