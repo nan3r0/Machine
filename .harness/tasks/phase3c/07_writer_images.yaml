@@ -12,6 +12,11 @@ notes: |
     the plan); describe places, objects, light and weather; never a named or real person, never
     text or signs; people only as distant silhouettes; repeat the subject's words across scenes.
     The style prefix is added by flux_cf, never written by Gemini.
+  - Chained rule (p3c-plan "Chained scenes"): unless the template is "steps", the prompts form one
+    continuous journey, each picking up where the last left off, with a recurring setting, palette
+    and light; no prompt relies on a recurring character (Flux has no seed). A scene with an
+    overlay asks for clear space for the number, in the wording p3c-motion-spike found. If G2b
+    approved per-scene motion layers, the schema gains a `motion` enum (with "none") the same way.
   - A broken visual falls back in code (drop the overlay, keep the previous picture), with no
     GenerateError and no extra call. Prompts past IMAGES_PER_VIDEO[1] are dropped in code (those
     scenes keep the previous picture); a missing scene 1 prompt takes the first one given. Fewer

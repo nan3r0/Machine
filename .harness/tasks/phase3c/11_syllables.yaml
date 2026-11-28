@@ -4,8 +4,10 @@ depends_on: [p3c-contracts-voice, p3c-validate-images]
 role: implementer
 notes: |
   validate.py only. .harness/handoffs/p3c-plan.md, "Syllable check". The word range stays as a size
-  cap; the length decision moves to the predicted seconds. Reuse factcheck/normalise.py to read
-  digits as words. Standard library only. The existing validate tests must keep passing.
+  cap; the length decision moves to the predicted seconds. No digits-to-words speller exists in
+  pipeline (factcheck/normalise.py goes the other way), so write the speller p3c-contracts-voice
+  specifies inside validate.py, following the locked tests' counting rules exactly. Standard
+  library only. The existing validate tests must keep passing.
 paths_allowed:
   - pipeline/script/validate.py
 tests:
@@ -13,7 +15,7 @@ tests:
 acceptance: tests/script/test_validate_length.py::test_acceptance
 context_files:
   - .harness/handoffs/p3c-plan.md
+  - .harness/handoffs/p3c-voice-samples.md
   - pipeline/script/validate.py
-  - pipeline/factcheck/normalise.py
   - tests/script/test_validate_length.py
 max_turns: 25

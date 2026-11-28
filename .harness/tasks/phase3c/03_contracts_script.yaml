@@ -1,21 +1,36 @@
 id: p3c-contracts-script
 title: Phase 3c script-side contracts - image prompts and overlays in scene data, writer and PR body tests
-depends_on: [p3c-render-spike]
+depends_on: [p3c-render-spike, p3c-motion-spike]
 role: test_author
 notes: |
-  Spec: .harness/handoffs/p3c-plan.md, "Scene format" and "Script writer". Goes to main on
-  `plan/p3c-contracts-script` before p3c-validate-images, p3c-writer-images and p3c-batch-images.
-  - constants.py: OVERLAY_KINDS = ("counter", "timer", "ring") and any overlay value limits.
-    Reuse CAMERA_MOVES, VISUAL_LABEL_MAX_CHARS, VISUAL_VALUE_MAX_CHARS and VISUAL_DATA_SCENES_MAX.
-    IMAGE_PROMPT_MAX_CHARS and IMAGES_PER_VIDEO are already in (p3c-plan).
+  Starts only after owner gate G2b (p3c-motion-spike), so the overlay kinds, a `motion` key and the
+  chained prompts lock once instead of through contract changes.
+  Spec: .harness/handoffs/p3c-plan.md, "Scene format", "Chained scenes" and "Script writer";
+  .harness/handoffs/p3c-wave1b-plan.md. Goes to main on `plan/p3c-contracts-script` before
+  p3c-validate-images, p3c-writer-images and p3c-batch-images.
+  - constants.py: OVERLAY_KINDS = ("counter", "timer", "percent") and any overlay value limits.
+    Kinds name the value type, not the look (no ring). If G2b approved per-scene motion layers,
+    MOTION_LAYERS with the names p3c-motion-spike proposed, and an optional `motion` key in
+    visual.data. Reuse CAMERA_MOVES, VISUAL_LABEL_MAX_CHARS, VISUAL_VALUE_MAX_CHARS and
+    VISUAL_DATA_SCENES_MAX. IMAGE_PROMPT_MAX_CHARS and IMAGES_PER_VIDEO are already in (p3c-plan).
+  - Value matching for the exact check (p3c-render-spike finding): facts write "3,219" and
+    "95 percent", overlays "3219" and "95%". Specify how a value matches (digits with or without
+    thousands separators, `%` against "percent"), so sample-65s's two overlays are not dropped.
+  - Writer prompt rules the generate tests check: the chained rule (prompts form one continuous
+    journey with a recurring setting and palette, no recurring character) unless template is
+    "steps"; confirm "steps" is the only list-shaped template. An overlay scene asks for clear
+    space for the number, in p3c-motion-spike's wording. Test the behaviour in the prompt text the
+    writer sends, not exact phrasing.
   - Rewrite tests/script/test_validate_visuals.py for the new rules and list it under
     p3c-validate-images (it is then skipped on main until that task is done).
   - New tests/script/test_generate_visuals.py (p3c-writer-images) and test_batch_visuals.py
     (p3c-batch-images). The old ones went with their tasks in p3c-plan.
   - PR body arithmetic: 7 scripts at every cap, image prompts and overlays included, stay under
     PR_BODY_MAX_CHARS (tests/test_render_constants_visuals.py: replace the items term).
-  - New fixture tests/fixtures/scripts/paint-demo.json: the script p3c-render-spike drafted (its
-    handoff), with the same scene numbers and prompts it painted, so the M1 paintings match. Every test that sends a script through
+  - New fixture tests/fixtures/scripts/paint-demo.json: the sailing-stones script p3c-render-spike
+    drafted (its handoff), with the chained prompts p3c-motion-spike painted for it if G2b approved
+    chaining (else the render spike's), on the same scene numbers, so the M1 paintings match. Its
+    overlays use kind "counter" as drafted. Every test that sends a script through
     validate.problems on main (grep demo-data and sample-65s) must pass before and after
     p3c-validate-images: move it to paint-demo.json or list the file under that task.
   - PRD.md section 4 rows for the new rules; section 7 records the owner's gate answers.
@@ -32,6 +47,9 @@ tests: []
 acceptance: null
 context_files:
   - .harness/handoffs/p3c-plan.md
+  - .harness/handoffs/p3c-wave1b-plan.md
+  - .harness/handoffs/p3c-render-spike.md
+  - .harness/handoffs/p3c-motion-spike.md
   - pipeline/script/validate.py
   - pipeline/script/generate.py
   - pipeline/script/batch.py

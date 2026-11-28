@@ -1,0 +1,66 @@
+id: p3c-motion-spike
+title: Throwaway runner spike - in-painting number type, fog reveal, FFmpeg motion layers and chained scenes, timed
+depends_on: [p3c-render-spike]
+role: architect
+notes: |
+  .harness/handoffs/p3c-wave1b-plan.md and p3c-plan.md, "The look" and "Chained scenes". Throwaway
+  branch `spike/p3c-motion` (never merged), push-triggered like spike-paint. FFmpeg, libass and
+  Kokoro only, $0, no new dependency. Runs in parallel with p3c-i2v-spike, so it touches only the
+  paths below (spike/motion/**, never spike/i2v/**).
+  Fixed base (approved at G2): K1 at 4x, F1 centre crop, T1 xfade zoomin at 0.5 s, FLUX_STYLE_PREFIX.
+  Voice bm_lewis at 0.9 with lang "b", set at runtime on pipeline.voice.kokoro the way spike/p3c-voice
+  did. Copy what helps from spike/p3c-paint (flux.py, paint.py) into spike/motion/; do not edit
+  pipeline/. Keep spike-paint's job split: only the paint job holds the Cloudflare secrets, the
+  render job holds none, and the workflow has `contents: read`.
+  The handoff reaches main alone (the .md only, no spike code) on `docs/p3c-motion-spike`: wave 3
+  (p3c-contracts-script) lists it in context_files.
+  - Stories, each voiced, aligned and rendered end to end:
+    - (S) sailing stones, about 220 words so bm_lewis speaks about 90 s (147 wpm), for the budget
+      case. Chained prompts: one continuous journey across Racetrack Playa (for example, from the
+      ridge down to the playa floor, along a track to the rock, into the night ice).
+    - (A) the sample-65s narration (Antarctica and the deep Pacific), unchanged words, with chained
+      prompts (ship on the swell, down the hydrophone cable, the deep, south through the ice, the
+      glacier, the night ocean).
+    6 to 8 paintings each, at most 20 Flux calls in all. A prompt for an overlay scene asks for clear
+    space where the number sits. Record every prompt and scene number: p3c-contracts-script and
+    p3c-validate-images copy them, and p3c-contracts-render commits the stills, if G2b approves.
+  - Number overlay, no box and no ring, on the same scenes in both looks:
+    - (O1) large type set into the painting's own space: the number big (e.g. "95%", "3,219")
+      placed in the clear space the prompt left, in a palette colour, soft shadow or glow instead
+      of a hard outline, a gentle fade and drift; the label smaller below. Try at least two
+      placements (a fixed zone and one other) and say which the prompts can reliably keep clear.
+    - (O2) fog or darkness reveal for a percent: fog covers that share of the frame (95% covered,
+      5% revealed for "95% still unexplored") and settles there, with the label. FFmpeg or libass,
+      whichever is cheaper; record which.
+    Counter and timer tick up in the O1 type.
+  - Motion layers, FFmpeg filters only, each over a painting at low strength: (M1) drifting fog,
+    (M2) water ripples or shimmer, (M3) particles (dust, snow or bubbles). Propose names for
+    MOTION_LAYERS, and whether the writer picks one per scene (a `motion` key) or a rule picks it.
+  - Chained camera: (C0) independent shots as today against (C1) carry-over: each shot zooms in
+    towards its end, T1 continues the zoom through the cut, the next opens pulled out. Measure the
+    end zoom, opening zoom and easing that read as one camera move. Check spans stay on the voice.
+  - Timing: one compose call per variant, compose seconds against RENDER_BUDGET_S (300 s) for (S)
+    at its real bm_lewis length, with the full stack (paintings, chosen motion layers, overlays,
+    captions). Record the share per layer, so G2b can drop the costly ones. A variant over the
+    budget is a result, not a failure.
+  - Evidence per variant: mp4, an 8-frame strip across a chained cut, full-resolution frames of
+    each overlay once settled and of the fog reveal mid-move, results.json, flux.json with the
+    token and account id redacted (public repo).
+  Owner gate G2b: the owner watches the mp4s and approves O1, O2 or both, each motion layer, and
+  C1 or C0. Propose the constants for p3c-contracts-render and the prompt wording for the writer.
+  Do not run its Cloudflare calls on a UTC day a Workers AI video call of p3c-i2v-spike runs.
+  Delete the branch afterwards.
+paths_allowed:
+  - spike/motion/**
+  - .github/workflows/spike_motion.yml
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3c-wave1b-plan.md
+  - .harness/handoffs/p3c-plan.md
+  - .harness/handoffs/p3c-render-spike.md
+  - .harness/handoffs/p3c-voice-samples.md
+  - pipeline/visuals/ass_kit.py
+  - pipeline/constants.py
+  - lessons.md
+max_turns: 45
