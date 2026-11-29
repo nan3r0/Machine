@@ -468,3 +468,19 @@ How it was caught: the owner watched the M1 render and described what they expec
 Fix: Phase 3c plan (PR #217): no host, painted scenes with zoom transitions, art overlays, a deep male voice.
 Rule going forward: a phase that changes what the video looks or sounds like gets an owner look at a rough render (stills or a short clip) after the first wave and before any polish task, such as tuning, lip sync or placement.
 Test added: none, and why: a product direction miss, not a code bug.
+
+### 2026-11-29: two Flux-spending spikes on one UTC day
+What happened: the paint spike and the motion spike both call Cloudflare Flux. The motion spike ran after the paint spike had used the day's allowance, so all 19 calls returned 429 and every still was a test pattern. The run still came out green and flux.json said `real_paintings: True`, because fallbacks counted.
+Why it happened (root cause, not symptom): quota is per UTC day and shared across tasks, and nothing in the plan or the spike's checks tied a green run to real paintings.
+How it was caught: the orchestrator read the per-call results in the run output, not the job status.
+Fix: re-run the motion spike jobs after 00:00 UTC with no new commit.
+Rule going forward: schedule at most one Flux-spending spike per UTC day, and make a spike report real versus fallback stills separately so a green run cannot hide a fully fallback render.
+Test added: none, and why: a scheduling and reporting gap in a throwaway spike, not pipeline code.
+
+### 2026-11-29: a reference video showed the plan's look was a different product
+What happened: late in Phase 3c the owner shared a TikTok video they wanted to match. It is continuous CGI 3D animation, not painted stills.
+Why it happened (root cause, not symptom): the look was agreed in words and an earlier render. No reference clip or frames were collected before the plan fixed the format.
+How it was caught: the owner shared the video after the Phase 3c plan and wave 2 were merged. Agents cannot watch video, so frames were needed to compare.
+Fix: Blender spike (run 46194135699) to test it. Result: hybrid, paintings default, Blender later for one reusable subject.
+Rule going forward: get a reference video's frames (4 to 6 stills) and a written description of pacing, voice and motion before a phase fixes the visual format.
+Test added: none, and why: a product direction miss, not a code bug.
