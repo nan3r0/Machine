@@ -199,6 +199,7 @@ Reviews:
 - The style prefix is a locked constant, added in flux_cf.
 - No seed: the model's input schema has `additionalProperties: false` and lists only prompt and steps. Confirmed by the spike: a `seed` field gets HTTP 400, code 5006. Consistency comes from the prefix, recurring settings and palette, and chained prompts, never from a recurring character.
 - `image_size` reads JPEG headers only, with no Pillow (no new dependency). FFmpeg decodes at render time.
+- Blender (p3c-blender-spike, owner decision 2026-11-29): hybrid. Paintings stay the default for every topic and nothing in Phase 3c changes. Blender is for recurring subjects with a reused model set (ocean, animals) only, as a later phase after Phase 3c. Reason: one 15 s clip took 41 to 66 min on one runner, so a 65 s video needs sharded rendering, and procedural models look too crude, so each subject needs a real asset. Conditions in `.harness/handoffs/p3c-blender-spike.md`.
 - I disagree with nothing in PLAN.md or HARNESS.md. PLAN.md section 6 item 1 ("4 to 6 visual templates") and section 11 ("Chart + Flux + b-roll") become narrower: paintings plus overlays, with b-roll still deferred (p3-plan D10). PLAN.md section 3 ("square images fitted to 9:16 over a blurred fill") may change with G2. These are doc edits owed at close-out, flagged here for the owner.
 
 ## Risks

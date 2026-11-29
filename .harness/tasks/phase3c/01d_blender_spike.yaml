@@ -1,0 +1,57 @@
+id: p3c-blender-spike
+title: Throwaway runner spike - headless Blender 3D underwater fly-through with burned overlays, timed
+depends_on: [p3c-render-spike]
+role: architect
+notes: |
+  Owner-approved 2026-11-28 after a TikTok reference ("Build a whale"): one continuous CGI 3D scene,
+  the camera flying through a teal-to-navy underwater world with floating particles, rigged animals
+  moving (a whale cutaway with lungs and ribs, a squid), one big white outlined caption word at the
+  bottom centre, and overlays: a depth counter at the top ("2,250 M" under a down arrow, small "DEEP"
+  label), a pointer arrow with a label ("LUNGS"), a stat badge with a speaker icon ("230 dB",
+  "LOUDEST ANIMAL"). Question: can headless Blender in GitHub Actions at $0 reach a similar look for
+  about 15 s, and at what cost?
+  Throwaway branch `spike/p3c-blender` (never merged), push-triggered like spike-motion, because a
+  workflow_dispatch button needs the file on main and `gh workflow run` is denied. Runs in parallel
+  with p3c-motion-spike and p3c-i2v-spike, so it touches only the paths below.
+  - Blender is the official Linux tarball at a pinned LTS version, checked against a pinned sha256
+    before extraction. No Flux, Gemini or Kokoro calls, no secrets, `contents: read`. Do not edit
+    pipeline/; importing pipeline.visuals.ass_kit is fine.
+  - Scene, a bpy script run with `blender -b --factory-startup --python-exit-code 1`: a 15 s 1080x1920
+    clip at 30 fps. A camera fly-through descending from teal into navy, distance fog that fades
+    objects into the water, a few thousand floating particles, one animal model that moves. A CC0
+    model fetched in CI needs a hashed download and a licence row; if none is used, build the animals
+    from procedural primitives and say so.
+  - Overlays burned with FFmpeg and libass (ass_kit helpers, Montserrat from assets/fonts): one
+    caption word at a time from fixed timings (no voice), the depth counter driven by the camera's
+    depth, the pointer arrow tracking the lungs' projected screen position per frame, the badge.
+    Icons (arrow, speaker) are ASS drawings, not glyphs. No control characters in any event.
+  - Variants, one job each: Eevee 540p (upscaled to 1080x1920 before the burn), Eevee 1080p, and
+    Cycles CPU low-sample 540p on a frame subset as the comparison, extrapolated and labelled as an
+    estimate. A 1-frame smoke render first, so a missing GL context fails in seconds. An Eevee failure
+    on the runner's software GL is a result, not a failure of the spike.
+  - Evidence per variant: the mp4 (where all frames rendered), a 10-frame contact sheet, full
+    resolution overlay frames, timings.json (seconds per frame, total, encode seconds, peak memory,
+    Blender version, engine, samples) and the Blender log.
+  Success criteria (filled in after the run in the handoff's Results): render plus encode of the
+  15 s clip under 15 minutes of the Actions job; the look judged by the owner from the frames; a
+  per-topic asset effort estimate; what a script writer would need to emit per scene.
+  The handoff reaches main alone (the .md only, no spike code) on `docs/p3c-blender-spike`.
+  Delete the branch afterwards.
+  Result (run 46194135699, 2026-11-28, all jobs green): no variant renders the 15 s clip in 15 min as
+  one job (Eevee 540p 49 min measured, Eevee 1080p about 66 min, Cycles 540p about 41 min estimated);
+  a 65 s video needs sharding. The overlays and camera work, the procedural models are crude.
+  Owner decision 2026-11-29: hybrid. Paintings stay the default; Blender for recurring subjects only,
+  as a later phase after Phase 3c. Details in the handoff's Results.
+paths_allowed:
+  - spike/blender/**
+  - .github/workflows/spike_blender.yml
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3c-plan.md
+  - .harness/handoffs/p3c-motion-spike.md
+  - pipeline/visuals/ass_kit.py
+  - pipeline/constants.py
+  - spec.md
+  - lessons.md
+max_turns: 45
