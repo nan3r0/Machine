@@ -38,3 +38,4 @@ Severity: critical, high, medium, low. Source: the handoff or review that raised
 | low | Error excerpt control characters are not stripped | p3c-flux-client review, 2026-11-28 | |
 | low | Use `400 <= code < 500` for the quota check | p3c-flux-client review, 2026-11-28 | |
 | low | Code repeated from gemini.py | p3c-flux-client review, 2026-11-28 | |
+| low | ci.yml `check` and `reports` install torch without `--require-hashes`; `error.read()` in gemini.py has no size cap | orchestrator state, 2026-11-28 | |

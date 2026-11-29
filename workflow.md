@@ -82,7 +82,7 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R10.3 to R10.5 | `tests/script/test_batch.py` |
 | R11.1 | `tests/factcheck/test_semantic.py` |
 | R11.2, R11.3, R13.1 | `tests/script/test_batch.py` |
-| R12.1 | `tests/script/test_validate.py` |
+| R12.1 | `tests/script/test_validate.py`, `tests/script/test_validate_length.py` |
 | R12.2 | `tests/test_render_one_validate.py` |
 | R12.3 | `tests/test_queue_scripts.py` |
 | R13.2 | `tests/test_weekly_workflow.py` |
@@ -361,3 +361,4 @@ Specialist reviews: visual QA for overlays, compose-stills and router-paint; sec
 | p3c-voice-samples | done | owner picked bm_lewis at 0.9 (G1) 2026-11-28; `spike/p3c-voice` is to be deleted |
 | p3c-render-spike | done | owner approved K1 4x, F1, T1 and the Flux stills (G2 partial); G4 decided: Workflow A. `spike/p3c-paint` kept until the motion spike copies its code |
 | p3c-flux-client | done (PR #223) | stdlib Cloudflare Flux client; wiring into the painting stage is next |
+| p3c-contracts-voice | done (PR #226) | bm_lewis pin, syllable rate constants, locked length tests (`test_validate_length.py` skipped until p3c-syllables); the length decision is predicted seconds, words are a size cap |
