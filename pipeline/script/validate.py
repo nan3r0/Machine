@@ -132,8 +132,7 @@ def _item_problems(where: str, kind: Any, items: Any) -> Iterator[str]:
     if not isinstance(items, list):
         yield f"{where} items: must be a list of label and value pairs"
         return
-    fallback = (1, VISUAL_ITEMS_MAX)
-    low, high = DIAGRAM_ITEMS.get(kind, fallback) if isinstance(kind, str) else fallback
+    low, high = DIAGRAM_ITEMS.get(kind, (1, VISUAL_ITEMS_MAX))
     if not low <= len(items) <= high:
         yield f"{where} items: needs {low} to {high} label and value pairs"
         return
@@ -157,8 +156,7 @@ def _value_problem(label: str, kind: Any, value: str) -> str | None:
         return None
     if not _VALUE_FORMATS[kind].fullmatch(value):
         return f"{label} value: not a valid {kind} value"
-    digits = value.rstrip("%")
-    if kind == "percent" and int(digits) > 100:
+    if kind == "percent" and int(value.rstrip("%")) > 100:
         return f"{label} value: a percent is at most 100%"
     if kind == "timer" and not 1 <= int(value) <= OVERLAY_TIMER_MAX_S:
         return f"{label} value: a timer is 1 to {OVERLAY_TIMER_MAX_S} seconds"
@@ -230,7 +228,8 @@ def _diagram_problems(script: Script) -> Iterator[str]:
         if "items" not in data:
             continue
         items = data["items"]
-        yield from _item_problems(where, data.get("diagram"), items)
+        kind = data.get("diagram")
+        yield from _item_problems(where, kind if kind in DIAGRAM_KINDS else None, items)
         if isinstance(items, list):
             text_chars += sum(
                 len(item[k]) for item in items if isinstance(item, dict) for k in ("label", "value")
