@@ -1,0 +1,50 @@
+id: p3c-contracts-diagram-script
+title: Diagram scene contracts on the script side - diagram key and items in validate, writer and PR body tests, diagram-demo fixture
+depends_on: [p3c-diagram-spike, p3c-contracts-script]
+role: test_author
+notes: |
+  Starts only after owner gate G6. Spec: .harness/handoffs/p3c-replan-animation.md, "Diagram scenes"
+  (data model, routing, fallback) and the p3c-diagram-spike handoff (kinds kept at G6).
+  - constants.py: DIAGRAM_KINDS (the kinds G6 kept, from "title", "counter", "percent", "compare",
+    "steps"), DIAGRAM_ITEMS per kind (title 1, counter 1, percent 1, compare 2, steps 2 to 4), and
+    DIAGRAM_TEMPLATES = ("chart", "steps"). Reuse VISUAL_LABEL_MAX_CHARS, VISUAL_VALUE_MAX_CHARS,
+    VISUAL_TEXT_MAX_CHARS and the overlay value formats and value matching p3c-contracts-script locked.
+  - New tests/script/test_validate_diagram.py (listed under p3c-validate-images, skipped on main
+    until it is done): the key only in a DIAGRAM_TEMPLATES script; `image`, `overlay` and `motion` not
+    allowed there; item counts per kind; value formats per kind (title takes no value; compare needs
+    two numbers); scene 1 needs a diagram when any scene has one; published-field text rules on
+    every label and value; VISUAL_DATA_SCENES_MAX does not apply to a diagram script, the text cap
+    does.
+  - New tests/script/test_generate_diagram.py (p3c-writer-images): one generate_json call per script;
+    the schema's per-scene `diagram` enum (with "none") and `items` array (maxItems 4, label and value
+    strings, no anyOf); the prompt asks a chart or steps script for diagrams from the scene's cited
+    numbers and a story or map script for image prompts; a wrong-type field or a broken item list is
+    dropped in code with no extra call. Behaviour in the prompt text, not exact phrasing.
+  - New tests/script/test_batch_diagram.py (p3c-batch-images): the PR body shows each scene's kind
+    and items as code spans; the exact check runs on every label and value; a value miss drops that
+    value, and a kind left without a value it needs becomes "title" with its first label; a label miss
+    drops the scene's diagram. Each is a Flag. PR body arithmetic at every cap stays under
+    PR_BODY_MAX_CHARS (tests/test_render_constants_visuals.py).
+  - New fixture tests/fixtures/scripts/diagram-demo.json: demo-data's words and facts with the
+    diagram keys p3c-diagram-spike drew (spike/diagram/demo.json, as kept at G6).
+  - PRD.md section 4 rows; section 7 records G6.
+  Full suite without LOOM_TASK; every new contract and test path in locks.yaml.
+paths_allowed:
+  - pipeline/constants.py
+  - tests/**
+  - .harness/locks.yaml
+  - .harness/tasks/phase3c/**
+  - PRD.md
+  - workflow.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3c-replan-animation.md
+  - .harness/handoffs/p3c-diagram-spike.md
+  - pipeline/script/validate.py
+  - pipeline/script/generate.py
+  - pipeline/script/batch.py
+  - tests/script/test_validate_visuals.py
+  - tests/test_render_constants_visuals.py
+  - lessons.md
+max_turns: 40

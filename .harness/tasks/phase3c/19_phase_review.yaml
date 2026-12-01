@@ -4,7 +4,8 @@ depends_on: [p3c-qa-lead]
 role: reviewer
 notes: |
   HARNESS.md section 6b. Against PLAN.md section 11's Phase 3 done line ("two videos on similar
-  topics look clearly different") and the owner's 2026-11-28 direction. Then M2: the owner's first
+  topics look clearly different") and the owner's 2026-11-28 and 2026-12-01 directions (painted
+  and diagram videos, am_liam voice; .harness/handoffs/p3c-replan-animation.md). Then M2: the owner's first
   Workflow A run (R13.5).
 paths_allowed: []
 tests: []

@@ -320,23 +320,29 @@ Specialist reviews: visual QA for every task touching `pipeline/visuals/**`, `pi
 
 Planned 2026-11-28 by the Architect after the owner's M1 review (`.harness/handoffs/p3c-plan.md`): host retired, painted scenes, art overlays, deep male voice. Task files: `.harness/tasks/phase3c/`. Owner gates G1 to G4 are in the plan. Wave 1b, G2b and G5 were added after wave 1 (`.harness/handoffs/p3c-wave1b-plan.md`).
 
+Re-planned 2026-12-01 (`.harness/handoffs/p3c-replan-animation.md`): diagram scenes for chart and steps scripts, the am_liam voice (G1b), the G2b remainder and G6.
+
 ```
-wave 1: p3c-voice-samples, p3c-render-spike   (G3 before; G1, G2, G4 after)
-wave 1b: p3c-motion-spike, p3c-i2v-spike      (G2b, G5 after; nothing waits for G5)
-wave 2: p3c-flux-client, p3c-contracts-voice
-wave 3: p3c-contracts-script                  (needs G2b)
-wave 3b: p3c-validate-images
-wave 4: p3c-contracts-render, p3c-writer-images
-wave 5: p3c-overlays, p3c-batch-images
-wave 6: p3c-compose-stills, p3c-syllables
-wave 7: p3c-router-paint, p3c-paint           (M1 re-render)
-wave 8: p3c-weekly-images, p3c-retire-host
-wave 9: p3c-cso, p3c-audit
-wave 10: p3c-qa-lead
-wave 11: p3c-phase-review                     (M2: first Workflow A run)
+done: p3c-voice-samples, p3c-render-spike, p3c-motion-spike, p3c-blender-spike, p3c-flux-client, p3c-contracts-voice
+wave 2b: p3c-voice-liam, p3c-diagram-spike     (reference stills before; G1b, G6 after; zero Flux)
+wave 3: p3c-contracts-voice-liam               (needs G1b)
+wave 4: p3c-contracts-script                   (needs G2b remainder and G6)
+wave 5: p3c-contracts-diagram-script
+wave 6: p3c-validate-images, p3c-contracts-render
+wave 7: p3c-contracts-diagram-render, p3c-writer-images
+wave 8: p3c-overlays, p3c-batch-images
+wave 9: p3c-compose-stills, p3c-diagram
+wave 10: p3c-router-paint, p3c-paint           (M1 painted re-render)
+wave 11: p3c-router-diagram, p3c-syllables     (M1b diagram render)
+wave 12: p3c-weekly-images, p3c-retire-host
+wave 13: p3c-cso, p3c-audit
+wave 14: p3c-qa-lead
+wave 15: p3c-phase-review                      (M2: first Workflow A run)
 ```
 
-Specialist reviews: visual QA for overlays, compose-stills and router-paint; security for flux-client (by hand), validate-images, batch-images, compose-stills and weekly-images.
+p3c-i2v-spike: nothing waits for it (G5, recommended no-go).
+
+Specialist reviews: visual QA for overlays, compose-stills, router-paint, diagram and router-diagram; security for flux-client (by hand), validate-images, batch-images, compose-stills, weekly-images and router-diagram.
 
 ### Phase 3 status
 

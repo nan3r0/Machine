@@ -1,10 +1,20 @@
 id: p3c-contracts-script
 title: Phase 3c script-side contracts - image prompts and overlays in scene data, writer and PR body tests
-depends_on: [p3c-render-spike, p3c-motion-spike]
+depends_on: [p3c-render-spike, p3c-motion-spike, p3c-contracts-voice-liam, p3c-diagram-spike]
 role: test_author
 notes: |
-  Starts only after owner gate G2b (p3c-motion-spike), so the overlay kinds, a `motion` key and the
-  chained prompts lock once instead of through contract changes.
+  Starts only after the G2b remainder and G6 (.harness/handoffs/p3c-replan-animation.md), so the
+  overlay kinds, a `motion` key, the chained prompts and the routing rule lock once instead of
+  through contract changes.
+  Re-plan 2026-12-01 (p3c-replan-animation), which overrides the older notes below where they differ:
+  - Routing: a "chart" or "steps" script is a diagram video (p3c-contracts-diagram-script locks its
+    keys); a "story" or "map" script is painted. `image`, `camera`, `overlay` and `motion` are allowed
+    only in story and map scripts. This task locks that split in test_validate_visuals.py; the
+    diagram key's own rules are the next task's.
+  - Chained rule: every painted script chains. The "steps" list exception is gone, because steps
+    scripts are no longer painted. Drop the "confirm steps is the only list template" item.
+  - sample-65s moves to template "story" in p3c-validate-images (it is a story, and must stay painted
+    and chained). Tests that read it see "story" after that task.
   Spec: .harness/handoffs/p3c-plan.md, "Scene format", "Chained scenes" and "Script writer";
   .harness/handoffs/p3c-wave1b-plan.md. Goes to main on `plan/p3c-contracts-script` before
   p3c-validate-images, p3c-writer-images and p3c-batch-images.
@@ -50,6 +60,7 @@ context_files:
   - .harness/handoffs/p3c-wave1b-plan.md
   - .harness/handoffs/p3c-render-spike.md
   - .harness/handoffs/p3c-motion-spike.md
+  - .harness/handoffs/p3c-replan-animation.md
   - pipeline/script/validate.py
   - pipeline/script/generate.py
   - pipeline/script/batch.py

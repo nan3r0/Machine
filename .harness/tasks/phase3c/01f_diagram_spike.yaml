@@ -1,0 +1,53 @@
+id: p3c-diagram-spike
+title: Throwaway runner spike - programmatic 2D diagram animation drawn from Python as libass events, timed, for gate G6
+depends_on: [p3c-render-spike]
+role: architect
+notes: |
+  .harness/handoffs/p3c-replan-animation.md, "Diagram scenes". A rough render for the owner before
+  any diagram contract or polish (lessons.md 2026-11-28 and 2026-11-29). Throwaway branch
+  `spike/p3c-diagram`, push-triggered, never merged. FFmpeg, libass, numpy and Kokoro only. Zero
+  Flux calls, no secrets, `contents: read`.
+  Before writing code, read the owner's reference stills in `out/reference/` (Funcheta first). If
+  there are none, stop and ask for 4 to 6.
+  - Method: Python computes the state of every moving thing per frame (positions, counts, fill
+    levels) and writes it as ass_kit vector drawings in one scenes.ass. compose burns it on a solid
+    background, as method A already does (p3-spike: about 11% of the 600 s timeout for 70 s at 2,564
+    events). Import pipeline helpers (ass_kit, captions, compose, kokoro, align); do not edit
+    pipeline/.
+  - Script: tests/fixtures/scripts/demo-data.json (template "chart", sailing stones, cited numbers).
+    Draw each scene with one of the five kinds in the plan (title, counter, percent, compare, steps)
+    from a hand-written diagram key per scene in spike/diagram/demo.json. Voice am_liam at 0.75,
+    lang "a", set at runtime on pipeline.voice.kokoro the way spike/p3c-voice did (provisional; G1b
+    may change it, which does not change the look).
+  - Variants, one compose call each:
+    - D1: Funcheta look. Off-white background, black outlines, one orange accent, current captions.
+    - D2: D1 with dark captions (dark fill, no light outline) for the light background.
+    - D3: the painted palette (dark teal background, cream lines, amber accent), to judge a diagram
+      video beside a painted one.
+    - D1p: D1 with 3 times the particles, for cost.
+    - D1m: D1 with particles as straight-line `\move` segments of 0.5 s instead of one event per
+      frame, for cost.
+    If D1p takes more than half of RENDER_BUDGET_S, add D1n: particles drawn by numpy into raw
+    frames piped to FFmpeg under the libass layers (numpy is approved; no Pillow, no new package).
+  - Record per variant in results.json: compose seconds, share of RENDER_BUDGET_S, Dialogue event
+    count, mp4 MB, sync against the voice within 2 frames. Evidence: one settled frame per scene
+    (`<tag>_shots.png`), and an 8-frame strip across one counter count-up and one particle flow.
+  - Measure label widths from the font file (lessons.md 2026-11-26): all-caps 24-character labels
+    must fit their kind's box.
+  Paths below only, so it runs beside p3c-voice-liam. The handoff reaches main alone (the .md only)
+  on `docs/p3c-diagram-spike`, before p3c-contracts-script.
+paths_allowed:
+  - spike/diagram/**
+  - .github/workflows/spike_diagram.yml
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3c-replan-animation.md
+  - .harness/handoffs/p3-spike.md
+  - pipeline/visuals/ass_kit.py
+  - pipeline/visuals/charts.py
+  - pipeline/visuals/sets.py
+  - pipeline/render/compose.py
+  - tests/fixtures/scripts/demo-data.json
+  - lessons.md
+max_turns: 40

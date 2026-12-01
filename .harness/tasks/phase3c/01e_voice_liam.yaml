@@ -1,0 +1,33 @@
+id: p3c-voice-liam
+title: Throwaway runner spike - am_liam and am_fenrir at lower speeds, mp3s and the length fit for gate G1b
+depends_on: [p3c-voice-samples]
+role: architect
+notes: |
+  Owner direction 2026-12-01 (.harness/handoffs/p3c-replan-animation.md, "Voice"): bm_lewis is out;
+  the pick is am_liam (fallback am_fenrir), lang "a". At 0.9 am_liam speaks 190 wpm (sample-65s in
+  55.35 s), so either the speed drops to about 0.75 or scripts grow to about 206 words.
+  Re-run the p3c-voice-samples spike, do not rewrite it. Its commit da6bf96 is kept alive by the local
+  branch `spike/p3c-voice-liam` (created 2026-12-01). Work on that branch, throwaway, never merged.
+  - spike/voice_samples.py takes one SPEED a run today. Change it to loop over a list so one run covers
+    every pair: am_liam at 0.70, 0.75 and 0.80, and am_fenrir at 0.75. af_heart at 1.0 stays as the
+    control row (its sample-65s is a known 69.5 s). The four texts stay the same.
+  - Per pair: the four narrations' seconds, a 25 s mp3 of sample-65s named `<voice>_<speed>.mp3`, and
+    the two-term fit (syllables a minute and the full-stop pause) with per-text residuals, in
+    results.json and table.md. Also record whether sample-65s (167 words) and demo-data (181) fall
+    inside 62 to 90 s at each pair, since main's tests send both through validate.
+  - Zero Flux calls, no secrets, `contents: read`. Paths below only, so it runs beside
+    p3c-diagram-spike. The handoff reaches main alone (the .md only) on `docs/p3c-voice-liam`.
+  Then the owner listens (G1b) and picks one pair.
+paths_allowed:
+  - spike/voice_samples.py
+  - spike/short-words.txt
+  - spike/long-words.txt
+  - .github/workflows/spike_voice.yml
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3c-replan-animation.md
+  - .harness/handoffs/p3c-voice-samples.md
+  - pipeline/voice/kokoro.py
+  - lessons.md
+max_turns: 25

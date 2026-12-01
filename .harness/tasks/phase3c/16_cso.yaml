@@ -1,6 +1,6 @@
 id: p3c-cso
 title: Threat model v4 - Cloudflare Workers AI, paintings in the repo, the painted render path
-depends_on: [p3c-weekly-images, p3c-router-paint, p3c-writer-images]
+depends_on: [p3c-weekly-images, p3c-router-paint, p3c-writer-images, p3c-router-diagram]
 role: cso
 notes: |
   HARNESS.md section 6b, new external integration. New section 4 rows with file:line controls:
@@ -11,6 +11,8 @@ notes: |
   - image prompts: model-written text sent to a third party and shown in the PR body;
   - images committed to a public repo (growth, content the owner did not look at closely);
   - compose with image inputs (paths escaped, argument list, timeout).
+  - diagram scenes (p3c-replan-animation): no new integration or secret; model-written labels and
+    values drawn through libass (escaping, caps), and the voice re-pin (am_liam weights hash).
   Carry over the slice 1 seeds the old p3-cso listed (visual data caps, ASS escaping, art assets).
   The owner's sign-off joins the go-live gates.
 paths_allowed:

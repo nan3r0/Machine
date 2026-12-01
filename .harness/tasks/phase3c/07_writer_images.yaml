@@ -4,6 +4,10 @@ depends_on: [p3c-validate-images]
 role: implementer
 notes: |
   generate.py only. .harness/handoffs/p3c-plan.md, "Script writer".
+  Re-plan 2026-12-01 (.harness/handoffs/p3c-replan-animation.md), overriding the notes below where
+  they differ: a "chart" or "steps" script gets a per-scene `diagram` enum (with "none") and an
+  `items` array instead of image prompts (test_generate_diagram.py); a story or map script gets image
+  prompts. Every painted script chains (no "steps" exception). Still one call per script.
   - Still exactly one generate_json call per write_script. WRITER_MAX_CALLS_PER_BATCH and the p4d
     quota guard (GeminiQuotaError, GEMINI_MAX_CONSECUTIVE_ERRORS) are untouched.
   - Writer schema: flat per-scene fields `image` (string; empty keeps the previous painting),
@@ -27,11 +31,13 @@ paths_allowed:
   - pipeline/script/generate.py
 tests:
   - tests/script/test_generate_visuals.py
+  - tests/script/test_generate_diagram.py
 acceptance: tests/script/test_generate_visuals.py::test_acceptance
 context_files:
   - .harness/handoffs/p3c-plan.md
+  - .harness/handoffs/p3c-replan-animation.md
   - pipeline/script/generate.py
   - pipeline/script/validate.py
   - tests/script/test_generate_visuals.py
   - tests/script/gemini_fakes.py
-max_turns: 25
+max_turns: 30

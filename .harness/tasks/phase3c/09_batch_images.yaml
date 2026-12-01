@@ -4,6 +4,10 @@ depends_on: [p3c-validate-images]
 role: implementer
 notes: |
   batch.py only. .harness/handoffs/p3c-plan.md, "Script writer".
+  Re-plan 2026-12-01 (.harness/handoffs/p3c-replan-animation.md): also diagram scenes
+  (test_batch_diagram.py). The PR body shows each diagram's kind and items; the exact check runs on
+  every item; a value miss drops the value (a kind left without a needed value becomes "title"), a
+  label miss drops the diagram. The fewer-prompts flag applies to painted scripts only.
   - `_script_section` shows each scene's image prompt (or "same picture"), camera and overlay as
     same-line code spans (`_code`). A script with fewer than IMAGES_PER_VIDEO[0] prompts (valid, since
     validate enforces only the maximum) gets a Flag.
@@ -16,11 +20,13 @@ paths_allowed:
   - pipeline/script/batch.py
 tests:
   - tests/script/test_batch_visuals.py
+  - tests/script/test_batch_diagram.py
 acceptance: tests/script/test_batch_visuals.py::test_acceptance
 context_files:
   - .harness/handoffs/p3c-plan.md
+  - .harness/handoffs/p3c-replan-animation.md
   - pipeline/script/batch.py
   - pipeline/factcheck/exact.py
   - tests/script/test_batch_visuals.py
   - lessons.md
-max_turns: 25
+max_turns: 30
