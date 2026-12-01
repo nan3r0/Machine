@@ -101,18 +101,24 @@ def test_item_caps_fit_one_full_scene() -> None:
 def test_seven_scripts_at_every_cap_fit_the_pr_body() -> None:
     """Extends tests/script/test_batch.py::test_body_at_every_cap_fits. Phase 2 worst case: 6920
     characters of fields a script (titles 200, narration 1500, facts 2600, description 1000, tags
-    300, 11 flags 1320), and the body built from them measured 51441 for 7 scripts on 2026-11-26.
-    Phase 3 adds per scene a same-line set and pose code span, and per data scene up to
-    VISUAL_ITEMS_MAX label and value spans plus one exact-check flag."""
+    300, 11 flags 1320), and the body built from them measured 51441 for 7 scripts on 2026-11-26
+    (re-measured 2026-12-01: the same). Phase 3c (p3c-contracts-script) adds per scene a camera and
+    a motion code span, per overlay its kind, label and value spans and one exact-check flag, and per
+    script a fewer-paintings flag and the hook or loop line flag Phase 2b added. Image prompts are
+    not in the body: 7 * IMAGES_PER_VIDEO[1] * IMAGE_PROMPT_MAX_CHARS alone is over the room left.
+    The real body at every cap is built in tests/script/test_batch_visuals.py."""
     span = 4  # "` " and " `" around a span with no backtick in it
     measured_phase2 = 51_441
-    longest_set = max(len(s) for s in c.SET_IDS)
-    longest_pose = max(len(p) for p in c.POSES)
-    per_scene = 3 + 2 * span + longest_set + longest_pose
-    items = c.VISUAL_DATA_SCENES_MAX * c.VISUAL_ITEMS_MAX
+    room = c.PR_BODY_MAX_CHARS - measured_phase2
+    assert c.SCRIPTS_PER_BATCH * c.IMAGES_PER_VIDEO[1] * c.IMAGE_PROMPT_MAX_CHARS > room
+    longest_camera = max(len(m) for m in c.CAMERA_MOVES)
+    longest_motion = max(len(m) for m in c.MOTION_LAYERS)
+    longest_kind = max(len(k) for k in c.OVERLAY_KINDS)
+    per_scene = 3 + 2 * span + longest_camera + longest_motion
+    per_overlay = 3 + 3 * span + longest_kind + c.VISUAL_LABEL_MAX_CHARS + c.VISUAL_VALUE_MAX_CHARS
     flag = c.REASON_MAX_CHARS + 20  # "- Scene n: " and a span
-    per_script = (c.SCENES_MAX * per_scene + c.VISUAL_TEXT_MAX_CHARS + items * 2 * (span + 2)
-                  + c.VISUAL_DATA_SCENES_MAX * flag)
+    flags = c.VISUAL_DATA_SCENES_MAX + 2  # one per overlay, fewer paintings, the second spoken-extra
+    per_script = c.SCENES_MAX * per_scene + c.VISUAL_DATA_SCENES_MAX * per_overlay + flags * flag
     total = measured_phase2 + c.SCRIPTS_PER_BATCH * per_script
     assert total <= c.PR_BODY_MAX_CHARS, f"{total} characters"
 

@@ -196,6 +196,13 @@ IMAGE_PROMPT_MAX_CHARS = 300  # one scene's prompt as the writer gives it, befor
 IMAGES_PER_VIDEO = (4, 8)  # (min, max) paintings in one video
 # SCRIPTS_PER_BATCH * IMAGES_PER_VIDEO[1]; a third of the daily allowance, so a rerun still fits.
 FLUX_MAX_IMAGES_PER_BATCH = 56
+# Painted scene data (p3c-contracts-script; owner G2b and the re-plan of 2026-12-01). image, camera,
+# overlay and motion are allowed only in these templates; "chart" and "steps" scripts are diagram videos.
+PAINTED_TEMPLATES = ("story", "map")
+OVERLAY_KINDS = ("counter", "timer", "percent")  # the value type, not the look
+OVERLAY_UNIT_MAX_CHARS = 3  # a counter's short unit after the number, such as "m", "km" or "kg"
+OVERLAY_TIMER_MAX_S = 3599  # a timer value is whole seconds, shown as m:ss, so at most 59:59
+MOTION_LAYERS = ("fog", "ripples", "snow", "dust", "bubbles")  # p3c-motion-spike M1, M2, M3
 
 # The compose call of a 90 s video must take under half of COMPOSE_TIMEOUT_S (the spike used 11%).
 RENDER_BUDGET_S = COMPOSE_TIMEOUT_S / 2
