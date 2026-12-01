@@ -36,11 +36,13 @@ def source(n: int) -> SourceFile:
 
 
 def writer_answer(src: SourceFile, extra: str = "") -> dict[str, Any]:
-    """7 scenes, each one fact text plus 11 plain words: 2 + 7 * 22 + 2 = 158 words."""
+    """7 scenes, each one fact text plus 11 plain words: 2 + 7 * 22 + 2 = 158 words. Template
+    "steps" (a diagram video), so the painted-only fewer-paintings flag of p3c-batch-images stays out
+    of these tests; painted scripts are tested in test_batch_visuals.py."""
     scenes = [{"narration": f"{fact.text} {SHORT}.", "on_screen_text": "case", "source_fact_ids": [fact.id]}
               for fact in src.facts[:7]]
     scenes[0]["narration"] += extra
-    return {"template": "story", "hook": "Listen closely.", "scenes": scenes, "loop_line": "Still listening.",
+    return {"template": "steps", "hook": "Listen closely.", "scenes": scenes, "loop_line": "Still listening.",
             "title": f"Mystery {src.facts[0].id // 100} solved", "description": "Source: Harbor Office.",
             "tags": ["mystery"]}
 

@@ -106,7 +106,7 @@ Goal: Workflow A opens a real pull request of 7 fact-checked scripts, with flags
 
 ### Phase 3: visual templates (slice 1)
 
-> Superseded in part (owner, 2026-11-28): the host, the data cards and the flat sets below are being retired by Phase 3c (`.harness/handoffs/p3c-plan.md`): AI paintings with zoom transitions, art overlays and a deep male voice. R19 and R20 are rewritten when the p3c contract tasks land; until then do not build from them.
+> Superseded in part (owner, 2026-11-28): the host, the data cards and the flat sets below are being retired by Phase 3c (`.harness/handoffs/p3c-plan.md`): AI paintings with zoom transitions, art overlays and a deep male voice. R19 and R20 are rewritten when the p3c contract tasks land; until then do not build from them. R19 and R21 are replaced for painted scripts by R19c and R21c (Phase 3c below).
 
 Goal: every video shows the recurring host, flat parallax sets and, where the script has numbers, data cards, so two videos on similar topics look clearly different (PLAN.md section 11). Planned 2026-11-25 (`.harness/handoffs/p3-plan.md`), method A from p3-spike. Painted sets (Flux, slice 2) and b-roll (D10) are out of this slice.
 
@@ -131,6 +131,21 @@ Goal: every video shows the recurring host, flat parallax sets and, where the sc
 - R22.1 M0: spike stills and the host still sheet approved by the owner (done 2026-11-25 and 2026-11-26).
 - R22.2 M1: the owner dispatches `render.yml` on the p3-wiring branch for `sample-65s` and `tests/fixtures/scripts/demo-data.json`, visual QA reviews the frames, and the owner watches the mp4.
 - R22.3 M2: the first Workflow A run (R13.5) opens a PR whose scripts choose sets and poses.
+
+### Phase 3c: painted scenes (script side)
+
+Rows locked by p3c-contracts-script (2026-12-01). Diagram videos ("chart" and "steps" scripts) get their rows from p3c-contracts-diagram-script.
+
+**R19c. Painted scene data.**
+- R19c.1 In a `PAINTED_TEMPLATES` script ("story", "map") `visual.data` holds only the optional keys `image` (a non-blank prompt of at most `IMAGE_PROMPT_MAX_CHARS`), `camera` (`CAMERA_MOVES`), `motion` (`MOTION_LAYERS`; absent means none) and `overlay` (`{kind, label, value}`, kind in `OVERLAY_KINDS`). `set`, `pose` and `items` are no longer allowed there, and `image`, `camera`, `motion` and `overlay` are not allowed in a "chart" or "steps" script. `{}` stays valid in every template.
+- R19c.2 At most `IMAGES_PER_VIDEO[1]` prompts and `VISUAL_DATA_SCENES_MAX` overlays a script; scene 1 has a prompt whenever any scene has one. Fewer than `IMAGES_PER_VIDEO[0]` prompts is valid.
+- R19c.3 Overlay values: counter is digits with optional thousands commas and decimals, an optional leading `$` and an optional unit of up to `OVERLAY_UNIT_MAX_CHARS` letters; timer is whole seconds from 1 to `OVERLAY_TIMER_MAX_S` (shown as m:ss); percent is an integer 0 to 100 followed by `%`. Label at most `VISUAL_LABEL_MAX_CHARS`, value at most `VISUAL_VALUE_MAX_CHARS`. Prompts, labels and values pass the published-field text rules.
+
+**R21c. Writer and PR body.**
+- R21c.1 The writer asks for image prompts, camera, motion and an overlay in the same single Gemini call, as flat per-scene fields with no anyOf. A broken field is dropped in code with no retry; prompts and overlays past the caps are dropped in scene order. A "chart" or "steps" script keeps none of them.
+- R21c.2 The writer prompt asks for one continuous journey through the story's places with a recurring setting and palette, no recurring character, no named or real person, no text or signs, people only as distant silhouettes, and clear space in the upper third for an overlay's number. The style prefix is added by flux_cf.
+- R21c.3 Value matching: an overlay's label and value go through the exact check unchanged against the scene's cited facts, so "3219" matches "3,219" and "95%" matches "95 percent". A miss is a Flag and the overlay is dropped; the scene keeps its picture.
+- R21c.4 A painted script with fewer than `IMAGES_PER_VIDEO[0]` prompts gets a Flag. The PR body shows each scene's camera, motion and overlay as same-line code spans and stays under `PR_BODY_MAX_CHARS` at every cap. Image prompt text is not in the body; it is in the committed queue JSON in the same PR.
 
 ### Phase 4: publishing (YouTube first)
 
@@ -253,6 +268,9 @@ Assumed by Claude (owner can overrule):
 - 2026-11-26: The owner approved the host still sheet (`assets/character/host.yaml`) and made the host the channel mascot: every video opens with the host saying the hook on one generic backdrop (no house set), fades into the story scenes, and ends with a short host outro. The intro and outro reuse the hook and loop line, so the schema does not change; a long hook or loop line keeps its words and the next story scene shows for the rest.
 - 2026-11-28: The voice is the deep male `bm_lewis` at speed 0.9 (owner gate G1, p3c-voice-samples spike). Its measured 147 wpm makes the word range 152 to 220 and the target 159. Kokoro paces by syllables, so the length decision moves from the word count to the predicted seconds (syllables at 275.9 a minute plus 0.212 s per full stop) inside 62 to 90 s; the word range stays as a size cap (task p3c-contracts-voice, built by p3c-syllables). Supersedes the 144 wpm entry of 2026-11-16.
 - 2026-12-01: The voice is the deep male `am_liam` (lang code `a`, American English) at speed 0.75 (owner gate G1b, p3c-voice-liam spike), replacing `bm_lewis`. Its measured 148 wpm makes the word range 153 to 222 and the target 160. Its fitted full-stop pause came out negative (-0.149 s), so the pause is locked at 0 and the predicted seconds are syllables at 253.5 a minute (largest residual 3.34 s); syllable guide 262 to 380, target 275 (task p3c-contracts-voice-liam). Supersedes the 2026-11-28 entry.
+- 2026-11-28: Owner gate G2 (p3c-render-spike): Ken Burns K1 (upscale 4 times, then zoompan), F1 centre crop to 9:16, T1 xfade zoomin at 0.5 s, and `FLUX_STYLE_PREFIX` as worded. The ring overlay and boxed overlays are rejected.
+- 2026-12-01: Owner gate G2b (p3c-motion-spike, run 46175815740): paintings with Ken Burns and zoom transitions are the painted baseline; C1 chained camera with surge easing and end zoom 1.25; motion layers M1 fog, M2 ripples (chosen per scene) and M3 particles (snow, dust, bubbles), picked per scene by the writer as `motion`; the overlay number in the top zone (O1, the prompt leaves "empty open sky filling the upper third of the picture"); the fog reveal for a percent (O2). Every painted script chains. Re-plan of the same day: "chart" and "steps" scripts become diagram videos and "story" and "map" stay painted, so sample-65s moves to "story". Locked in p3c-contracts-script (R19c, R21c).
+- 2026-12-01, proposed by p3c-contracts-script, owner to confirm: image prompts are not shown in the weekly PR body. Seven scripts of eight 300-character prompts do not fit `PR_BODY_MAX_CHARS` on top of the Phase 2 worst case; the prompts stay reviewable in the committed queue JSON next to the paintings. Changes the p3c-plan "Script writer" line.
 
 ## 8. Open questions
 
