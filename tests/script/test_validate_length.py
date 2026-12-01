@@ -3,8 +3,9 @@
 Kokoro paces by syllables and full-stop pauses, not words, so validate predicts the seconds of
 `script.narration_text()` as syllables / SPEECH_SYLLABLES_PER_MIN * 60 + full stops *
 SPEECH_FULL_STOP_PAUSE_S and rejects a script outside TIKTOK_SECONDS. The word range stays as a
-size cap. The rate and pause were fitted in the p3c-voice-samples spike with exactly the counting
-rules below, so these tests lock those rules and nothing more (no silent-e rule).
+size cap. The rate and pause were fitted in the p3c-voice-liam spike (am_liam at 0.75, pause locked
+at 0 s) with exactly the counting rules below, so these tests lock those rules and nothing more
+(no silent-e rule).
 
 Public functions in pipeline/script/validate.py, each on any text:
 - `spell_numbers(text) -> str`: every `\\d+(?:,\\d{3})*(?:\\.\\d+)?` spelled as Kokoro reads it, the
@@ -38,7 +39,8 @@ PER_SYLLABLE_S = 60 / constants.SPEECH_SYLLABLES_PER_MIN
 PAUSE_S = constants.SPEECH_FULL_STOP_PAUSE_S
 MARGIN_S = 0.5  # boundary cases sit this far from a bound, so float rounding cannot flip them
 # The short-word text the Phase 2 tests used. It passes the word rule, but the spike's short-word
-# text (175 words) spoke in only 49.05 s, so this one is under the 62 s floor too.
+# text (175 words) spoke in only 46.62 s, so this one (180 words, 249 syllables, about 59 s
+# predicted) is under the 62 s floor too.
 SHORT_WORDS = ("the sound came back again and again across the cold dark water "
                "and nobody on the ships could say what made it")
 
@@ -69,7 +71,7 @@ def script_of(words: int, syllables: int) -> Script:
 
 def syllables_for(seconds: float) -> int:
     """Syllables of a script_of() script whose predicted seconds are closest to `seconds` (one
-    syllable is about 0.22 s, well inside MARGIN_S)."""
+    syllable is about 0.24 s, well inside MARGIN_S)."""
     return round((seconds - 2 * PAUSE_S) / PER_SYLLABLE_S)
 
 
@@ -180,16 +182,16 @@ def test_predicted_seconds_just_outside_fail(words: int, seconds: float) -> None
 
 
 def test_hook_and_loop_line_count() -> None:
-    """The rule reads narration_text(), not only the scenes: 60 more hook sentences add about 38 s."""
+    """The rule reads narration_text(), not only the scenes: 69 more hook sentences add about 33 s."""
     inside = script_of(constants.TIKTOK_WORDS[0], syllables_for(LOW_S + MARGIN_S))
     assert validate.problems(inside) == []
-    long_hook = make_script(hook="Listen. " * 60, loop_line=inside.loop_line,
+    long_hook = make_script(hook="Listen. " * 70, loop_line=inside.loop_line,
                             scenes=[s.model_dump() for s in inside.scenes])
     assert length_problems(long_hook)
 
 
 def test_long_words_inside_the_word_range_are_rejected() -> None:
-    """160 words of three syllables predict about 105 s."""
+    """156 words, mostly of three syllables, predict about 110 s."""
     script = make_script(hook="Listen.", loop_line="Gone.",
                          scenes=[scene(" ".join(["memory"] * 22), [101]) for _ in range(7)])
     assert constants.TIKTOK_WORDS[0] <= len(script.narration_words()) <= constants.TIKTOK_WORDS[1]
