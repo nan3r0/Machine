@@ -105,6 +105,9 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R20.5 | `tests/test_render_one_visuals.py::test_acceptance` (heavy; writes golden frames, the strip and consecutive frames) |
 | R21.1 | tests/script/test_generate_visuals.py::test_acceptance (rewritten by p3c-contracts-script) |
 | R21.2, R21.3 | tests/script/test_batch_visuals.py::test_acceptance (rewritten by p3c-contracts-script), `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body` |
+| R19d.1 to R19d.3 | `tests/script/test_validate_diagram.py::test_acceptance` |
+| R21d.1 | `tests/script/test_generate_diagram.py::test_acceptance` |
+| R21d.2, R21d.3 | `tests/script/test_batch_diagram.py::test_acceptance`, `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body` |
 | Phase 3c Flux client | `tests/visuals/test_flux_cf.py::test_acceptance` |
 | R22.1 to R22.3 | Manual, owner (M0, M1, M2) |
 
