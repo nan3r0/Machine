@@ -203,6 +203,48 @@ OVERLAY_KINDS = ("counter", "timer", "percent")  # the value type, not the look
 OVERLAY_UNIT_MAX_CHARS = 3  # a counter's short unit after the number, such as "m", "km" or "kg"
 OVERLAY_TIMER_MAX_S = 3599  # a timer value is whole seconds, shown as m:ss, so at most 59:59
 MOTION_LAYERS = ("fog", "ripples", "snow", "dust", "bubbles")  # p3c-motion-spike M1, M2, M3
+
+# Painted render (p3c-contracts-render). G2 approved K1, F1 and T1 (p3c-render-spike); G2b approved the
+# chained camera C1, every motion layer, the top overlay zone and the O2 fog reveal (p3c-motion-spike,
+# run 46175815740; owner 2026-12-01). The full stack took 0.31 of RENDER_BUDGET_S for 84.7 s of voice.
+IMAGES_DIR = "queue/images"  # paintings at IMAGES_DIR/<script id>/<scene>.jpg, scene 1-based
+KB_UPSCALE = 4  # K1: scale the crop up this many times before zoompan, so the push does not step
+IMAGE_FIT = "crop"  # F1: centre crop of the square painting to 9:16
+TRANSITION = "zoomin"  # T1: FFmpeg xfade transition at each picture change
+TRANSITION_S = 0.5  # centred on the picture change
+SHOT_MIN_S = 1.5  # longer than two transitions; a shorter picture span keeps the previous painting
+# C1: every shot of a painted video opens pulled out and ends pushed in, so the zoom carries through
+# each cut. "Surge" easing: u = p + CHAIN_SURGE * sin(2 pi p) / (2 pi) over the shot's progress p, and
+# zoom = CHAIN_OPEN_ZOOM * (CHAIN_END_ZOOM / CHAIN_OPEN_ZOOM) ** u. Pans drift across the crop margin
+# the zoom leaves (pan_left right to left, pan_right left to right) on top of the push.
+CHAIN_OPEN_ZOOM = 1.0
+CHAIN_END_ZOOM = 1.25
+CHAIN_SURGE = 0.6  # the zoom rate is 1.6 times its mean at both cuts and 0.4 times mid-shot
+# Motion layers, each made once per shot at low resolution and scrolled. Drift in px a frame.
+FOG_RGB = "C9D3DA"
+FOG_DRIFT_PX = 0.3
+RIPPLE_PX = 3  # largest displacement
+RIPPLE_DRIFT_PX = 1.0
+RIPPLE_CALM_TOP = 0.35  # share of the frame height at the top with no ripples
+PARTICLE_DRIFT_PX = {"snow": (0.6, 2.0), "dust": (0.8, -0.2), "bubbles": (0.0, -2.0)}  # (dx, dy)
+PARTICLE_ALPHA = 0.55
+PARTICLE_CELL_PX = 6
+# O1: the overlay number and label as large type in the painting's top zone, no box and no ring.
+OVERLAY_NUM_POS = (540, 470)  # centre; the writer asks for open sky in the upper third
+OVERLAY_LABEL_POS = (540, 610)
+OVERLAY_NUM_FONT_SIZE = 210  # shrinks only to fit the safe width
+OVERLAY_LABEL_FONT_SIZE = 60
+OVERLAY_NUM_RGB = CARD_ACCENT_RGB
+OVERLAY_LABEL_RGB = "F2E6CC"
+OVERLAY_HALO_RGB = "141418"  # soft dark halo in place of an outline
+OVERLAY_HALO_BLUR = 8
+OVERLAY_DELAY_S = 0.3  # after the scene start
+OVERLAY_FADE_S = 0.4  # in and out
+OVERLAY_DRIFT_PX = 24  # upward over the scene
+# O2: for a percent, dark fog closes in on the number over the count-up until it covers that share.
+IRIS_RGB = "1C262D"
+IRIS_ALPHA = 0.9
+IRIS_EDGE_PX = 32
 # Diagram scene data (p3c-contracts-diagram-script; owner G6 2026-12-01: one look per video, no
 # "title" kind). A "chart" or "steps" script is a diagram video; `diagram` and `items` only there.
 DIAGRAM_TEMPLATES = ("chart", "steps")
