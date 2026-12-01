@@ -406,7 +406,7 @@ Test added: `tests/visuals/test_charts.py::test_override_tags_reach_libass`.
 ### 2026-11-26: card text fit was guessed instead of measured
 
 What happened: p3-cards sized label text with a 0.6 em average character width. An all-caps 24-character label ran past the panel edge, and two review rounds were spent before the width was measured.
-Why it happened (root cause, not symptom): capitals in Montserrat Bold average about 0.735 em and the widest ("A") is 0.756 em, so a guess based on lowercase text is too small.
+Why it happened (root cause, not symptom): capitals in Montserrat Bold average about 0.735 em and a guess based on lowercase text is too small. (Corrected 2026-12-01 from a font-file measurement: the widest capital is W at 1.163 em, not A, which is 0.766 em. A 0.76 em estimate still undersizes labels heavy in W or M.)
 How it was caught: Gate 2 round 2 by geometry, then confirmed by measuring the font with Pillow.
 Fix: width estimate 0.76 em, one shared fit helper, and tests with all-caps labels (PR #197).
 Rule going forward: measure text widths from the real font file, and test the widest valid input (all capitals at the length cap).
