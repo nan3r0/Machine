@@ -35,7 +35,7 @@ Goal: a hand-written script JSON becomes a good 65 s MP4, inside GitHub Actions.
 - R1.2 A script with a missing or wrong-typed field is rejected with an error naming the field.
 
 **R2. Voice.** Kokoro turns narration text into a mono wav.
-- R2.1 The wav is non-empty and its duration fits the word count at roughly 147 wpm (voice `bm_lewis`, speed 0.9).
+- R2.1 The wav is non-empty and its duration fits the word count at roughly 148 wpm (voice `am_liam`, speed 0.75).
 - R2.2 Model weights load from a cache directory given by the caller.
 - R2.3 If Kokoro fails, the run fails with an error. It never continues with a silent or empty file.
 
@@ -252,6 +252,7 @@ Assumed by Claude (owner can overrule):
 - 2026-11-25: Method A chosen after p3-spike: sets, host and cards are libass events in one `scenes.ass` (64 s render for 70 s of video against 140 s for PNG layers, and smoother).
 - 2026-11-26: The owner approved the host still sheet (`assets/character/host.yaml`) and made the host the channel mascot: every video opens with the host saying the hook on one generic backdrop (no house set), fades into the story scenes, and ends with a short host outro. The intro and outro reuse the hook and loop line, so the schema does not change; a long hook or loop line keeps its words and the next story scene shows for the rest.
 - 2026-11-28: The voice is the deep male `bm_lewis` at speed 0.9 (owner gate G1, p3c-voice-samples spike). Its measured 147 wpm makes the word range 152 to 220 and the target 159. Kokoro paces by syllables, so the length decision moves from the word count to the predicted seconds (syllables at 275.9 a minute plus 0.212 s per full stop) inside 62 to 90 s; the word range stays as a size cap (task p3c-contracts-voice, built by p3c-syllables). Supersedes the 144 wpm entry of 2026-11-16.
+- 2026-12-01: The voice is the deep male `am_liam` (lang code `a`, American English) at speed 0.75 (owner gate G1b, p3c-voice-liam spike), replacing `bm_lewis`. Its measured 148 wpm makes the word range 153 to 222 and the target 160. Its fitted full-stop pause came out negative (-0.149 s), so the pause is locked at 0 and the predicted seconds are syllables at 253.5 a minute (largest residual 3.34 s); syllable guide 262 to 380, target 275 (task p3c-contracts-voice-liam). Supersedes the 2026-11-28 entry.
 
 ## 8. Open questions
 

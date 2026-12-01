@@ -77,14 +77,14 @@ All of these live in `pipeline/constants.py` and nowhere else.
 |---|---|---|
 | Resolution, frame rate | 1080x1920, 30 fps | PLAN.md section 2 |
 | Loudness | -14 LUFS integrated, tolerance 1 LU | PLAN.md section 2 |
-| Speech rate | 147 wpm (measured with `bm_lewis` at speed 0.9: sample-65s, 167 words, in 72.55 s and demo-data, 181 words, in 69.58 s, p3c-voice-samples spike) | PLAN.md section 4 |
-| Predicted length | syllables / 275.9 a minute + 0.212 s per full stop (`SPEECH_SYLLABLES_PER_MIN`, `SPEECH_FULL_STOP_PAUSE_S`; least-squares fit over the spike's four texts, largest residual 3.46 s), inside 62 to 90 s. Syllables are `[aeiouy]+` groups per word after digits are spelled out; the counting rules are locked in `tests/script/test_validate_length.py` | PLAN.md section 4, R12.1 |
-| 65 s format (the only format: every video is over a minute; `TIKTOK_*` in code) | Target about 65 s and 159 words; accepted 62 to 90 s of predicted length, with at most 152 to 220 words as a size cap (the seconds at 147 wpm, rounded inwards). Syllable size guide `TIKTOK_SYLLABLES` 264 to 381, target 276 | PLAN.md section 4 |
+| Speech rate | 148 wpm (measured with `am_liam` at speed 0.75: sample-65s, 167 words, in 71.22 s and demo-data, 181 words, in 69.92 s, p3c-voice-liam spike) | PLAN.md section 4 |
+| Predicted length | syllables / 253.5 a minute + 0 s per full stop (`SPEECH_SYLLABLES_PER_MIN`, `SPEECH_FULL_STOP_PAUSE_S`; the fitted pause was negative, so it is locked at 0 and the rate is a least-squares fit on syllables alone over the spike's four texts, largest residual 3.34 s), inside 62 to 90 s. Syllables are `[aeiouy]+` groups per word after digits are spelled out; the counting rules are locked in `tests/script/test_validate_length.py` | PLAN.md section 4, R12.1 |
+| 65 s format (the only format: every video is over a minute; `TIKTOK_*` in code) | Target about 65 s and 160 words; accepted 62 to 90 s of predicted length, with at most 153 to 222 words as a size cap (the seconds at 148 wpm, rounded inwards). Syllable size guide `TIKTOK_SYLLABLES` 262 to 380, target 275 | PLAN.md section 4 |
 | Longest allowed silence | 1.5 s | PLAN.md section 7 |
 | Caption safe zone | Nothing in the top 15%, bottom 25% or right 15% of the frame, plus a 5% left margin: x from 54 to 918 px, y from 288 to 1440 px | Platform UI overlap |
 | File size range | 100 KB to 100 MB. Smaller means an empty or broken render; the top is far below every platform's upload limit | PLAN.md section 7 |
-| Voice | Kokoro-82M, voice `bm_lewis` (lang code `b`, British English), speed 0.9, mono wav at 24 kHz; silent if the peak stays below 0.01 of full scale | Kokoro's native output |
-| Voice length check | Within 40% of the word count's duration at 147 wpm | R2.1 |
+| Voice | Kokoro-82M, voice `am_liam` (lang code `a`, American English), speed 0.75, mono wav at 24 kHz; silent if the peak stays below 0.01 of full scale | Kokoro's native output |
+| Voice length check | Within 40% of the word count's duration at 148 wpm | R2.1 |
 | Alignment slack | Word timings may end up to 0.05 s past the voice | Rounding |
 | FFmpeg render | Audio 48 kHz, true peak -1 dBTP, 600 s timeout per FFmpeg call, last 20 stderr lines in errors | Player support, loudnorm linear mode, run 43873059742 |
 | QA tools | fps tolerance 0.01, 300 s timeout per ffprobe or silencedetect call, last 5 stderr lines in errors | |
@@ -94,7 +94,7 @@ Phase 2 numbers (owner decisions D5 and D6):
 | Rule | Value | Source |
 |---|---|---|
 | Scripts per batch | 7 | PLAN.md section 11 |
-| Word target | 159 (65 s at 147 wpm) inside the 152 to 220 size cap | PLAN.md section 4 |
+| Word target | 160 (65 s at 148 wpm) inside the 153 to 222 size cap | PLAN.md section 4 |
 | Writer and checker models | Writer `gemini-3.8-flash`, checker `gemini-3.5-flash-lite` at temperature 0; never a `gemini-2.5-*` or preview model. Model ids retire: someone checks the Gemini deprecations page every few months | D5, PRD.md section 7 |
 | Model calls per batch | At most 14 writer and 14 checker calls (7 scripts plus one retry or rewrite each), counted as made. The caps count logical calls: the client's one retry means each call can make 2 HTTP requests, so a run makes up to 28 HTTP requests per model, and each model's free daily limit must cover 28. Runs of `weekly_scripts.yml` never overlap (concurrency group `weekly-scripts`, CSO P2-6). 120 s timeout per call; one retry after 10 s on HTTP 429, a 5xx or a timeout, except a 429 whose body names a per-day limit, which is sent once and stops the batch (so does `GEMINI_MAX_CONSECUTIVE_ERRORS` scripts in a row left out by a Gemini error); HTTP 404 (retired model) fails at once | PLAN.md section 3 |
 | Published fields | Title up to 100 characters (YouTube's limit), description up to 1000, at most 10 tags of up to 30 characters, 500 in total; no URLs, `<` or `>` anywhere | CSO P1-3, D6 |
@@ -142,7 +142,7 @@ Pinned by p1-contracts on 2026-11-15 to the newest stable release at least two w
 - System: `ffmpeg` and `espeak-ng` (apt).
 - Licence note, `espeakng-loader` 0.2.4 (pulled in by `misaki[en]`, checked 2026-11-22): the release has no licence. Its commit [`146599e`](https://github.com/thewh1teagle/espeakng-loader/tree/146599e29be31bf17d99f0bcb7dbb2f92aef3d95) has no LICENSE file and the wheel has no licence metadata. The author added an [MIT LICENSE](https://github.com/thewh1teagle/espeakng-loader/blob/main/LICENSE) later (commit `0ddc87a`, 2025-11-01), and 0.2.4 is still the latest release on PyPI. The manylinux x86_64 wheel bundles `libespeak-ng.so.1.52.0` and `espeak-ng-data/`, which are [GPL-3.0](https://github.com/espeak-ng/espeak-ng). No GPL files are tracked in the repo or distributed by it: the wheel is installed on the runner at run time and the repo, though public, holds none of its files. Nothing forbids commercial use, so this is a note, not a go-live blocker. Re-check if an image or artifact containing these files is ever distributed.
 
-Voice package: `kokoro` (PyTorch, misaki G2P), by owner decision, for voice and timing quality. Weights come from the Hugging Face repo `hexgrad/Kokoro-82M` at commit `f3ff3571791e39611d31c381e3a41a3af07b4987` (`VOICE_REPO_REVISION`) into the cache folder the caller passes, and each loaded file (`config.json`, `kokoro-v1_0.pth`, `voices/bm_lewis.pt`) is checked against its sha256 in `VOICE_FILE_SHA256` before use. Alignment uses the whisper `small.en` model (`ALIGN_MODEL_NAME`), downloaded into the same cache folder; openai-whisper checks its sha256 itself.
+Voice package: `kokoro` (PyTorch, misaki G2P), by owner decision, for voice and timing quality. Weights come from the Hugging Face repo `hexgrad/Kokoro-82M` at commit `f3ff3571791e39611d31c381e3a41a3af07b4987` (`VOICE_REPO_REVISION`) into the cache folder the caller passes, and each loaded file (`config.json`, `kokoro-v1_0.pth`, `voices/am_liam.pt`) is checked against its sha256 in `VOICE_FILE_SHA256` before use. Alignment uses the whisper `small.en` model (`ALIGN_MODEL_NAME`), downloaded into the same cache folder; openai-whisper checks its sha256 itself.
 
 Install order: CI installs `torch` and `torchaudio` from the PyTorch CPU index alone and without their dependencies (`--no-deps --index-url https://download.pytorch.org/whl/cpu`), then every requirements file from PyPI alone. No requirements file names an extra index, so no package can be resolved from both. Direct wheel URLs carry a `#sha256=` fragment.
 
