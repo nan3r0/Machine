@@ -366,5 +366,7 @@ Specialist reviews: visual QA for overlays, compose-stills, router-paint, diagra
 | p3b-lipsync-wiring | done (PR #214) | `voice_levels` reads voice.wav and the router passes levels to the host; acceptance test fixed on `plan/p3b-lipsync-wiring-tests` (PR #213); owner still watches the mouth in a render |
 | p3c-voice-samples | done | owner picked bm_lewis at 0.9 (G1) 2026-11-28; `spike/p3c-voice` is to be deleted |
 | p3c-render-spike | done | owner approved K1 4x, F1, T1 and the Flux stills (G2 partial); G4 decided: Workflow A. `spike/p3c-paint` kept until the motion spike copies its code |
+| p3c-motion-spike | done | re-run 2026-12-01 made 19 of 19 real paintings; painted baseline accepted (G2b in part); results in `.harness/handoffs/p3c-motion-spike.md` |
+| p3c-blender-spike | done | owner chose hybrid 2026-11-29: Blender is a later phase, nothing in Phase 3c |
 | p3c-flux-client | done (PR #223) | stdlib Cloudflare Flux client; wiring into the painting stage is next |
 | p3c-contracts-voice | done (PR #226) | bm_lewis pin, syllable rate constants, locked length tests (`test_validate_length.py` skipped until p3c-syllables); the length decision is predicted seconds, words are a size cap |
