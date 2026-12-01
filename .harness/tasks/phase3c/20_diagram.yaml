@@ -1,5 +1,5 @@
 id: p3c-diagram
-title: Diagram scenes - title, counter, percent, compare and steps drawn frame by frame as libass events
+title: Diagram scenes - counter, percent, compare and steps drawn frame by frame as libass events
 depends_on: [p3c-contracts-diagram-render, p3c-overlays]
 role: implementer
 notes: |
@@ -7,8 +7,9 @@ notes: |
   owner approved at G6 from p3c-diagram-spike. Python computes each moving thing per frame (or per
   `\move` segment, as G6 picked) and emits ass_kit drawings; no image files, no Flux, no new
   dependency. Counters and percents call overlays.py's count-up with the diagram palette. Escape
-  every label and value for ASS. If the five kinds are too much for one session, write a partial
-  handoff after the first three; do not widen paths. Visual QA on the golden frames.
+  every label and value for ASS. G6 kept four kinds and no particles. If the four kinds are too much
+  for one session, write a partial handoff after the first two; do not widen paths. Visual QA on the
+  golden frames.
 paths_allowed:
   - pipeline/visuals/diagram.py
 tests:

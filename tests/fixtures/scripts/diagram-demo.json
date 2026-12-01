@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "id": "diagram-demo",
+  "topic": "How the sailing stones of Death Valley move",
+  "template": "chart",
+  "hook": "In a dry lake in Death Valley, rocks move on their own.",
+  "scenes": [
+    {
+      "narration": "The lake bed is called Racetrack Playa. Scattered across its flat, cracked surface are heavy stones. Behind each one runs a long, winding track, carved into the dried mud.",
+      "on_screen_text": "Racetrack Playa",
+      "visual": {"type": "chart", "data": {}},
+      "source_fact_ids": [1]
+    },
+    {
+      "narration": "Some of these stones weigh more than 300 kilograms. Yet for most of a century, nobody had ever actually watched one move.",
+      "on_screen_text": "Over 300 kg",
+      "visual": {"type": "chart", "data": {"diagram": "counter", "items": [{"label": "Heaviest stone, kg", "value": "300"}]}},
+      "source_fact_ids": [2]
+    },
+    {
+      "narration": "For decades, people guessed. Powerful winds. Mysterious magnetic fields. Even mischievous pranksters, sneaking out at night.",
+      "on_screen_text": "Wind? Magnets? Pranks?",
+      "visual": {"type": "chart", "data": {"diagram": "steps", "items": [{"label": "Wind?", "value": ""}, {"label": "Magnets?", "value": ""}, {"label": "Pranks?", "value": ""}]}},
+      "source_fact_ids": [3]
+    },
+    {
+      "narration": "In 2013, a team of scientists set up time-lapse cameras and weather stations on the playa, and patiently waited.",
+      "on_screen_text": "2013: cameras on the playa",
+      "visual": {"type": "chart", "data": {"diagram": "percent", "items": [{"label": "Slowest / fastest speed", "value": "40%"}]}},
+      "source_fact_ids": [4]
+    },
+    {
+      "narration": "That winter, they finally saw it happen. A thin sheet of ice formed on a shallow, temporary pond. Then the morning sun broke it into enormous floating panels.",
+      "on_screen_text": "Thin ice",
+      "visual": {"type": "chart", "data": {"diagram": "steps", "items": [{"label": "Thin ice forms", "value": ""}, {"label": "Sun breaks it", "value": ""}, {"label": "Wind pushes panels", "value": ""}]}},
+      "source_fact_ids": [5]
+    },
+    {
+      "narration": "Light wind pushed the ice, and the ice pushed the stones. They crept along at two to five metres a minute.",
+      "on_screen_text": "2 to 5 m a minute",
+      "visual": {"type": "chart", "data": {"diagram": "compare", "items": [{"label": "Slowest, m a minute", "value": "2"}, {"label": "Fastest, m a minute", "value": "5"}]}},
+      "source_fact_ids": [6]
+    },
+    {
+      "narration": "No aliens. No magnets. Just ice, wind and incredible patience.",
+      "on_screen_text": "Just ice",
+      "visual": {"type": "chart", "data": {}},
+      "source_fact_ids": [6]
+    }
+  ],
+  "loop_line": "So next time you see a rock in the desert, look closely. It may be waiting for winter, ready to move on its own.",
+  "title": "The sailing stones of Death Valley, solved",
+  "description": "Demo script for the Phase 3c diagram scenes. Not for publishing. Scene 4's 40% is the slowest speed over the fastest, derived from scene 6, not cited.",
+  "tags": ["sailing stones", "death valley", "solved mysteries"],
+  "platforms": ["youtube"],
+  "publish_after": "2026-12-31"
+}

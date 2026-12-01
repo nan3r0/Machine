@@ -147,6 +147,20 @@ Rows locked by p3c-contracts-script (2026-12-01). Diagram videos ("chart" and "s
 - R21c.3 Value matching: an overlay's label and value go through the exact check unchanged against the scene's cited facts, so "3219" matches "3,219" and "95%" matches "95 percent". A miss is a Flag and the overlay is dropped; the scene keeps its picture.
 - R21c.4 A painted script with fewer than `IMAGES_PER_VIDEO[0]` prompts gets a Flag. The PR body shows each scene's camera, motion and overlay as same-line code spans and stays under `PR_BODY_MAX_CHARS` at every cap. Image prompt text is not in the body; it is in the committed queue JSON in the same PR.
 
+### Phase 3c: diagram scenes (script side)
+
+Rows locked by p3c-contracts-diagram-script (2026-12-01), after owner gate G6.
+
+**R19d. Diagram scene data.**
+- R19d.1 In a `DIAGRAM_TEMPLATES` script ("chart", "steps") `visual.data` holds only `diagram` (one of `DIAGRAM_KINDS`: counter, percent, compare, steps) and `items`, always together, or nothing. Neither key is allowed in a painted script. Item counts come from `DIAGRAM_ITEMS`: counter 1, percent 1, compare 2, steps 2 to 4.
+- R19d.2 Values use the overlay formats of R19c.3: counter the counter format, percent 0 to 100 followed by `%`, compare two counter-format values, steps values optional but all empty or all set. Labels and values follow R19c.3's caps and the published-field text rules.
+- R19d.3 Every label and value of a diagram script sums to at most `DIAGRAM_TEXT_MAX_CHARS` (280). `VISUAL_DATA_SCENES_MAX` does not apply, and there is no scene-1 rule.
+
+**R21d. Writer and PR body.**
+- R21d.1 The writer asks for a flat per-scene `diagram` enum (with "none") and an `items` array (at most 4 label and value strings) in the same single Gemini call. A chart or steps script is asked for diagrams built from the numbers in each scene's cited facts, with labels in sentence case; a story or map script is asked for image prompts. A broken diagram is dropped in code with no retry; diagrams past the text cap are dropped in scene order.
+- R21d.2 The batch runs the exact check on every label and value against the scene's cited facts. A miss drops the scene's diagram, except a value miss on a steps diagram, which drops only that diagram's values. All misses of a script make one Flag. A diagram script without diagrams is not flagged (it falls back to the flat sets).
+- R21d.3 The PR body shows each scene's kind and items as code spans and stays under `PR_BODY_MAX_CHARS` with 7 diagram scripts at every cap.
+
 ### Phase 4: publishing (YouTube first)
 
 Goal: Workflow B publishes one approved script a day to YouTube with the owner's PC off, at $0. Planned 2026-11-21 (`.harness/handoffs/p4-plan.md`); Instagram and TikTok are deferred to a Phase 4b if the owner accepts O5. Kept minimal: no in-upload retry, no try-next on QA failure, no alert channel beyond GitHub's failed-run email.
@@ -271,6 +285,7 @@ Assumed by Claude (owner can overrule):
 - 2026-11-28: Owner gate G2 (p3c-render-spike): Ken Burns K1 (upscale 4 times, then zoompan), F1 centre crop to 9:16, T1 xfade zoomin at 0.5 s, and `FLUX_STYLE_PREFIX` as worded. The ring overlay and boxed overlays are rejected.
 - 2026-12-01: Owner gate G2b (p3c-motion-spike, run 46175815740): paintings with Ken Burns and zoom transitions are the painted baseline; C1 chained camera with surge easing and end zoom 1.25; motion layers M1 fog, M2 ripples (chosen per scene) and M3 particles (snow, dust, bubbles), picked per scene by the writer as `motion`; the overlay number in the top zone (O1, the prompt leaves "empty open sky filling the upper third of the picture"); the fog reveal for a percent (O2). Every painted script chains. Re-plan of the same day: "chart" and "steps" scripts become diagram videos and "story" and "map" stay painted, so sample-65s moves to "story". Locked in p3c-contracts-script (R19c, R21c).
 - 2026-12-01, proposed by p3c-contracts-script, owner to confirm: image prompts are not shown in the weekly PR body. Seven scripts of eight 300-character prompts do not fit `PR_BODY_MAX_CHARS` on top of the Phase 2 worst case; the prompts stay reviewable in the committed queue JSON next to the paintings. Changes the p3c-plan "Script writer" line.
+- 2026-12-01: Owner gate G6 (p3c-diagram-spike): palette D3 (dark teal, cream lines, amber accent), the current caption style, one look per video, no particles, and the "title" kind dropped, so the kinds are counter, percent, compare and steps. Consequences locked in p3c-contracts-diagram-script (R19d, R21d): with no title to fall back to, an exact-check miss drops the scene's diagram (a steps value miss drops only the values); the misses of a script make one Flag, because one per scene would overflow the PR body; labels are written in sentence case, because the exact check reads capitalised words as names; the summed diagram text cap is 280.
 
 ## 8. Open questions
 

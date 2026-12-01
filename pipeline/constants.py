@@ -169,7 +169,7 @@ COUNTER_STEP_S = 0.1
 
 # Scene data caps (validate.py). Arithmetic for the PR body is in tests/test_render_constants_visuals.py.
 VISUAL_ITEMS_MAX = 4  # per data scene
-VISUAL_DATA_SCENES_MAX = 3  # chart, steps or map scenes with items, per script
+VISUAL_DATA_SCENES_MAX = 3  # overlays per painted script (a diagram script has no such cap)
 VISUAL_LABEL_MAX_CHARS = 24
 VISUAL_VALUE_MAX_CHARS = 12
 VISUAL_TEXT_MAX_CHARS = 160  # every label and value of a script, summed
@@ -203,6 +203,15 @@ OVERLAY_KINDS = ("counter", "timer", "percent")  # the value type, not the look
 OVERLAY_UNIT_MAX_CHARS = 3  # a counter's short unit after the number, such as "m", "km" or "kg"
 OVERLAY_TIMER_MAX_S = 3599  # a timer value is whole seconds, shown as m:ss, so at most 59:59
 MOTION_LAYERS = ("fog", "ripples", "snow", "dust", "bubbles")  # p3c-motion-spike M1, M2, M3
+# Diagram scene data (p3c-contracts-diagram-script; owner G6 2026-12-01: one look per video, no
+# "title" kind). A "chart" or "steps" script is a diagram video; `diagram` and `items` only there.
+DIAGRAM_TEMPLATES = ("chart", "steps")
+DIAGRAM_KINDS = ("counter", "percent", "compare", "steps")
+DIAGRAM_ITEMS = {"counter": (1, 1), "percent": (1, 1), "compare": (2, 2), "steps": (2, VISUAL_ITEMS_MAX)}
+# Every label and value of a diagram script, summed. diagram-demo's 5 diagrams use 152, so a diagram on
+# each of its 7 scenes at that average fits with room; 7 scripts at this cap and SCENES_MAX steps
+# scenes still fit PR_BODY_MAX_CHARS (tests/test_render_constants_visuals.py).
+DIAGRAM_TEXT_MAX_CHARS = 280
 
 # The compose call of a 90 s video must take under half of COMPOSE_TIMEOUT_S (the spike used 11%).
 RENDER_BUDGET_S = COMPOSE_TIMEOUT_S / 2

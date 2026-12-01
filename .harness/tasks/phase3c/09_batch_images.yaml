@@ -6,8 +6,10 @@ notes: |
   batch.py only. .harness/handoffs/p3c-plan.md, "Script writer".
   Re-plan 2026-12-01 (.harness/handoffs/p3c-replan-animation.md): also diagram scenes
   (test_batch_diagram.py). The PR body shows each diagram's kind and items; the exact check runs on
-  every item; a value miss drops the value (a kind left without a needed value becomes "title"), a
-  label miss drops the diagram. The fewer-prompts flag applies to painted scripts only.
+  every item. G6 dropped the "title" kind (p3c-contracts-diagram-script), so any miss drops the
+  scene's whole diagram, except a value miss on a steps diagram, which drops that diagram's values
+  and keeps its labels. All diagram misses of a script make one Flag (scene None), not one per
+  scene, or the PR body overflows. The fewer-prompts flag applies to painted scripts only.
   - p3c-contracts-script (2026-12-01) overrides the line below: the body shows each scene's camera,
     motion and overlay (kind, label, value) as same-line code spans (`_code`), but NOT the image
     prompt text. 8 prompts of 300 characters for 7 scripts cannot fit PR_BODY_MAX_CHARS; the

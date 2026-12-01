@@ -6,6 +6,11 @@ notes: |
   .harness/handoffs/p3c-replan-animation.md, "Diagram scenes" and "Test strategy"; the
   p3c-diagram-spike handoff for the look G6 approved (palette, caption style, particle method and
   density, layout zones).
+  G6 (2026-12-01) overrides the lines below where they differ: four kinds (counter, percent,
+  compare, steps; no "title"), no particles, palette D3, current caption style, and a bigger layout
+  with real motion (arrows drawing in, boxes sliding in). Labels arrive in sentence case
+  (p3c-contracts-diagram-script: the exact check reads capitals as names); the renderer sets the
+  case. diagram-demo.json is the fixture that task locked.
   - constants.py: DIAGRAM_PALETTE (background, line, accent, text), outline width, layout zones (the
     diagram area above the caption band, label rows), particle count and speed, the scene cut-in
     (scale and seconds), measured label widths. Values from the spike, nothing guessed.

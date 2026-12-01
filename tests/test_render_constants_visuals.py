@@ -106,7 +106,8 @@ def test_seven_scripts_at_every_cap_fit_the_pr_body() -> None:
     a motion code span, per overlay its kind, label and value spans and one exact-check flag, and per
     script a fewer-paintings flag and the hook or loop line flag Phase 2b added. Image prompts are
     not in the body: 7 * IMAGES_PER_VIDEO[1] * IMAGE_PROMPT_MAX_CHARS alone is over the room left.
-    The real body at every cap is built in tests/script/test_batch_visuals.py."""
+    The real body at every cap is built in tests/script/test_batch_visuals.py, and for diagram
+    scripts in tests/script/test_batch_diagram.py."""
     span = 4  # "` " and " `" around a span with no backtick in it
     measured_phase2 = 51_441
     room = c.PR_BODY_MAX_CHARS - measured_phase2
@@ -119,8 +120,19 @@ def test_seven_scripts_at_every_cap_fit_the_pr_body() -> None:
     flag = c.REASON_MAX_CHARS + 20  # "- Scene n: " and a span
     flags = c.VISUAL_DATA_SCENES_MAX + 2  # one per overlay, fewer paintings, the second spoken-extra
     per_script = c.SCENES_MAX * per_scene + c.VISUAL_DATA_SCENES_MAX * per_overlay + flags * flag
-    total = measured_phase2 + c.SCRIPTS_PER_BATCH * per_script
+    total = measured_phase2 + c.SCRIPTS_PER_BATCH * max(per_script, diagram_script(span, flag))
     assert total <= c.PR_BODY_MAX_CHARS, f"{total} characters"
+
+
+def diagram_script(span: int, flag: int) -> int:
+    """A diagram script (p3c-contracts-diagram-script) instead of a painted one: per scene its kind
+    span, per item a line of label and value spans, the summed text cap, and two flags, the second
+    spoken-extra and the one diagram flag (one per script, not per scene, or ten would not fit).
+    Painted and diagram data never share a script, so the larger of the two counts."""
+    longest_kind = max(len(k) for k in c.DIAGRAM_KINDS)
+    items = c.SCENES_MAX * max(high for _, high in c.DIAGRAM_ITEMS.values())
+    return (c.SCENES_MAX * (3 + span + longest_kind) + items * (3 + 2 * span)
+            + c.DIAGRAM_TEXT_MAX_CHARS + 2 * flag)
 
 
 def test_render_budget_and_strip() -> None:
