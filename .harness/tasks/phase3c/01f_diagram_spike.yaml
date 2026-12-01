@@ -7,8 +7,9 @@ notes: |
   any diagram contract or polish (lessons.md 2026-11-28 and 2026-11-29). Throwaway branch
   `spike/p3c-diagram`, push-triggered, never merged. FFmpeg, libass, numpy and Kokoro only. Zero
   Flux calls, no secrets, `contents: read`.
-  Before writing code, read the owner's reference stills in `out/reference/` (Funcheta first). If
-  there are none, stop and ask for 4 to 6.
+  Before writing code, read the owner's reference stills in the main checkout's `out/reference/`
+  (the repo root of the owner's main checkout, not the task worktree: `out/` is gitignored, so a
+  worktree does not have it; `git worktree list` prints the main path first), Funcheta first. If there are none, stop and ask for 4 to 6.
   - Method: Python computes the state of every moving thing per frame (positions, counts, fill
     levels) and writes it as ass_kit vector drawings in one scenes.ass. compose burns it on a solid
     background, as method A already does (p3-spike: about 11% of the 600 s timeout for 70 s at 2,564

@@ -12,9 +12,12 @@ notes: |
   - New tests/script/test_validate_diagram.py (listed under p3c-validate-images, skipped on main
     until it is done): the key only in a DIAGRAM_TEMPLATES script; `image`, `overlay` and `motion` not
     allowed there; item counts per kind; value formats per kind (title takes no value; compare needs
-    two numbers); scene 1 needs a diagram when any scene has one; published-field text rules on
-    every label and value; VISUAL_DATA_SCENES_MAX does not apply to a diagram script, the text cap
-    does.
+    two numbers); published-field text rules on every label and value; VISUAL_DATA_SCENES_MAX does
+    not apply to a diagram script. No scene-1 rule: the batch may drop scene 1's diagram on a label
+    miss and must not make its own script invalid; the router shows the bare background there.
+  - Text cap: VISUAL_TEXT_MAX_CHARS (160 summed) was sized for at most 3 data scenes. Size a
+    diagram text cap from the spike's demo.json and SCENES_MAX (every scene may carry labels), keep
+    160 only if diagram-demo fits with room to spare, and re-prove the PR body arithmetic with it.
   - New tests/script/test_generate_diagram.py (p3c-writer-images): one generate_json call per script;
     the schema's per-scene `diagram` enum (with "none") and `items` array (maxItems 4, label and value
     strings, no anyOf); the prompt asks a chart or steps script for diagrams from the scene's cited

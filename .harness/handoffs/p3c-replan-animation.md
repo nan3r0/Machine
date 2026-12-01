@@ -114,9 +114,10 @@ Sample data from `out/spike-voice/` at speed 0.9: am_liam spoke sample-65s (167 
   - `diagram` is in DIAGRAM_KINDS and appears only in chart and steps scripts.
   - `image`, `camera`, `overlay` and `motion` are not allowed there. The diagram carries its own number.
   - The item count and value format depend on the kind. The value formats and value matching are the overlay ones p3c-contracts-script locks ("3,219" against "3219", `%` against "percent").
-  - Labels use VISUAL_LABEL_MAX_CHARS 24, values VISUAL_VALUE_MAX_CHARS 12, and the summed text VISUAL_TEXT_MAX_CHARS. VISUAL_DATA_SCENES_MAX does not apply, because every scene of a diagram video is a data scene.
+  - Labels use VISUAL_LABEL_MAX_CHARS 24 and values VISUAL_VALUE_MAX_CHARS 12. VISUAL_DATA_SCENES_MAX does not apply, because every scene of a diagram video is a data scene.
+  - The summed text cap VISUAL_TEXT_MAX_CHARS (160) was sized for at most 3 data scenes. p3c-contracts-diagram-script sizes a diagram cap from the spike's demo.json and SCENES_MAX, and re-proves the PR body arithmetic.
   - The published-field text rules apply to every label and value.
-  - Scene 1 needs a diagram when any scene has one. A scene without one holds the previous diagram's final state.
+  - There is no scene-1 rule. The batch may drop scene 1's diagram on a label miss, and the `validate` job re-checks the queue before the PR opens, so such a rule would make the batch reject its own script. A scene without a diagram holds the previous diagram's final state, and scene 1 without one shows the bare background.
 - Writer:
   - Still one Gemini call per script.
   - The schema gains a flat per-scene `diagram` enum (with "none") and an `items` array (at most 4 objects of label and value, no anyOf).
@@ -295,4 +296,9 @@ At most two tasks a wave, and no shared path inside a wave. Every contract task 
   - viewed `s_full_o2_shots.png`, `s_m3particles_shots.png`, `a_full_o1mid_shots.png` and `a_full_o2_scene7_reveal_midmove.png`.
   - There is no `timings.json` in either artifact. The timings are in `results.json`.
 - Voice arithmetic: seconds ≈ (0.9-speed seconds) × 0.9 / speed, and wpm ≈ 190 × speed / 0.9. These are estimates; p3c-voice-liam measures them.
-- Commands run: `python tests/docs_check.py`, `pytest .harness/tests -q`, and `yaml.safe_load` on every phase3c YAML (results in the commit session).
+- Commands run:
+  - `python tests/docs_check.py`: passed;
+  - `pytest .harness/tests -q`: 90 passed;
+  - every phase3c YAML parses with `yaml.safe_load`, has the HARNESS.md section 8 keys, and every `depends_on` names an existing task id.
+- Not run: the full test suite. No code, contract or test changed.
+- paint-demo gets `template: "story"` (a line in 03), because the render spike's draft names no template and demo-data, the same story, is "chart".
