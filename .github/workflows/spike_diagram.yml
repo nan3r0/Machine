@@ -1,0 +1,57 @@
+name: spike-diagram
+
+# Throwaway p3c-diagram-spike workflow. Lives only on spike/p3c-diagram, which is never merged.
+# A push to that branch runs it; workflow_dispatch would need the file on main.
+# No secrets and no Flux: Kokoro, alignment, numpy and FFmpeg only.
+on:
+  push:
+    branches: [spike/p3c-diagram]
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+
+      - name: Install system packages
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends ffmpeg espeak-ng
+
+      - name: Install torch from the PyTorch CPU index only
+        run: |
+          python -m pip install -q --no-deps --require-hashes --index-url https://download.pytorch.org/whl/cpu -r requirements-render-torch.txt
+          python -m pip install -q --require-hashes -r requirements-render.txt
+
+      - name: Cache model weights
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: .cache/models
+          key: models-${{ hashFiles('requirements-heavy.txt', 'pipeline/constants.py') }}-am_liam
+
+      - name: Render every variant
+        timeout-minutes: 100
+        run: |
+          ffmpeg -hide_banner -version | head -n 1
+          python -m spike.diagram.render out/spike
+
+      - name: Upload spike output
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: spike
+          path: out/spike/
+          if-no-files-found: error
+          retention-days: 14

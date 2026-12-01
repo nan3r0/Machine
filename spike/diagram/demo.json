@@ -1,0 +1,13 @@
+{
+  "script": "tests/fixtures/scripts/demo-data.json",
+  "note": "One diagram key per scene of demo-data, in scene order. Scene 4's percent is derived from cited fact 6 (slowest 2 over fastest 5 m a minute is 40%), because demo-data cites no percent; it shows the kind, not a claim the narration makes.",
+  "scenes": [
+    {"diagram": "title", "items": [{"label": "RACETRACK PLAYA", "value": ""}]},
+    {"diagram": "counter", "items": [{"label": "HEAVIEST STONE, KG", "value": "300"}]},
+    {"diagram": "steps", "items": [{"label": "WIND?", "value": ""}, {"label": "MAGNETS?", "value": ""}, {"label": "PRANKS?", "value": ""}]},
+    {"diagram": "percent", "items": [{"label": "SLOWEST / FASTEST SPEED", "value": "40%"}]},
+    {"diagram": "steps", "items": [{"label": "THIN ICE FORMS", "value": ""}, {"label": "SUN BREAKS IT", "value": ""}, {"label": "WIND PUSHES PANELS", "value": ""}]},
+    {"diagram": "compare", "items": [{"label": "SLOWEST, M A MINUTE", "value": "2"}, {"label": "FASTEST, M A MINUTE", "value": "5"}]},
+    {"diagram": "title", "items": [{"label": "JUST ICE", "value": ""}]}
+  ]
+}
