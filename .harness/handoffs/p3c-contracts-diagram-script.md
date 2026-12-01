@@ -78,10 +78,12 @@ done, on branch `plan/p3c-contracts-diagram-script` (from origin/main 7902d7c), 
 2. Owner items:
    - DIAGRAM_TEXT_MAX_CHARS 280 and the one-flag-per-script rule are new and come from arithmetic, with no gate behind them;
    - scene 4's derived 40% in diagram-demo. Keep it for M1b coverage, or drop it and lose the percent kind from the demo render.
+   - no flag for a chart or steps script with no diagrams, while a painted script with too few prompts is flagged. Both fall back to the flat sets, which may not survive p3c-retire-host. Adding the flag means moving test_batch.py's writer answer to a script with diagram fields once p3c-writer-images accepts them.
+   - labels are written in sentence case, because the exact check reads capitalised words as names.
 3. Orchestrator: wave 6, p3c-validate-images and p3c-contracts-render.
 
 ## Docs
-- Applied: PRD.md sections 4 (R19d, R21d) and 7 (G6); the notes in `09_batch_images.yaml`, `06b_contracts_diagram_render.yaml` and `20_diagram.yaml`.
+- Applied: PRD.md sections 4 (R19d, R21d) and 7 (G6); workflow.md criterion-to-test rows for R19d and R21d; the notes in `09_batch_images.yaml`, `06b_contracts_diagram_render.yaml` and `20_diagram.yaml`.
 - Owed at close-out (orchestrator or Scribe):
   - CLAUDE.md Status: wave 5 p3c-contracts-diagram-script done; next is wave 6.
   - `.harness/handoffs/orchestrator.md` State.

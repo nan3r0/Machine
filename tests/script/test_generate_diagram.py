@@ -127,7 +127,7 @@ def test_prompt_asks_diagram_videos_for_diagrams_from_cited_numbers(monkeypatch:
         assert kind in text, kind
     for template in ("chart", "steps", "story", "map"):
         assert template in text, "the prompt says which templates get diagrams and which get pictures"
-    assert "number" in text and ("cited" in text or "source_fact_ids" in text)
+    assert "number" in text and "cite" in text, "diagrams come from the numbers in the cited facts"
     assert "sentence case" in text, "labels in sentence case; the renderer sets the case"
     assert str(c.VISUAL_LABEL_MAX_CHARS) in text
 
