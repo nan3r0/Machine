@@ -1,0 +1,26 @@
+id: p3c-router-diagram
+title: Router renders chart and steps scripts as diagram videos
+depends_on: [p3c-diagram, p3c-router-paint]
+role: implementer
+notes: |
+  router.py only (after p3c-router-paint, which owns the same file). .harness/handoffs/
+  p3c-replan-animation.md, "Diagram scenes", routing and fallback. A DIAGRAM_TEMPLATES script with
+  diagram keys: background_events for the whole video plus diagram_events per scene, no images, no
+  set, no overlays; a scene without a key holds the previous diagram's final state; scene 1 without
+  one shows the bare background. No diagram keys at all: the set fallback, as today. render_one
+  needs no change (no images to find). If G6 changed the caption style, p3c-contracts-diagram-render
+  added pipeline/render/captions_ass.py here.
+  Visual QA. The owner then dispatches render.yml on diagram-demo (M1b).
+paths_allowed:
+  - pipeline/visuals/router.py
+tests:
+  - tests/visuals/test_router_diagram.py
+  - tests/render/test_diagram_render.py
+acceptance: tests/render/test_diagram_render.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3c-replan-animation.md
+  - pipeline/visuals/router.py
+  - pipeline/visuals/diagram.py
+  - tests/visuals/test_router_diagram.py
+  - tests/render/test_diagram_render.py
+max_turns: 25

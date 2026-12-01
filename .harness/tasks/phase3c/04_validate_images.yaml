@@ -1,8 +1,11 @@
 id: p3c-validate-images
-title: validate.py checks image prompts, camera and art overlays in scene data
-depends_on: [p3c-contracts-script]
+title: validate.py checks image prompts, camera, art overlays and diagram keys in scene data
+depends_on: [p3c-contracts-script, p3c-contracts-diagram-script]
 role: implementer
 notes: |
+  Re-plan 2026-12-01 (.harness/handoffs/p3c-replan-animation.md): also the diagram rules
+  (test_validate_diagram.py), and sample-65s's `template` becomes "story" in the same migration (it is
+  a story; "steps" now means a diagram video). The `items` key stays allowed on diagram scenes only.
   Rules in .harness/handoffs/p3c-plan.md, "Scene format", as locked by p3c-contracts-script. The old
   keys set, pose and items stop being allowed. Migrate queue/approved/sample-65s.json in the same
   change (check first that origin/ledger holds no record for it): drop set, pose and items, add the
@@ -15,12 +18,14 @@ paths_allowed:
   - queue/approved/sample-65s.json
 tests:
   - tests/script/test_validate_visuals.py
+  - tests/script/test_validate_diagram.py
 acceptance: tests/script/test_validate_visuals.py::test_acceptance
 context_files:
   - .harness/handoffs/p3c-plan.md
+  - .harness/handoffs/p3c-replan-animation.md
   - .harness/handoffs/p3c-render-spike.md
   - .harness/handoffs/p3c-motion-spike.md
   - pipeline/script/validate.py
   - tests/script/test_validate_visuals.py
   - lessons.md
-max_turns: 25
+max_turns: 30

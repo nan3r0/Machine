@@ -4,7 +4,8 @@ depends_on: [p3c-cso, p3c-audit, p3c-syllables, p3c-retire-host]
 role: qa_lead
 notes: |
   HARNESS.md section 6b. Mutation report and coverage gaps for flux_cf, paint, overlays, router,
-  compose (stills), validate (images, syllables), generate and batch. Findings go to
+  compose (stills), validate (images, diagrams, syllables), generate, batch, diagram and the
+  router's diagram path. Findings go to
   .harness/backlog.md.
 paths_allowed: []
 tests: []

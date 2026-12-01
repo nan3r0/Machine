@@ -1,10 +1,17 @@
 id: p3c-contracts-render
 title: Painted render contracts - shots, Ken Burns, transitions, overlays, set fallback; retire host tests
-depends_on: [p3c-render-spike, p3c-motion-spike, p3c-contracts-script]
+depends_on: [p3c-render-spike, p3c-motion-spike, p3c-contracts-script, p3c-contracts-diagram-script]
 role: test_author
 notes: |
   Starts only after owner gates G2b (motion look) and G4 (where paintings are made). It does not
   wait for G5 (image-to-video): a go there gets its own plan.
+  Re-plan 2026-12-01 (.harness/handoffs/p3c-replan-animation.md), overriding the notes below where
+  they differ: G4 is decided (a), Workflow A. The chained camera applies to every painted script
+  (story and map); "steps" scripts are diagram videos now, so the router test pins that a painted
+  script always chains and drops the "steps does not chain" case. The overlays.py contract takes a
+  palette argument (default the painted look) so p3c-diagram reuses the count-up. The heavy test
+  length is 90 s of the voice locked by p3c-contracts-voice-liam, not bm_lewis. Parallax stays what
+  the motion spike measured (C1, motion layers, T1); no extra Flux calls per scene for separate layers.
   .harness/handoffs/p3c-plan.md, "How a painted video is built", "Chained scenes", "Fallback" and
   "Retiring the host"; .harness/handoffs/p3c-wave1b-plan.md.
   - constants.py, approved at G2: Ken Burns K1 with KB_UPSCALE 4, IMAGE_FIT "crop" (F1),

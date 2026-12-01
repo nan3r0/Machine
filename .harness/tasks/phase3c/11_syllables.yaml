@@ -1,6 +1,6 @@
 id: p3c-syllables
 title: validate.py predicts spoken length from syllables and full stops
-depends_on: [p3c-contracts-voice, p3c-validate-images]
+depends_on: [p3c-contracts-voice, p3c-contracts-voice-liam, p3c-validate-images]
 role: implementer
 notes: |
   validate.py only. .harness/handoffs/p3c-plan.md, "Syllable check". The word range stays as a size

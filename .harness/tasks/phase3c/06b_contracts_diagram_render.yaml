@@ -1,0 +1,57 @@
+id: p3c-contracts-diagram-render
+title: Diagram scene contracts on the render side - diagram.py events, router routing, heavy render with golden frames and time
+depends_on: [p3c-contracts-render, p3c-contracts-diagram-script]
+role: test_author
+notes: |
+  .harness/handoffs/p3c-replan-animation.md, "Diagram scenes" and "Test strategy"; the
+  p3c-diagram-spike handoff for the look G6 approved (palette, caption style, particle method and
+  density, layout zones).
+  - constants.py: DIAGRAM_PALETTE (background, line, accent, text), outline width, layout zones (the
+    diagram area above the caption band, label rows), particle count and speed, the scene cut-in
+    (scale and seconds), measured label widths. Values from the spike, nothing guessed.
+  - Stub pipeline/visuals/diagram.py with docstring contracts: `diagram_events(kind, items, start, end)`
+    returns ASS Dialogue lines for one scene; `background_events(start, end)`. Counters and percents
+    reuse overlays.py's count-up (p3c-contracts-render gives it a palette argument), never a second
+    counter.
+  - New tests/visuals/test_diagram.py (p3c-diagram), behaviour only:
+    - every event lies inside [start, end] and inside the frame;
+    - a counter's last shown value equals the item value, and shown values never go down;
+    - a percent shows exactly round(value) accent cells of 100;
+    - compare: the larger value gets the larger shape, ratio within a tolerance, capped for
+      extreme ratios so the small one stays visible;
+    - steps: 2 to 4 boxes appear in order and particles move from each box to the next;
+    - all-caps labels at VISUAL_LABEL_MAX_CHARS fit their box, by the measured widths;
+    - model text is escaped: `{`, `}`, `\` and control characters never reach libass as tags
+      (lessons.md 2026-11-26);
+    - deterministic: the same input gives the same events (no unseeded randomness).
+  - New tests/visuals/test_router_diagram.py (p3c-router-diagram): a DIAGRAM_TEMPLATES script with
+    diagram keys gets background plus diagram events and no images and no set; a scene without a key
+    holds the previous diagram's final state; scene 1 without one shows the bare background; a script
+    with none at all takes the set fallback; captions are unchanged (or use the G6 caption style).
+  - New heavy test in tests/render/test_diagram_render.py (p3c-router-diagram's acceptance, CI only):
+    renders diagram-demo end to end with the real voice; checks sync, loudness and size like the
+    other heavy renders; compose seconds stay under RENDER_BUDGET_S, scaled to a 90 s narration, and
+    the seconds are printed for the 65 s case; extracts golden frames with media.extract_golden_frames
+    for visual QA; and checks pixels, not looks: a corner pixel is the palette background, and accent
+    pixels in a counter scene grow between its start and its settled frame.
+  - If the G6 caption style differs from today's, add its test to tests/render/ and list it under
+    p3c-router-diagram, whose paths then gain pipeline/render/captions_ass.py.
+paths_allowed:
+  - pipeline/constants.py
+  - pipeline/visuals/diagram.py
+  - tests/**
+  - .harness/locks.yaml
+  - .harness/tasks/phase3c/**
+  - PRD.md
+  - workflow.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3c-replan-animation.md
+  - .harness/handoffs/p3c-diagram-spike.md
+  - pipeline/visuals/ass_kit.py
+  - pipeline/visuals/overlays.py
+  - pipeline/visuals/router.py
+  - tests/media.py
+  - lessons.md
+max_turns: 40

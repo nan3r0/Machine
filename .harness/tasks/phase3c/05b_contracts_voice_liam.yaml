@@ -1,0 +1,47 @@
+id: p3c-contracts-voice-liam
+title: Re-pin the voice to the owner's G1b pick and re-lock the speech rate, word and syllable ranges
+depends_on: [p3c-voice-liam, p3c-contracts-voice]
+role: test_author
+notes: |
+  Starts only after owner gate G1b (.harness/handoffs/p3c-replan-animation.md, "Voice"). Numbers come
+  from p3c-voice-liam's results.json for the picked voice and speed, the same way
+  p3c-contracts-voice used p3c-voice-samples. Supersedes the bm_lewis values.
+  - constants.py: VOICE_NAME, VOICE_LANG_CODE "a", VOICE_SPEED; VOICE_FILE_SHA256 swaps
+    "voices/bm_lewis.pt" for the picked voice (am_liam
+    c82550757ddb31308b97f30040dda8c2d609a9e2de6135848d0a948368138518, am_fenrir
+    98e507eca1db08230ae3b6232d59c10aec9630022d19accac4f5d12fcec3c37a; HF tree at
+    VOICE_REPO_REVISION, which stays). SPEECH_WPM, TIKTOK_WORDS, TARGET_WORDS,
+    SPEECH_SYLLABLES_PER_MIN, SPEECH_FULL_STOP_PAUSE_S, TIKTOK_SYLLABLES, TARGET_SYLLABLES from the
+    fit. Rewrite the comments that cite bm_lewis. 62 to 90 s and the 65 s target stay.
+  - Pause term: at 0.9 am_liam's fitted pause was -0.042 s. If the fit at the picked speed is not
+    above zero, lock the pause at 0 and lock the rate refitted on syllables alone; say so in the
+    handoff with the new largest residual.
+  - Main stays green: sample-65s (167 words) and demo-data (181) go through validate in many tests.
+    If either falls outside the new TIKTOK_WORDS or the predicted 62 to 90 s, stop and tell the
+    owner. Do not lengthen an approved script here (new words need a fact check).
+  - Update every locked test that names bm_lewis, lang "b" or the old numbers (grep tests/ for
+    bm_lewis, SPEECH_WPM, TIKTOK_WORDS, TARGET_WORDS, SYLLAB, VOICE_SPEED), including
+    tests/script/test_validate_length.py's regression case, re-sized from the new short-words row.
+  - PLAN.md section 4 (voice line and speech rate), spec.md (voice file name), PRD.md section 7
+    (G1b answer).
+  Full suite without LOOM_TASK. Lands before p3c-contracts-script (both edit constants.py and tests)
+  and before p3c-syllables.
+paths_allowed:
+  - pipeline/constants.py
+  - tests/**
+  - .harness/locks.yaml
+  - .harness/tasks/phase3c/**
+  - PLAN.md
+  - PRD.md
+  - spec.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3c-replan-animation.md
+  - .harness/handoffs/p3c-voice-samples.md
+  - .harness/handoffs/p3c-voice-liam.md
+  - .harness/handoffs/p3c-contracts-voice.md
+  - pipeline/voice/kokoro.py
+  - tests/script/test_validate_length.py
+  - lessons.md
+max_turns: 30
