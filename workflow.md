@@ -100,8 +100,9 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | Phase 3 numbers and host asset (p3-contracts) | `tests/test_render_constants_visuals.py::test_acceptance` |
 | R19.1 to R19.3 | `tests/script/test_validate_visuals.py::test_acceptance`, `tests/visuals/test_router.py::test_empty_data_falls_back_to_defaults` |
 | R20.1, R20.2 | `tests/visuals/test_router.py::test_spans_intro_scenes_outro_contiguous`, `tests/render/test_compose_layers.py::test_acceptance`, `tests/visuals/test_ass_kit.py::test_acceptance` |
-| R20.3 | `tests/visuals/test_character.py::test_acceptance`, `tests/test_render_constants_visuals.py::test_host_is_in_frame_and_clear_of_the_captions` |
-| R20.4 | `tests/visuals/test_sets.py::test_acceptance`, `tests/visuals/test_sets_art.py::test_acceptance`, `tests/visuals/test_cards.py::test_acceptance`, `tests/visuals/test_charts.py::test_acceptance` |
+| R20.3 | `tests/render/test_compose_stills.py::test_acceptance`, `tests/render/test_compose_motion.py::test_acceptance` (both heavy), `tests/visuals/test_overlays.py::test_acceptance`, `tests/test_render_constants_paint.py::test_acceptance` |
+| R20.4 | `tests/visuals/test_sets.py::test_acceptance`, `tests/visuals/test_sets_art.py::test_acceptance` |
+| R20.6 | `tests/visuals/test_paint.py::test_acceptance` |
 | R20.5 | `tests/test_render_one_visuals.py::test_acceptance` (heavy; writes golden frames, the strip and consecutive frames) |
 | R21.1 | tests/script/test_generate_visuals.py::test_acceptance (rewritten by p3c-contracts-script) |
 | R21.2, R21.3 | tests/script/test_batch_visuals.py::test_acceptance (rewritten by p3c-contracts-script), `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body` |
@@ -335,6 +336,7 @@ wave 6: p3c-validate-images, p3c-contracts-render
 wave 7: p3c-contracts-diagram-render, p3c-writer-images
 wave 8: p3c-overlays, p3c-batch-images
 wave 9: p3c-compose-stills, p3c-diagram
+wave 9b: p3c-compose-motion             (split from compose-stills by p3c-contracts-render)
 wave 10: p3c-router-paint, p3c-paint           (M1 painted re-render)
 wave 11: p3c-router-diagram, p3c-syllables     (M1b diagram render)
 wave 12: p3c-weekly-images, p3c-retire-host
@@ -345,7 +347,7 @@ wave 15: p3c-phase-review                      (M2: first Workflow A run)
 
 p3c-i2v-spike: nothing waits for it (G5, recommended no-go).
 
-Specialist reviews: visual QA for overlays, compose-stills, router-paint, diagram and router-diagram; security for flux-client (by hand), validate-images, batch-images, compose-stills, weekly-images and router-diagram.
+Specialist reviews: visual QA for overlays, compose-stills, compose-motion, router-paint, diagram and router-diagram; security for flux-client (by hand), validate-images, batch-images, compose-stills, compose-motion, weekly-images and router-diagram.
 
 ### Phase 3 status
 

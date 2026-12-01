@@ -1,0 +1,27 @@
+id: p3c-compose-motion
+title: compose draws the motion layers and the O2 fog reveal over painted shots
+depends_on: [p3c-compose-stills]
+role: implementer
+notes: |
+  Split from p3c-compose-stills by p3c-contracts-render (both edit compose.py, so they run one after
+  the other). Port M1 fog, M2 ripples, M3 particles and the O2 iris from the spike's
+  spike/motion/render.py (branch spike/p3c-motion: fog, ripples, particles, iris, video_graph) with
+  the numbers in constants.py: one texture per shot at low resolution, scrolled with crop, never a
+  per-frame geq at full size; the iris mask at quarter size, overlaid only for its Reveal's frames.
+  Shot.motion and Shot.reveals (router.py docstrings) say what to draw. Argument lists only, no
+  shell. The heavy acceptance times a 90 s, 8-shot render with every layer against
+  RENDER_BUDGET_S (the spike measured about 0.33). Security and visual QA.
+  The tests of p3c-compose-stills and the existing compose tests must keep passing.
+paths_allowed:
+  - pipeline/render/compose.py
+tests:
+  - tests/render/test_compose_motion.py
+acceptance: tests/render/test_compose_motion.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3c-motion-spike.md
+  - pipeline/render/compose.py
+  - pipeline/visuals/router.py
+  - tests/render/test_compose_motion.py
+  - tests/render/test_compose_stills.py
+  - lessons.md
+max_turns: 30
