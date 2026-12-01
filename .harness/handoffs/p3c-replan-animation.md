@@ -32,6 +32,9 @@ done (plan only, no product code), on branch `plan/p3c-replan-animation`, commit
 - Local branch `spike/p3c-voice-liam` created at `da6bf96`, the deleted `spike/p3c-voice` head, so its spike code is not garbage-collected before p3c-voice-liam reuses it.
 - `workflow.md`, "Phase 3c module order": the new wave table.
 
+## Owner decisions (2026-12-01)
+The owner accepted the recommendations below: C1 chained camera with surge easing and end zoom 1.25; M1, M2 (per scene) and M3 on; number in the top zone (O1); fog reveal for a percent (O2); G5 closed as no-go; voice `am_liam` at about 0.75, pending the measurement spike and the owner's listen (G1b). G6 (diagram look) and the reference stills in `out/reference/` are still open.
+
 ## G2b: what the motion spike showed, and what is still open
 Results are in `.harness/handoffs/p3c-motion-spike.md`. In short:
 - 19 of 19 Flux calls returned 200 at 4 steps, with real paintings. About 1,100 neurons. The first run's 429s came from a same-day clash with another spike (lessons.md, 2026-11-29), not from size.
