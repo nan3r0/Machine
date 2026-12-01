@@ -23,9 +23,12 @@ from pipeline.constants import (
     OVERLAY_UNIT_MAX_CHARS,
     PAINTED_TEMPLATES,
     SCENES_MAX,
+    SPEECH_FULL_STOP_PAUSE_S,
+    SPEECH_SYLLABLES_PER_MIN,
     TAG_MAX_CHARS,
     TAGS_MAX,
     TAGS_TOTAL_MAX_CHARS,
+    TIKTOK_SECONDS,
     TIKTOK_WORDS,
     TITLE_MAX_CHARS,
     VISUAL_DATA_SCENES_MAX,
@@ -54,6 +57,61 @@ _VALUE_FORMATS = {
     "timer": re.compile(r"[0-9]+"),
     "percent": re.compile(r"[0-9]{1,3}%"),
 }
+_NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
+_FULL_STOP = re.compile(r"[.!?]+(?!\d)")
+_VOWELS = re.compile(r"[aeiouy]+")
+_ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+         "fifteen sixteen seventeen eighteen nineteen").split()
+_TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+_SCALES = ((10**12, "trillion"), (10**9, "billion"), (10**6, "million"), (1000, "thousand"))
+
+
+def _cardinal(n: int) -> str:
+    """`n` in words as Kokoro reads it: no "and", tens and units joined by a hyphen."""
+    if n < 20:
+        return _ONES[n]
+    if n < 100:
+        return _TENS[n // 10] + (f"-{_ONES[n % 10]}" if n % 10 else "")
+    for size, name in (*_SCALES, (100, "hundred")):
+        if n >= size:
+            head, rest = divmod(n, size)
+            return f"{_cardinal(head)} {name}" + (f" {_cardinal(rest)}" if rest else "")
+    raise AssertionError(n)  # unreachable: n >= 100 always meets "hundred"
+
+
+def _spell_number(match: re.Match[str]) -> str:
+    whole, _, decimals = match.group().partition(".")
+    n = int(whole.replace(",", ""))
+    if not decimals and "," not in whole and len(whole) == 4 and (1100 <= n <= 1999 or n >= 2010):
+        pairs, tail = divmod(n, 100)
+        if tail == 0:
+            return f"{_cardinal(pairs)} hundred"
+        return f"{_cardinal(pairs)} {'oh ' if tail < 10 else ''}{_cardinal(tail)}"
+    point = " point " + " ".join(_ONES[int(d)] for d in decimals) if decimals else ""
+    return _cardinal(n) + point
+
+
+def spell_numbers(text: str) -> str:
+    """Every number in `text` spelled as Kokoro reads it (years as pairs), the rest unchanged."""
+    return _NUMBER.sub(_spell_number, text)
+
+
+def syllables(text: str) -> int:
+    """Vowel groups of each word with a letter, at least 1 each, after spelling numbers.
+    There is no silent-e rule: the fitted SPEECH_SYLLABLES_PER_MIN absorbs that bias."""
+    words = spell_numbers(text).lower().split()
+    return sum(max(1, len(_VOWELS.findall(w))) for w in words if any(c.isalpha() for c in w))
+
+
+def full_stops(text: str) -> int:
+    """Runs of `.`, `!` or `?` not followed by a digit ("..." counts once, "3.5" none)."""
+    return len(_FULL_STOP.findall(text))
+
+
+def predicted_seconds(text: str) -> float:
+    """Spoken length from syllables at SPEECH_SYLLABLES_PER_MIN plus the pause per full stop."""
+    return (syllables(text) / SPEECH_SYLLABLES_PER_MIN * 60
+            + full_stops(text) * SPEECH_FULL_STOP_PAUSE_S)
 
 
 def _fields(script: Script) -> Iterator[tuple[str, str]]:
@@ -106,6 +164,10 @@ def _length_problems(script: Script) -> Iterator[str]:
     words = len(script.narration_words())
     if not low <= words <= high:
         yield f"narration: {words} words, must be {low} to {high}"
+    seconds = predicted_seconds(script.narration_text())
+    if not TIKTOK_SECONDS[0] <= seconds <= TIKTOK_SECONDS[1]:
+        yield (f"narration: predicted {seconds:.1f} seconds, must be "
+               f"{TIKTOK_SECONDS[0]} to {TIKTOK_SECONDS[1]}")
     chars = len(script.narration_text())
     if chars > NARRATION_MAX_CHARS:
         yield f"narration: {chars} characters, at most {NARRATION_MAX_CHARS}"
@@ -254,7 +316,8 @@ def problems(script: Script) -> list[str]:
     (for example "title: 104 characters, at most 100"). Empty means the script is fine.
 
     Rules:
-    - Word count of `script.narration_words()` inside `TIKTOK_WORDS` (inclusive), and
+    - Word count of `script.narration_words()` inside `TIKTOK_WORDS` (inclusive) as a size cap,
+      `predicted_seconds(script.narration_text())` inside `TIKTOK_SECONDS`, and
       `len(script.narration_text())` at most `NARRATION_MAX_CHARS`.
     - At most `SCENES_MAX` scenes.
     - Title at most `TITLE_MAX_CHARS` characters, description at most `DESCRIPTION_MAX_CHARS`, at
