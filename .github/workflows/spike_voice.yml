@@ -1,19 +1,18 @@
-# Throwaway spike p3c-voice-samples (branch spike/p3c-voice only, never merged).
-# About 30 to 45 minutes per run on ubuntu-latest; the repo is public, so minutes are not metered.
-# To re-run at another speed or on fewer voices, edit SPEED or VOICES below and push again.
+# Throwaway spike p3c-voice-liam, a re-run of p3c-voice-samples (spike branches only, never merged).
+# Five pairs, about 15 to 20 minutes per run on ubuntu-latest; the repo is public, so minutes are not metered.
+# To re-run other pairs, edit PAIRS below and push again.
 name: spike-voice
 
 on:
   push:
-    branches: [spike/p3c-voice]
+    branches: [spike/p3c-voice-liam, spike/p3c-voice-liam-run]
 
 permissions:
   contents: read
 
 env:
-  SPEED: "0.9"
-  # af_heart is the control (69.5 s on sample-65s in a real render), not a candidate.
-  VOICES: af_heart,am_fenrir,am_michael,am_onyx,am_puck,am_echo,am_eric,am_liam,bm_george,bm_fable,bm_lewis,bm_daniel
+  # voice:speed pairs. af_heart at 1.0 is the control (69.5 s on sample-65s in a real render), not a candidate.
+  PAIRS: af_heart:1.0,am_liam:0.70,am_liam:0.75,am_liam:0.80,am_fenrir:0.75
 
 jobs:
   voices:
@@ -49,8 +48,8 @@ jobs:
       - name: Self-check
         run: python spike/voice_samples.py --self-check
 
-      - name: Speak every voice
-        run: python spike/voice_samples.py out/spike-voice --speed "$SPEED" --voices "$VOICES"
+      - name: Speak every pair
+        run: python spike/voice_samples.py out/spike-voice --pairs "$PAIRS"
 
       - name: Numbers table in the run summary
         if: ${{ !cancelled() && hashFiles('out/spike-voice/table.md') != '' }}

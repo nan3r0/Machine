@@ -1,7 +1,7 @@
-"""Throwaway spike p3c-voice-samples: candidate deep male Kokoro voices, mp3 previews, length fit.
+"""Throwaway spike p3c-voice-liam (re-run of p3c-voice-samples): voice and speed pairs, mp3s, length fit.
 
-Run by .github/workflows/spike_voice.yml on branch spike/p3c-voice, never merged. Every voice speaks
-four narrations through the production `synthesize()`, then gets a fit of
+Run by .github/workflows/spike_voice.yml on branch spike/p3c-voice-liam, never merged. Every
+voice:speed pair speaks four narrations through the production `synthesize()`, then gets a fit of
 seconds = syllables / rate + full_stops * pause and the constants p3c-contracts-voice would lock.
 `python spike/voice_samples.py --self-check` runs the counting and fit checks without Kokoro.
 """
@@ -143,6 +143,26 @@ def load_texts() -> dict[str, str]:
     return texts
 
 
+def pair_name(voice: str, speed: float) -> str:
+    return f"{voice}_{speed:.2f}"
+
+
+def parse_pairs(spec: str) -> list[tuple[str, float]]:
+    """"am_liam:0.75,af_heart:1.0" -> [("am_liam", 0.75), ("af_heart", 1.0)]."""
+    pairs = []
+    for item in spec.split(","):
+        voice, _, speed = item.strip().partition(":")
+        if voice not in VOICE_HASHES:
+            raise SystemExit(f"unknown voice {voice!r}")
+        pairs.append((voice, float(speed)))
+    return pairs
+
+
+def in_range(rows: list[dict]) -> dict[str, bool]:
+    """Whether each real script lands inside MIN_S to MAX_S; main's tests send both through validate."""
+    return {r["text"]: MIN_S <= r["seconds"] <= MAX_S for r in rows if r["text"] in REAL}
+
+
 def run_voice(voice: str, texts: dict[str, str], speed: float, out: Path, cache: Path) -> list[dict]:
     from pipeline.voice import kokoro
 
@@ -158,7 +178,8 @@ def run_voice(voice: str, texts: dict[str, str], speed: float, out: Path, cache:
         if name == PREVIEW_TEXT:
             subprocess.run(
                 ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(wav),
-                 "-t", str(PREVIEW_S), "-codec:a", "libmp3lame", "-q:a", "3", str(out / f"{voice}.mp3")],
+                 "-t", str(PREVIEW_S), "-codec:a", "libmp3lame", "-q:a", "3",
+                 str(out / f"{pair_name(voice, speed)}.mp3")],
                 check=True, timeout=120,
             )
         wav.unlink()
@@ -167,19 +188,20 @@ def run_voice(voice: str, texts: dict[str, str], speed: float, out: Path, cache:
 
 def table(results: dict[str, dict]) -> str:
     lines = [
-        "| Voice | " + " | ".join(f"{t} s" for t in [*SCRIPTS, *PLAIN_TEXTS]) + " | wpm | syll/min | pause s "
-        "| max abs residual s | TIKTOK_WORDS | TARGET_WORDS | syllable range | target syll |",
-        "|---" * 13 + "|",
+        "| Pair | " + " | ".join(f"{t} s" for t in [*SCRIPTS, *PLAIN_TEXTS]) + " | wpm | syll/min | pause s "
+        "| residuals s | in 62-90 s | TIKTOK_WORDS | TARGET_WORDS | syllable range | target syll |",
+        "|---" * 14 + "|",
     ]
-    for voice, result in results.items():
+    for pair, result in results.items():
         if "error" in result:
-            lines.append(f"| {voice} | failed: {result['error'][:120]} |" + " |" * 11)
+            lines.append(f"| {pair} | failed: {result['error'][:120]} |" + " |" * 12)
             continue
         p, secs = result["proposal"], [str(r["seconds"]) for r in result["rows"]]
-        worst = max(abs(v) for v in p["residuals_s"].values())
+        residuals = ", ".join(f"{t} {v}" for t, v in p["residuals_s"].items())
+        fits = ", ".join(f"{t} {'yes' if ok else 'NO'}" for t, ok in result["in_range"].items())
         lines.append(
-            f"| {voice} | " + " | ".join(secs) + f" | {p['SPEECH_WPM']} | {p['syllables_per_minute']} "
-            f"| {p['pause_s']} | {worst} | {p['TIKTOK_WORDS']} | {p['TARGET_WORDS']} "
+            f"| {pair} | " + " | ".join(secs) + f" | {p['SPEECH_WPM']} | {p['syllables_per_minute']} "
+            f"| {p['pause_s']} | {residuals} | {fits} | {p['TIKTOK_WORDS']} | {p['TARGET_WORDS']} "
             f"| {p['syllable_range']} | {p['target_syllables']} |"
         )
     return "\n".join(lines) + "\n"
@@ -209,14 +231,18 @@ def self_check() -> None:
     a, b = fit(rows)
     assert abs(a - 0.25) < 1e-9 and abs(b - 0.5) < 1e-9
     assert proposal(rows)["syllables_per_minute"] == 240.0
+    assert parse_pairs("am_liam:0.7, af_heart:1.0") == [("am_liam", 0.7), ("af_heart", 1.0)]
+    assert pair_name("am_liam", 0.7) == "am_liam_0.70"
+    assert in_range([{"text": "sample-65s", "seconds": 61.9}, {"text": "demo-data", "seconds": 62.0},
+                     {"text": "x", "seconds": 1.0}]) == {"sample-65s": False, "demo-data": True}
     print("self-check passed")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path, nargs="?")
-    parser.add_argument("--speed", type=float, default=0.9)
-    parser.add_argument("--voices", default=",".join(VOICE_HASHES))
+    parser.add_argument("--pairs", default="af_heart:1.0,am_liam:0.70,am_liam:0.75,am_liam:0.80,"
+                        "am_fenrir:0.75")
     parser.add_argument("--cache-dir", type=Path, default=ROOT / ".cache/models")
     parser.add_argument("--self-check", action="store_true")
     args = parser.parse_args()
@@ -226,19 +252,21 @@ def main() -> None:
     args.out.mkdir(parents=True, exist_ok=True)
     texts = load_texts()
     results: dict[str, dict] = {}
-    for voice in args.voices.split(","):
+    for voice, speed in parse_pairs(args.pairs):
+        pair = pair_name(voice, speed)
         try:
-            rows = run_voice(voice, texts, args.speed, args.out, args.cache_dir)
-            results[voice] = {"rows": rows, "proposal": proposal(rows)}
-        except Exception as err:  # one failing voice (e.g. a "b" G2P problem) must not lose the rest
-            results[voice] = {"error": f"{type(err).__name__}: {err}"}
-        print(voice, "error" if "error" in results[voice] else "ok", flush=True)
-    (args.out / "results.json").write_text(json.dumps({"speed": args.speed, "voices": results}, indent=2))
-    report = f"# Voice samples at speed {args.speed}\n\n" + text_table(texts) + "\n" + table(results)
+            rows = run_voice(voice, texts, speed, args.out, args.cache_dir)
+            results[pair] = {"voice": voice, "speed": speed, "rows": rows, "proposal": proposal(rows),
+                             "in_range": in_range(rows)}
+        except Exception as err:  # one failing pair must not lose the rest
+            results[pair] = {"voice": voice, "speed": speed, "error": f"{type(err).__name__}: {err}"}
+        print(pair, "error" if "error" in results[pair] else "ok", flush=True)
+    (args.out / "results.json").write_text(json.dumps({"pairs": results}, indent=2))
+    report = "# Voice samples per voice and speed\n\n" + text_table(texts) + "\n" + table(results)
     (args.out / "table.md").write_text(report, encoding="utf-8")
     print(report)
     if all("error" in r for r in results.values()):
-        sys.exit("every voice failed")
+        sys.exit("every pair failed")
 
 
 if __name__ == "__main__":
