@@ -9,6 +9,7 @@ called through the `art` module so tests can replace them.
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Literal
 
 from pipeline import constants as c
@@ -40,6 +41,51 @@ class ScenePlan:
     camera: str
     layout: Layout
     items: tuple[tuple[str, str], ...]
+
+
+@dataclass(frozen=True)
+class Reveal:
+    """The O2 fog reveal of a percent overlay, in absolute seconds of the video. From `start`, dark fog
+    (IRIS_RGB at IRIS_ALPHA, soft edge IRIS_EDGE_PX) closes in on OVERLAY_NUM_POS over the count-up
+    time (COUNTER_STEPS * COUNTER_STEP_S) until it covers `share` (0 to 1) of the frame, then holds
+    until `end`, when it is gone."""
+
+    share: float
+    start: float
+    end: float
+
+
+@dataclass(frozen=True)
+class Shot:
+    """One painting on screen, as compose receives it (contract of p3c-contracts-render).
+
+    `image` is the painting's file. The shot starts at `start` seconds (the first shot at 0) and runs
+    to the next shot's start, the last one to the end of the voice. `camera` is in CAMERA_MOVES,
+    `motion` in MOTION_LAYERS or None, and `zoom` is (opening, ending) zoom, eased as constants.py
+    describes for C1. `reveals` lie inside the shot.
+    """
+
+    image: Path
+    start: float
+    camera: str
+    motion: str | None
+    zoom: tuple[float, float]
+    reveals: tuple[Reveal, ...] = ()
+
+
+def plan_shots(script: Script, timings: list[WordTiming], images: Path) -> list[Shot]:
+    """The shots of a painted video; [] means the whole video takes the flat set fallback.
+
+    `images` is IMAGES_DIR/<script id>. A scene whose `image` key has a file `images/<n>.jpg` (n the
+    1-based scene number) starts a new shot at its span's start; any other scene extends the shot
+    before it. The first painting found is shown from 0. A picture change that would leave a shot
+    shorter than SHOT_MIN_S is skipped, so the painting before it holds. Every shot of a painted
+    script chains: zoom (CHAIN_OPEN_ZOOM, CHAIN_END_ZOOM). camera and motion come from the scene that
+    starts the shot (camera DEFAULT_CAMERA when absent). A percent overlay adds a Reveal of share
+    value / 100 from its scene start + OVERLAY_DELAY_S to its scene end, on the shot holding that
+    scene. Returns [] for a script whose template is not in PAINTED_TEMPLATES or with no painting.
+    """
+    raise NotImplementedError("p3c-router-paint")
 
 
 def scene_spans(script: Script, timings: list[WordTiming]) -> list[Span]:

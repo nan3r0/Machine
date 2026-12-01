@@ -118,8 +118,9 @@ Goal: every video shows the recurring host, flat parallax sets and, where the sc
 **R20. Layers, layout and timing.**
 - R20.1 One `scenes.ass` under the captions holds the set layers, the host and the data cards, all libass; no new dependency, no FFmpeg drawtext.
 - R20.2 Every video: the host intro (the hook, at most `HOST_INTRO_MAX_S`) on the generic host backdrop, a fade of `HOST_TRANSITION_S` into the story scenes, then the host outro (at most the last `HOST_OUTRO_MAX_S`) on the same backdrop (owner 2026-11-26). Spans run in order, contiguous, from 0 to the last word.
-- R20.3 The host stands at the same place and size in every scene, fully in frame, clear of two caption lines at `CAPTION_POS_Y` and of the right UI zone. Its mouth moves on the word timings; blinks and bob follow fixed timings.
-- R20.4 Set layers drift by depth, capped at `SET_LAYER_MARGIN_PX` per scene, with a centred push-in and a fade at each scene start. Data scenes dim the set and hide the host; card text is the script's exact string, inside `DATA_PANEL`.
+- R20.3 (Phase 3c, host retired) A painted video shows each painting as a shot: F1 crop, K1 Ken Burns, a T1 zoom transition at each picture change, and the C1 chained zoom from `CHAIN_OPEN_ZOOM` to `CHAIN_END_ZOOM` in every shot. A scene's motion layer drifts over its painting, an overlay is large type in the top zone (`OVERLAY_NUM_POS`), clear of the captions and the safe zone, and a percent also gets the O2 fog reveal. The video has exactly the voice's frame count.
+- R20.4 A script with no paintings renders on the flat sets for the whole video: set layers drift by depth, capped at `SET_LAYER_MARGIN_PX` per scene, with a centred push-in and a fade at each scene start; overlays draw over the dimmed set.
+- R20.6 (Phase 3c) The paint job makes at most `FLUX_MAX_IMAGES_PER_BATCH` Flux calls a batch, writes `IMAGES_DIR/<id>/<scene>.jpg`, stops at once on the daily quota and flags every prompt left without a painting.
 - R20.5 The compose call stays under `RENDER_BUDGET_S` (half of `COMPOSE_TIMEOUT_S`) for both demo scripts.
 
 **R21. Writer and PR body.**

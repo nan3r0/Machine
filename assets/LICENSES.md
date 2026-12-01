@@ -14,6 +14,25 @@ Every font, art, music and SFX file under `assets/` has an entry here. The model
 | `sets/archive.yaml` | Original work, as above | Project's own work, no third-party licence | `9315a628c2858ea84998cf06b717eb8db945b4d5cd4e0f662d372fefe668a53c` (LF) | Scene set |
 | `sets/host_backdrop.yaml` | Original work, as above | Project's own work, no third-party licence | `e73863763d281f7b240781f50d4356f40ac899899d10adfd5a25e86c14e08160` (LF) | Host intro and outro backdrop |
 
+## Paintings
+
+Generated with `@cf/black-forest-labs/flux-1-schnell` on Cloudflare Workers AI (free plan) in the p3c-motion-spike run 46175815740 (2026-12-01), from the scene prompt behind `FLUX_STYLE_PREFIX`. FLUX.1 [schnell] is released under Apache-2.0 (https://huggingface.co/black-forest-labs/FLUX.1-schnell); the licence terms of the outputs are for the p3c-audit task to confirm. Approved by the owner at G2b. Each file's prompt is the `image` text of that scene in the script named by its folder.
+
+| File | Spike still | sha256 | Used for |
+|---|---|---|---|
+| `queue/images/paint-demo/1.jpg` | `stills/s/1.jpg` | `bec52f83ce0320457ffc08fcde9ae2323e832bead5ecdb49b93c80fb89f63fbe` | paint-demo scene 1 (M1 re-render, budget test) |
+| `queue/images/paint-demo/2.jpg` | `stills/s/2.jpg` | `ec93c2759430d451385764226ee31c6bbcd83261205d97fee35ece78c5838dae` | paint-demo scene 2 |
+| `queue/images/paint-demo/3.jpg` | `stills/s/3.jpg` | `a5b5dbfaf25779fab800b6029ba01e1788cb35fa37d7cb9b13a08257c9d7a448` | paint-demo scene 3 |
+| `queue/images/paint-demo/4.jpg` | `stills/s/5.jpg` | `726133183738fe1aac98d90da2f806c19949af96dcc38e49b5af987688a4aa5e` | paint-demo scene 4 |
+| `queue/images/paint-demo/5.jpg` | `stills/s/6.jpg` | `fc9d2da26aeab5516c8d808ef1c1b1c217ff7001b61929d2e481f4f2b377d33f` | paint-demo scene 5 |
+| `queue/images/paint-demo/6.jpg` | `stills/s/7.jpg` | `c01c696be0a150dd3954b3ad070d71911523e4216b2cf3e4b8eacb28e7c0ed74` | paint-demo scene 6 |
+| `queue/images/sample-65s/1.jpg` | `stills/a/1.jpg` | `96a52acbaf4f5a03e61e2641236c1e987cd0ecbc90f7285935b8073bda8d595f` | sample-65s scene 1 |
+| `queue/images/sample-65s/2.jpg` | `stills/a/2.jpg` | `357b8dcdf78976636f0d2e08f9be59d8fcac854b6570ef8c297d82c58a42983f` | sample-65s scene 2 |
+| `queue/images/sample-65s/3.jpg` | `stills/a/3.jpg` | `8eabc7b1eea223625e57a1272f62c46a49e72f37bcbd7566337f21f8d2635673` | sample-65s scenes 3 and 4 |
+| `queue/images/sample-65s/5.jpg` | `stills/a/5.jpg` | `5ab4efe9cd8e8fb1f1b1a38d46293462a4b6ecbf0caae4269818e42da130278e` | sample-65s scene 5 |
+| `queue/images/sample-65s/6.jpg` | `stills/a/6.jpg` | `9389fbf5a14c3439eaebc95d72b33a9acf689e6a0c5b96d05e89dae5810c03c9` | sample-65s scene 6 |
+| `queue/images/sample-65s/7.jpg` | `stills/a/7.jpg` | `a8c52ff6051f04456ea6486c40315fa549db1f79324b96ac172e1e3b39e188f2` | sample-65s scene 7 |
+
 ## Models
 
 Checked on 2026-11-22 against the upstream pages at the pinned revision. Both licences allow commercial use.

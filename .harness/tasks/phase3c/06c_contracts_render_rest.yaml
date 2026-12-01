@@ -1,0 +1,40 @@
+id: p3c-contracts-render-rest
+title: Painted render contracts, rest - router and render_one test rewrites, weekly paint job tests
+depends_on: [p3c-contracts-render]
+role: test_author
+notes: |
+  Split from p3c-contracts-render, which ran out of turns (.harness/handoffs/p3c-contracts-render.md,
+  Next step). The constants, router.Shot / Reveal / plan_shots stubs, overlays, paint and compose
+  tests are done there. Contracts to test are the docstrings in pipeline/visuals/router.py.
+  - Rewrite tests/visuals/test_router.py (listed under p3c-router-paint): scene_spans with no intro
+    or outro (scene 0 from 0, the last to timings[-1].end, contiguous); plan_shots (a scene without an
+    image or without its file extends the shot before; the first painting from 0; SHOT_MIN_S; every
+    shot's zoom is (CHAIN_OPEN_ZOOM, CHAIN_END_ZOOM), so each cut ends zoomed in and the next opens
+    pulled out; a percent overlay gives a Reveal on its shot; [] for no paintings or a template not in
+    PAINTED_TEMPLATES); build_scenes_ass draws overlays only (overlays.py) for a painted script and the
+    flat sets plus overlays for the fallback; no host events. Hypothesis where it fits.
+  - Rewrite tests/test_render_one_visuals.py (listed under p3c-router-paint): render_one finds
+    IMAGES_DIR/<id>, passes router.plan_shots to compose as `shots`, stops calling voice levels; heavy
+    acceptance renders sample-65s and paint-demo (M1) with golden frames and compose under
+    RENDER_BUDGET_S.
+  - tests/test_weekly_workflow.py and tests/test_weekly_hardening.py pin the job set to generate,
+    validate and open-pr, the needs of open-pr, and "nothing but queue/approved/*.json reaches the
+    checkout". Relax them for a `paint` job holding only the Cloudflare secrets and for
+    IMAGES_DIR/<id>/*.jpg in the PR, keeping every other rule. New tests/test_weekly_images.py
+    (workflow rules of p3c-weekly-images). List all three under p3c-weekly-images.
+paths_allowed:
+  - tests/**
+  - .harness/tasks/phase3c/**
+  - PRD.md
+  - workflow.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3c-contracts-render.md
+  - .harness/handoffs/p3c-plan.md
+  - pipeline/visuals/router.py
+  - pipeline/render_one.py
+  - .github/workflows/weekly_scripts.yml
+  - tests/workflow_rules.py
+  - lessons.md
+max_turns: 40

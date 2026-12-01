@@ -1,6 +1,6 @@
 id: p3c-router-paint
 title: Router plans painted shots and overlays with no host; render_one wires images; host code deleted
-depends_on: [p3c-overlays, p3c-compose-stills, p3c-validate-images]
+depends_on: [p3c-overlays, p3c-compose-motion, p3c-validate-images, p3c-contracts-render-rest]
 role: implementer
 notes: |
   .harness/handoffs/p3c-plan.md, "How a painted video is built", "Fallback" and "Retiring the host".
