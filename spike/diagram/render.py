@@ -769,7 +769,10 @@ def render_variant(v: tuple, ctx: dict, out: Path, dry: bool) -> dict:
         sync_ok=abs(streams.get("video", 0) - ctx["voice_s"]) <= 2 / FPS
         and abs(streams.get("audio", 0) - ctx["voice_s"]) <= 2 / FPS,
     )
-    evidence(video, tag, ctx["keys"], ctx["windows"], out)
+    try:
+        evidence(video, tag, ctx["keys"], ctx["windows"], out)
+    except (RuntimeError, OSError, subprocess.SubprocessError) as exc:  # keep the cost numbers
+        record["evidence_error"] = str(exc)[-800:]
     return record
 
 
@@ -818,6 +821,7 @@ def main(argv: list[str]) -> int:
             record = render_variant(v, ctx, out, dry)
         except (RuntimeError, OSError, subprocess.SubprocessError) as exc:
             failed, record = True, {"tag": v[0], "error": str(exc)[-1500:]}
+        failed = failed or "evidence_error" in record
         summary["variants"].append(record)
         if v[0] == "D1p":
             took = record.get("compose_s")
