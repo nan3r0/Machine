@@ -11,19 +11,29 @@ from typing import Any
 from pipeline.constants import (
     CAMERA_MOVES,
     DESCRIPTION_MAX_CHARS,
+    DIAGRAM_ITEMS,
+    DIAGRAM_KINDS,
+    DIAGRAM_TEXT_MAX_CHARS,
+    IMAGE_PROMPT_MAX_CHARS,
+    IMAGES_PER_VIDEO,
+    MOTION_LAYERS,
     NARRATION_MAX_CHARS,
-    POSES,
+    OVERLAY_KINDS,
+    OVERLAY_TIMER_MAX_S,
+    OVERLAY_UNIT_MAX_CHARS,
+    PAINTED_TEMPLATES,
     SCENES_MAX,
-    SET_IDS,
+    SPEECH_FULL_STOP_PAUSE_S,
+    SPEECH_SYLLABLES_PER_MIN,
     TAG_MAX_CHARS,
     TAGS_MAX,
     TAGS_TOTAL_MAX_CHARS,
+    TIKTOK_SECONDS,
     TIKTOK_WORDS,
     TITLE_MAX_CHARS,
     VISUAL_DATA_SCENES_MAX,
     VISUAL_ITEMS_MAX,
     VISUAL_LABEL_MAX_CHARS,
-    VISUAL_TEXT_MAX_CHARS,
     VISUAL_VALUE_MAX_CHARS,
 )
 from pipeline.schema import Script
@@ -37,11 +47,71 @@ _NUMBER_CATEGORIES = {"Nd", "Nl", "No"}
 # A TLD needs 2+ letters, so "3.5", "U.S." and "a.m." pass; no letters follow the first dot in "wait...".
 # Unicode letters count too, so an internationalised domain ("пример.рф") is caught.
 _DOMAIN_LIKE = re.compile(r"[\w-]+\.[^\W\d_]{2,}")
-_VISUAL_CHOICES = {"set": SET_IDS, "pose": POSES, "camera": CAMERA_MOVES}
-_VISUAL_KEYS = {*_VISUAL_CHOICES, "items"}
-_ITEM_TYPES = {"chart", "steps", "map"}
-# ASCII digits only, thousands commas and one decimal part; "3,219" and "1997" pass, "lots" does not.
-_PLAIN_NUMBER = re.compile(r"[0-9][0-9,]*(\.[0-9]+)?")
+_PAINTED_KEYS = {"image", "camera", "motion", "overlay"}
+_DIAGRAM_KEYS = {"diagram", "items"}
+# ASCII digits only, thousands commas and one decimal part, an optional "$" and a short unit.
+_COUNTER = re.compile(rf"\$?[0-9][0-9,]*(\.[0-9]+)? ?([^\W\d_]{{1,{OVERLAY_UNIT_MAX_CHARS}}})?")
+_VALUE_FORMATS = {
+    "counter": _COUNTER,
+    "compare": _COUNTER,
+    "timer": re.compile(r"[0-9]+"),
+    "percent": re.compile(r"[0-9]{1,3}%"),
+}
+_NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
+_FULL_STOP = re.compile(r"[.!?]+(?!\d)")
+_VOWELS = re.compile(r"[aeiouy]+")
+_ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
+         "fifteen sixteen seventeen eighteen nineteen").split()
+_TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
+_SCALES = ((10**12, "trillion"), (10**9, "billion"), (10**6, "million"), (1000, "thousand"))
+
+
+def _cardinal(n: int) -> str:
+    """`n` in words as Kokoro reads it: no "and", tens and units joined by a hyphen."""
+    if n < 20:
+        return _ONES[n]
+    if n < 100:
+        return _TENS[n // 10] + (f"-{_ONES[n % 10]}" if n % 10 else "")
+    for size, name in (*_SCALES, (100, "hundred")):
+        if n >= size:
+            head, rest = divmod(n, size)
+            return f"{_cardinal(head)} {name}" + (f" {_cardinal(rest)}" if rest else "")
+    raise AssertionError(n)  # unreachable: n >= 100 always meets "hundred"
+
+
+def _spell_number(match: re.Match[str]) -> str:
+    whole, _, decimals = match.group().partition(".")
+    n = int(whole.replace(",", ""))
+    if not decimals and "," not in whole and len(whole) == 4 and (1100 <= n <= 1999 or n >= 2010):
+        pairs, tail = divmod(n, 100)
+        if tail == 0:
+            return f"{_cardinal(pairs)} hundred"
+        return f"{_cardinal(pairs)} {'oh ' if tail < 10 else ''}{_cardinal(tail)}"
+    point = " point " + " ".join(_ONES[int(d)] for d in decimals) if decimals else ""
+    return _cardinal(n) + point
+
+
+def spell_numbers(text: str) -> str:
+    """Every number in `text` spelled as Kokoro reads it (years as pairs), the rest unchanged."""
+    return _NUMBER.sub(_spell_number, text)
+
+
+def syllables(text: str) -> int:
+    """Vowel groups of each word with a letter, at least 1 each, after spelling numbers.
+    There is no silent-e rule: the fitted SPEECH_SYLLABLES_PER_MIN absorbs that bias."""
+    words = spell_numbers(text).lower().split()
+    return sum(max(1, len(_VOWELS.findall(w))) for w in words if any(c.isalpha() for c in w))
+
+
+def full_stops(text: str) -> int:
+    """Runs of `.`, `!` or `?` not followed by a digit ("..." counts once, "3.5" none)."""
+    return len(_FULL_STOP.findall(text))
+
+
+def predicted_seconds(text: str) -> float:
+    """Spoken length from syllables at SPEECH_SYLLABLES_PER_MIN plus the pause per full stop."""
+    return (syllables(text) / SPEECH_SYLLABLES_PER_MIN * 60
+            + full_stops(text) * SPEECH_FULL_STOP_PAUSE_S)
 
 
 def _fields(script: Script) -> Iterator[tuple[str, str]]:
@@ -94,6 +164,10 @@ def _length_problems(script: Script) -> Iterator[str]:
     words = len(script.narration_words())
     if not low <= words <= high:
         yield f"narration: {words} words, must be {low} to {high}"
+    seconds = predicted_seconds(script.narration_text())
+    if not TIKTOK_SECONDS[0] <= seconds <= TIKTOK_SECONDS[1]:
+        yield (f"narration: predicted {seconds:.1f} seconds, must be "
+               f"{TIKTOK_SECONDS[0]} to {TIKTOK_SECONDS[1]}")
     chars = len(script.narration_text())
     if chars > NARRATION_MAX_CHARS:
         yield f"narration: {chars} characters, at most {NARRATION_MAX_CHARS}"
@@ -115,16 +189,15 @@ def _length_problems(script: Script) -> Iterator[str]:
         yield f"tags: {total} characters in total, at most {TAGS_TOTAL_MAX_CHARS}"
 
 
-def _item_problems(where: str, kind: str, items: Any) -> Iterator[str]:
-    """Rules for one scene's `items`; `where` is "scene N"."""
-    if kind not in _ITEM_TYPES:
-        yield f"{where} items: not allowed on a {kind} scene"
+def _item_problems(where: str, kind: Any, items: Any) -> Iterator[str]:
+    """Rules for one diagram scene's `items`; `where` is "scene N"."""
+    if not isinstance(items, list):
+        yield f"{where} items: must be a list of label and value pairs"
         return
-    if not isinstance(items, list) or not 1 <= len(items) <= VISUAL_ITEMS_MAX:
-        yield f"{where} items: must be a list of 1 to {VISUAL_ITEMS_MAX} label and value pairs"
+    low, high = DIAGRAM_ITEMS.get(kind, (1, VISUAL_ITEMS_MAX))
+    if not low <= len(items) <= high:
+        yield f"{where} items: needs {low} to {high} label and value pairs"
         return
-    if kind == "map" and len(items) != 1:
-        yield f"{where} items: a map scene has exactly one item"
     for number, item in enumerate(items, 1):
         label = f"{where} item {number}"
         if not (isinstance(item, dict) and set(item) == {"label", "value"}
@@ -132,13 +205,24 @@ def _item_problems(where: str, kind: str, items: Any) -> Iterator[str]:
             yield f"{label}: items must be label and value strings only"
             continue
         yield from _item_text_problems(label, item)
+        if message := _value_problem(label, kind, item["value"]):
+            yield message
     values = [i["value"] for i in items if isinstance(i, dict) and isinstance(i.get("value"), str)]
     if kind == "steps" and len({bool(v) for v in values}) > 1:
         yield f"{where} items value: steps values must be all empty or all set"
-    if kind == "chart" and len(items) >= 2:
-        for number, value in enumerate(values, 1):
-            if not _PLAIN_NUMBER.fullmatch(value):
-                yield f"{where} item {number} value: a chart with 2 or more items needs plain numbers"
+
+
+def _value_problem(label: str, kind: Any, value: str) -> str | None:
+    """Format of one value; `kind` is a diagram kind or an overlay kind."""
+    if kind == "steps" or kind not in _VALUE_FORMATS:
+        return None
+    if not _VALUE_FORMATS[kind].fullmatch(value):
+        return f"{label} value: not a valid {kind} value"
+    if kind == "percent" and int(value.rstrip("%")) > 100:
+        return f"{label} value: a percent is at most 100%"
+    if kind == "timer" and not 1 <= int(value) <= OVERLAY_TIMER_MAX_S:
+        return f"{label} value: a timer is 1 to {OVERLAY_TIMER_MAX_S} seconds"
+    return None
 
 
 def _item_text_problems(label: str, item: dict[str, str]) -> Iterator[str]:
@@ -151,30 +235,80 @@ def _item_text_problems(label: str, item: dict[str, str]) -> Iterator[str]:
             yield message
 
 
-def _visual_problems(script: Script) -> Iterator[str]:
-    data_scenes = 0
+def _overlay_problems(where: str, overlay: Any) -> Iterator[str]:
+    label = f"{where} overlay"
+    if not (isinstance(overlay, dict) and set(overlay) == {"kind", "label", "value"}
+            and all(isinstance(v, str) for v in overlay.values())):
+        yield f"{label}: must be kind, label and value strings only"
+    elif overlay["kind"] not in OVERLAY_KINDS:
+        yield f"{label} kind: not an approved overlay kind"
+    else:
+        yield from _item_text_problems(label, overlay)
+        if message := _value_problem(label, overlay["kind"], overlay["value"]):
+            yield message
+
+
+def _painted_problems(script: Script) -> Iterator[str]:
+    images = overlays = 0
+    for number, scene in enumerate(script.scenes, 1):
+        where = f"scene {number}"
+        data = scene.visual.data
+        images += "image" in data
+        overlays += "overlay" in data
+        if "image" in data:
+            image = data["image"]
+            if not isinstance(image, str) or not image.strip():
+                yield f"{where} image: must be a non-blank prompt"
+            elif len(image) > IMAGE_PROMPT_MAX_CHARS:
+                yield f"{where} image: {len(image)} characters, at most {IMAGE_PROMPT_MAX_CHARS}"
+            elif message := _text_problem(f"{where} image", image):
+                yield message
+        for key, choices in (("camera", CAMERA_MOVES), ("motion", MOTION_LAYERS)):
+            if key in data and data[key] not in choices:
+                yield f"{where} {key}: not an approved {key}"
+        if "overlay" in data:
+            yield from _overlay_problems(where, data["overlay"])
+    if images > IMAGES_PER_VIDEO[1]:
+        yield f"images: {images} images, at most {IMAGES_PER_VIDEO[1]}"
+    if overlays > VISUAL_DATA_SCENES_MAX:
+        yield f"overlays: {overlays} overlays, at most {VISUAL_DATA_SCENES_MAX}"
+    if images and "image" not in script.scenes[0].visual.data:
+        yield "scene 1 image: needed when any scene has an image"
+
+
+def _diagram_problems(script: Script) -> Iterator[str]:
     text_chars = 0
     for number, scene in enumerate(script.scenes, 1):
         where = f"scene {number}"
-        for key, value in scene.visual.data.items():
-            if key not in _VISUAL_KEYS:
-                yield f"{where} {key!r}: not an allowed visual key"
-            elif key in _VISUAL_CHOICES and value not in _VISUAL_CHOICES[key]:
-                yield f"{where} {key}: not an approved {key}"
-        if "items" not in scene.visual.data:
+        data = scene.visual.data
+        if "diagram" in data and data["diagram"] not in DIAGRAM_KINDS:
+            yield f"{where} diagram: not an approved diagram"
+        if "diagram" in data and "items" not in data:
+            yield f"{where} items: a diagram needs items"
+        if "items" in data and "diagram" not in data:
+            yield f"{where} diagram: items need a diagram kind"
+        if "items" not in data:
             continue
-        data_scenes += 1
-        items = scene.visual.data["items"]
-        yield from _item_problems(where, scene.visual.type, items)
+        items = data["items"]
+        kind = data.get("diagram")
+        yield from _item_problems(where, kind if kind in DIAGRAM_KINDS else None, items)
         if isinstance(items, list):
             text_chars += sum(
                 len(item[k]) for item in items if isinstance(item, dict) for k in ("label", "value")
                 if isinstance(item.get(k), str)
             )
-    if data_scenes > VISUAL_DATA_SCENES_MAX:
-        yield f"visual: {data_scenes} data scenes, at most {VISUAL_DATA_SCENES_MAX}"
-    if text_chars > VISUAL_TEXT_MAX_CHARS:
-        yield f"visual items: {text_chars} characters in total, at most {VISUAL_TEXT_MAX_CHARS}"
+    if text_chars > DIAGRAM_TEXT_MAX_CHARS:
+        yield f"visual items: {text_chars} characters in total, at most {DIAGRAM_TEXT_MAX_CHARS}"
+
+
+def _visual_problems(script: Script) -> Iterator[str]:
+    painted = script.template in PAINTED_TEMPLATES
+    allowed = _PAINTED_KEYS if painted else _DIAGRAM_KEYS
+    for number, scene in enumerate(script.scenes, 1):
+        for key in scene.visual.data:
+            if key not in allowed:
+                yield f"scene {number} {key!r}: not an allowed visual key"
+    yield from (_painted_problems if painted else _diagram_problems)(script)
 
 
 def problems(script: Script) -> list[str]:
@@ -182,7 +316,8 @@ def problems(script: Script) -> list[str]:
     (for example "title: 104 characters, at most 100"). Empty means the script is fine.
 
     Rules:
-    - Word count of `script.narration_words()` inside `TIKTOK_WORDS` (inclusive), and
+    - Word count of `script.narration_words()` inside `TIKTOK_WORDS` (inclusive) as a size cap,
+      `predicted_seconds(script.narration_text())` inside `TIKTOK_SECONDS`, and
       `len(script.narration_text())` at most `NARRATION_MAX_CHARS`.
     - At most `SCENES_MAX` scenes.
     - Title at most `TITLE_MAX_CHARS` characters, description at most `DESCRIPTION_MAX_CHARS`, at
@@ -203,13 +338,13 @@ def problems(script: Script) -> list[str]:
       Nl or No, or any character that NFKD-folds to an ASCII digit: full-width and Arabic-Indic
       digits, superscripts, fractions, Roman numerals, "1月" symbols), so the exact fact-check
       cannot be passed a wrong number it does not read. Checked on the raw text.
-    - Scene `visual.data` holds only set, pose, camera and items (all optional). Set, pose and
-      camera must be approved values (`HOST_BACKDROP_SET` is not a scene set). Items are allowed on
-      chart, steps and map only: 1 to `VISUAL_ITEMS_MAX` `{label, value}` strings, label non-blank
-      and at most `VISUAL_LABEL_MAX_CHARS`, value at most `VISUAL_VALUE_MAX_CHARS`, both through the
-      text checks above. A chart of 2 or more items needs plain-number values, steps values are all
-      empty or all set, a map has one item. At most `VISUAL_DATA_SCENES_MAX` scenes carry items and
-      their labels and values sum to at most `VISUAL_TEXT_MAX_CHARS`.
+    - Scene `visual.data` keys are all optional. A `PAINTED_TEMPLATES` script allows image (non-blank
+      prompt, at most `IMAGE_PROMPT_MAX_CHARS`, at most `IMAGES_PER_VIDEO[1]` per script, scene 1
+      needs one when any scene has one), camera, motion and overlay ({kind, label, value}, at most
+      `VISUAL_DATA_SCENES_MAX` per script, value formats per kind). A `DIAGRAM_TEMPLATES` script
+      allows diagram and items together (item count and value format per kind, text summing to at
+      most `DIAGRAM_TEXT_MAX_CHARS`). Any other key, such as set or pose, is rejected. Labels and
+      values go through the text checks above. Messages name the scene and the field.
     """
     found = list(_length_problems(script))
     found += [m for label, text in _fields(script) if (m := _text_problem(label, text))]
