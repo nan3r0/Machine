@@ -33,7 +33,7 @@ done (plan only, no product code), on branch `plan/p3c-replan-animation`, commit
 - `workflow.md`, "Phase 3c module order": the new wave table.
 
 ## Owner decisions (2026-12-01)
-The owner accepted the recommendations below: C1 chained camera with surge easing and end zoom 1.25; M1, M2 (per scene) and M3 on; number in the top zone (O1); fog reveal for a percent (O2); G5 closed as no-go; voice `am_liam` at about 0.75, pending the measurement spike and the owner's listen (G1b). G6 (diagram look) and the reference stills in `out/reference/` are still open.
+The owner accepted the recommendations below: C1 chained camera with surge easing and end zoom 1.25; M1, M2 (per scene) and M3 on; number in the top zone (O1); fog reveal for a percent (O2); G5 closed as no-go; voice `am_liam` at about 0.75, pending the measurement spike and the owner's listen (G1b). G6 (diagram look) is decided, see Decisions made.
 
 ## G2b: what the motion spike showed, and what is still open
 Results are in `.harness/handoffs/p3c-motion-spike.md`. In short:
@@ -230,6 +230,7 @@ At most two tasks a wave, and no shared path inside a wave. Every contract task 
 - Still open from before: R17, threat model v3.1, re-enabling daily-publish (after M2), R13.5 held until M2.
 
 ## Decisions made
+- **G6 decided 2026-12-01** after the diagram spike (CI run green, compose 17 to 21 s, 6 to 7% of the render budget): palette D3 (dark teal, cream lines, amber accent), current caption style, one look per video, no particles, the title kind dropped (counter, percent, compare and steps stay), and a bigger layout with real motion (arrows drawing in, boxes sliding in) because the spike content filled only the top half of the frame and read as a static infographic. D2 dark captions are not needed, so `captions_ass.py` stays out of p3c-router-diagram's paths. Finding to carry into p3c-contracts-diagram-render: the widest capital in Montserrat Bold is W at 1.163 em, so 24-character all-W labels fit only at about 28 px.
 - Diagram scenes are libass vector animation computed per frame in Python. There is no new dependency, and numpy is the particle fallback.
 - One look per video, chosen by the existing `template` (chart and steps get diagrams, story and map get paintings). No schema change.
 - sample-65s becomes `template: "story"`, which closes the chained-rule open item. Every painted script chains.
