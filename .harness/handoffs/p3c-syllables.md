@@ -16,13 +16,19 @@ done
 none
 
 ## Known risks
+- `_spell_number` calls `int()` on an unbounded digit run. On Python 3.11+ that raises ValueError above 4300 digits, before the NARRATION_MAX_CHARS check, so a pathological narration would crash `problems()`. Unrealistic; noted for the QA lead.
 - The rate was fitted on two spike texts; a script with many unusual words (acronyms, abbreviations) may drift.
 
 ## Next step
 Owner reviews and pushes.
 
 ## Docs
-none (validate.py docstring for `problems` updated in the diff).
+For close-out (outside paths_allowed):
+- architecture.md:135 is now false (it says the length check counts words and short words can render under the 62 s floor). Rewrite or drop it: resolved by p3c-syllables; the remaining risk is the fit error, a few seconds, from a fit on two texts.
+- architecture.md:149 still cites the bm_lewis fit (275.9 and 0.212 s); it is now 253.5 syllables a minute and a 0 s pause.
+- workflow.md: the p3c-syllables status row, and the line saying a test is skipped until p3c-syllables.
+- .harness/status.yaml: mark p3c-syllables done.
+The `problems` docstring in validate.py is updated in the diff.
 
 ## Evidence
 `pytest tests` (tests package preloaded): 1890 passed, 384 skipped (heavy). ruff clean, mypy --strict clean.
