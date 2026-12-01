@@ -4,6 +4,8 @@ The look is O1 from p3c-motion-spike, approved at G2b: the number counts up in O
 soft dark halo, the label sits below it, both fade in, drift up OVERLAY_DRIFT_PX over the scene and
 fade out. The O2 fog reveal for a percent is drawn by compose, not here. Events are ass_kit Dialogue
 lines for scenes.ass; colours and sizes are set inline in each event, because the header is shared.
+The halo is each event's own border (`\\3c` halo colour, `\\bord`, `\\blur` OVERLAY_HALO_BLUR), never a
+second event, so one number shows at a time and the label is one event.
 """
 
 from typing import NamedTuple

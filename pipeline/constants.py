@@ -214,7 +214,8 @@ TRANSITION = "zoomin"  # T1: FFmpeg xfade transition at each picture change
 TRANSITION_S = 0.5  # centred on the picture change
 SHOT_MIN_S = 1.5  # longer than two transitions; a shorter picture span keeps the previous painting
 # C1: every shot of a painted video opens pulled out and ends pushed in, so the zoom carries through
-# each cut. "Surge" easing: u = p + CHAIN_SURGE * sin(2 pi p) / (2 pi) over the shot's progress p, and
+# each cut. "Surge" easing: u = p + CHAIN_SURGE * sin(2 pi p) / (2 pi) over the progress p of the shot's clip
+# (the shot plus half a transition on each side), and
 # zoom = CHAIN_OPEN_ZOOM * (CHAIN_END_ZOOM / CHAIN_OPEN_ZOOM) ** u. Pans drift across the crop margin
 # the zoom leaves (pan_left right to left, pan_right left to right) on top of the push.
 CHAIN_OPEN_ZOOM = 1.0

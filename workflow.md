@@ -336,7 +336,7 @@ wave 6: p3c-validate-images, p3c-contracts-render
 wave 7: p3c-contracts-diagram-render, p3c-writer-images
 wave 8: p3c-overlays, p3c-batch-images
 wave 9: p3c-compose-stills, p3c-diagram
-wave 9b: p3c-compose-motion             (split from compose-stills by p3c-contracts-render)
+wave 9b: p3c-compose-motion, p3c-contracts-render-rest             (split from compose-stills by p3c-contracts-render)
 wave 10: p3c-router-paint, p3c-paint           (M1 painted re-render)
 wave 11: p3c-router-diagram, p3c-syllables     (M1b diagram render)
 wave 12: p3c-weekly-images, p3c-retire-host
