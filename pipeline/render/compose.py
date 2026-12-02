@@ -4,13 +4,14 @@ FFmpeg always gets an argument list through subprocess, never a shell string.
 """
 
 import json
+import math
 import subprocess
 import wave
 from collections.abc import Sequence
 from pathlib import Path, PurePath
 
 from pipeline import constants
-from pipeline.visuals.router import Shot
+from pipeline.visuals.router import Reveal, Shot
 
 # loudnorm option name -> field in its pass 1 JSON.
 _MEASURED_FIELDS = {"measured_I": "input_i", "measured_TP": "input_tp",
@@ -87,8 +88,104 @@ def _camera_expr(shot: Shot, frames: int) -> str:
             f":d={frames}:s={constants.WIDTH}x{constants.HEIGHT}:fps={constants.FPS}")
 
 
+# Texture recipes of the spike (p3c-motion-spike); tuning that lives only here.
+_FOG_LUT = "clip((val-100)*3,0,255)*0.4"  # mask contrast and strength: roughly 4 to 23% cover
+_FOG_SIGMA = 30
+_PARTICLE_THRESHOLD = 176  # noise of strength 100 spans 128 +-50, so this lights about 1 cell in 100
+_PARTICLE_SIGMA = 2.5
+_IRIS_SCALE = 4  # the iris mask is made at 1/4 size
+_COUNT_S = constants.COUNTER_STEPS * constants.COUNTER_STEP_S
+
+
+def _held(frames: int) -> str:
+    """Loop one texture frame for exactly `frames` frames on the clip's time base."""
+    return f"loop=loop=-1:size=1:start=0,settb=1/{constants.FPS},setpts=N,trim=end_frame={frames}"
+
+
+def _colour(rgb: str, frames: int) -> str:
+    return f"color=c=0x{rgb}:s={constants.WIDTH}x{constants.HEIGHT}:r={constants.FPS},trim=end_frame={frames}"
+
+
+def _over(i: int, mask: str, rgb: str, frames: int) -> str:
+    """A flat colour layer whose alpha is the gray stream `mask`, laid over camera clip [k<i>] into [c<i>]."""
+    return (f"{mask}[mm{i}];{_colour(rgb, frames)}[mc{i}];[mc{i}][mm{i}]alphamerge[ml{i}];"
+            f"[k{i}][ml{i}]overlay=0:0:format=yuv420:eof_action=pass[c{i}]")
+
+
+def _fog(i: int, frames: int) -> str:
+    drift = constants.FOG_DRIFT_PX
+    wide = constants.WIDTH + math.ceil(drift * frames) + 2
+    mask = (f"color=c=gray:s=24x43:d=1:r=1,format=gray,noise=alls=90:allf=u:all_seed={101 + i},"
+            f"scale={wide}:{constants.HEIGHT}:flags=bicubic,gblur=sigma={_FOG_SIGMA},lut=c0='{_FOG_LUT}',"
+            f"{_held(frames)},crop={constants.WIDTH}:{constants.HEIGHT}"
+            f":x='min(n*{drift:g},{wide - constants.WIDTH})':y=0")
+    return _over(i, mask, constants.FOG_RGB, frames)
+
+
+def _ripples(i: int, frames: int) -> str:
+    w, h, px, drift = constants.WIDTH, constants.HEIGHT, constants.RIPPLE_PX, constants.RIPPLE_DRIFT_PX
+    qw, qh = (w + math.ceil(drift * frames) + 4 + 3) // 4, h // 4
+    calm = constants.RIPPLE_CALM_TOP
+    k = f"clip((Y/{qh}-{calm:g})/{1 - calm:g},0,1)"
+    maps = {"x": f"128+{px}*{k}*sin(2*PI*(Y/10+X/90))", "y": f"128+{px}*{k}*sin(2*PI*(Y/7-X/125))"}
+    parts = [f"nullsrc=s={qw}x{qh}:d=1:r=1,format=gbrp,geq=r='{e}':g='{e}':b='{e}',"
+             f"scale={qw * 4}:{h}:flags=bicubic,{_held(frames)},"
+             f"crop={w}:{h}:x='min(n*{drift:g},{qw * 4 - w})':y=0[r{axis}{i}]" for axis, e in maps.items()]
+    # Only the rows below the calm top go through gbrp; the top stays the untouched camera clip, so the
+    # yuv to rgb round trip cannot change the number's zone.
+    cut = 2 * round(h * calm / 2)
+    parts.append(f"[k{i}]split[ka{i}][kb{i}];[kb{i}]format=gbrp[kg{i}];"
+                 f"[kg{i}][rx{i}][ry{i}]displace=edge=smear,format=yuv420p,crop={w}:{h - cut}:0:{cut}[kd{i}];"
+                 f"[ka{i}][kd{i}]overlay=0:{cut}:format=yuv420:eof_action=pass[c{i}]")
+    return ";".join(parts)
+
+
+def _particles(i: int, frames: int, kind: str) -> str:
+    dx, dy = constants.PARTICLE_DRIFT_PX[kind]
+    cell, w, h = constants.PARTICLE_CELL_PX, constants.WIDTH, constants.HEIGHT
+    pw = math.ceil((w + abs(dx) * frames + 4) / cell) * cell
+    ph = math.ceil((h + abs(dy) * frames + 4) / cell) * cell
+    xs, ys = math.ceil(max(0.0, dx) * frames), math.ceil(max(0.0, dy) * frames)
+    mask = (f"color=c=gray:s={pw // cell}x{ph // cell}:d=1:r=1,format=gray,"
+            f"noise=alls=100:allf=u:all_seed={7 + i},lut=c0='255*gt(val,{_PARTICLE_THRESHOLD})',"
+            f"scale={pw}:{ph}:flags=neighbor,gblur=sigma={_PARTICLE_SIGMA:g},"
+            f"lut=c0='min(255,val*3)*{constants.PARTICLE_ALPHA:g}',{_held(frames)},"
+            f"crop={w}:{h}:x='{xs}-n*({dx:g})':y='{ys}-n*({dy:g})'")
+    return _over(i, mask, "FFFFFF", frames)
+
+
+def _layer(i: int, frames: int, motion: str | None) -> str:
+    """The filters from camera clip [k<i>] to [c<i>] for one shot's motion layer (None: pass through)."""
+    if motion is None:
+        return f"[k{i}]null[c{i}]"
+    if motion == "fog":
+        return _fog(i, frames)
+    if motion == "ripples":
+        return _ripples(i, frames)
+    if motion in constants.PARTICLE_DRIFT_PX:
+        return _particles(i, frames, motion)
+    raise ComposeError(f"unknown motion layer {motion!r}")
+
+
+def _iris(j: int, reveal: Reveal) -> str:
+    """O2: dark fog closing in on the overlay number until it covers `reveal.share`, over its seconds."""
+    frames = round((reveal.end - reveal.start) * constants.FPS)
+    if frames <= 0:
+        raise ComposeError(f"a reveal at {reveal.start} s ends at {reveal.end} s")
+    w, h, q, edge_px = constants.WIDTH, constants.HEIGHT, _IRIS_SCALE, constants.IRIS_EDGE_PX
+    x, y = constants.OVERLAY_NUM_POS
+    r0 = (math.hypot(max(x, w - x), max(y, h - y)) + edge_px) / q
+    r1 = math.sqrt((1 - reveal.share) * w * h / math.pi) / q
+    radius = f"({r1:.2f}+{r0 - r1:.2f}*pow(1-min(T/{_COUNT_S:g},1),3))"
+    mask = (f"nullsrc=s={w // q}x{h // q}:r={constants.FPS},trim=end_frame={frames},format=gray,"
+            f"geq=lum='clip((hypot(X-{x / q:g},Y-{y / q:g})-{radius})*{255 / (edge_px / q):.2f},0,255)"
+            f"*{constants.IRIS_ALPHA:g}',scale={w}:{h}:flags=bicubic")
+    return (f"{mask}[im{j}];{_colour(constants.IRIS_RGB, frames)}[ic{j}];"
+            f"[ic{j}][im{j}]alphamerge,setpts=PTS+{reveal.start:.3f}/TB[il{j}]")
+
+
 def _painted_graph(shots: Sequence[Shot], voice_s: float) -> str:
-    """Filtergraph that turns inputs 0..n-1 (the paintings) into [painted]: F1, K1, C1 and T1.
+    """Filtergraph that turns inputs 0..n-1 (the paintings) into [painted]: F1, K1, C1, T1, motion, O2.
 
     Works in whole frames: a clip runs from half a transition before its shot to half after, so
     neighbouring clips overlap by exactly one xfade and the video has round(voice_s * FPS) frames.
@@ -105,12 +202,18 @@ def _painted_graph(shots: Sequence[Shot], voice_s: float) -> str:
         end = cuts[i + 1] + (overlap - before if i + 1 < len(shots) else 0)
         offsets.append(begin)
         parts.append(f"[{i}:v]crop=ih*{constants.WIDTH}/{constants.HEIGHT}:ih,scale={big}:flags=lanczos,"
-                     f"zoompan={_camera_expr(shot, end - begin)},setsar=1,format=yuv420p[c{i}]")
+                     f"zoompan={_camera_expr(shot, end - begin)},setsar=1,settb=1/{fps},format=yuv420p[k{i}]")
+        parts.append(_layer(i, end - begin, shot.motion))
     joined = "c0"
     for i in range(1, len(shots)):
         parts.append(f"[{joined}][c{i}]xfade=transition={constants.TRANSITION}"
                      f":duration={overlap / fps:g}:offset={offsets[i] / fps:.6f}[x{i}]")
         joined = f"x{i}"
+    reveals = [reveal for shot in shots for reveal in shot.reveals]
+    for j, reveal in enumerate(reveals):
+        parts.append(_iris(j, reveal))
+        parts.append(f"[{joined}][il{j}]overlay=0:0:format=yuv420:eof_action=pass[o{j}]")
+        joined = f"o{j}"
     return ";".join(parts) + f";[{joined}]null[painted]"
 
 
