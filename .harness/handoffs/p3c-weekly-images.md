@@ -11,6 +11,11 @@ Only `.github/workflows/weekly_scripts.yml`:
 - New `paint` job: needs validate, read-only, 30 min, checkout without credentials, downloads `weekly-scripts` to `RUNNER_TEMP/artifact`, the shared filtered copy step (text for text), uncached setup-python, hashed install. A secret-free step copies the untracked (new) scripts of `queue/approved` to `RUNNER_TEMP/new-scripts`; the one step with the two Cloudflare secrets runs `python -m pipeline.visuals.paint "$RUNNER_TEMP/new-scripts" queue/images out/paint/report.md`. Uploads `queue/images/` and `out/paint/report.md` as `weekly-images`, 3 days.
 - `open-pr`: needs generate, validate, paint; `if: !cancelled() && generate and validate succeeded`. A tolerant (`continue-on-error`) download of `weekly-images` to `RUNNER_TEMP/images`, then its own step that copies `queue/images/<id>/<n>.jpg` (n 1 to 99, no leading zero) only for ids whose script this PR adds (untracked in queue/approved). Any other path, link or non-regular file exits 1 before a commit; other files in the artifact are ignored. It always `mkdir -p queue/images` so `git add` never fails without paintings. The PR body is `RUNNER_TEMP/pr_body.md`: the batch body plus a "Paintings" section with the report when it is a regular file.
 
+Gate 2 round 1 fixes (blocking finding: old tracked paintings in the paint checkout would ship in `weekly-images` and make open-pr reject them, so no PR would open after the first painted week):
+- New paint step `rm -rf queue/images` before "Paint the new scripts" (the paint argument stays the literal `queue/images`).
+- `if: ${{ !cancelled() }}` on the paint upload, so a non-Flux crash keeps already-written paintings.
+- open-pr refuses a symlinked `pr_body.md`.
+
 ## Decisions made
 - "New script" = untracked in the clean checkout (`git ls-files --others`), with `core.hooksPath=/dev/null` env as in the commit step. No new tooling.
 - `find ... ! -type d` so the id folders themselves are not flagged; a directory named `n.jpg` is caught through its contents.
@@ -31,9 +36,11 @@ Push, confirm CI is green (shell tests), security review, then merge. Owner need
 Owed, outside my paths (apply at close-out):
 - docs/runbook.md: the paint job, a failed paint run (PR opens on the set fallback), deleting a painting in the PR to fall back, the two Cloudflare secrets.
 - architecture.md: Workflow A flow gains the paint job (generate, validate, paint, open-pr).
+- docs/threat-model.md (with p3c-cso): line 49 still says the Cloudflare keys are "Not present"; add the paint job, the `weekly-images` artifact and the paint report reaching the PR body.
+- Missing regression test (locked tests, so an Architect or QA-lead task): scratch repo with a tracked `queue/images/<OLD stem>/1.jpg`, run_job paint then open-pr, expect the PR to open with only the new script's paintings.
 - PLAN.md section 3 and the Workflow A description at phase close-out.
 
 ## Evidence
 - `LOOM_TASK=p3c-weekly-images`, tests dir preloaded as `tests`: test_weekly_images, test_weekly_workflow, test_weekly_hardening: 20 passed, 36 skipped (shell tests, Windows).
-- Same files with the skipif marks disabled, run with Git Bash on Windows (fifo and symlink cases excluded): 45 passed, 1 failed (`1.JPG`, case-insensitive FS artifact).
+- Same files with the skipif marks disabled, run with Git Bash on Windows (fifo and symlink cases excluded): 45 passed, 1 failed (`1.JPG`, case-insensitive FS artifact). After the round 1 fixes, all three weekly files: normal run 20 passed, 36 skipped; skipif disabled (fifo and symlink excluded) 51 passed, 1 failed (the same `1.JPG` case).
 - actionlint not installed locally; yaml loads. ruff/mypy not relevant (no Python changed).

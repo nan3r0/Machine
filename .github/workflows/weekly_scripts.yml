@@ -180,6 +180,10 @@ jobs:
           git ls-files --others --exclude-standard -z -- queue/approved |
             xargs -0 -r cp -t "$RUNNER_TEMP/new-scripts" --
 
+      # Paintings of earlier weeks are tracked on main; only this batch's may reach the artifact.
+      - name: Remove the old paintings from the throwaway checkout
+        run: rm -rf queue/images
+
       - name: Paint the new scripts
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -187,6 +191,7 @@ jobs:
         run: python -m pipeline.visuals.paint "$RUNNER_TEMP/new-scripts" queue/images out/paint/report.md
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
         with:
           name: weekly-images
           path: |
@@ -312,6 +317,10 @@ jobs:
           git commit -m "Add weekly scripts for $day"
           git push origin "$branch"
           body="$RUNNER_TEMP/pr_body.md"
+          if [ -L "$RUNNER_TEMP/artifact/out/batch/pr_body.md" ]; then
+            echo "pr_body.md is a link"
+            exit 1
+          fi
           cp -- "$RUNNER_TEMP/artifact/out/batch/pr_body.md" "$body"
           report="$RUNNER_TEMP/images/out/paint/report.md"
           if [ -f "$report" ] && [ ! -L "$report" ]; then
