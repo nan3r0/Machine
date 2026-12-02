@@ -22,7 +22,7 @@ def script(script_id: str, prompts: dict[int, str]) -> Script:
         scene["visual"]["data"].pop("image", None)
         if i in prompts:
             scene["visual"]["data"]["image"] = prompts[i]
-    return Script.model_validate(raw)
+    return Script.model_validate_json(json.dumps(raw))
 
 
 class Flux:
