@@ -42,6 +42,7 @@ done
 - Relaxing the weekly tests to "paint optional" and leaving them unlisted, so they kept guarding main: subset checks let a missing or misplaced paint job pass. Dropped for exact pins listed under the task.
 
 ## Known risks
+- **The weekly files are skipped on main until p3c-weekly-images is done.** Their checks that reach beyond weekly_scripts.yml still run elsewhere: `rules.directory_problems()` (every workflow file) in test_daily_publish_workflow.py and test_weekly_audit_workflow.py, and the hashed lock in test_lock_consistency.py and test_ci_lock_resolve.py. No other always-running test pins the weekly job layout (test_workflow_safety.py uses its own fixture). `queue/images/*.jpg` is not gitignored.
 - **The shell tests have never run.** They need bash and git on Linux (they skip on Windows), and the heavy render test needs CI too. If one is wrong against a correct workflow, the implementer writes CONTRACT_CHANGE.md with the CI output.
 - The router tests passed against a scratch reference implementation (not committed), except the module deletion checks, which need the real deletion. The render_one and weekly structure tests fail only on the missing implementation (`levels=` passed, no paint job).
 - `run_job` ignores step `if:`, so open-pr's image copy step must cope with a missing artifact on its own. The 14 notes say so.

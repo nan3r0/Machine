@@ -128,11 +128,13 @@ def test_scene_without_image_or_file_extends_the_shot_before(tmp_path: Path) -> 
 
 
 def test_first_painting_found_shows_from_zero(tmp_path: Path) -> None:
-    data = [prompt(camera="push_in"), prompt(camera="pan_right", motion="fog"), {}]
+    percent = {"kind": "percent", "label": "still unexplored", "value": "40%"}
+    data = [prompt(camera="push_in", overlay=percent), prompt(camera="pan_right", motion="fog"), {}]
     s = script(2, [10, 10, 10], 2, data)
     paint(tmp_path, 2)
     [shot] = router.plan_shots(s, timings_for(s), tmp_path)
     assert (shot.image, shot.start, shot.camera, shot.motion) == (tmp_path / "2.jpg", 0.0, "pan_right", "fog")
+    assert [r.share for r in shot.reveals] == [0.4], "scene 1 is held by the first shot, so is its reveal"
 
 
 def test_a_short_shot_keeps_the_painting_before(tmp_path: Path) -> None:
@@ -311,6 +313,7 @@ def test_acceptance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     for number, case in enumerate(cases):
         case(tmp_path / str(number))
     test_shots_are_ordered_long_enough_and_skip_only_when_needed()
+    test_painted_script_gets_overlays_only(monkeypatch, fake_overlays(monkeypatch))
     test_fallback_draws_the_default_set_and_the_overlays(monkeypatch, fake_overlays(monkeypatch))
     for module in ("pipeline.visuals.character", "pipeline.voice.levels"):
         test_host_modules_are_gone(module)
