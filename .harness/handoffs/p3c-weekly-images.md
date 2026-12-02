@@ -1,0 +1,39 @@
+# p3c-weekly-images handoff
+
+## Goal
+Workflow A paints the batch in its own `paint` job and commits the paintings to the scripts PR (G4 option a).
+
+## Status
+partial, awaiting CI (shell tests are Linux-only and skip locally; needs security review).
+
+## What changed (and why)
+Only `.github/workflows/weekly_scripts.yml`:
+- New `paint` job: needs validate, read-only, 30 min, checkout without credentials, downloads `weekly-scripts` to `RUNNER_TEMP/artifact`, the shared filtered copy step (text for text), uncached setup-python, hashed install. A secret-free step copies the untracked (new) scripts of `queue/approved` to `RUNNER_TEMP/new-scripts`; the one step with the two Cloudflare secrets runs `python -m pipeline.visuals.paint "$RUNNER_TEMP/new-scripts" queue/images out/paint/report.md`. Uploads `queue/images/` and `out/paint/report.md` as `weekly-images`, 3 days.
+- `open-pr`: needs generate, validate, paint; `if: !cancelled() && generate and validate succeeded`. A tolerant (`continue-on-error`) download of `weekly-images` to `RUNNER_TEMP/images`, then its own step that copies `queue/images/<id>/<n>.jpg` (n 1 to 99, no leading zero) only for ids whose script this PR adds (untracked in queue/approved). Any other path, link or non-regular file exits 1 before a commit; other files in the artifact are ignored. It always `mkdir -p queue/images` so `git add` never fails without paintings. The PR body is `RUNNER_TEMP/pr_body.md`: the batch body plus a "Paintings" section with the report when it is a regular file.
+
+## Decisions made
+- "New script" = untracked in the clean checkout (`git ls-files --others`), with `core.hooksPath=/dev/null` env as in the commit step. No new tooling.
+- `find ... ! -type d` so the id folders themselves are not flagged; a directory named `n.jpg` is caught through its contents.
+- Report symlink in the artifact is skipped, not copied.
+
+## Tried and abandoned
+- none
+
+## Known risks
+- Upload-artifact root with two paths: assumed to keep `queue/images/...` and `out/paint/report.md` (the same pattern generate already uses). If CI shows another layout, open-pr finds no paintings.
+- If paint fails before writing anything, the upload warns (default if-no-files-found) and open-pr still opens the PR.
+- Locally on Windows the `1.JPG` refusal case fails only because the filesystem is case-insensitive; Linux CI is the real check.
+
+## Next step
+Push, confirm CI is green (shell tests), security review, then merge. Owner needs the two Cloudflare repo secrets set before the next weekly run.
+
+## Docs
+Owed, outside my paths (apply at close-out):
+- docs/runbook.md: the paint job, a failed paint run (PR opens on the set fallback), deleting a painting in the PR to fall back, the two Cloudflare secrets.
+- architecture.md: Workflow A flow gains the paint job (generate, validate, paint, open-pr).
+- PLAN.md section 3 and the Workflow A description at phase close-out.
+
+## Evidence
+- `LOOM_TASK=p3c-weekly-images`, tests dir preloaded as `tests`: test_weekly_images, test_weekly_workflow, test_weekly_hardening: 20 passed, 36 skipped (shell tests, Windows).
+- Same files with the skipif marks disabled, run with Git Bash on Windows (fifo and symlink cases excluded): 45 passed, 1 failed (`1.JPG`, case-insensitive FS artifact).
+- actionlint not installed locally; yaml loads. ruff/mypy not relevant (no Python changed).

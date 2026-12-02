@@ -113,10 +113,93 @@ jobs:
       - name: Check the queue
         run: python -m pytest -q tests/test_queue_scripts.py
 
+  # Holds the two Cloudflare secrets and nothing else, with no write access. Only this batch's new
+  # scripts are painted: the old approved ones would be repainted and burn the per-batch image cap.
+  paint:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: weekly-scripts
+          path: ${{ runner.temp }}/artifact
+
+      - name: Copy the new scripts from the artifact
+        run: |
+          export LC_ALL=C
+          src="$RUNNER_TEMP/artifact/queue/approved"
+          if [ ! -d "$src" ]; then
+            echo "the artifact has no queue/approved folder"
+            exit 1
+          fi
+          mkdir -p queue/approved
+          copied=0
+          while IFS= read -r -d '' path; do
+            name="${path#"$src"/}"
+            if [ -L "$path" ] || [ ! -f "$path" ]; then
+              echo "not a regular file in the artifact: $name"
+              exit 1
+            fi
+            if [[ ! "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*\.json$ ]]; then
+              echo "unexpected file name in the artifact: $name"
+              exit 1
+            fi
+            if [ -e "queue/approved/$name" ]; then
+              if ! cmp -s "$path" "queue/approved/$name"; then
+                echo "the artifact changes an approved script: $name"
+                exit 1
+              fi
+            else
+              cp -- "$path" "queue/approved/$name"
+              copied=$((copied + 1))
+            fi
+          done < <(find "$src" -mindepth 1 -print0)
+          if [ "$copied" -eq 0 ]; then
+            echo "no new scripts in the artifact"
+            exit 1
+          fi
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install light requirements
+        run: python -m pip install -q --require-hashes -r requirements-generate.txt
+
+      # The checkout is clean, so every untracked script is one this batch adds.
+      - name: Collect the new scripts
+        run: |
+          mkdir -p "$RUNNER_TEMP/new-scripts"
+          git ls-files --others --exclude-standard -z -- queue/approved |
+            xargs -0 -r cp -t "$RUNNER_TEMP/new-scripts" --
+
+      - name: Paint the new scripts
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: python -m pipeline.visuals.paint "$RUNNER_TEMP/new-scripts" queue/images out/paint/report.md
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: weekly-images
+          path: |
+            queue/images/
+            out/paint/report.md
+          retention-days: 3
+
   # Has the write token and no other credential. It only commits the artifact's script files and
   # opens the PR; it never runs pipeline code.
   open-pr:
-    needs: [generate, validate]
+    needs: [generate, validate, paint]
+    # Paint failing must not skip the PR, but a failed generate or validate must.
+    if: ${{ !cancelled() && needs.generate.result == 'success' && needs.validate.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -168,9 +251,51 @@ jobs:
             exit 1
           fi
 
-      # Only queue/approved is added: byte-identical old scripts are unchanged, so just the new files
-      # stage. The GIT_CONFIG_* variables are `-c core.hooksPath=/dev/null` for every git call in the
-      # step (gh's included), so nothing in the checkout runs with the write token.
+      # A missing artifact (paint failed before it uploaded) is fine: the PR opens on the set fallback.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: weekly-images
+          path: ${{ runner.temp }}/images
+
+      # Only queue/images/<id>/<n>.jpg (n 1 to 99) for a script this PR adds comes across; any other
+      # path under queue/images, or a link or other non-regular file, fails the job before a commit.
+      - name: Copy the new paintings from the artifact
+        env:
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: core.hooksPath
+          GIT_CONFIG_VALUE_0: /dev/null
+        run: |
+          export LC_ALL=C
+          src="$RUNNER_TEMP/images/queue/images"
+          mkdir -p queue/images
+          if [ ! -d "$src" ]; then
+            echo "no paintings in the artifact"
+            exit 0
+          fi
+          declare -A is_new
+          while IFS= read -r -d '' path; do
+            path="${path#queue/approved/}"
+            is_new["${path%.json}"]=1
+          done < <(git ls-files --others --exclude-standard -z -- queue/approved)
+          pattern='^([a-z0-9]+(-[a-z0-9]+)*)/[1-9][0-9]?\.jpg$'
+          while IFS= read -r -d '' path; do
+            name="${path#"$src"/}"
+            if [ -L "$path" ] || [ ! -f "$path" ]; then
+              echo "not a regular file in the artifact: $name"
+              exit 1
+            fi
+            if [[ ! "$name" =~ $pattern ]] || [ -z "${is_new[${BASH_REMATCH[1]}]:-}" ]; then
+              echo "unexpected painting in the artifact: $name"
+              exit 1
+            fi
+            mkdir -p "queue/images/${BASH_REMATCH[1]}"
+            cp -- "$path" "queue/images/$name"
+          done < <(find "$src" -mindepth 1 ! -type d -print0)
+
+      # Only queue/approved and queue/images are added: byte-identical old scripts are unchanged, so just
+      # the new files stage. The GIT_CONFIG_* variables are `-c core.hooksPath=/dev/null` for every
+      # git call in the step (gh's included), so nothing in the checkout runs with the write token.
       - name: Commit the new scripts and open the PR
         env:
           GH_TOKEN: ${{ github.token }}
@@ -183,7 +308,13 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
-          git add -- queue/approved
+          git add -- queue/approved queue/images
           git commit -m "Add weekly scripts for $day"
           git push origin "$branch"
-          gh pr create --title "Weekly scripts $day" --body-file "$RUNNER_TEMP/artifact/out/batch/pr_body.md"
+          body="$RUNNER_TEMP/pr_body.md"
+          cp -- "$RUNNER_TEMP/artifact/out/batch/pr_body.md" "$body"
+          report="$RUNNER_TEMP/images/out/paint/report.md"
+          if [ -f "$report" ] && [ ! -L "$report" ]; then
+            { printf '\n## Paintings\n\n'; cat -- "$report"; } >> "$body"
+          fi
+          gh pr create --title "Weekly scripts $day" --body-file "$body"
