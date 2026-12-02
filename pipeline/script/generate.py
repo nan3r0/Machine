@@ -6,8 +6,13 @@ module constants here (owner decision D8: no prompts folder).
 The writer is asked for JSON in this shape (the `schema` argument describes it as a JSON Schema
 object whose top-level `properties` are exactly these keys):
 `{"template": "chart" | "map" | "steps" | "story", "hook": str, "scenes": [{"narration": str,
-"on_screen_text": str, "source_fact_ids": [int]}], "loop_line": str, "title": str,
-"description": str, "tags": [str]}`.
+"on_screen_text": str, "source_fact_ids": [int], plus the optional flat visual fields
+"diagram", "items", "image", "camera", "motion", "overlay_kind", "overlay_label",
+"overlay_value"}], "loop_line": str, "title": str, "description": str, "tags": [str]}`.
+Each scene's `visual.data` is built from those fields: a story or map script keeps image, camera,
+motion and overlay, a chart or steps script keeps diagram and items. Invalid fields are dropped in
+code (never an error or a second call), images and overlays past their caps are dropped in scene
+order, and scene 1 takes the first prompt given when it has none.
 A line rewrite asks for `{"narration": str}` (top-level `properties` exactly `narration`).
 
 Source facts reach the model only between `DATA_START` and `DATA_END`, each on its own line, and
@@ -62,8 +67,11 @@ _VISUAL_RULES = (
     "(or none). At most "
     f"{constants.VISUAL_DATA_SCENES_MAX} scenes may carry an overlay: overlay_kind one of "
     f"{', '.join(constants.OVERLAY_KINDS)} (or none), a short overlay_label and an overlay_value "
-    "that is a plain number (percent ends in %). A scene with an overlay asks, in its image prompt, "
-    "for clear empty space in the upper third of the picture for the number."
+    "that is a plain number (percent ends in %). A scene with an overlay ends its image prompt "
+    'with "empty open sky filling the upper third of the picture" (underwater: "empty dark water '
+    'filling the upper third of the picture"). Chain the prompts: each names "the same <place>" '
+    'from the scene before and says where the camera has gone ("down on", "closer to", "back up '
+    'at", "further down in").'
 )
 
 _WRITER_SCHEMA: dict[str, Any] = {
@@ -129,8 +137,9 @@ def write_script(source: SourceFile, script_id: str, publish_after: date) -> Scr
     as the answer, no private individuals, nothing graphic).
 
     Fills `id` (script_id), `topic` (source.topic), `platforms` (all three), `publish_after` and each
-    scene's `visual` ({"type": template, "data": {}}) itself. The answer is accepted only when it
-    builds a Script, `validate.problems` is empty, and every scene cites at least one fact id, all of
+    scene's `visual` ({"type": template, "data": ...} built from the flat visual fields) itself.
+    The answer is accepted only when it builds a Script, `validate.problems` is empty, and every
+    scene cites at least one fact id, all of
     them ids of `source`; otherwise GenerateError. Keys the answer should not hold (id, topic, ...)
     are ignored. GeminiError propagates.
     """
@@ -228,7 +237,8 @@ def _painting(scene: dict[str, Any]) -> dict[str, Any]:
 def _capped_paintings(datas: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """Scene 1 takes the first prompt given if it has none; prompts and overlays past their caps go."""
     given = next((d for d in datas if "image" in d), None)
-    if given is not None and "image" not in datas[0]:        datas[0]["image"] = given.pop("image")
+    if given is not None and "image" not in datas[0]:
+        datas[0]["image"] = given.pop("image")
     for key, cap in (("image", constants.IMAGES_PER_VIDEO[1]), ("overlay", constants.VISUAL_DATA_SCENES_MAX)):
         for data in [d for d in datas if key in d][cap:]:
             del data[key]
