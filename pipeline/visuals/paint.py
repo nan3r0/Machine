@@ -6,6 +6,7 @@ Calls go through the module (`flux_cf.generate_image`), never imported by name, 
 it. The token and the image bytes are never logged or written anywhere but the image file.
 """
 
+import re
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -74,9 +75,20 @@ def main(argv: list[str] | None = None) -> int:
         print(f"cannot read scripts: {error}", file=sys.stderr)
         return 2
     flags = paint_batch(scripts, images_dir)
-    lines = [f"- {f.script_id} scene {f.scene}: {f.reason}\n" for f in flags]
-    report.write_text("".join(lines), encoding="utf-8")
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.write_text("".join(_flag_line(f) for f in flags), encoding="utf-8")
     return 0
+
+
+def _flag_line(flag: Flag) -> str:
+    """One report line, scene 1-based like the file names. The reason can quote a Cloudflare error
+    body and the report goes into a public PR, so it is flattened, clipped and shown as a code span
+    whose backtick run is longer than any run inside it (the padding keeps edge backticks inert)."""
+    flat = " ".join(flag.reason.split())[: constants.REASON_MAX_CHARS]
+    longest = max((len(run) for run in re.findall(r"`+", flat)), default=0)
+    ticks = "`" * (longest + 1)
+    where = flag.script_id if flag.scene is None else f"{flag.script_id}, scene {flag.scene + 1}"
+    return f"- {where}: {ticks} {flat} {ticks}\n"
 
 
 if __name__ == "__main__":
