@@ -269,7 +269,7 @@ def _code(text: str, compact: bool = False) -> str:
     pads with spaces only where the text touches a tick (the PR body is tight on room)."""
     flat = " ".join(text.split())
     ticks = "`" * (_longest_run(flat) + 1)
-    pad = " " if not compact or flat.startswith("`") or flat.endswith("`") else ""
+    pad = " " if not compact or not flat or flat[0] == "`" or flat[-1] == "`" else ""
     return f"{ticks}{pad}{flat}{pad}{ticks}"
 
 
@@ -293,8 +293,9 @@ def _visual_lines(data: dict[str, Any]) -> list[str]:
         overlay = data["overlay"]
         lines.append("Overlay: " + " ".join(_code(overlay[key], True) for key in ("kind", "label", "value")))
     if "diagram" in data:
-        items = "; ".join(" ".join(_code(text, True) for text in (item["label"], item["value"]) if text)
-                          for item in data["items"])
+        items = "; ".join(
+            " ".join(_code(text, True) for text in (item["label"], item["value"]) if text.strip())
+            for item in data["items"])
         lines.append(f"Diagram: {_code(data['diagram'], True)} {items}")
     return lines
 

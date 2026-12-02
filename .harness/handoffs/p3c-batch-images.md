@@ -15,6 +15,8 @@ done (no heavy tests in this task's list; the full local suite passes).
 - `_visual_lines` adds a "Shot:" line (camera, motion), an "Overlay:" line and a "Diagram:" line under each scene's narration, every model string as a code span. Image prompts are not shown.
 - `_code(text, compact)`: the compact form pads with spaces only when the text touches a backtick. The visual lines use it because the padded form put the capped body at 60,933 chars, over the 60,000 limit. Existing flag and narration output is unchanged.
 
+Round 2 fix (review blocker): `_code` also pads when the flattened text is empty, so a whitespace-only value is a real code span and not a bare two-tick run; `_visual_lines` also skips whitespace-only items. Checked by hand: `_code(" ", True)` and the NBSP case give a closed span. No regression test added: only batch.py is in paths_allowed and the two test files are locked. Suggested test (whitespace-only steps values plus a backtick label with an @name, checked through outside_code) for the next owner of tests.
+
 ## Decisions made
 - Each overlay or diagram string is checked on its own, not joined, so a value miss can be told apart from a label miss on steps diagrams.
 - The visual flags are appended after the narration and spoken-extras flags.
