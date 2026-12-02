@@ -44,4 +44,5 @@ partial (awaiting CI: the acceptance test `tests/test_render_one_visuals.py::tes
 
 ## Evidence
 - tests: full suite 2147 passed, 238 skipped (heavy, CI only). Target files plus tests/test_render_one.py: 36 passed, 3 skipped (the heavy acceptance cases). Harness tests: 90 passed. `python tests/docs_check.py`: passed.
+- Acceptance pre-check: run from the repo root at a synthetic 147 wpm, `plan_shots` gives 6 shots for sample-65s and 6 for paint-demo (IMAGES_PER_VIDEO[0] is 4). Both are story template, and no painting file is missing.
 - commands run: `ruff check pipeline/visuals/router.py pipeline/render_one.py pipeline/visuals/__init__.py` (clean), `mypy --strict pipeline/` (no issues, 34 files), and `pytest -q --tb=short --cov=pipeline tests`, with the repo `tests` package preloaded because a stray site-packages `tests` package shadows it.
