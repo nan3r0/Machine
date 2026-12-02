@@ -3,8 +3,9 @@
 Usage: python -m pipeline.render_one SCRIPT_JSON OUT_DIR [--cache-dir DIR]
 
 Wiring only. Steps are called through their modules (`kokoro.synthesize`, `align.align_words`,
-`captions_ass.build_ass`, `router.build_scenes_ass`, `compose.compose`,
-`qa.run_qa`), never imported by name, so tests can replace them with fakes. `--cache-dir`
+`captions_ass.build_ass`, `router.plan_shots`, `router.build_scenes_ass`, `compose.compose`,
+`qa.run_qa`), never imported by name, so tests can replace them with fakes. The paintings are read
+from IMAGES_DIR/<script id>, relative to the working directory like FONTS_DIR. `--cache-dir`
 (default DEFAULT_CACHE_DIR) holds the model weights for both voice and alignment; the Actions
 workflow caches it between runs.
 """
@@ -14,12 +15,12 @@ import sys
 import traceback
 from pathlib import Path
 
-from pipeline.constants import FONTS_DIR
+from pipeline.constants import FONTS_DIR, IMAGES_DIR
 from pipeline.render import captions_ass, compose, qa
 from pipeline.schema import QAReport, Script
 from pipeline.script import validate
 from pipeline.visuals import router
-from pipeline.voice import align, kokoro, levels
+from pipeline.voice import align, kokoro
 
 DEFAULT_CACHE_DIR = Path(".cache/models")
 
@@ -49,8 +50,8 @@ def render(script_path: Path, out_dir: Path, cache_dir: Path) -> QAReport:
     kokoro.synthesize(script.narration_text(), voice_path, cache_dir)
     timings = align.align_words(voice_path, script.narration_text(), cache_dir)
     captions_path.write_text(captions_ass.build_ass(timings), encoding="utf-8")
-    voice_levels = levels.voice_levels(voice_path)
-    scenes_path.write_text(router.build_scenes_ass(script, timings, levels=voice_levels), encoding="utf-8")
+    shots = router.plan_shots(script, timings, Path(IMAGES_DIR) / script.id)
+    scenes_path.write_text(router.build_scenes_ass(script, timings, painted=bool(shots)), encoding="utf-8")
     compose.compose(
         voice_path,
         captions_path,
@@ -58,6 +59,7 @@ def render(script_path: Path, out_dir: Path, cache_dir: Path) -> QAReport:
         Path(FONTS_DIR),
         out_dir / "logs" / "compose.log",
         scenes=scenes_path,
+        shots=shots,
     )
     report = qa.run_qa(video_path, voice_path, timings, script.narration_words())
     (out_dir / "qa.json").write_text(report.model_dump_json(indent=2), encoding="utf-8")
