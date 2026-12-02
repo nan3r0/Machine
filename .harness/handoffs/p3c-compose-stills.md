@@ -34,3 +34,6 @@ none (compose.py docstrings updated in the code).
 ## Evidence
 - `pytest tests/render` (repo tests preloaded, LOOM_TASK set): 146 passed, 12 skipped (heavy).
 - `ruff check .` clean; `mypy --strict pipeline/` no issues.
+
+## CI follow-up (run 46776732476)
+test_acceptance failed in the locked probe `stills_kit.row`: `crop=1080:1:0:300` on the decoded yuv420p frame rounds the height to 0 (chroma step 2), so ffmpeg exits 234 on the first pixel read. The frame count and duration asserts before it passed, so compose's output is fine. Output must stay yuv420p, so compose.py is unchanged. Wrote CONTRACT_CHANGE.md: use `format=rgb24,crop=...` in the kit. Status stays partial until the kit is fixed and the heavy test passes. The pixel, zoom and pan checks are still unverified.
