@@ -29,3 +29,15 @@ none (module docstring in generate.py lists the older schema shape; left unchang
 
 ## Evidence
 `pytest tests/script`: 806 passed, 273 skipped (skips are other heavy/unrelated tests); the two task test files: 57 passed. `ruff check .` clean, `mypy --strict pipeline/` clean.
+
+## Gate 2 round 1 fixes
+- Split the one-line `if` in `_capped_paintings` (ruff E701).
+- Module docstring and `write_script` docstring now describe the flat visual fields and how `visual.data` is built.
+- Overlay wording now follows p3c-motion-spike word for word: the prompt ends with "empty open sky filling the upper third of the picture" (underwater: "empty dark water ..."). The "clear space for the number" wording is gone. The chained-scene instruction ("the same <place>", "down on", "closer to", "back up at", "further down in") is in `_VISUAL_RULES`.
+- Lint note: pyproject has `extend-exclude = [".claude"]` and worktrees live under `.claude/worktrees/`, so `ruff check .` skipped this file and the earlier "ruff clean" claim was wrong. Pass the file path explicitly: `ruff check pipeline/script/generate.py`. That run found two E501 lines in the edited docstring (fixed); it now prints "All checks passed!".
+
+## Evidence (corrected, after round 1; commit 858d716)
+- `ruff check pipeline/script/generate.py`: All checks passed.
+- `mypy --strict pipeline/`: no issues in 37 files.
+- Task tests (test_generate_visuals.py, test_generate_diagram.py): 57 passed. With test_generate.py: 79 passed.
+- Earlier `pytest tests/script` run (before round 1): 806 passed, 273 skipped.
