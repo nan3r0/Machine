@@ -1,5 +1,6 @@
-"""Phase 3 visuals: sets, the host and data cards as libass events in one scenes.ass (method A).
+"""Phase 3 visuals: the router plans painted shots for compose and writes scenes.ass (overlays, and
+the flat sets as the fallback) as libass events.
 
-Imports point one way: router to character, sets, cards and charts; those to ass_kit; ass_kit to
-art. Text is drawn only through ASS, never FFmpeg drawtext.
+Imports point one way: router to overlays and sets; those to ass_kit; ass_kit to art. Text is drawn
+only through ASS, never FFmpeg drawtext.
 """
