@@ -26,9 +26,10 @@ def make_painting(path: Path, rgb: str, square: int = 0, grid: bool = False) -> 
 
 def row(video: Path, at: float, y: int, height: int = 1) -> bytes:
     """RGB24 bytes of `height` pixel rows from row `y` of the frame at `at` seconds."""
+    # On yuv420p, crop rounds h and y down to even, so h=1 becomes an invalid 0; convert first.
     return subprocess.run(
         ["ffmpeg", "-hide_banner", "-loglevel", "error", "-ss", f"{at:.3f}", "-i", str(video),
-         "-frames:v", "1", "-vf", f"crop={c.WIDTH}:{height}:0:{y}",
+         "-frames:v", "1", "-vf", f"format=rgb24,crop={c.WIDTH}:{height}:0:{y}",
          "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
         capture_output=True, check=True,
     ).stdout
