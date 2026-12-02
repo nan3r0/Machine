@@ -331,17 +331,12 @@ Re-planned 2026-12-01 (`.harness/handoffs/p3c-replan-animation.md`): diagram sce
 
 ```
 done: p3c-voice-samples, p3c-render-spike, p3c-motion-spike, p3c-blender-spike, p3c-flux-client, p3c-contracts-voice
-wave 2b: p3c-voice-liam, p3c-diagram-spike     (reference stills before; G1b, G6 after; zero Flux)
-wave 3: p3c-contracts-voice-liam               (needs G1b)
-wave 4: p3c-contracts-script                   (needs G2b remainder and G6)
-wave 5: p3c-contracts-diagram-script
-wave 6: p3c-validate-images, p3c-contracts-render
-wave 7: p3c-contracts-diagram-render, p3c-writer-images
-wave 8: p3c-overlays, p3c-batch-images
-wave 9: p3c-compose-stills, p3c-diagram
-wave 9b: p3c-compose-motion, p3c-contracts-render-rest             (split from compose-stills by p3c-contracts-render)
-wave 10: p3c-router-paint, p3c-paint           (M1 painted re-render)
-wave 11: p3c-router-diagram, p3c-syllables     (M1b diagram render)
+done 2026-12-02: p3c-voice-liam, p3c-diagram-spike, p3c-contracts-voice-liam, p3c-contracts-script, p3c-contracts-diagram-script, p3c-validate-images, p3c-syllables, p3c-contracts-render, p3c-contracts-render-rest, p3c-contracts-diagram-render, p3c-overlays, p3c-compose-stills, p3c-paint, p3c-batch-images, p3c-writer-images
+open: p3c-compose-motion (PR #253, CI fix round), p3c-weekly-images (branch task/p3c-weekly-images, push and CI owed), p3c-diagram, then the rest below
+wave 9: p3c-diagram
+wave 9b: p3c-compose-motion
+wave 10: p3c-router-paint                      (M1 painted re-render)
+wave 11: p3c-router-diagram                    (M1b diagram render)
 wave 12: p3c-weekly-images, p3c-retire-host
 wave 13: p3c-cso, p3c-audit
 wave 14: p3c-qa-lead
@@ -378,3 +373,18 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3c-blender-spike | done | owner chose hybrid 2026-11-29: Blender is a later phase, nothing in Phase 3c |
 | p3c-flux-client | done (PR #223) | stdlib Cloudflare Flux client; wiring into the painting stage is next |
 | p3c-contracts-voice | done (PR #226) | bm_lewis pin, syllable rate constants, locked length tests (`test_validate_length.py` skipped until p3c-syllables); the length decision is predicted seconds, words are a size cap |
+| p3c-voice-liam | done | spike; owner chose `am_liam` at 0.75 (G1b) 2026-12-01 |
+| p3c-diagram-spike | done | spike; owner chose the D3 teal palette, no particles, no title kind, a bigger layout with real motion (G6) 2026-12-01; handoff brought to main with the 2026-12-02 docs branch |
+| p3c-contracts-voice-liam | done (PR #237) | am_liam pin and 0.75 speed |
+| p3c-contracts-script | done (PR #238) | painted script contracts and locked tests |
+| p3c-contracts-diagram-script | done (PR #239) | diagram scene contracts (G6) |
+| p3c-validate-images | done (PR #240) | validates painted and diagram scene data |
+| p3c-syllables | done (PR #241) | predicted spoken length from syllables and full stops |
+| p3c-contracts-render | done (PR #242) | painted render constants and compose contracts; split into compose-motion and contracts-render-rest |
+| p3c-contracts-render-rest | done (PR #245) | locked tests for router, render_one and the weekly paint job |
+| p3c-overlays | done (PR #246) | count-up overlays; visual QA of real frames still owed |
+| p3c-compose-stills | done (PR #244) | painted shots, K1 zoom, T1 xfade; heavy test passed in CI after `stills_kit` probe fix (PR #248); visual QA still owed |
+| p3c-paint | done (PR #249) | Flux painting stage; test helper fixed on PR #247; three round 1 fixes have no regression tests (locked) |
+| p3c-batch-images | done (PR #250) | overlay and diagram checks in the batch; whitespace-only value fix has no regression test (locked) |
+| p3c-writer-images | done (PR #252) | writer schema and prompt with the spike wording |
+| p3c-contracts-diagram-render | done (PR #251) | diagram render contracts plus the statement line (owner decision 2026-12-02), `diagram.statement_events` |
