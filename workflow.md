@@ -331,8 +331,8 @@ Re-planned 2026-12-01 (`.harness/handoffs/p3c-replan-animation.md`): diagram sce
 
 ```
 done: p3c-voice-samples, p3c-render-spike, p3c-motion-spike, p3c-blender-spike, p3c-flux-client, p3c-contracts-voice
-done 2026-12-02: p3c-voice-liam, p3c-diagram-spike, p3c-contracts-voice-liam, p3c-contracts-script, p3c-contracts-diagram-script, p3c-validate-images, p3c-syllables, p3c-contracts-render, p3c-contracts-render-rest, p3c-contracts-diagram-render, p3c-overlays, p3c-compose-stills, p3c-paint, p3c-batch-images, p3c-writer-images
-open: p3c-compose-motion (PR #253, CI fix round), p3c-weekly-images (branch task/p3c-weekly-images, push and CI owed), p3c-diagram, then the rest below
+done 2026-12-02: p3c-voice-liam, p3c-diagram-spike, p3c-contracts-voice-liam, p3c-contracts-script, p3c-contracts-diagram-script, p3c-validate-images, p3c-syllables, p3c-contracts-render, p3c-contracts-render-rest, p3c-contracts-diagram-render, p3c-overlays, p3c-compose-stills, p3c-paint, p3c-batch-images, p3c-writer-images, p3c-compose-motion, p3c-weekly-images
+open: p3c-diagram and p3c-router-paint (in flight), then the rest below
 wave 9: p3c-diagram
 wave 9b: p3c-compose-motion
 wave 10: p3c-router-paint                      (M1 painted re-render)
@@ -388,3 +388,5 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3c-batch-images | done (PR #250) | overlay and diagram checks in the batch; whitespace-only value fix has no regression test (locked) |
 | p3c-writer-images | done (PR #252) | writer schema and prompt with the spike wording |
 | p3c-contracts-diagram-render | done (PR #251) | diagram render contracts plus the statement line (owner decision 2026-12-02), `diagram.statement_events` |
+| p3c-compose-motion | done (PR #253) | fog, ripples, particles and iris reveal; calm-top fix keeps rows above 672 out of displace; PR CI never ran on the final head, main CI green |
+| p3c-weekly-images | done (PR #254) | paint job in the weekly workflow; prunes old paintings after checkout; Cloudflare secrets owed before M2 |
