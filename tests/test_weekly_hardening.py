@@ -76,7 +76,7 @@ def test_key_job_installs_only_hashed_packages() -> None:
 
 def test_validate_job_rechecks_the_queue_without_credentials() -> None:
     wf = workflow()
-    assert set(wf["jobs"]) == {"generate", "validate", "open-pr"}
+    assert set(wf["jobs"]) == {"generate", "validate", "paint", "open-pr"}
     job = wf["jobs"]["validate"]
     assert needs(job) == ["generate"]
     assert "validate" in needs(wf["jobs"]["open-pr"])
@@ -99,13 +99,18 @@ def test_runs_never_overlap() -> None:
 RUNNER_TEMP = re.compile(r"\$\{\{\s*runner\.temp\s*\}\}")
 
 
-@pytest.mark.parametrize("job", ["validate", "open-pr"])
+# Each artifact has its own folder in the runner's temp folder (p3c-weekly-images adds the paintings).
+DOWNLOADS = {"weekly-scripts": "RT/artifact", "weekly-images": "RT/images"}
+
+
+@pytest.mark.parametrize("job", ["validate", "paint", "open-pr"])
 def test_artifact_never_lands_on_the_checkout(job: str) -> None:
     downloads = uses(workflow(), job, "actions/download-artifact")
     assert downloads, f"{job} downloads the artifact"
     for step in downloads:
-        path = str((step.get("with") or {}).get("path", ""))
-        assert RUNNER_TEMP.sub("RT", path).rstrip("/") == "RT/artifact", f"{job}: path {path!r}"
+        given = step.get("with") or {}
+        path = RUNNER_TEMP.sub("RT", str(given.get("path", ""))).rstrip("/")
+        assert path == DOWNLOADS.get(str(given.get("name"))), f"{job}: {given!r}"
 
 
 def test_validate_job_is_explicitly_read_only_and_uncached() -> None:
@@ -130,6 +135,10 @@ def test_validate_copies_the_artifact_with_the_open_pr_step() -> None:
     assert copy < push and "git push" not in open_pr[copy], "open-pr copies before any commit"
     [copy_step] = [s for s in job_steps(workflow(), "open-pr") if s.get("run") == open_pr[copy]]
     assert "GH_TOKEN" not in (copy_step.get("env") or {}), "the copy step never holds the token"
+    paint = run_steps("paint")
+    assert validate[shared[0]] in paint, "paint brings the scripts in with the same filtered step"
+    painting = next(i for i, run in enumerate(paint) if "pipeline.visuals.paint" in run)
+    assert paint.index(validate[shared[0]]) < painting, "the copy runs before any pipeline code"
 
 
 BASH = shutil.which("bash") or "bash"
@@ -175,20 +184,30 @@ def artifact_of(tmp_path: Path) -> Path:
     return tmp_path / "runner" / "artifact"
 
 
-def run_open_pr(tmp_path: Path, repo: Path) -> int:
-    """Runs every `run:` step of open-pr in order, as GitHub does (`bash -e`), with RUNNER_TEMP set
-    and `${{ runner.temp }}` in step env resolved to it; any other expression becomes a dummy.
-    Returns the first non-zero exit code, else 0."""
+# Stand-ins on PATH: gh logs its arguments; python logs its arguments and, when asked to paint, lists
+# the scripts folder it was given (the paint job paints only this batch's new scripts).
+FAKE_GH = '#!/bin/sh\necho "$@" >> "$GH_LOG"\n'
+FAKE_PYTHON = ('#!/bin/sh\necho "$@" >> "$PY_LOG"\n'
+               'if [ "$1" = "-m" ] && [ "$2" = "pipeline.visuals.paint" ]; then\n'
+               '  ls -A "$3" > "$PAINT_LIST"\nfi\n')
+
+
+def run_job(tmp_path: Path, repo: Path, job: str = "open-pr") -> int:
+    """Runs every `run:` step of `job` in order, as GitHub does (`bash -e`), with the fake gh and
+    python first on PATH, RUNNER_TEMP set and `${{ runner.temp }}` in step env resolved to it; any
+    other expression becomes a dummy. Returns the first non-zero exit code, else 0."""
     bin_dir = tmp_path / "bin"
-    write(bin_dir / "gh", '#!/bin/sh\necho "$@" >> "$GH_LOG"\n')
-    (bin_dir / "gh").chmod(0o755)
+    for name, text in (("gh", FAKE_GH), ("python", FAKE_PYTHON)):
+        write(bin_dir / name, text)
+        (bin_dir / name).chmod(0o755)
     runner = str(tmp_path / "runner")
     base_env = {**os.environ, **HERMETIC, "GH_LOG": str(tmp_path / "gh.log"), "RUNNER_TEMP": runner,
+                "PY_LOG": str(tmp_path / "python.log"), "PAINT_LIST": str(tmp_path / "paint.list"),
                 "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
-    for number, step in enumerate(job_steps(workflow(), "open-pr")):
+    for number, step in enumerate(job_steps(workflow(), job)):
         if "run" not in step:
             continue
-        script = tmp_path / f"step{number}.sh"
+        script = tmp_path / f"{job}-step{number}.sh"
         script.write_text(str(step["run"]), encoding="utf-8")
         step_env = {k: RUNNER_TEMP.sub(lambda _: runner, str(v)) for k, v in (step.get("env") or {}).items()}
         env = {**base_env, **{k: "dummy" if "${{" in v else v for k, v in step_env.items()}}
@@ -209,14 +228,16 @@ def pushed(remote: Path, base: str) -> dict[str, set[str]]:
 @bash_and_git
 def test_open_pr_pushes_only_the_new_script(tmp_path: Path) -> None:
     repo, remote, base = checkout_with_artifact(tmp_path)
-    assert run_open_pr(tmp_path, repo) == 0
+    assert run_job(tmp_path, repo) == 0
     [(branch, files)] = pushed(remote, base).items()
     assert branch.startswith("refs/heads/scripts/")
     assert files == {NEW}
     [create] = [line for line in (tmp_path / "gh.log").read_text(encoding="utf-8").splitlines()
                 if "pr create" in line]
-    assert f"--body-file {artifact_of(tmp_path)}/" in create, "the PR body is read from the temp folder"
-    assert not (repo / "out").exists(), "nothing but queue/approved/*.json reaches the checkout"
+    body = create.split("--body-file ", 1)[1].split()[0]
+    assert body.startswith(f"{tmp_path / 'runner'}/"), "the PR body file is in the temp folder"
+    assert "body" in Path(body).read_text(encoding="utf-8"), "the batch's PR body is kept"
+    assert not (repo / "out").exists(), "nothing but new scripts and their paintings reach the checkout"
 
 
 @bash_and_git
@@ -225,7 +246,7 @@ def test_open_pr_refuses_an_edited_approved_script(tmp_path: Path) -> None:
     # checkout), so only an edit is a case.
     repo, remote, base = checkout_with_artifact(tmp_path)
     write(artifact_of(tmp_path) / OLD, '{"edited": true}\n')
-    assert run_open_pr(tmp_path, repo) != 0
+    assert run_job(tmp_path, repo) != 0
     assert pushed(remote, base) == {}
     assert not (tmp_path / "gh.log").exists()
 
@@ -237,7 +258,7 @@ def test_open_pr_refuses_an_edited_approved_script(tmp_path: Path) -> None:
 def test_open_pr_never_pushes_a_badly_named_file(tmp_path: Path, name: str) -> None:
     repo, remote, base = checkout_with_artifact(tmp_path)
     write(artifact_of(tmp_path) / "queue" / "approved" / name)
-    run_open_pr(tmp_path, repo)
+    run_job(tmp_path, repo)
     for files in pushed(remote, base).values():
         assert files == {NEW}
 
@@ -253,7 +274,7 @@ def test_open_pr_refuses_a_non_regular_file(tmp_path: Path, kind: str) -> None:
         write(odd / "inner.json")
     else:
         os.mkfifo(odd)
-    assert run_open_pr(tmp_path, repo) != 0
+    assert run_job(tmp_path, repo) != 0
     assert pushed(remote, base) == {}
     assert not (tmp_path / "gh.log").exists()
 
@@ -270,7 +291,7 @@ def test_open_pr_ignores_files_outside_queue_approved(tmp_path: Path) -> None:
     marker = tmp_path / "fsmonitor-ran"
     write(artifact_of(tmp_path) / ".git" / "config",
           f"[core]\n\tfsmonitor = touch '{marker}'\n[alias]\n\tpwned = planted-config\n")
-    run_open_pr(tmp_path, repo)
+    run_job(tmp_path, repo)
     assert "planted-config" not in (repo / ".git" / "config").read_text(encoding="utf-8")
     assert not marker.exists(), "git ran the planted config's fsmonitor command"
     for name in planted[2:] + [".git/hooks/pre-commit"]:
@@ -287,7 +308,7 @@ def test_open_pr_runs_no_git_hooks(tmp_path: Path) -> None:
                  "reference-transaction"):
         write(repo / ".git" / "hooks" / hook, f"#!/bin/sh\ntouch '{marker}'\nexit 1\n")
         (repo / ".git" / "hooks" / hook).chmod(0o755)
-    assert run_open_pr(tmp_path, repo) == 0
+    assert run_job(tmp_path, repo) == 0
     assert not marker.exists(), "git ran a hook in the job that holds the write token"
     assert list(pushed(remote, base).values()) == [{NEW}]
 
@@ -295,13 +316,13 @@ def test_open_pr_runs_no_git_hooks(tmp_path: Path) -> None:
 def test_acceptance() -> None:
     """The key job and the validate job install from hashed pins that match requirements.txt; a
     read-only, keyless, uncached validate job runs the queue check before open-pr; runs never
-    overlap; neither later job extracts the artifact over its checkout, and both copy it in with the
-    same step. The open-pr shell tests above must also pass in CI."""
+    overlap; no later job extracts an artifact over its checkout, and validate, paint and open-pr
+    copy the scripts in with the same step. The open-pr shell tests above must also pass in CI."""
     test_hashed_requirements_pin_every_package()
     test_key_job_installs_only_hashed_packages()
     test_validate_job_rechecks_the_queue_without_credentials()
     test_runs_never_overlap()
-    for job in ("validate", "open-pr"):
+    for job in ("validate", "paint", "open-pr"):
         test_artifact_never_lands_on_the_checkout(job)
     test_validate_job_is_explicitly_read_only_and_uncached()
     test_validate_copies_the_artifact_with_the_open_pr_step()
