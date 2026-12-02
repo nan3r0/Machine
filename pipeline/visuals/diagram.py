@@ -9,7 +9,9 @@ Rules the locked tests read (tests/visuals/test_diagram.py):
 - Drawings (`\\p1`) use the Shape style's top-left alignment with absolute frame coordinates: a path
   point (x, y) shows at (px + x * sx, py + y * sy), where (px, py) is the `\\pos` or either end of the
   `\\move` and sx, sy are `\\fscx`, `\\fscy` / 100 (1 when absent). No `\\an` other than 7, no `\\org`,
-  no rotation. Every drawing but the background lies inside DIAGRAM_AREA (outline included).
+  no rotation. Every drawing but the background lies inside DIAGRAM_AREA (outline included). The
+  statement line above it is statement_events, a separate call, so a scene with no diagram (scene 1,
+  or one holding the diagram before it) still shows its own statement.
 - Text is ass_kit text events (Card style, centred unless an `\\an` tag says otherwise), escaped with
   ass_kit so model text never becomes a tag. Labels show as `label.upper()`; a steps value shows as
   given, as its own text in its box. Every text fits between SAFE_LEFT_PX and SAFE_RIGHT_PX by widths
@@ -31,6 +33,23 @@ BACKGROUND_LAYER = 0
 def background_events(start: float, end: float) -> list[str]:
     """The whole frame in DIAGRAM_BG_RGB from `start` to `end`, on BACKGROUND_LAYER: one accent-free
     drawing covering (0, 0) to (WIDTH, HEIGHT)."""
+    raise NotImplementedError("p3c-diagram")
+
+
+def statement_events(text: str, start: float, end: float) -> list[str]:
+    """A scene's on_screen_text across the top (the D3 statement line), inside [start, end], on a
+    layer above BACKGROUND_LAYER. [] for empty or blank text.
+
+    One ass_kit text event per line, at most DIAGRAM_STATEMENT_LINES lines, centred (no `\\an` or
+    `\\an5`) on the middle of DIAGRAM_AREA's x, each line wholly inside DIAGRAM_STATEMENT_ZONE and
+    between DIAGRAM_AREA's left and right by widths measured from the font. Shown as written (no
+    case change), escaped through ass_kit; the last shown word is in DIAGRAM_ACCENT_RGB, the rest in
+    DIAGRAM_TEXT_RGB. Lines break between words. Size: DIAGRAM_STATEMENT_FONT_SIZE, shrunk to fit,
+    never under DIAGRAM_STATEMENT_MIN_PX, and the same for every line. Text that still does not fit
+    is cut: the lines hold the longest fitting run of leading words (a single word too long for a
+    line is cut at a character) and the last line ends in "...". When nothing is cut, the lines
+    joined with spaces are the text with its runs of whitespace made single spaces. Deterministic.
+    """
     raise NotImplementedError("p3c-diagram")
 
 

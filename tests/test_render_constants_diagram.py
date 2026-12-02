@@ -21,6 +21,14 @@ def test_area_sits_in_the_safe_zone_above_the_captions() -> None:
     assert 0 < c.DIAGRAM_FILL_MIN <= 1
 
 
+def test_statement_zone_sits_above_the_area_and_holds_its_lines() -> None:
+    top, bottom = c.DIAGRAM_STATEMENT_ZONE
+    assert c.SAFE_TOP_PX <= top < bottom <= c.DIAGRAM_AREA[1]
+    assert c.DIAGRAM_STATEMENT_LINES * c.DIAGRAM_STATEMENT_FONT_SIZE <= bottom - top
+    assert 0 < c.DIAGRAM_STATEMENT_MIN_PX <= c.DIAGRAM_STATEMENT_FONT_SIZE
+    assert c.DIAGRAM_STATEMENT_MIN_PX >= c.DIAGRAM_LABEL_MIN_PX
+
+
 def test_widest_label_fits_the_area_above_the_floor() -> None:
     width = c.DIAGRAM_AREA[2] - c.DIAGRAM_AREA[0] - 2 * c.DIAGRAM_OUTLINE_PX
     longest = "W" * c.VISUAL_LABEL_MAX_CHARS

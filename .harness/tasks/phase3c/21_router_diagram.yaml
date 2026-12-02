@@ -9,8 +9,10 @@ notes: |
   gets painted=False for a diagram script (plan_shots returns [] for chart and steps). A
   DIAGRAM_TEMPLATES script with at least one diagram key: diagram.background_events(0, last) once,
   then diagram.diagram_events(kind, items, start, end) per diagram scene, start its span's start, end
-  the next diagram scene's span start or last (timings[-1].end + SCENE_TAIL_S); call both through
-  the `diagram` module. No set, no overlays, no images. No diagram key at all: the set fallback, as
+  the next diagram scene's span start or last (timings[-1].end + SCENE_TAIL_S); and for every
+  scene, keyed or not, diagram.statement_events(on_screen_text, span start, span end), the last
+  scene's end being last (owner, 2026-12-02). Call all three through the `diagram` module. No set,
+  no overlays, no images. No diagram key at all: the set fallback, as
   today. render_one needs no change. G6 kept the current captions, so captions_ass.py stays out.
   Visual QA. The owner then dispatches render.yml on diagram-demo (M1b); the heavy test writes the
   compose seconds to out/logs/diagram-render.json.

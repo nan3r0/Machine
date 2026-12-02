@@ -2,8 +2,9 @@
 
 Heavy, CI only: the real voice, alignment, router, diagram module and compose. QA (sync, loudness,
 size), compose time against RENDER_BUDGET_S scaled to a 90 s narration, golden frames for visual QA,
-and two pixel checks: a corner shows the palette background, and the counter scene's accent pixels
-grow from its start to its settled frame. The look itself is for visual QA and the owner (M1b).
+and three pixel checks: a corner shows the palette background, the counter scene's accent pixels
+grow from its start to its settled frame, and scene 1 (no diagram) shows its statement line. The
+look itself is for visual QA and the owner (M1b).
 """
 
 import json
@@ -76,3 +77,8 @@ def test_acceptance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         assert near(pixel(video, at, 8, 8), c.DIAGRAM_BG_RGB, tolerance=12), f"corner at {at:.1f} s"
     before, after = accent_pixels(video, start + 0.05), accent_pixels(video, settled)
     assert after > 2 * before + 2000, f"accent pixels {before} -> {after} in the counter scene"
+    top, bottom = c.DIAGRAM_STATEMENT_ZONE
+    zone = row(video, start / 2, top, bottom - top)  # scene 1: no diagram, only its statement
+    lit = sum(near(tuple(zone[i:i + 3]), rgb)  # type: ignore[arg-type]
+              for i in range(0, len(zone), 3) for rgb in (c.DIAGRAM_TEXT_RGB, c.DIAGRAM_ACCENT_RGB))
+    assert lit > 1000, f"the statement line shows in scene 1 ({lit} text pixels)"

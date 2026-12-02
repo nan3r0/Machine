@@ -395,6 +395,95 @@ def test_model_text_never_becomes_an_override_tag(label: str) -> None:
         assert all(font_size(e) <= c.DIAGRAM_LABEL_FONT_SIZE for e in labels)
 
 
+# --- statement line --------------------------------------------------------------------------------
+
+ZONE_T, ZONE_B = c.DIAGRAM_STATEMENT_ZONE
+
+
+def statement(text: str) -> list[Event]:
+    lines = diagram.statement_events(text, START, END)
+    assert all(not any(ord(ch) < 0x20 for ch in line) for line in lines), "control byte reaches libass"
+    return sorted(events(lines), key=lambda e: anchor_at(e, e.start)[1])
+
+
+def check_statement_lines(evs: list[Event]) -> None:
+    assert 1 <= len(evs) <= c.DIAGRAM_STATEMENT_LINES
+    assert len({font_size(e) for e in evs}) == 1, "one size for every line"
+    for e in evs:
+        assert START - 0.01 <= e.start <= e.end <= END + 0.01
+        assert e.layer > diagram.BACKGROUND_LAYER and drawing(e.text) is None
+        assert set(re.findall(r"\\an(\d)", e.text)) <= {"5"}, "lines are centred"
+        assert c.DIAGRAM_STATEMENT_MIN_PX <= font_size(e) <= c.DIAGRAM_STATEMENT_FONT_SIZE
+        for t in (e.start, e.end):
+            left, right = text_span(e, t)
+            assert AREA_L <= left and right <= AREA_R, shown_text(e.text)
+            assert left + right == pytest.approx(AREA_L + AREA_R, abs=2), "centred on the area"
+            y = anchor_at(e, t)[1]
+            assert ZONE_T <= y - font_size(e) / 2 and y + font_size(e) / 2 <= ZONE_B
+    tops = [anchor_at(e, e.start)[1] for e in evs]
+    for a, b in zip(tops, tops[1:], strict=False):
+        assert b - a >= font_size(evs[0]), "lines do not overlap"
+
+
+@pytest.mark.parametrize("text", ["Racetrack Playa", "2013: cameras on the playa", "Just ice",
+                                  "Wind? Magnets? Pranks?", "The stones moved 224 m across the flat lake bed",
+                                  "Éclair à 3 h, naïve café"])
+def test_statement_shows_as_written_inside_its_zone(text: str) -> None:
+    evs = statement(text)
+    check_statement_lines(evs)
+    assert " ".join(shown_text(e.text) for e in evs) == text
+    assert f"\\1c{ass_colour(c.DIAGRAM_ACCENT_RGB)}" in evs[-1].text, "the last word is in the accent"
+
+
+def test_short_statement_keeps_its_size_on_one_line() -> None:
+    (e,) = statement("Over 300 kg")
+    assert font_size(e) == c.DIAGRAM_STATEMENT_FONT_SIZE
+
+
+def test_statement_shrinks_before_it_is_cut() -> None:
+    text = "Mysterious wandering stones of the Racetrack Playa in Death Valley"
+    evs = statement(text)
+    check_statement_lines(evs)
+    assert " ".join(shown_text(e.text) for e in evs) == text, "fits above the floor, so nothing is cut"
+    assert font_size(evs[0]) < c.DIAGRAM_STATEMENT_FONT_SIZE
+
+
+def test_statement_whitespace_collapses() -> None:
+    evs = statement("  Thin \t ice\n forms  ")
+    check_statement_lines(evs)
+    assert " ".join(shown_text(e.text) for e in evs) == "Thin ice forms"
+
+
+@pytest.mark.parametrize("text", [" ".join(["Wandering"] * 40), "W" * 90, "Mud " + "W" * 60 + " end"])
+def test_too_long_statement_is_cut_at_a_word_and_ends_in_dots(text: str) -> None:
+    evs = statement(text)
+    check_statement_lines(evs)
+    assert len(evs) <= c.DIAGRAM_STATEMENT_LINES
+    assert all(font_size(e) == c.DIAGRAM_STATEMENT_MIN_PX for e in evs), "shrinks to the floor first"
+    shown_all = " ".join(shown_text(e.text) for e in evs)
+    assert shown_all.endswith("...")
+    kept = shown_all[:-3].replace(" ", "")
+    assert kept and text.replace(" ", "").startswith(kept), "leading words, in order"
+
+
+@pytest.mark.parametrize("text", ["", "   "])
+def test_blank_statement_draws_nothing(text: str) -> None:
+    assert diagram.statement_events(text, START, END) == []
+
+
+@pytest.mark.parametrize("text", ["a {\\b1} b", "x\\Ny", "50 } {\\fs300}", "brace \\{ test",
+                                  "a {\\b1} b and the brace } {\\fs300} stones slid across the dry lake bed"])
+def test_statement_model_text_never_becomes_an_override_tag(text: str) -> None:
+    evs = statement(text)
+    check_statement_lines(evs)
+    assert " ".join(shown_text(e.text) for e in evs) == text
+
+
+def test_statement_is_deterministic() -> None:
+    args = ("2013: cameras on the playa", START, END)
+    assert diagram.statement_events(*args) == diagram.statement_events(*args)
+
+
 def test_acceptance() -> None:
     """diagram-demo's five diagrams: inside their window and the area, counted to the value, 40 cells,
     a 2.5 ratio and three steps in order."""
@@ -412,3 +501,6 @@ def test_acceptance() -> None:
     test_steps_have_an_arrow_between_each_box_and_the_next(3)
     for kind, its in FIT_CASES:
         test_widest_labels_at_the_cap_fit_their_box(kind, its)
+    for scene in DEMO["scenes"]:
+        test_statement_shows_as_written_inside_its_zone(scene["on_screen_text"])
+    test_too_long_statement_is_cut_at_a_word_and_ends_in_dots(" ".join(["Wandering"] * 40))

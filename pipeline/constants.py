@@ -258,13 +258,21 @@ DIAGRAM_TEXT_MAX_CHARS = 280
 # Diagram render (p3c-contracts-diagram-render). Palette D3 from p3c-diagram-spike (G6): dark teal
 # background, cream lines and text, amber accent. The spike's diagram box (y 500 to 980) filled only the
 # top half of the frame, so G6 asked for a bigger layout: the area keeps the spike's x (30 px inside the
-# safe zone) and runs from just under SAFE_TOP_PX to just over CAPTION_BAND_TOP_PX.
+# safe zone) and runs from under the statement zone to just over CAPTION_BAND_TOP_PX. The owner kept
+# the statement line (each scene's on_screen_text across the top, as in the D3 frames; 2026-12-02).
 DIAGRAM_BG_RGB = "12302F"
 DIAGRAM_LINE_RGB = "F1E6CF"
 DIAGRAM_TEXT_RGB = DIAGRAM_LINE_RGB
 DIAGRAM_ACCENT_RGB = CARD_ACCENT_RGB
 DIAGRAM_OUTLINE_PX = 6  # the spike's counter box; its other outlines were 2 to 5
-DIAGRAM_AREA = (84, 320, 888, 1010)  # left, top, right, bottom of everything a diagram draws
+DIAGRAM_AREA = (84, 460, 888, 1010)  # left, top, right, bottom of everything a diagram draws
+# The statement: up to DIAGRAM_STATEMENT_LINES centred lines between DIAGRAM_AREA's left and right,
+# inside this zone (top, bottom), at DIAGRAM_STATEMENT_FONT_SIZE (the spike's) shrunk to fit, never
+# under DIAGRAM_STATEMENT_MIN_PX; what still does not fit is cut at a word and ends in "...".
+DIAGRAM_STATEMENT_ZONE = (300, 450)
+DIAGRAM_STATEMENT_FONT_SIZE = 64
+DIAGRAM_STATEMENT_MIN_PX = 44
+DIAGRAM_STATEMENT_LINES = 2
 DIAGRAM_FILL_MIN = 0.75  # a settled diagram's drawings span at least this share of the area's height
 DIAGRAM_LABEL_FONT_SIZE = OVERLAY_LABEL_FONT_SIZE  # the spike's 44 px scaled by the bigger area
 DIAGRAM_LABEL_MIN_PX = 30  # the spike's readability floor; 24 W fits the area's width at about 35 px

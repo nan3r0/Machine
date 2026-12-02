@@ -109,7 +109,7 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R19d.1 to R19d.3 | `tests/script/test_validate_diagram.py::test_acceptance` |
 | R21d.1 | `tests/script/test_generate_diagram.py::test_acceptance` |
 | R21d.2, R21d.3 | `tests/script/test_batch_diagram.py::test_acceptance`, `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body` |
-| R20d.1, R20d.2 | `tests/visuals/test_diagram.py::test_acceptance`, `tests/test_render_constants_diagram.py::test_widest_label_fits_the_area_above_the_floor` |
+| R20d.1, R20d.2 | `tests/visuals/test_diagram.py::test_acceptance` (diagrams and statement lines), `tests/test_render_constants_diagram.py::test_widest_label_fits_the_area_above_the_floor`, `tests/test_render_constants_diagram.py::test_statement_zone_sits_above_the_area_and_holds_its_lines` |
 | R20d.3 | `tests/visuals/test_router_diagram.py::test_acceptance` |
 | R20d.4 | `tests/render/test_diagram_render.py::test_acceptance` (heavy; golden frames, compose seconds in `out/logs/diagram-render.json`) |
 | Phase 3c Flux client | `tests/visuals/test_flux_cf.py::test_acceptance` |

@@ -10,8 +10,10 @@ Rules pinned here (router.py is not locked):
   start and end is the next diagram scene's span start, or last for the final one; last is
   timings[-1].end + SCENE_TAIL_S. So a scene with no key holds the diagram before it, and scenes
   before the first diagram show the bare background. No set, no overlays, no images.
+- Every scene of such a script shows its own statement: diagram.statement_events(on_screen_text,
+  start, end) with its span's start and end (the last scene's end is last), keyed or not.
 - A chart or steps script with no diagram key takes the flat set fallback, as today.
-- Both diagram functions are called through the `diagram` module, so tests can replace them.
+- The diagram functions are called through the `diagram` module, so tests can replace them.
 """
 
 import json
@@ -23,11 +25,11 @@ import pytest
 from pipeline import constants as c
 from pipeline.schema import Script, WordTiming
 from pipeline.visuals import art, ass_kit, diagram, overlays, router
-from tests.visuals.ass_parse import events
+from tests.visuals.ass_parse import drawing, events, shown_text, visible
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 DEMO = json.loads((ROOT / "tests" / "fixtures" / "scripts" / "diagram-demo.json").read_text(encoding="utf-8"))
-BACKGROUND_LAYER, DIAGRAM_LAYER = 3, 9
+BACKGROUND_LAYER, DIAGRAM_LAYER, STATEMENT_LAYER = 3, 9, 11
 
 
 def from_json(data: dict[str, Any]) -> Script:
@@ -56,6 +58,7 @@ class Calls:
     def __init__(self) -> None:
         self.background: list[tuple[float, float]] = []
         self.diagrams: list[tuple[str, list[dict[str, str]], float, float]] = []
+        self.statements: list[tuple[str, float, float]] = []
 
 
 @pytest.fixture
@@ -75,11 +78,16 @@ def fake_modules(monkeypatch: pytest.MonkeyPatch) -> Calls:
         rec.diagrams.append((kind, items, start, end))
         return [ass_kit.dialogue(start, end, DIAGRAM_LAYER, f"diagram {kind}")]
 
+    def statement(text: str, start: float, end: float) -> list[str]:
+        rec.statements.append((text, start, end))
+        return [ass_kit.dialogue(start, end, STATEMENT_LAYER, "statement")]
+
     def refuse(*_: Any, **__: Any) -> Any:
         raise AssertionError("a diagram video draws no set and no overlay")
 
     monkeypatch.setattr(diagram, "background_events", background)
     monkeypatch.setattr(diagram, "diagram_events", scene)
+    monkeypatch.setattr(diagram, "statement_events", statement)
     monkeypatch.setattr(art, "load_set", refuse)
     monkeypatch.setattr(overlays, "overlay_events", refuse)
     return rec
@@ -105,8 +113,15 @@ def check(rec: Calls, s: Script, timings: list[WordTiming], text: str) -> None:
     assert [(k, i) for k, i, _, _ in rec.diagrams] == [(k, i) for k, i, _, _ in want]
     for (_, _, a, b), (_, _, wa, wb) in zip(rec.diagrams, want, strict=True):
         assert (a, b) == pytest.approx((wa, wb))
-    layers = {BACKGROUND_LAYER, DIAGRAM_LAYER} if want else {BACKGROUND_LAYER}
-    assert {e.layer for e in events(text)} == layers, "nothing but the background and the diagrams"
+    spans = spans_by_index(s, timings)
+    last = timings[-1].end + c.SCENE_TAIL_S
+    said = [(sc.on_screen_text, spans[k].start, spans[k].end if k < len(s.scenes) - 1 else last)
+            for k, sc in enumerate(s.scenes)]
+    assert [t for t, _, _ in rec.statements] == [t for t, _, _ in said], "every scene's own statement"
+    for (_, a, b), (_, wa, wb) in zip(rec.statements, said, strict=True):
+        assert (a, b) == pytest.approx((wa, wb))
+    layers = {BACKGROUND_LAYER, STATEMENT_LAYER} | ({DIAGRAM_LAYER} if want else set())
+    assert {e.layer for e in events(text)} == layers, "nothing but background, diagrams and statements"
     first = min(e.layer for e in events(text))
     assert events(text)[0].layer == first == BACKGROUND_LAYER, "the background is drawn first"
 
@@ -146,7 +161,7 @@ def test_no_diagram_key_takes_the_set_fallback(monkeypatch: pytest.MonkeyPatch, 
     monkeypatch.setattr(art, "load_set", lambda set_id, *_, **__: loaded.append(set_id) or fake_set())
     s = with_data([{}] * len(DEMO["scenes"]), template=template)
     text = router.build_scenes_ass(s, timings_for(s), painted=False)
-    assert rec.background == [] and rec.diagrams == [], "no diagram without a key"
+    assert rec.background == rec.diagrams == rec.statements == [], "no diagram without a key"
     assert set(loaded) == {c.DEFAULT_SET[template]}
     assert events(text)
 
@@ -173,9 +188,11 @@ def test_real_modules_build_a_clean_scenes_file() -> None:
     assert max(e.end for e in evs) == pytest.approx(timings[-1].end + c.SCENE_TAIL_S, abs=0.02)
     spans = spans_by_index(s, timings)
     for k, scene in enumerate(s.scenes):
+        mid = (spans[k].start + spans[k].end) / 2
         if "diagram" in scene.visual.data:
-            mid = (spans[k].start + spans[k].end) / 2
             assert any(e.layer > diagram.BACKGROUND_LAYER and e.start <= mid < e.end for e in evs), k
+        words = " ".join(shown_text(e.text) for e in visible(evs, mid) if drawing(e.text) is None)
+        assert scene.on_screen_text in words, f"scene {k + 1} shows its statement"
 
 
 def test_acceptance(monkeypatch: pytest.MonkeyPatch) -> None:

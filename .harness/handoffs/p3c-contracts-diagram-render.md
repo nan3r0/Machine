@@ -6,6 +6,42 @@ Lock the render side of diagram scenes (task YAML `06b_contracts_diagram_render.
 ## Status
 done, on branch `plan/p3c-contracts-diagram-render` (from origin/main 2689aef), committed, not pushed. Main stays green: the three new test files belong to unbuilt tasks, so conftest skips them. `tests/test_render_constants_diagram.py` runs now and passes.
 
+## Amendment 2026-12-02: the statement line (owner decision)
+The owner decided that diagram scenes show each scene's `on_screen_text` across the top, as in the approved D3 frames. A second commit on this branch adds it:
+- **Separate function, not a `diagram_events` argument.** The coordinator asked for a slot in `diagram_events`. I added `diagram.statement_events(text, start, end)` instead, because the statement belongs to the scene, not the diagram:
+  - scene 1 has no diagram but has a statement ("Racetrack Playa");
+  - a scene holding the diagram before it has its own statement.
+
+  A slot in `diagram_events` would show the held diagram's statement and none on scene 1. The router calls it once per scene, keyed or not, with the scene's own span; the last scene runs to `timings[-1].end + SCENE_TAIL_S`. The flat set fallback shows no statement, as today.
+- **Constants:**
+  - `DIAGRAM_STATEMENT_ZONE` (300, 450), `DIAGRAM_STATEMENT_FONT_SIZE` 64 (the spike's), `DIAGRAM_STATEMENT_MIN_PX` 44 and `DIAGRAM_STATEMENT_LINES` 2;
+  - `DIAGRAM_AREA`'s top moves from 320 to 460, so the area is 550 px tall (the spike's box was 480);
+  - `DIAGRAM_FILL_MIN` stays 0.75, now 412 px of drawings.
+- **The rule (stub docstring), pinned by the tests:**
+  - text shown as written, whitespace collapsed, last word in the accent;
+  - one centred event per line, at most 2 lines, every line inside the zone and the area's x, by font-measured widths;
+  - one size for all lines, shrunk from 64 down to 44 before anything is cut;
+  - then cut at a word, or at a character for an over-long word, with the last line ending in "...";
+  - blank text draws nothing; the text is escaped; the output is deterministic.
+- **Tests:**
+  - test_diagram.py gains 20 statement tests (91 in all) and covers the fixture's seven statements in `test_acceptance`;
+  - test_router_diagram.py fakes `statement_events` and checks one call per scene with its own span. Its real-modules test checks that each scene's statement shows mid-scene;
+  - the heavy test adds a pixel check that scene 1 (no diagram) shows statement pixels in the zone;
+  - test_render_constants_diagram.py checks that the zone sits under SAFE_TOP_PX and above the area and holds two lines.
+- **Evidence:** a scratch implementation with the new layout passed 91 diagram tests and 7 router tests, and was reverted. All 12 mutants failed, including six statement ones:
+
+  | Mutant | Failed |
+  |---|---|
+  | no shrink | 2 |
+  | no "..." | 4 |
+  | no escape on line 1 | 1 |
+  | no accent | 7 |
+  | upper case | 16 |
+  | lines below the zone | 17 |
+
+  Against the stub: 91 failed. Full suite: 1829 passed, 646 skipped. ruff on the changed files, `mypy --strict` and docs_check are clean, and every phase3c YAML parses.
+- **First guesses for the owner at M1b:** the zone (300 to 450), the 44 px floor, two lines and the cut rule. The area's new top (460), the 0.75 fill share and the label size 60 were already first guesses and still are. Only the 64 px statement size is a spike value.
+
 ## What changed
 - `pipeline/constants.py`, a "Diagram render" block:
   - the D3 palette: `DIAGRAM_BG_RGB` 12302F, `DIAGRAM_LINE_RGB` F1E6CF, `DIAGRAM_TEXT_RGB` (the line colour) and `DIAGRAM_ACCENT_RGB` (= CARD_ACCENT_RGB, E3A332);
@@ -83,7 +119,7 @@ done, on branch `plan/p3c-contracts-diagram-render` (from origin/main 2689aef), 
    ```
 2. Orchestrator: add p3c-contracts-diagram-render to `done`. p3c-diagram launches once p3c-overlays is done (wave 9). p3c-router-diagram follows p3c-diagram and p3c-router-paint.
 3. Owner decisions (none block the build):
-   - **Statement line:** should diagram scenes show the scene's `on_screen_text` on top, as in the D3 spike frames? Today it is left out. Adding it means a `statement` argument and a test.
+   - **Statement line:** answered 2026-12-02 (yes), see the Amendment.
    - **New layout numbers:** the area (y 320 to 1010), the fill share, the label size 60 and the slide. These are first guesses at "bigger", to be checked at M1b.
 
 ## Docs

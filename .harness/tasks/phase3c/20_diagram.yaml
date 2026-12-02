@@ -14,10 +14,15 @@ notes: |
   label widths with the font reader overlays.py already has (import it, do not copy it); labels show
   as label.upper(), escaped through ass_kit. The spike's drawing helpers (rect, frame spans, the
   per-frame fill) are on branch spike/p3c-diagram, spike/diagram/render.py, if it still exists.
-  A layout that passed the tests in the contracts session: label row at y 360, counter container
-  x 124 to 444 and y 420 to 1000 with the number at (680, 710); percent cells 52 px on a 58 px pitch
-  from (100, 420); compare bars stacked at y 460 and 790, 200 px thick, label 40 px above each;
-  steps boxes from y 400 to 1000 sliding down 60 px. Visual QA judges the look, not these numbers.
+  statement_events draws each scene's on_screen_text across the top (owner, 2026-12-02): as
+  written, last word in the accent, one event per line, up to two lines in DIAGRAM_STATEMENT_ZONE,
+  shrunk to fit before anything is cut, then cut at a word with "..." (docstring).
+  A layout that passed the tests in the contracts session: label row at y 490, counter container
+  x 124 to 444 and y 540 to 1000 with the number at (680, 770); percent cells 40 px on a 46 px pitch
+  from (100, 540); compare bars stacked at y 540 and 810, 180 px thick, label 40 px above each;
+  steps boxes from y 530 to 1000 sliding down 60 px; statement lines centred on x 486, one line at
+  the zone's middle, two lines 0.55 of the size above and below it. Visual QA judges the look, not
+  these numbers.
   If the four kinds are too much for one session, write a partial handoff after the first two; do
   not widen paths. Visual QA on the golden frames of p3c-router-diagram.
 paths_allowed:
