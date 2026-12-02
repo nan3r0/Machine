@@ -126,6 +126,11 @@ jobs:
         with:
           persist-credentials: false
 
+      # Paintings of earlier weeks are tracked on main; only this batch's may reach the artifact. This
+      # runs first so that a later step failing cannot leave them for the upload.
+      - name: Remove the old paintings from the throwaway checkout
+        run: rm -rf queue/images
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: weekly-scripts
@@ -179,10 +184,6 @@ jobs:
           mkdir -p "$RUNNER_TEMP/new-scripts"
           git ls-files --others --exclude-standard -z -- queue/approved |
             xargs -0 -r cp -t "$RUNNER_TEMP/new-scripts" --
-
-      # Paintings of earlier weeks are tracked on main; only this batch's may reach the artifact.
-      - name: Remove the old paintings from the throwaway checkout
-        run: rm -rf queue/images
 
       - name: Paint the new scripts
         env:
@@ -312,18 +313,19 @@ jobs:
           branch="scripts/$day"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git switch -c "$branch"
-          git add -- queue/approved queue/images
-          git commit -m "Add weekly scripts for $day"
-          git push origin "$branch"
-          body="$RUNNER_TEMP/pr_body.md"
-          if [ -L "$RUNNER_TEMP/artifact/out/batch/pr_body.md" ]; then
-            echo "pr_body.md is a link"
+          src="$RUNNER_TEMP/artifact/out/batch/pr_body.md"
+          if [ -L "$src" ] || [ ! -f "$src" ]; then
+            echo "pr_body.md is not a regular file"
             exit 1
           fi
-          cp -- "$RUNNER_TEMP/artifact/out/batch/pr_body.md" "$body"
+          body="$RUNNER_TEMP/pr_body.md"
+          cp -- "$src" "$body"
           report="$RUNNER_TEMP/images/out/paint/report.md"
           if [ -f "$report" ] && [ ! -L "$report" ]; then
             { printf '\n## Paintings\n\n'; cat -- "$report"; } >> "$body"
           fi
+          git switch -c "$branch"
+          git add -- queue/approved queue/images
+          git commit -m "Add weekly scripts for $day"
+          git push origin "$branch"
           gh pr create --title "Weekly scripts $day" --body-file "$body"
