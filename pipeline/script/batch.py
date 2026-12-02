@@ -14,10 +14,11 @@ import re
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Any
 
 from pipeline import constants
 from pipeline.factcheck import exact, semantic
-from pipeline.schema import Flag, LineVerdict, Script, SourceFile
+from pipeline.schema import Flag, LineVerdict, Scene, Script, SourceFile
 from pipeline.script import gemini, generate, sources
 
 log = logging.getLogger(__name__)
@@ -109,9 +110,11 @@ def run(sources_dir: Path, queue_dir: Path, out_dir: Path, run_date: date) -> in
                 break
             continue
         streak = 0
+        script, visual_flags = _check_visuals(script, source)
         written.append((script, source))
         flags += [_flag(slug, index, reason) for index, reason in failures.items()]
         flags += [_flag(slug, None, reason) for reason in _check_spoken_extras(script, source)]
+        flags += [_flag(slug, scene, reason) for scene, reason in visual_flags]
     log.info("%d of %d scripts written, %d flags, %d Gemini requests", len(written), len(picked),
              len(flags), gemini.requests_sent - requests_before)
     if not written:
@@ -176,6 +179,61 @@ def _check_spoken_extras(script: Script, source: SourceFile) -> list[str]:
     return reasons
 
 
+def _misses(texts: Sequence[str], facts: list[str]) -> list[str]:
+    """Tokens of the overlay or diagram strings (checked one by one, unchanged) no fact supports."""
+    return list(dict.fromkeys(m for text in texts if text for m in exact.unsupported(text, facts)))
+
+
+def _check_overlay(data: dict[str, Any], facts: list[str]) -> tuple[dict[str, Any], list[str]]:
+    overlay = data.get("overlay")
+    if not overlay:
+        return data, []
+    missing = _misses([overlay["label"], overlay["value"]], facts)
+    if not missing:
+        return data, []
+    return {k: v for k, v in data.items() if k != "overlay"}, missing
+
+
+def _check_diagram(data: dict[str, Any], facts: list[str]) -> tuple[dict[str, Any], list[str]]:
+    """A label miss drops the diagram; a value miss on a steps diagram drops only its values."""
+    if "diagram" not in data:
+        return data, []
+    items = data["items"]
+    label_miss = _misses([item["label"] for item in items], facts)
+    value_miss = _misses([item["value"] for item in items], facts)
+    if not label_miss and not value_miss:
+        return data, []
+    if not label_miss and data["diagram"] == "steps":
+        return {**data, "items": [{**item, "value": ""} for item in items]}, value_miss
+    return {k: v for k, v in data.items() if k not in ("diagram", "items")}, label_miss + value_miss
+
+
+def _check_visuals(script: Script, source: SourceFile) -> tuple[Script, list[tuple[int | None, str]]]:
+    """Exact-check each overlay and diagram against the facts its scene cites, no Gemini call. A miss
+    drops it from the returned script. Overlay misses are one flag per scene; all diagram misses of
+    the script are one flag (scene None). A painted script with too few image prompts gets one flag."""
+    texts = {fact.id: fact.text for fact in source.facts}
+    scenes: list[Scene] = []
+    flags: list[tuple[int | None, str]] = []
+    diagram_misses: list[str] = []
+    for index, scene in enumerate(script.scenes):
+        facts = [texts[i] for i in scene.source_fact_ids]
+        data, missing = _check_overlay(scene.visual.data, facts)
+        if missing:
+            flags.append((index, "overlay not in the cited facts: " + ", ".join(missing)))
+        data, missing = _check_diagram(data, facts)
+        if missing:
+            diagram_misses.append(f"scene {index + 1}: " + ", ".join(missing))
+        scenes.append(scene.model_copy(update={"visual": scene.visual.model_copy(update={"data": data})}))
+    if diagram_misses:
+        flags.append((None, "diagrams not in the cited facts: " + "; ".join(diagram_misses)))
+    prompts = sum(1 for scene in scenes if scene.visual.data.get("image"))
+    if script.template in constants.PAINTED_TEMPLATES and prompts < constants.IMAGES_PER_VIDEO[0]:
+        needed = constants.IMAGES_PER_VIDEO[0]
+        flags.append((None, f"paintings: {prompts} image prompts, at least {needed} needed"))
+    return script.model_copy(update={"scenes": scenes}), flags
+
+
 def _check_and_repair(
     script: Script, source: SourceFile, scripts_left: int, budget: _Budget
 ) -> tuple[Script, dict[int, str]]:
@@ -206,11 +264,13 @@ def _longest_run(text: str) -> int:
     return max((len(run) for run in re.findall(r"`+", text)), default=0)
 
 
-def _code(text: str) -> str:
-    """One line of model text as an inline code span whose ticks outnumber any run in it."""
+def _code(text: str, compact: bool = False) -> str:
+    """One line of model text as an inline code span whose ticks outnumber any run in it. Compact
+    pads with spaces only where the text touches a tick (the PR body is tight on room)."""
     flat = " ".join(text.split())
     ticks = "`" * (_longest_run(flat) + 1)
-    return f"{ticks} {flat} {ticks}"
+    pad = " " if not compact or flat.startswith("`") or flat.endswith("`") else ""
+    return f"{ticks}{pad}{flat}{pad}{ticks}"
 
 
 def _fenced(text: str) -> str:
@@ -223,12 +283,29 @@ def _flag_line(flag: Flag) -> str:
     return f"- {where}: {_code(flag.reason)}"
 
 
+def _visual_lines(data: dict[str, Any]) -> list[str]:
+    """Camera, motion, overlay and diagram of one scene, every model string as a code span."""
+    lines = []
+    shot = [_code(data[key], True) for key in ("camera", "motion") if key in data]
+    if shot:
+        lines.append("Shot: " + " ".join(shot))
+    if "overlay" in data:
+        overlay = data["overlay"]
+        lines.append("Overlay: " + " ".join(_code(overlay[key], True) for key in ("kind", "label", "value")))
+    if "diagram" in data:
+        items = "; ".join(" ".join(_code(text, True) for text in (item["label"], item["value"]) if text)
+                          for item in data["items"])
+        lines.append(f"Diagram: {_code(data['diagram'], True)} {items}")
+    return lines
+
+
 def _script_section(script: Script, source: SourceFile) -> str:
     facts = {fact.id: fact for fact in source.facts}
     shown: set[int] = set()
     lines = [f"## {script.id}", f"Hook: {_code(script.hook)}"]
     for number, scene in enumerate(script.scenes, 1):
         lines.append(f"Scene {number}: {_code(scene.narration)}")
+        lines += _visual_lines(scene.visual.data)
         for fact_id in scene.source_fact_ids:
             if fact_id not in shown:
                 shown.add(fact_id)
@@ -263,7 +340,9 @@ def pr_body(
     opened at the start of a line, or an inline code span closed on the same line, whose fence is
     longer than any backtick run in the text. So no link, image, HTML tag or comment, and no
     @mention (GitHub notifies on a bare @name), can come from the model. Only fact texts and urls
-    (owner-reviewed sources), script ids and fixed labels are plain text.
+    (owner-reviewed sources), script ids and fixed labels are plain text. Under each narration, the
+    scene's camera and motion, overlay (kind, label, value) and diagram (kind, items) as code spans;
+    image prompts are not shown (they are in the queue JSON in the same PR).
     Raises ValueError when the body would exceed `PR_BODY_MAX_CHARS`; never truncates.
     """
     parts = ["# Weekly scripts for approval"]
