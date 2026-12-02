@@ -3,13 +3,23 @@ title: Diagram scenes - counter, percent, compare and steps drawn frame by frame
 depends_on: [p3c-contracts-diagram-render, p3c-overlays]
 role: implementer
 notes: |
-  pipeline/visuals/diagram.py only (stub from p3c-contracts-diagram-render). The look is what the
-  owner approved at G6 from p3c-diagram-spike. Python computes each moving thing per frame (or per
-  `\move` segment, as G6 picked) and emits ass_kit drawings; no image files, no Flux, no new
-  dependency. Counters and percents call overlays.py's count-up with the diagram palette. Escape
-  every label and value for ASS. G6 kept four kinds and no particles. If the four kinds are too much
-  for one session, write a partial handoff after the first two; do not widen paths. Visual QA on the
-  golden frames.
+  pipeline/visuals/diagram.py only (stub and docstring contracts from p3c-contracts-diagram-render).
+  The look is G6 from p3c-diagram-spike: palette D3, no particles, four kinds, a bigger layout with
+  real motion (boxes slide in, arrows draw in, fills and bars grow with the count-up). Python
+  computes each moving thing per frame where tags cannot (fills, bars) and emits libass drawings;
+  no image files, no Flux, no new dependency. Numbers come from pipeline/constants.py (DIAGRAM_*).
+  The tests read geometry exactly as the module docstring states (absolute coordinates, \an7,
+  \pos or \move, \fscx and \fscy); keep to it. Counters, percents and compare values call
+  overlays.count_up_events through the module with DIAGRAM_PALETTE; never a second counter. Measure
+  label widths with the font reader overlays.py already has (import it, do not copy it); labels show
+  as label.upper(), escaped through ass_kit. The spike's drawing helpers (rect, frame spans, the
+  per-frame fill) are on branch spike/p3c-diagram, spike/diagram/render.py, if it still exists.
+  A layout that passed the tests in the contracts session: label row at y 360, counter container
+  x 124 to 444 and y 420 to 1000 with the number at (680, 710); percent cells 52 px on a 58 px pitch
+  from (100, 420); compare bars stacked at y 460 and 790, 200 px thick, label 40 px above each;
+  steps boxes from y 400 to 1000 sliding down 60 px. Visual QA judges the look, not these numbers.
+  If the four kinds are too much for one session, write a partial handoff after the first two; do
+  not widen paths. Visual QA on the golden frames of p3c-router-diagram.
 paths_allowed:
   - pipeline/visuals/diagram.py
 tests:
@@ -17,7 +27,7 @@ tests:
 acceptance: tests/visuals/test_diagram.py::test_acceptance
 context_files:
   - .harness/handoffs/p3c-replan-animation.md
-  - .harness/handoffs/p3c-diagram-spike.md
+  - .harness/handoffs/p3c-contracts-diagram-render.md
   - pipeline/visuals/diagram.py
   - pipeline/visuals/ass_kit.py
   - pipeline/visuals/overlays.py

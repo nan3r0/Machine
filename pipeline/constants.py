@@ -255,6 +255,22 @@ DIAGRAM_ITEMS = {"counter": (1, 1), "percent": (1, 1), "compare": (2, 2), "steps
 # each of its 7 scenes at that average fits with room; 7 scripts at this cap and SCENES_MAX steps
 # scenes still fit PR_BODY_MAX_CHARS (tests/test_render_constants_visuals.py).
 DIAGRAM_TEXT_MAX_CHARS = 280
+# Diagram render (p3c-contracts-diagram-render). Palette D3 from p3c-diagram-spike (G6): dark teal
+# background, cream lines and text, amber accent. The spike's diagram box (y 500 to 980) filled only the
+# top half of the frame, so G6 asked for a bigger layout: the area keeps the spike's x (30 px inside the
+# safe zone) and runs from just under SAFE_TOP_PX to just over CAPTION_BAND_TOP_PX.
+DIAGRAM_BG_RGB = "12302F"
+DIAGRAM_LINE_RGB = "F1E6CF"
+DIAGRAM_TEXT_RGB = DIAGRAM_LINE_RGB
+DIAGRAM_ACCENT_RGB = CARD_ACCENT_RGB
+DIAGRAM_OUTLINE_PX = 6  # the spike's counter box; its other outlines were 2 to 5
+DIAGRAM_AREA = (84, 320, 888, 1010)  # left, top, right, bottom of everything a diagram draws
+DIAGRAM_FILL_MIN = 0.75  # a settled diagram's drawings span at least this share of the area's height
+DIAGRAM_LABEL_FONT_SIZE = OVERLAY_LABEL_FONT_SIZE  # the spike's 44 px scaled by the bigger area
+DIAGRAM_LABEL_MIN_PX = 30  # the spike's readability floor; 24 W fits the area's width at about 35 px
+DIAGRAM_DELAY_S = 0.4  # from the scene start to the count-up or the first step box (spike)
+DIAGRAM_STEP_S = 1.6  # between step boxes, less when the scene is short (spike)
+DIAGRAM_COMPARE_MAX_RATIO = 5.0  # compare shapes' area ratio cap, so the small one stays visible (spike 0.2)
 
 # The compose call of a 90 s video must take under half of COMPOSE_TIMEOUT_S (the spike used 11%).
 RENDER_BUDGET_S = COMPOSE_TIMEOUT_S / 2

@@ -161,6 +161,16 @@ Rows locked by p3c-contracts-diagram-script (2026-12-01), after owner gate G6.
 - R21d.2 The batch runs the exact check on every label and value against the scene's cited facts. A miss drops the scene's diagram, except a value miss on a steps diagram, which drops only that diagram's values. All misses of a script make one Flag. A diagram script without diagrams is not flagged (it falls back to the flat sets).
 - R21d.3 The PR body shows each scene's kind and items as code spans and stays under `PR_BODY_MAX_CHARS` with 7 diagram scripts at every cap.
 
+### Phase 3c: diagram scenes (render side)
+
+Rows locked by p3c-contracts-diagram-render (2026-12-02), from G6 and the p3c-diagram-spike numbers.
+
+**R20d. Diagram render.**
+- R20d.1 A diagram scene is libass events only: palette D3 (`DIAGRAM_BG_RGB` background, cream lines and text, amber accent), everything inside `DIAGRAM_AREA` above the caption band, the settled diagram spanning at least `DIAGRAM_FILL_MIN` of the area's height. Labels show in capitals, fit their box by widths measured from the font, and never go under `DIAGRAM_LABEL_MIN_PX`. Model text never becomes an override tag.
+- R20d.2 Counter: the number counts up (overlays' count-up, diagram palette) to the value while an accent fill rises. Percent: exactly round(value) of 100 cells light in order. Compare: one accent shape per item, area following the value, ratio capped at `DIAGRAM_COMPARE_MAX_RATIO`. Steps: 2 to 4 boxes slide in, in order, `DIAGRAM_STEP_S` apart, an arrow between each box and the next. Same input, same events.
+- R20d.3 A `DIAGRAM_TEMPLATES` script with at least one diagram key renders as a diagram video: the background for the whole video, each diagram from its scene start to the next diagram's start (a scene with no key holds the one before; scenes before the first show the bare background), no set, no overlays, no paintings. With no key at all it takes the flat set fallback. Captions are unchanged.
+- R20d.4 diagram-demo renders end to end with the real voice and passes QA; compose time scaled to a 90 s narration stays under `RENDER_BUDGET_S`; golden frames go to visual QA and the owner (M1b).
+
 ### Phase 4: publishing (YouTube first)
 
 Goal: Workflow B publishes one approved script a day to YouTube with the owner's PC off, at $0. Planned 2026-11-21 (`.harness/handoffs/p4-plan.md`); Instagram and TikTok are deferred to a Phase 4b if the owner accepts O5. Kept minimal: no in-upload retry, no try-next on QA failure, no alert channel beyond GitHub's failed-run email.
