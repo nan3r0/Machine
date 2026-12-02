@@ -1,4 +1,5 @@
-"""R13.2, R13.3: Workflow A, weekly_scripts.yml (task p2-weekly-workflow, CSO P1-1 and P1-6).
+"""R13.2, R13.3: Workflow A, weekly_scripts.yml (task p2-weekly-workflow, CSO P1-1 and P1-6; the
+paint job of p3c-weekly-images, R20.6).
 
 The safety rules come from tests/workflow_rules.py with the file name, so the per-job allowlists
 for this file apply and nothing wider (p2-entry-ci).
@@ -6,6 +7,7 @@ for this file apply and nothing wider (p2-entry-ci).
 
 from typing import Any
 
+from pipeline.constants import IMAGES_DIR
 from tests import workflow_rules as rules
 
 NAME = "weekly_scripts.yml"
@@ -41,17 +43,17 @@ def test_safe_with_this_files_allowlist() -> None:
     assert rules.directory_problems() == []
 
 
-def test_two_jobs_split_secret_from_write() -> None:
+def test_jobs_split_secrets_from_write() -> None:
     wf = workflow()
-    # p2-weekly-hardening (CSO P2-4) adds a read-only `validate` job; tests/test_weekly_hardening.py
-    # pins the exact set once that task is done.
-    assert {"generate", "open-pr"} <= set(wf["jobs"]) <= {"generate", "validate", "open-pr"}
+    # p3c-weekly-images adds the `paint` job, which holds only the Cloudflare secrets (G4 a).
+    assert set(wf["jobs"]) == {"generate", "validate", "paint", "open-pr"}
     assert wf["permissions"] == {"contents": "read"}
-    assert wf["jobs"]["generate"].get("permissions", rules.READ_ONLY) == rules.READ_ONLY
+    for job in ("generate", "paint"):
+        assert wf["jobs"][job].get("permissions", rules.READ_ONLY) == rules.READ_ONLY, job
     assert wf["jobs"]["open-pr"]["permissions"] == {"contents": "write", "pull-requests": "write"}
     needs = wf["jobs"]["open-pr"]["needs"]
     needs = [needs] if isinstance(needs, str) else needs
-    assert "generate" in needs and set(needs) <= {"generate", "validate"}
+    assert set(needs) == {"generate", "validate", "paint"}
 
 
 def test_generate_job() -> None:
@@ -78,17 +80,19 @@ def test_open_pr_job() -> None:
     assert "scripts/" in run
     assert "git push" in run
     assert "gh pr create" in run and "--body-file" in run
-    assert "queue/approved" in run
-    assert "pipeline.script.batch" not in run, "model output never runs where the write token is"
+    assert "queue/approved" in run and IMAGES_DIR in run, "the PR carries the scripts and their paintings"
+    for module in ("pipeline.script.batch", "pipeline.visuals.paint"):
+        assert module not in run, "model output never runs where the write token is"
     for name in ("GH_TOKEN", "GITHUB_TOKEN", "github.token"):
         assert name not in run, f"{name} in a run line"
 
 
 def test_acceptance() -> None:
-    """Sunday 06:00 UTC and by hand; the key only in the read-only generate job; only open-pr writes,
-    with no secret; the file passes the p2-entry-ci rules with its own allowlist."""
+    """Sunday 06:00 UTC and by hand; the key only in the read-only generate job, the Cloudflare
+    secrets only in the read-only paint job; only open-pr writes, with no secret; the file passes
+    the p2-entry-ci rules with its own allowlist."""
     test_triggers()
     test_safe_with_this_files_allowlist()
-    test_two_jobs_split_secret_from_write()
+    test_jobs_split_secrets_from_write()
     test_generate_job()
     test_open_pr_job()
