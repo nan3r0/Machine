@@ -508,3 +508,11 @@ How it was caught: the Gate 2 reviewer walked week 1 merged, week 2 running.
 Fix: the paint job removes `queue/images` right after checkout.
 Rule going forward: for any job that reads tracked output, test a second run on top of a merged first run.
 Test added: none yet, and why: the shell tests are locked; the case is in the backlog for an Architect task.
+
+### 2026-12-02: two PRs were merged without a CI run on their final commit
+What happened: PRs #253 and #254 got new pushes at 17:24 and 17:28 UTC, but GitHub fired no `pull_request` run for either head, so both showed no checks. They were merged on that basis, and the calm-top fix in #253 had never run in CI.
+Why it happened (root cause, not symptom): GitHub dropped the `synchronize` events. Nobody checked that the head commit had check runs, so "no checks" looked like "nothing to wait for".
+How it was caught: the orchestrator found zero check runs on both heads (`gh api repos/<repo>/commits/<sha>/check-runs`).
+Fix: main CI ran after each merge and both runs were green (085cfcf, 9502683).
+Rule going forward: before calling a PR ready, confirm its head commit has a finished CI run. If none started, retrigger it (Update branch, or close and reopen the PR) rather than merging.
+Test added: none, and why: a process rule, not code.
