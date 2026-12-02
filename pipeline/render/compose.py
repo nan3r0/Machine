@@ -131,7 +131,12 @@ def _ripples(i: int, frames: int) -> str:
     parts = [f"nullsrc=s={qw}x{qh}:d=1:r=1,format=gbrp,geq=r='{e}':g='{e}':b='{e}',"
              f"scale={qw * 4}:{h}:flags=bicubic,{_held(frames)},"
              f"crop={w}:{h}:x='min(n*{drift:g},{qw * 4 - w})':y=0[r{axis}{i}]" for axis, e in maps.items()]
-    parts.append(f"[k{i}]format=gbrp[kg{i}];[kg{i}][rx{i}][ry{i}]displace=edge=smear,format=yuv420p[c{i}]")
+    # Only the rows below the calm top go through gbrp; the top stays the untouched camera clip, so the
+    # yuv to rgb round trip cannot change the number's zone.
+    cut = 2 * round(h * calm / 2)
+    parts.append(f"[k{i}]split[ka{i}][kb{i}];[kb{i}]format=gbrp[kg{i}];"
+                 f"[kg{i}][rx{i}][ry{i}]displace=edge=smear,format=yuv420p,crop={w}:{h - cut}:0:{cut}[kd{i}];"
+                 f"[ka{i}][kd{i}]overlay=0:{cut}:format=yuv420:eof_action=pass[c{i}]")
     return ";".join(parts)
 
 

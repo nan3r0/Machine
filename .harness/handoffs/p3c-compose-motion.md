@@ -26,6 +26,9 @@ none
 - The reveal overlay relies on `overlay` passing the main stream through before the iris stream's first frame (same as the spike).
 - Ripples converts each frame to gbrp and back, the costliest layer (spike +0.07 of budget every shot).
 
+## CI follow-up round 1 (run 46919350410)
+Only `test_every_motion_layer_moves_pixels...` failed: `calm top` 3.354 >= 2.0 (ripples, rows 336 to 456, above RIPPLE_CALM_TOP). The displace map is exactly 128 there, so the change most likely came from the yuv420p to gbrp to yuv420p round trip of the whole frame (unverified, no FFmpeg locally). Fix: `_ripples` splits the clip, runs only the rows below the calm cut (even row, 672) through gbrp and displace, and overlays them back onto the untouched clip, so the calm top is bit-identical to the bare render. Still awaiting CI.
+
 ## Next step
 Push and run CI for the heavy `test_compose_motion.py` and `test_compose_stills.py`; send the numbers if a pixel check fails.
 
