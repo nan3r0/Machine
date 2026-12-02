@@ -484,3 +484,27 @@ How it was caught: the owner shared the video after the Phase 3c plan and wave 2
 Fix: Blender spike (run 46194135699) to test it. Result: hybrid, paintings default, Blender later for one reusable subject.
 Rule going forward: get a reference video's frames (4 to 6 stills) and a written description of pacing, voice and motion before a phase fixes the visual format.
 Test added: none, and why: a product direction miss, not a code bug.
+
+### 2026-12-02: local ruff in a task worktree skipped every file
+What happened: p3c-writer-images reported a clean `ruff check .` and Gate 2 found an E701 error that CI would have failed.
+Why it happened (root cause, not symptom): pyproject has `extend-exclude = [".claude"]` and every task worktree lives under `.claude/worktrees/`, so `ruff check .` from a worktree lints nothing.
+How it was caught: the Gate 2 reviewer read the line and compared it with the ruff rules, then the implementer's explicit-path run found two more errors.
+Fix: implementers run `ruff check <explicit file paths>`; briefs now say so.
+Rule going forward: lint by naming the files, and treat "ruff clean" from a worktree as unproven until CI.
+Test added: none, and why: a tooling gotcha, not a code bug.
+
+### 2026-12-02: locked test helpers failed on valid code, found only when the implementation ran
+What happened: two locked helpers were wrong. `test_paint.py` built a Script through `json.loads` and `model_validate`, so the strict model rejected the date string. `stills_kit.row` cropped one row from a yuv420p frame, which ffmpeg rejects (height rounds to 0).
+Why it happened (root cause, not symptom): the Architect checked tests against throwaway reference code but never ran the helper against a real strict model or a real ffmpeg.
+How it was caught: the implementer (paint) and CI (stills) failed on code that was correct, and each wrote a CONTRACT_CHANGE.md.
+Fix: PR #247 parses with `model_validate_json`; PR #248 converts to rgb24 before the crop.
+Rule going forward: a locked helper that builds a model or calls ffmpeg is exercised once against the real thing before it is locked; convert pixel format before any one-pixel crop.
+Test added: the fixed helpers themselves.
+
+### 2026-12-02: a workflow test scratch repo hid state that persists between runs
+What happened: the weekly paint job uploaded every tracked painting, so after the first merged PR the next run would reject old paintings and open no PR.
+Why it happened (root cause, not symptom): the locked shell tests ran in a fresh scratch repo with no tracked `queue/images`.
+How it was caught: the Gate 2 reviewer walked week 1 merged, week 2 running.
+Fix: the paint job removes `queue/images` right after checkout.
+Rule going forward: for any job that reads tracked output, test a second run on top of a merged first run.
+Test added: none yet, and why: the shell tests are locked; the case is in the backlog for an Architect task.
