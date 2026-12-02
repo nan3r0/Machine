@@ -15,6 +15,22 @@ notes: |
     calling voice levels.
   - Delete pipeline/visuals/character.py, cards.py, charts.py and pipeline/voice/levels.py, and every
     import of them. Do not touch constants.py or art.py (p3c-retire-host does).
+  Interfaces the locked tests pin (p3c-contracts-render-rest; router.py is not locked, so they are
+  written here and in the test module docstrings):
+  - scene_spans(script, timings): one Span per scene, `index` 0..n-1, scene 0 from 0, the last to
+    timings[-1].end. Span.kind may go.
+  - plan_shots as its docstring says. SHOT_MIN_S reading: walk the paintings in scene order; a
+    picture change is skipped when it comes less than SHOT_MIN_S after the start of the shot kept
+    before it, or less than SHOT_MIN_S before timings[-1].end. A file without an `image` key is not a
+    painting. camera and motion come from the scene whose painting it is.
+  - build_scenes_ass(script, timings, *, painted: bool) -> str, no `levels`. painted: header plus
+    overlays.overlay_events(kind, label, value, span start, span end) per overlay scene, nothing else.
+    Not painted: the flat set DEFAULT_SET[template] for every scene (the last one's events run
+    SCENE_TAIL_S past the last word) plus the same overlays. Call art.load_set and
+    overlays.overlay_events through their modules, as tests replace them.
+  - render_one: shots = router.plan_shots(script, timings, Path(IMAGES_DIR) / script.id), then
+    build_scenes_ass(..., painted=bool(shots)), then compose(..., scenes=..., shots=shots) with that
+    same list (an empty list or no `shots` argument both mean the fallback).
   Visual QA. The owner then dispatches render.yml on this branch (M1 re-render).
 paths_allowed:
   - pipeline/visuals/router.py

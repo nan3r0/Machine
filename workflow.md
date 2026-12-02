@@ -85,7 +85,7 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R12.1 | `tests/script/test_validate.py`, `tests/script/test_validate_length.py` |
 | R12.2 | `tests/test_render_one_validate.py` |
 | R12.3 | `tests/test_queue_scripts.py` |
-| R13.2 | `tests/test_weekly_workflow.py` |
+| R13.2 | `tests/test_weekly_workflow.py`, `tests/test_weekly_images.py` (the paint job) |
 | R13.3 | `tests/test_workflow_safety.py` |
 | R13.4 | PRD.md section 7 entry for owner decision D1 |
 | R13.5 | Manual, owner, on the first Workflow A PR |
@@ -98,12 +98,12 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R17 | Manual, owner, first dispatch of Workflow B |
 | R18 | Handoffs of p4-cso, p4-audit; owner approves |
 | Phase 3 numbers and host asset (p3-contracts) | `tests/test_render_constants_visuals.py::test_acceptance` |
-| R19.1 to R19.3 | `tests/script/test_validate_visuals.py::test_acceptance`, `tests/visuals/test_router.py::test_empty_data_falls_back_to_defaults` |
-| R20.1, R20.2 | `tests/visuals/test_router.py::test_spans_intro_scenes_outro_contiguous`, `tests/render/test_compose_layers.py::test_acceptance`, `tests/visuals/test_ass_kit.py::test_acceptance` |
+| R19.1 to R19.3 | `tests/script/test_validate_visuals.py::test_acceptance`, `tests/visuals/test_router.py::test_fallback_draws_the_default_set_and_the_overlays` |
+| R20.1, R20.2 | `tests/visuals/test_router.py::test_acceptance` (spans with no host, shots, overlays only on paintings), `tests/render/test_compose_layers.py::test_acceptance`, `tests/visuals/test_ass_kit.py::test_acceptance` |
 | R20.3 | `tests/render/test_compose_stills.py::test_acceptance`, `tests/render/test_compose_motion.py::test_acceptance` (both heavy), `tests/visuals/test_overlays.py::test_acceptance`, `tests/test_render_constants_paint.py::test_acceptance` |
 | R20.4 | `tests/visuals/test_sets.py::test_acceptance`, `tests/visuals/test_sets_art.py::test_acceptance` |
-| R20.6 | `tests/visuals/test_paint.py::test_acceptance` |
-| R20.5 | `tests/test_render_one_visuals.py::test_acceptance` (heavy; writes golden frames, the strip and consecutive frames) |
+| R20.6 | `tests/visuals/test_paint.py::test_acceptance`, `tests/test_weekly_images.py::test_acceptance` (plus its shell tests, CI) |
+| R20.5 | `tests/test_render_one_visuals.py::test_acceptance` (heavy; renders sample-65s and paint-demo, writes golden frames, the strip across the first picture change and consecutive frames) |
 | R21.1 | tests/script/test_generate_visuals.py::test_acceptance (rewritten by p3c-contracts-script) |
 | R21.2, R21.3 | tests/script/test_batch_visuals.py::test_acceptance (rewritten by p3c-contracts-script), `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body` |
 | R19d.1 to R19d.3 | `tests/script/test_validate_diagram.py::test_acceptance` |
