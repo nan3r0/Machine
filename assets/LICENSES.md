@@ -16,7 +16,9 @@ Retired 2026-11 with the host: `character/host.yaml` and `sets/host_backdrop.yam
 
 ## Paintings
 
-Generated with `@cf/black-forest-labs/flux-1-schnell` on Cloudflare Workers AI (free plan) in the p3c-motion-spike run 46175815740 (2026-12-01), from the scene prompt behind `FLUX_STYLE_PREFIX`. FLUX.1 [schnell] is released under Apache-2.0 (https://huggingface.co/black-forest-labs/FLUX.1-schnell); the licence terms of the outputs are for the p3c-audit task to confirm. Approved by the owner at G2b. Each file's prompt is the `image` text of that scene in the script named by its folder.
+Generated with `@cf/black-forest-labs/flux-1-schnell` on Cloudflare Workers AI (free plan) in the p3c-motion-spike run 46175815740 (2026-12-01), from the scene prompt behind `FLUX_STYLE_PREFIX`. FLUX.1 [schnell] is released under Apache-2.0 (https://huggingface.co/black-forest-labs/FLUX.1-schnell); p3c-audit (2026-12-03) confirmed the output terms: Cloudflare's Developer Platform Service-Specific Terms leave the rights in outputs with the customer (https://www.cloudflare.com/service-specific-terms-developer-platform/), and Black Forest Labs claims no ownership of output (https://bfl.ai/legal/terms-of-service), on condition that the art is never presented as hand-made and AI labels stay on. Approved by the owner at G2b. Each file's prompt is the `image` text of that scene in the script named by its folder.
+
+Every later file under `queue/images/` is made the same way by the weekly `paint` job (same model, free plan, the terms above). Those files get no row here: the commit that adds them and the owner's approval PR are their record, and the prompt is the scene's `image` text in the script of the same id (owner decision, 2026-12-03).
 
 | File | Spike still | sha256 | Used for |
 |---|---|---|---|
