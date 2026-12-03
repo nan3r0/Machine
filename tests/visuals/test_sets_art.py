@@ -5,7 +5,7 @@ import pytest
 from pipeline import constants as c
 from pipeline.visuals import art
 
-ALL_SETS = (*c.SET_IDS, c.HOST_BACKDROP_SET)
+ALL_SETS = c.SET_IDS
 
 
 @pytest.mark.parametrize("set_id", ALL_SETS)

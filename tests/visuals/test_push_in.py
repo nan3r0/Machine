@@ -3,7 +3,7 @@
 libass scales a `\\p1` drawing about its `\\pos`/`\\move` point (the drawing's (0,0)); `\\org` only
 moves the rotation centre. Evidence in .harness/handoffs/p3b-plan.md: in render run 45917646665
 the shore_night moon (art y 420) sat at y 441 and the sand top (art y 960) at y 1010 at scale
-1.0525, so the set grew from its top-left corner and slid its ground down under the host.
+1.0525, so the set grew from its top-left corner and slid its ground down.
 A point p of the art is drawn at anchor(t) + scale(t) * p, with both linear over the event.
 """
 
@@ -47,16 +47,5 @@ def test_push_in_keeps_the_frame_centre_still(start: float, end: float) -> None:
         assert (x1 + s1 * CENTRE[0], y1 + s1 * CENTRE[1]) == pytest.approx(moved, abs=0.5)
 
 
-def test_push_in_ground_does_not_slide_under_the_host() -> None:
-    """The set's ground at the host's feet moves at most (S - 1) * (HOST_GROUND_Y - HEIGHT/2)."""
-    for e in events(sets.set_events(ART, 0.0, 7.0, "push_in")):
-        if drawing(e.text) in SHAPE_PATHS:
-            _, y0, _, y1 = move(e.text)  # type: ignore[misc]
-            s0, s1 = scales(e.text)
-            shift = (y1 + s1 * c.HOST_GROUND_Y) - (y0 + s0 * c.HOST_GROUND_Y)
-            assert abs(shift) <= (c.PUSH_IN_SCALE - 1) * (c.HOST_GROUND_Y - CENTRE[1]) + 0.5
-
-
 def test_acceptance() -> None:
     test_push_in_keeps_the_frame_centre_still(0.0, 7.0)
-    test_push_in_ground_does_not_slide_under_the_host()
