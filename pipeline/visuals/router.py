@@ -2,9 +2,10 @@
 
 A painted video is its paintings (plan_shots, drawn by compose) with the overlays in scenes.ass on
 top. A script with no painting renders on the flat set DEFAULT_SET[template] for the whole video,
-overlays included; paintings and sets never mix. Trusts a validated script. The only file read is
-art.load_set, called through the `art` module (and overlays through `overlays`) so tests can
-replace them.
+overlays included; paintings and sets never mix. A chart or steps script with a `diagram` key is a
+diagram video instead (task p3c-router-diagram), drawn through the `diagram` module.
+Trusts a validated script. The only file read is art.load_set, called through the `art` module (and
+overlays through `overlays`) so tests can replace them.
 """
 
 from dataclasses import dataclass, replace
@@ -12,7 +13,7 @@ from pathlib import Path
 
 from pipeline import constants as c
 from pipeline.schema import Script, WordTiming
-from pipeline.visuals import art, overlays
+from pipeline.visuals import art, diagram, overlays
 from pipeline.visuals.ass_kit import header
 from pipeline.visuals.sets import set_events
 
@@ -122,10 +123,13 @@ def build_scenes_ass(script: Script, timings: list[WordTiming], *, painted: bool
       with the scene's camera (DEFAULT_CAMERA when absent), dimmed under an overlay, fading in over
       SCENE_FADE_S at every scene start but the first.
     - Both: overlays.overlay_events for each scene with an overlay, over its span.
+    - A DIAGRAM_TEMPLATES script with a `diagram` key in any scene: diagram_lines instead.
     The last scene's events run to timings[-1].end + SCENE_TAIL_S; compose's -shortest cuts them.
     """
-    flat = None if painted else art.load_set(c.DEFAULT_SET[script.template])
     spans = scene_spans(script, timings)
+    if script.template in c.DIAGRAM_TEMPLATES and any("diagram" in sc.visual.data for sc in script.scenes):
+        return header() + "\n".join(diagram_lines(script, spans, timings[-1].end + c.SCENE_TAIL_S)) + "\n"
+    flat = None if painted else art.load_set(c.DEFAULT_SET[script.template])
     lines: list[str] = []
     for sp, scene in zip(spans, script.scenes, strict=True):
         data = scene.visual.data
@@ -139,3 +143,20 @@ def build_scenes_ass(script: Script, timings: list[WordTiming], *, painted: bool
             lines += overlays.overlay_events(overlay["kind"], overlay["label"], overlay["value"],
                                              sp.start, end)
     return header() + "\n".join(lines) + "\n"
+
+
+def diagram_lines(script: Script, spans: list[Span], last: float) -> list[str]:
+    """A diagram video's events, back to front: the background from 0 to `last`, each keyed scene's
+    diagram from its span's start to the next keyed scene's start (or `last`), so a scene with no key
+    holds the diagram before it, then every scene's statement over its own span (the last to `last`).
+    No set, no overlays, no images.
+    """
+    keyed = [(sp, sc.visual.data) for sp, sc in zip(spans, script.scenes, strict=True)
+             if "diagram" in sc.visual.data]
+    ends = [sp.start for sp, _ in keyed[1:]] + [last]
+    lines = diagram.background_events(0.0, last)
+    for (sp, data), end in zip(keyed, ends, strict=True):
+        lines += diagram.diagram_events(data["diagram"], data["items"], sp.start, end)
+    for sp, sc in zip(spans, script.scenes, strict=True):
+        lines += diagram.statement_events(sc.on_screen_text, sp.start, last if sp is spans[-1] else sp.end)
+    return lines
