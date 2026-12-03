@@ -91,26 +91,13 @@ CAPTION_FONT_SIZE = 96
 CAPTION_MAX_WORDS_PER_LINE = 3
 FONTS_DIR = "assets/fonts"
 
-# Visuals (Phase 3 slice 1, method A: sets, host and data cards are libass events in one scenes.ass).
+# Visuals (Phase 3 slice 1, method A: sets and data cards are libass events in one scenes.ass).
 # Numbers from the p3-spike run 45719091226 (.harness/handoffs/p3-spike.md) unless noted.
-HOST_ART_PATH = "assets/character/host.yaml"
 SETS_DIR = "assets/sets"
 SET_IDS = ("night_street", "desert_rail", "lamp_room", "shore_night", "forest", "archive")  # p3-plan D13
-# Owner 2026-11-26: the host opens and closes every video on one generic backdrop. It is drawn like a
-# set (assets/sets/host_backdrop.yaml) but is never a scene's set, so it is not in SET_IDS.
-HOST_BACKDROP_SET = "host_backdrop"
-POSES = ("talk", "wave", "point", "surprised", "think", "shrug")  # p3-plan D12, approved still sheet
 CAMERA_MOVES = ("push_in", "pan_left", "pan_right", "still")
-DEFAULT_POSE = "talk"
 DEFAULT_CAMERA = "push_in"
 DEFAULT_SET = {"story": "night_street", "chart": "archive", "steps": "lamp_room", "map": "shore_night"}
-HOST_INTRO_POSE = "talk"
-HOST_OUTRO_POSE = "wave"
-# Host intro (the hook) and outro (the end of the loop line), owner 2026-11-26. A longer hook or loop
-# line keeps its words; the story scene next to it takes the rest of the time.
-HOST_INTRO_MAX_S = 5.0
-HOST_OUTRO_MAX_S = 5.0
-HOST_TRANSITION_S = 0.5  # fade through black between the host backdrop and a story set
 SCENE_FADE_S = 0.3  # black fade-in at each story scene start
 SCENE_TAIL_S = 2.0  # the last span's events run this far past the last word; -shortest cuts the video
 
@@ -124,45 +111,18 @@ PAN_PX_PER_S = {"far": 12.0, "mid": 28.0, "near": 60.0}  # pan_left and pan_righ
 PUSH_IN_SCALE = 1.08  # scale reached at the end of each scene, about the frame centre
 SET_DIM_ALPHA = "60"  # ASS alpha of the black shape over the set in data scenes ("00" opaque)
 
-# ASS layers in scenes.ass, back to front. Host shapes add their art layer (0 to 19).
+# ASS layers in scenes.ass, back to front.
 ASS_LAYER_SET = 0
 ASS_LAYER_DIM = 10
 ASS_LAYER_CARD = 20
-ASS_LAYER_HOST = 40
 ASS_LAYER_FADE = 90
-
-# Host animation (deterministic, so a render is repeatable)
-BLINK_S = 0.2
-BLINK_EVERY_S = 3.6
-BLINK_FIRST_S = 2.2  # into each span
-BOB_PX = 10  # the host rises at most this far above its placement
-ARM_SWING_DEG = 15.0  # wave pose only
-IDLE_HALF_CYCLE_S = 0.4  # bob and arm swing
-
-# Lip flap from the voice's loudness (p3b-plan): closed in silence and between syllables.
-MOUTH_WINDOW_S = 0.04  # one loudness level per window of voice.wav
-MOUTH_LEVEL_PERCENTILE = 95  # levels are window RMS over this percentile of all windows, capped at 1
-MOUTH_OPEN_LEVEL = 0.35  # a closed mouth opens at or above this level
-MOUTH_CLOSE_LEVEL = 0.2  # an open mouth closes below this level (hysteresis, so no chatter)
-MOUTH_HOLD_S = 0.08  # every mouth state shows at least this long
-MOUTH_OPEN_MAX_S = 0.24  # an open mouth closes for MOUTH_HOLD_S after this long, even mid-vowel
-MOUTH_SHAPES = ((0.75, "wide"), (0.5, "o"), (0.0, "open"))  # (level at or above, open mouth); first match
-HOST_CLOSED_MOUTHS = ("rest", "flat")  # the host's closed mouths; any other mouth counts as open
 
 # Layout. Captions sit in the lower half (p3-plan D2), inside the locked range
 # SAFE_TOP_PX + 2 * CAPTION_FONT_SIZE <= y <= SAFE_BOTTOM_PX - 2 * CAPTION_FONT_SIZE.
 CAPTION_POS_Y = 1240
-CAPTION_BAND_TOP_PX = CAPTION_POS_Y - 2 * CAPTION_FONT_SIZE  # nothing of the host or a card below it
-# The host's `ground` anchor sits here at HOST_SCALE of the art. At 0.85 the art box (609 x 822) spans
-# x 303 to 821 and y 338 to 1037, clear of the caption band and the right UI zone.
-HOST_SCALE = 0.85
-HOST_GROUND_X = 540
-HOST_GROUND_Y = 1020
+CAPTION_BAND_TOP_PX = CAPTION_POS_Y - 2 * CAPTION_FONT_SIZE  # nothing of a card or overlay below it
 DATA_PANEL = (80, 400, 900, 1020)  # left, top, right, bottom of the data card panel
 CARD_FONT_SIZE = 72
-CARD_LABEL_FONT_SIZE = 48
-CARD_PANEL_RGB = "16202A"
-CARD_TEXT_RGB = "FFFFFF"
 CARD_ACCENT_RGB = "E3A332"
 COUNTER_STEPS = 30  # count-up frames, one event each
 COUNTER_STEP_S = 0.1
