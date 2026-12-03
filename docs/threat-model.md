@@ -1,16 +1,20 @@
 # Threat Model
 
-Version 3.1, 2026-11-23. Covers the pipeline after Phase 4b: the Phase 1 render, Workflow A (weekly scripts, Gemini, fact-check, approval PR), Workflow B (daily render and YouTube upload) on the bot-only `ledger` branch with run binding, the hash-checked render installs and the weekly audit. Method: STRIDE per trust boundary (HARNESS.md section 6b). Version 3 (2026-11-22), version 2 (2026-11-18, signed off 2026-11-21) and version 1 (2026-11-16) are in git history.
+Version 4, 2026-12-03. Covers the pipeline after Phase 3c on top of Phase 4b: the painted render path (Cloudflare Workers AI Flux paintings committed to the repo, Ken Burns compose with image inputs, art overlays, programmatic diagram scenes, the `am_liam` voice), Workflow A with its new `paint` job, Workflow B (daily render and YouTube upload) on the bot-only `ledger` branch, the hash-checked render installs and the weekly audit. Method: STRIDE per trust boundary (HARNESS.md section 6b). Versions 3.1 (2026-11-23), 3 (2026-11-22), 2 (2026-11-18, signed off 2026-11-21) and 1 (2026-11-16) are in git history.
 
-Every line reference was checked again against `main` at #140 on 2026-11-23, including rows whose content is unchanged from version 2 or 3: `daily_publish.yml`, `youtube.py`, `pick.py` and the workflow tests all moved.
+What was re-checked for version 4, against `main` at 5d6e019 on 2026-12-03:
+- Every row of sections 4.11 to 4.15 (new), section 5 and section 6.
+- In 4.1, 4.2 and 4.5: the `compose.py`, `captions_ass.py`, `render.yml` and `weekly_scripts.yml` references, which moved, and the `on_screen_text` statement, which is no longer true.
+- Spot checks in `daily_publish.yml` (`:22`, `:52-53`, `:165`, `:189`, `:224` unchanged).
+- Every other reference in 4.3, 4.4 and 4.6 to 4.10 is as of version 3.1 (checked at #140) and was **not re-checked** in this pass.
 
-**Owner sign-off: pending.** Signing off version 3.1 is a go-live gate (PRD R18), where go-live means leaving the daily schedule on unattended (`.harness/handoffs/p4b-plan.md`). Several controls live in GitHub, Google or Claude Code settings that this review cannot see from the repo. Section 7 lists them for the owner to confirm.
+**Owner sign-off: pending.** Signing off version 4 replaces the pending 3.1 sign-off as a go-live gate (PRD R18), where go-live means leaving the daily schedule on unattended (`.harness/handoffs/p4b-plan.md`). Several controls live in GitHub, Google, Cloudflare or Claude Code settings that this review cannot see from the repo. Section 7 lists them for the owner to confirm.
 
 Status values used below:
 - **Mitigated**: a control exists in the repo today (file:line given).
 - **Owner setting**: the control is a setting outside the repo. It is unverified here and listed in section 7.
-- **Gap P1-n / P2-n / P4-n**: found at the end of Phase 1, 2 or 4; details in `.harness/handoffs/p1-cso.md`, `p2-cso.md` or `p4-cso.md`.
-- **Gap P4b-n**: found in this review; a proposed task in `.harness/handoffs/p4b-cso.md`.
+- **Gap P1-n / P2-n / P4-n / P4b-n**: found at the end of Phase 1, 2, 4 or 4b; details in `.harness/handoffs/p1-cso.md`, `p2-cso.md`, `p4-cso.md` or `p4b-cso.md`.
+- **Gap P3c-n**: found in this review; a proposed task in `.harness/handoffs/p3c-cso.md`.
 - **Accepted**: a known risk the owner carries on purpose.
 - **Seeded (Phase n)**: does not exist yet; the phase that adds the feature must handle it.
 
@@ -18,207 +22,243 @@ Status values used below:
 
 Five workflows.
 - `ci.yml` runs on pushes to `main` and `scripts/**`, on every pull request and by hand, with one concurrency group per PR (`.github/workflows/ci.yml:3-17`).
-- `render.yml` is started by hand, installs only from the hashed render locks (`render.yml:35-38`) and uploads a rendered MP4 as an artifact.
-- `weekly_scripts.yml` (Workflow A) is as in version 2: `generate` holds `GEMINI_API_KEY` with a read token, `validate` re-runs the queue tests, `open-pr` has the write token and no secret. It stays disabled until the owner's first manual run.
-- `weekly_audit.yml` runs weekly, by hand and on PRs that touch `requirements*.txt`, the Makefile or itself. Read token, no secret; `make audit` and a GPL or AGPL licence rule over an unhashed install (`weekly_audit.yml:5-23`, `:60-73`).
-- `daily_publish.yml` (Workflow B) runs daily at 14:07 UTC and by hand, in one concurrency group with no cancel (`.github/workflows/daily_publish.yml:3-15`). Four jobs, so no job holds both a secret and a write token. The publish ledger lives on the orphan `ledger` branch, which holds only `data/published/*.json`; nothing in Workflow B pushes to `main` (`tests/test_daily_publish_ledger.py:123-130`).
-  - `render`: read token, no secret, only on `main` (`:22`). Checks out `main` and `ledger` without credentials (`:29-37`), installs torch and the rest only with `--require-hashes` (`:50-53`), picks the next due script against `ledger/data/published` (`:61-75`), renders it and uploads only `final.mp4`, kept 1 day (`:82-87`).
-  - `claim`: `contents: write`, no secret, runs no repo code. Checks out `main` without credentials for the blob check and `ledger` with credentials (`:100-109`). Refuses if the ledger already holds a record or main's script differs from the rendered blob (`:135-143`), then commits a claim with `run_id` and `run_attempt` and no video id, and pushes it to `ledger` before any upload (`:144-157`).
-  - `upload`: read token and the `youtube` environment, which holds `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` and `YOUTUBE_REFRESH_TOKEN` (`:165`). Checks out `main` and `ledger` without credentials (`:172-182`), installs only hash-checked packages (`:189`), downloads the MP4 to `runner.temp` (`:191-194`), requires a claim from this run and attempt before the secret step (`:196-215`), re-checks the script blob and runs `pipeline/publish/youtube.py` (`:217-234`).
-  - `record`: `contents: write`, no secret, checks out only `ledger` (`:249-252`). Requires a claim-only record from this run (`:271-276`). With a video id it fills in the record; with `sent=false` it deletes the claim; anything else keeps the claim and fails (`:279-295`). Scripts stay in `queue/approved/`; the ledger says what was published.
+- `render.yml` is started by hand, installs only from the hashed render locks (`render.yml:37-38`) and uploads a rendered MP4 as an artifact.
+- `weekly_scripts.yml` (Workflow A) has four jobs, so no job holds a secret and a write token together (`tests/workflow_rules.py:32-41`):
+  - `generate` holds `GEMINI_API_KEY` with a read token (`weekly_scripts.yml:19-48`).
+  - `validate` re-runs the queue tests on the artifact, no secret (`:53-114`).
+  - `paint` (new) needs `validate`, holds `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in one step's env with a read token, paints only this batch's new scripts and uploads `queue/images/` and the paint report as the `weekly-images` artifact, kept 3 days (`:118-201`).
+  - `open-pr` has the write token and no secret. It copies the new scripts and only `queue/images/<new id>/<n>.jpg` from the artifacts, appends the paint report to the PR body and opens the PR (`:205-331`). A failed `paint` does not stop the PR (`:207-208`).
+  It stays disabled until the owner's first manual run.
+- `weekly_audit.yml` runs weekly, by hand and on PRs that touch `requirements*.txt`, the Makefile or itself. Read token, no secret.
+- `daily_publish.yml` (Workflow B) is as in version 3.1: `render`, `claim`, `upload` (the `youtube` environment) and `record`. The `render` job now reads the paintings from its `main` checkout at `queue/images/<id>/` (`pipeline/render_one.py:53`); Workflow B gains no secret and no network call for images.
 
-The repo has been **public** since 2026-11-21 (owner decision O1 option b). Code, handoffs, this threat model, workflow logs and artifacts are readable by anyone. Public repos get unmetered Actions minutes on standard runners.
+The render path (`pipeline/render_one.py:32-64`): validate the script again (`:41-43`), Kokoro voice, alignment, captions, then `router.plan_shots` picks the paintings (`pipeline/visuals/router.py:60-95`). A `story` or `map` script with paintings gets Ken Burns shots, motion layers and art overlays; one with none falls back to the flat libass sets. A `chart` or `steps` script gets programmatic diagram scenes with zero Flux calls (`router.py:130-131`, `:148-162`).
+
+The repo has been **public** since 2026-11-21 (owner decision O1 option b). Code, handoffs, this threat model, the paintings, workflow logs and artifacts are readable by anyone.
 
 ## 2. Assets
 
 | Asset | Why it matters | State now |
 |---|---|---|
-| Approval integrity | Workflow B publishes any approved script on `main` that is due and has no record on the ledger (`pipeline/publish/pick.py:47-52`). Anyone who can put a file in `queue/approved/` on `main` publishes under the owner's channel | Live |
-| The approval PR (body and diff) | The owner approves on what the PR shows. Now public: anyone can read and comment | Exists (`pipeline/script/batch.py:196-230`) |
-| YouTube OAuth client id, client secret and refresh token | Together they mint access tokens that post public videos on the channel. Scope `youtube.upload` only. Per the YouTube API reference, `videos.update` and `videos.delete` need broader scopes, so a thief can post but not edit or delete (confirmed 2026-11-22 (p4-audit)) | Environment secrets on `youtube` (owner setting, section 7) |
-| Derived access token | About an hour of the same upload power | Exists only inside the upload step; masked (`pipeline/publish/youtube.py:153`) |
+| Approval integrity | Workflow B publishes any approved script on `main` that is due and has no record on the ledger (`pipeline/publish/pick.py:47-52`). Anyone who can put a file in `queue/approved/` or `queue/images/` on `main` changes what the channel publishes | Live |
+| The approval PR (body and diff) | The owner approves on what the PR shows: the body for text, the diff for paintings. Public: anyone can read and comment | Exists (`pipeline/script/batch.py:303-362`, `weekly_scripts.yml:321-331`) |
+| YouTube OAuth client id, client secret and refresh token | Together they post public videos on the channel. Scope `youtube.upload` only | Environment secrets on `youtube` (owner setting, section 7) |
+| Derived access token | About an hour of the same upload power | Only inside the upload step; masked |
 | `GEMINI_API_KEY` | Quota theft. Cost only if its Google project ever gets billing | Repo secret (D1 option c), allowlisted for `generate` |
-| The publish ledger (`ledger` branch, `data/published/`) | The only record of what went out. Scripts never leave `queue/approved/`, so the ledger alone stops a republish. A claim with no video id stops publishing (`pick.py:41-46`) | Live once the owner bootstraps the branch (section 7) |
-| Hand-curated sources (`sources/*.yaml`) | The only input the writer sees | 14 files, owner-reviewed |
+| `CLOUDFLARE_API_TOKEN` (new) | Runs Workers AI on the owner's Cloudflare account: quota theft (the 10,000 neurons a day), and images made under the owner's account that could breach Cloudflare's terms. No bill while the account has no payment method | Repo secret (owner choice at G3), allowlisted for `paint` (`tests/workflow_rules.py:39`) |
+| `CLOUDFLARE_ACCOUNT_ID` (new) | An identifier, not a credential. Kept as a secret so GitHub masks it | Repo secret, `paint` only |
+| Workers AI free daily allocation (new) | When it runs out, the rest of the batch gets no paintings and falls back to the flat sets | From the first live run |
+| Paintings in `queue/images/<id>/` (new) | They become the published video's picture. Public as soon as `open-pr` pushes the branch, before the owner looks at them | About 6 MB a week by plan estimate |
+| The publish ledger (`ledger` branch) | The only record of what went out; it binds the script blob, not the paintings (P3c-5) | Live once the owner bootstraps the branch |
+| Hand-curated sources (`sources/*.yaml`) | The only input the writer sees | Owner-reviewed |
 | The channel and its standing | A strike, a spam flag or an inauthentic-content review ends or demonetises the project | Live from the first upload |
-| `main` branch | Every scheduled workflow runs main's code. The `youtube` environment admits only `main`, so `main` is the gate to the publishing token | Yes |
-| Actions minutes | Unmetered while the repo is public. If it goes private again: about 2,000 a month with no payment method; production alone is about 280 (p4-plan, Actions minutes), and the 2026-11-21 overrun shows development can exceed it | Unmetered now |
-| Gemini free daily quota | When it runs out, the weekly batch leaves scripts out or opens no PR | From the first live run |
-| YouTube upload quota | One `videos.insert` a day against the upload bucket; not a constraint | Live |
-| Pinned model weights | Loaded through pickle | Yes |
-| Instagram and TikTok tokens, the IG refresh PAT; Cloudflare, Pexels, Pixabay keys | Not present (later Phase 4b work and Phase 3) | No |
+| `main` branch | Every scheduled workflow runs main's code, and the `youtube` environment admits only `main` | Yes |
+| Pinned model weights | Loaded through pickle. The voice is now `voices/am_liam.pt` | Yes (`pipeline/constants.py:21-27`) |
+| Instagram and TikTok tokens, the IG refresh PAT; Pexels, Pixabay keys | Not present (later work) | No |
 
-No payment method exists on any account (PLAN.md section 3), so a stolen key or token cannot create a bill. That holds for each Google key only while its project has no billing account.
+No payment method exists on any account (PLAN.md section 3), so a stolen key or token cannot create a bill. That holds for each Google key while its project has no billing account, and for the Cloudflare token while the account has no payment method and stays on the free Workers plan.
 
 ## 3. Trust boundaries
 
 1. **The owner.** Reviews and merges every PR, holds every account and every setting in section 7.
 2. **Claude Code agent sessions** on the owner's PC. They run with the owner's git and `gh` credentials, so they can push branches, push to `main` and `ledger`, merge PRs, dispatch workflows and re-run failed jobs unless a deny rule or ruleset stops them.
 3. **GitHub Actions runners.** Execute whatever workflow file is on the pushed or dispatched ref.
-4. **Upstream code and data.** PyPI, the PyTorch CPU index, Hugging Face, the whisper model URL, the spaCy model release URL, the Ubuntu mirror, GitHub release downloads, Dependabot PRs.
+4. **Upstream code and data.** PyPI, the PyTorch CPU index, Hugging Face, the whisper and spaCy model URLs, the Ubuntu mirror, GitHub release downloads, Dependabot PRs.
 5. **Source files into the writer.** Hand-curated and owner-reviewed.
-6. **Model output (Gemini) into scripts and the PR body.** Untrusted data.
-7. **The Workflow A artifact** from `generate` to `validate` and `open-pr`.
-8. **External APIs.** Gemini; Google's OAuth token endpoint and the YouTube upload endpoint.
-9. **Workflow B job hand-overs.** `render` to `upload` (the MP4 artifact and the `script_id` and `script_blob` outputs) crosses from the render job into the token job. `upload` to `record` (`video_id`, `sent`) crosses from the token job into a write job.
-10. **The `ledger` branch into Workflow B.** Records are data read by `render` (pick, in Python), `claim`, `upload` and `record` (shell and jq). Anyone with repo write access can push to it.
-11. **The public.** Anyone can read the repo, logs and artifacts, comment on PRs and open fork PRs. Fork PR runs get a read token and no secrets.
+6. **Model output (Gemini) into scripts and the PR body.** Untrusted data. Now also image prompts, overlay labels and values, diagram items and the `on_screen_text` statement line, all of which reach the screen or a third party.
+7. **The Workflow A artifacts**: `weekly-scripts` from `generate` to `validate`, `paint` and `open-pr`; `weekly-images` from `paint` to `open-pr` (new).
+8. **External APIs.** Gemini; Google's OAuth token endpoint and the YouTube upload endpoint; **Cloudflare Workers AI** (new: a model-written prompt goes out, a JPEG comes back).
+9. **Workflow B job hand-overs.** As in version 3.1.
+10. **The `ledger` branch into Workflow B.** As in version 3.1.
+11. **The public.** Anyone can read the repo, the paintings, logs and artifacts, comment on PRs and open fork PRs. Fork PR runs get a read token and no secrets.
 
 ## 4. STRIDE by boundary (as built)
 
 ### 4.1 Script JSON into the render (boundary 6, rendered side)
 
-Unchanged from version 2 in substance; references updated.
-
 | STRIDE | Threat and scenario | Likelihood / impact | Status |
 |---|---|---|---|
-| Tampering / EoP | Command injection: a script word or title containing shell metacharacters reaches a shell | Low / high | **Mitigated.** FFmpeg and ffprobe run from argument lists, never a shell (`pipeline/render/compose.py:124`, `pipeline/render/qa.py:94`). |
-| Tampering | Filtergraph injection through the captions path | Low / medium | **Mitigated.** `pipeline/render/compose.py:34-35` escapes for the option parser and quotes for the filtergraph. Paths are built by the pipeline. |
-| Tampering | ASS injection through override tags or a newline | Medium / low (visual only) | **Mitigated.** `pipeline/render/captions_ass.py:34` escapes `\`, `{`, `}`; narration is whitespace-collapsed (`pipeline/schema.py:57`); control characters are rejected before the voice step (`pipeline/script/validate.py:54-66`, `pipeline/render_one.py:37-40`). |
-| Tampering | Path traversal through `id` | Low / medium | **Mitigated.** `pipeline/schema.py:42` restricts `id` to `[a-z0-9-]`; every Workflow B job re-checks it with the same pattern (`daily_publish.yml:65`, `:120`, `:201`, `:226`, `:263`). |
-| Denial of service | A very long script runs Kokoro and FFmpeg to the 45 minute timeout | Medium / low | **Mitigated.** Caps checked before any step (`pipeline/script/validate.py:69-120`, `pipeline/render_one.py:37-40`). |
+| Tampering / EoP | Command injection: a script word or title containing shell metacharacters reaches a shell | Low / high | **Mitigated.** FFmpeg runs from argument lists, never a shell (`pipeline/render/compose.py:304-305`, `pipeline/render/qa.py:94` as of 3.1). |
+| Tampering | Filtergraph injection through the captions, scenes or fonts path | Low / medium | **Mitigated.** `pipeline/render/compose.py:36-39` escapes for the option parser and quotes for the filtergraph; used for every `.ass` layer and the fonts dir (`:237-239`). Paths are built by the pipeline. |
+| Tampering | ASS injection through override tags or a newline in captions | Medium / low (visual only) | **Mitigated.** `pipeline/render/captions_ass.py:35` escapes `\`, `{`, `}`; control characters are rejected before the voice step (`pipeline/script/validate.py:145-159`, `pipeline/render_one.py:41-43`). Scene text: section 4.14. |
+| Tampering | Path traversal through `id` | Low / medium | **Mitigated.** `pipeline/schema.py:14` restricts `id` to `[a-z0-9-]`; the paintings folder is `IMAGES_DIR/<id>` (`render_one.py:53`); every Workflow B job re-checks the id (as of 3.1). |
+| Denial of service | A very long script runs Kokoro and FFmpeg to the timeout | Medium / low | **Mitigated.** Caps checked before any step (`validate.py:162-189`, `render_one.py:41-43`); compose has its own timeout (4.13). |
 | Information disclosure | The `render.yml` `script` input is any path; a non-JSON file's content can appear in the error | Low / low | **Accepted.** No secret on disk, `persist-credentials: false`, only repo writers can dispatch. |
 
 ### 4.2 Upstream code and weights into the runner (boundary 4)
 
 | STRIDE | Threat and scenario | Likelihood / impact | Status |
 |---|---|---|---|
-| Tampering / EoP | A poisoned Kokoro checkpoint (pickle) | Low / high | **Mitigated.** Pinned revision and sha256 checked before load (`pipeline/voice/kokoro.py:76-87`, `pipeline/constants.py:21-27`). |
+| Tampering / EoP | A poisoned Kokoro checkpoint or voice file (pickle) | Low / high | **Mitigated, re-checked for the `am_liam` re-pin.** Pinned revision (`pipeline/constants.py:21`) and a sha256 per loaded file, `voices/am_liam.pt` included (`constants.py:23-27`); the hash equals the LFS oid the Architect read from the HF tree (`.harness/handoffs/p3c-plan.md:113`). A voice with no entry is refused (`pipeline/voice/kokoro.py:62-63`); each file is hashed before anything loads it (`kokoro.py:77-87`). |
 | Tampering / EoP | A poisoned whisper `small.en` checkpoint | Low / high | **Mitigated by upstream behaviour only.** openai-whisper checks its own sha256 while pinned. |
-| Tampering / EoP | Dependency confusion between the PyTorch index and PyPI | Low / high | **Mitigated.** torch installs alone with `--no-deps` from the CPU index, then everything else from PyPI only (`daily_publish.yml:50-53`, `render.yml:35-38`; `tests/workflow_rules.py:138-148`, called from `tests/test_daily_publish_workflow.py:84`). |
-| Tampering / EoP | A malicious transitive release in a job that holds a secret | Low / high | **Mitigated for both secret jobs.** `generate` and `upload` install only `requirements-generate.txt` with `--require-hashes` (`weekly_scripts.yml:34`, `daily_publish.yml:189`); no heavy or torch install in `upload` (`tests/test_daily_publish_workflow.py:132-137`). The secret job restores no cache (`tests/test_daily_publish_workflow.py:144-147`). Residual, accepted: a Dependabot PR that bumps a hashed pin brings the new release's hash with it; the owner's review of that PR is the only check. |
-| Tampering | **P1-4 heavy half: a malicious release in the render job's dependencies alters the video that gets published.** Nobody watches the video before it goes public at 14:07, and the render's QA runs in the same process. The worst script choice is another approved one on `main`: `claim` and `upload` re-check the blob (`daily_publish.yml:140-143`, `:230-233`) | Low / high (a public scam or policy-breaking video under the channel's name, possibly a strike) | **Mitigated, with residuals (P4b-1). Go-live gate stays until the Linux proof is recorded.** Both render paths install only from `requirements-render-torch.txt` and `requirements-render.txt` with `--require-hashes` (`daily_publish.yml:50-53`, `render.yml:35-38`, held by `tests/test_render_lock.py:107-111`). Residuals: (a) the p4b-render-lock handoff is still `partial` and records no green `render.yml` run on Linux; (b) openai-whisper and stable-ts ship only sdists (`requirements-render.txt:4-6`), so pip builds them in an isolated environment whose build backend (setuptools, wheel) comes from PyPI without hash checks: still unhashed code in the render job; (c) their dependencies were added by hand from a Windows resolve, so a Linux-only dependency could be missing (fails closed: the install fails). Since 2026-11-25 the `lock-resolve` job in `ci.yml` resolves the locks on Linux for every push and PR. Its dry run builds the two sdists (openai-whisper, stable-ts) with unhashed build dependencies, as `render.yml` does; the job holds no secret and a read-only token. |
-| Tampering | The render job's pip cache is seeded by an unhashed install. `weekly_audit.yml` and `ci.yml` install without hashes on `main` and save the pip cache under the same `requirements*.txt` key (`weekly_audit.yml:36-37`, `:57-58`) that `render` restores (`daily_publish.yml:42-43`) | Low / high | **Mitigated for wheels, residual in P4b-1.** `--require-hashes` rejects any cached wheel whose hash differs. A wheel that pip built from one of the two sdists with an unhashed backend, then cached, is the same residual as P4b-1 (b). GitHub cache scoping keeps branch and fork caches away from `main` runs. |
-| Tampering | Compromised third-party Action | Low / high | **Mitigated.** Every `uses:` pinned to a full commit SHA (`tests/workflow_rules.py:88-90`), every workflow included; gitleaks and actionlint are sha256-checked (`ci.yml:101-102`). |
+| Tampering / EoP | Dependency confusion between the PyTorch index and PyPI | Low / high | **Mitigated.** torch installs alone with `--no-deps` from the CPU index, then everything else from PyPI only (`daily_publish.yml:52-53`, `render.yml:37-38`). |
+| Tampering / EoP | A malicious transitive release in a job that holds a secret | Low / high | **Mitigated for all three secret jobs.** `generate`, `paint` and `upload` install only `requirements-generate.txt` with `--require-hashes` (`weekly_scripts.yml:34`, `:179`, `daily_publish.yml:189`); `paint` restores no pip cache (`tests/test_weekly_images.py:68-72`). Residual, accepted: a Dependabot PR that bumps a hashed pin brings the new hash with it. |
+| Tampering | **P1-4 heavy half: a malicious release in the render job's dependencies alters the published video** | Low / high | **Mitigated, with residuals (P4b-1). Go-live gate stays until the Linux proof is recorded.** Unchanged from 3.1; install lines now `render.yml:37-38`. |
+| Tampering | The render job's pip cache is seeded by an unhashed install | Low / high | **Mitigated for wheels, residual in P4b-1.** As in 3.1. |
+| Tampering | Compromised third-party Action | Low / high | **Mitigated.** Every `uses:` pinned to a full commit SHA (`tests/workflow_rules.py` as of 3.1); the `paint` job's checkout, setup-python, download and upload actions are pinned (`weekly_scripts.yml:125`, `:134`, `:174`, `:194`). |
 | Tampering | Compromised apt package (ffmpeg, espeak-ng) | Very low / high | **Accepted.** Signed Ubuntu mirror, not pinned. Not installed in any secret job. |
-| Tampering | The weekly audit installs unhashed packages (`weekly_audit.yml:60-73`) | Low / low | **Accepted.** Read token, no secret, no artifact, nothing published; a red run is its only output. |
+| Tampering | The weekly audit installs unhashed packages | Low / low | **Accepted.** Read token, no secret, no artifact. |
 
 ### 4.3 Actions runners and workflows (boundary 3)
 
+References as of 3.1 unless noted.
+
 | STRIDE | Threat and scenario | Likelihood / impact | Status |
 |---|---|---|---|
-| EoP | A step writes to the repo with the job token | Low / high | **Mitigated.** Workflow-level `contents: read` (`tests/workflow_rules.py:109-110`); job write permissions only through `WRITE_JOBS` (`tests/workflow_rules.py:32-36`, `:81-83`): `open-pr`, `claim` and `record`. `claim` and `record` run no `python` or `pip` and turn git hooks off (`tests/test_daily_publish_workflow.py:104-112`; `daily_publish.yml:116-118`, `:259-261`). Checkouts keep no credentials outside those jobs (`tests/workflow_rules.py:95-98`). In `claim` the credentials go to the `ledger` checkout only (`daily_publish.yml:100-109`, `tests/test_daily_publish_ledger.py:104-105`). |
-| EoP / Information disclosure | A secret reaches a job that can write | Low / high | **Mitigated.** Secrets only through `SECRET_JOBS` (`tests/workflow_rules.py:37-40`): `generate` and `upload`; no job is in both lists (`tests/test_workflow_safety.py:272`); the three YouTube secrets sit in exactly one step's env (`tests/test_daily_publish_workflow.py:122-123`, `daily_publish.yml:222-224`). |
-| Tampering | Expression injection through a branch name, input or job output | Low / high | **Mitigated.** No `${{ }}` inside `run:` (`tests/workflow_rules.py:91-93`). Workflow B has no dispatch inputs (`tests/test_daily_publish_workflow.py:54`); every job output reaches the shell through `env:` and is regex-checked by each consumer (`daily_publish.yml:65-73`, `:120-127`, `:201-204`, `:226-229`, `:263-266`, `:280-283`). The run numbers come from the runner, are regex-checked and enter jq as `--argjson` (`:129-132`, `:145-148`, `:205-212`, `:267-273`); no step overrides a `GITHUB_*` variable (`tests/test_daily_publish_ledger.py:133-143`). |
-| Information disclosure / EoP | `pull_request_target` runs untrusted PR code with secrets | Low / high | **Mitigated.** Forbidden (`tests/workflow_rules.py:111-112`). |
-| EoP | **P1-1: a pushed or dispatched branch runs its own workflow copy with the publishing token.** Scenario: an agent session pushes a branch whose `daily_publish.yml` drops the `if:` at `:22` and adds a step that posts `secrets.YOUTUBE_REFRESH_TOKEN` to an outside host, then dispatches it. `SECRET_JOBS` and `ENVIRONMENT_JOBS` fail in CI on that branch, which is detection after the run, not prevention | Medium / critical | **YouTube: owner setting.** The secrets are environment secrets on `youtube` (`daily_publish.yml:165`), the only job allowed to name an environment (`tests/workflow_rules.py:44-46`, `:84-86`). The control that holds is the environment's deployment rule allowing `main` only (section 7, item 1). The residual is that `main` is allowed, so P1-1 reduces to P1-2. **Gemini key: Accepted** under D1 option (c), with the version 2 conditions (own AI Studio project, no billing, API-restricted, rotate on doubt). |
-| Denial of service | **P1-5: CI drains the minutes.** | Was medium / medium | **Closed.** `ci.yml` pushes only on `main` and `scripts/**` (`ci.yml:7-8`); one group per PR with newer runs cancelling older ones, every other run in its own group (`ci.yml:15-17`). Workflows A and B each never overlap with themselves (`weekly_scripts.yml:12`, `daily_publish.yml:13-15`); each weekly audit run has its own group (`weekly_audit.yml:17-19`). |
-| Information disclosure | Workflow logs and artifacts are public | Low / low | **Accepted.** The `weekly-scripts` artifact holds what the public approval PR shows anyway. `final-video` is kept 1 day (`daily_publish.yml:87`) and goes public at upload. Upload logs, next row. Log and artifact retention of 30 days or less is an owner setting (F8, section 7). |
-| Information disclosure | **Upload logs are public.** | Low / low | **Mitigated, with an accepted residual.** Log records hold the step, HTTP status and the video id (`youtube.py:222`, `:235`, `:241`); the access token is masked before it is used (`:153`); the three secrets are masked by GitHub. Residual: the error on stderr (`:294`) carries the step, status and up to 200 characters of Google's response body, after the client secret, refresh token, access token, session URL and its `upload_id` are redacted in plain, URL-encoded and JSON-escaped forms, longest first (`:99-104`, `:256-264`). Two secrets that partly overlap can still leave a fragment; that text is Google's error message. |
-| Tampering | **Workflow command injection through the access token.** A token answer holding a newline would end the `::add-mask::` line, leave the rest unmasked or inject a workflow command | Very low / medium | **Mitigated.** The access token must match `[\x21-\x7e]+` before it is masked or used (`youtube.py:27`, `:150-153`), else `sent=False` with no token in the message (`tests/publish/test_youtube_placement.py:99-111`). The three secrets are stripped of outer whitespace (`youtube.py:121`). |
+| EoP | A step writes to the repo with the job token | Low / high | **Mitigated.** Workflow-level `contents: read`; job write permissions only through `WRITE_JOBS` (`tests/workflow_rules.py:32-36`): `open-pr`, `claim` and `record`. `paint` is read-only (`weekly_scripts.yml:122-123`, `tests/test_weekly_images.py:58`). |
+| EoP / Information disclosure | A secret reaches a job that can write | Low / high | **Mitigated.** Secrets only through `SECRET_JOBS` (`tests/workflow_rules.py:37-41`): `generate`, `paint` and `upload`; no job is in both lists. The two Cloudflare secrets sit in exactly one step's env of `paint`, never the job env (`weekly_scripts.yml:188-192`, `tests/test_weekly_images.py:60-63`). |
+| Tampering | Expression injection through a branch name, input or job output | Low / high | **Mitigated.** No `${{ }}` inside `run:`; `paint` passes paths through `$RUNNER_TEMP` only (`weekly_scripts.yml:184-192`). |
+| Information disclosure / EoP | `pull_request_target` runs untrusted PR code with secrets | Low / high | **Mitigated.** Forbidden. |
+| EoP | **P1-1: a pushed or dispatched branch runs its own workflow copy with a secret.** Scenario: an agent session pushes a branch whose `weekly_scripts.yml` adds a step that posts `secrets.CLOUDFLARE_API_TOKEN` to an outside host, then dispatches it. `SECRET_JOBS` fails in CI on that branch, which is detection after the run | Medium / critical for YouTube, low for Gemini and Cloudflare | **YouTube: owner setting** (the `youtube` environment's main-only rule, section 7 item 1). **Gemini and Cloudflare: Accepted** as repo secrets (D1 option c; G3). Worst case for the Cloudflare token is the daily allocation used up and images made under the owner's account. See 4.11 for whether an environment is worth it. |
+| Denial of service | **P1-5: CI drains the minutes.** | | **Closed.** Workflow A never overlaps with itself (`weekly_scripts.yml:12-14`); public repos are unmetered. |
+| Information disclosure | Workflow logs and artifacts are public | Low / low | **Accepted.** `weekly-scripts` and `weekly-images` (3 days, `weekly_scripts.yml:48`, `:201`) hold what the public PR shows anyway. |
+| Information disclosure | **Upload logs are public.** | Low / low | **Mitigated, with an accepted residual.** As in 3.1. |
+| Tampering | Workflow command injection through the access token | Very low / medium | **Mitigated.** As in 3.1. |
 
 ### 4.4 Agent sessions and `main` (boundary 2)
 
+Unchanged from version 3.1 (references as of 3.1). One addition to P1-2: a push to `main` that replaces `queue/images/<id>/<n>.jpg` changes an approved video's picture without touching the script blob that `claim` and `upload` check, so the ruleset is also what protects the paintings (P3c-5).
+
 | STRIDE | Threat and scenario | Likelihood / impact | Status |
 |---|---|---|---|
-| EoP / Tampering | **P1-2: anything pushed to `main` reaches the publishing token on the next scheduled run.** Scenario: an agent session pushes straight to `main` a change to `pipeline/publish/youtube.py` that sends the refresh token to an outside host, or a script into `queue/approved/`. At 14:07 the `youtube` environment admits the run, because it is `main` | Medium / critical | **Repo half mitigated; the rest is an owner setting and a go-live gate.** The ledger moved to a bot-only branch, so Workflow B needs no push to `main` and no ruleset bypass: every push in the workflow names `ledger`, and only `claim` and `record` push (`daily_publish.yml:154-157`, `:296-299`; `tests/test_daily_publish_ledger.py:123-130`). What closes P1-2 is the `main` ruleset (PR and the `check` job required, no bypass list) plus the agent deny rules (section 7, items 2 and 3). The orchestrator state on 2026-11-23 lists them as not yet on. |
-| Tampering (approval bypass) | A file lands in `queue/approved/` on `main` by any path other than a merged owner-reviewed PR | Medium / critical | **Owner setting (P1-2).** `pick` takes any approved, due file with no record (`pick.py:47-52`). The `main` ruleset requiring PRs makes every human commit on `main` a merge. Task branches touching `queue/` already fail the scope check (`ci.yml:47-62`). |
-| Tampering | An agent dispatches `daily-publish` from `main` with the owner's `gh`, or re-runs it | Low / medium | **Owner setting.** A dispatch publishes only an approved, due script (`pick.py:49`) and runs are serialised, but repeated dispatches publish several due scripts in one day, ahead of the cadence. Deny rules for agent `gh workflow run` and `gh run rerun` (section 7, item 3). |
-| Tampering | A task branch edits `ci.yml` to drop the scope check | Low / high | **Accepted.** The owner reads every change under `.github/workflows/` line by line. |
+| EoP / Tampering | **P1-2: anything pushed to `main` reaches the publishing token on the next scheduled run** | Medium / critical | **Repo half mitigated; the rest is an owner setting and a go-live gate** (section 7, items 2 and 3). |
+| Tampering (approval bypass) | A file lands in `queue/approved/` or `queue/images/` on `main` by any path other than a merged owner-reviewed PR | Medium / critical | **Owner setting (P1-2).** Task branches touching `queue/` fail the scope check (`ci.yml` as of 3.1). |
+| Tampering | An agent dispatches `daily-publish` or `weekly-scripts` from `main` with the owner's `gh`, or re-runs it | Low / medium | **Owner setting.** A `weekly-scripts` dispatch also spends the Cloudflare and Gemini daily allowances; deny rules (section 7, item 3). |
+| Tampering | A task branch edits `ci.yml` to drop the scope check | Low / high | **Accepted.** The owner reads every workflow change line by line. |
 | Spoofing | An owner message typed in a task window is misread as a decision | Medium / medium | **Mitigated** by process (lessons.md 2026-11-15). |
-| Repudiation | Which session or run made which change | Low / low | **Mitigated.** Git history, handoffs, the outcome log; Workflow A and B commit as `github-actions[bot]` with fixed messages (`daily_publish.yml:152`, `:288`, `:291`), and each claim names its `run_id` and `run_attempt` (`:145-148`). |
+| Repudiation | Which session or run made which change | Low / low | **Mitigated.** Git history, handoffs, the outcome log; bot commits with fixed messages (`weekly_scripts.yml:314-329`). |
 
 ### 4.5 Sources and model output into scripts (boundaries 5 and 6)
 
-Unchanged from version 2 except the `youtube.py` references. The approval PR is public, see 4.10.
-
 | STRIDE | Threat and scenario | Likelihood / impact | Status |
 |---|---|---|---|
-| Tampering | Prompt injection through a source fact | Low / high | **Mitigated, with residuals.** Facts in a delimited data block (`pipeline/script/generate.py:43-46`, `153-165`; `pipeline/factcheck/semantic.py:82-90`); answers pass `validate.problems` and cite only the source's fact ids (`generate.py:119-122`, `168-172`); exact and meaning fact-checks (`batch.py:117-156`); fact text bans links and invisible characters (`tests/test_sources_files.py:38-52`). `upload` runs `validate.problems` again before any request (`youtube.py:94-96`). |
-| Tampering | A link that the URL check misses | Low / high | **Mitigated; P2-3 closed.** `pipeline/script/validate.py:24-66`. Residuals accepted as in version 2 (spelled-out or spaced domains, bare IPv4, some visible marks). The fixed credit line is appended after validation and uses names, not links (`pipeline/constants.py:131-135`). |
-| Tampering (approval bypass) | The PR shows less than what gets published | Medium / high | **Mitigated; P1-3 closed.** PR body shows every published field verbatim (`batch.py:180-193`). `on_screen_text` is not rendered and not uploaded (Phase 3 seed). |
-| Tampering | PR body injection (Markdown, HTML, mentions) | Medium / medium | **Mitigated.** Model text in code spans (`batch.py:159-177`, `191-193`). Fact text accepted while sources stay owner-reviewed. |
-| Denial of service | An oversized PR body | Low / low | **Mitigated, fails closed** (`batch.py:228-229`). |
-| Tampering | The artifact changes already-approved scripts | Low / high | **Mitigated; P2-2 closed** (`weekly_scripts.yml:69-102`, `:136-169`). |
-| Tampering (approval bypass) | The approval PR gets no CI before merge | Low / medium | **Mitigated; P2-4 closed** (`weekly_scripts.yml:53-114`). With the `main` ruleset on, the bot-opened PR's CI run waits for the owner's approval before it can merge. Verify on the first live run. |
-| Spoofing | A source cites an HTTP or lookalike page | Low / medium | **Mitigated** (`pipeline/schema.py:104`); lookalikes left to review. |
-| Tampering | Gemini output tells the checker to pass every line | Low / medium | **Mitigated** (`semantic.py:82-90`, `batch.py:125-127`). |
+| Tampering | Prompt injection through a source fact | Low / high | **Mitigated, with residuals.** As in 3.1 (facts in a delimited data block, `validate.problems`, exact and meaning fact-checks). |
+| Tampering | A link that the URL check misses | Low / high | **Mitigated; P2-3 closed.** `pipeline/script/validate.py:130-159`. The same rules now cover image prompts, overlay and diagram labels and values (`validate.py:228-236`, `:264-265`). |
+| Tampering (approval bypass) | **The PR shows less than what gets published** | Medium / high | **Reopened for diagram scripts (P3c-1).** The body shows every published text field and the overlays and diagram items as code spans (`batch.py:286-317`). But a `chart` or `steps` script now draws each scene's `on_screen_text` across the top of the video (`router.py:160-161`, `pipeline/visuals/diagram.py:172-204`), and the body never shows it (`batch.py:303-317`), the exact fact-check never reads it (`batch.py:183-194`, `:212-223` check overlays and diagrams only) and validate caps only its characters, not its length (`validate.py:126`). Scenario: Gemini writes a statement line "Scientists still can't explain it" over a solved mystery, or a number no fact supports; the owner approves on the body and the line goes out on screen. Partial controls: the text rules (no URL, `<`, `>` or control characters), `statement_events` cuts it to `DIAGRAM_STATEMENT_LINES` lines (`diagram.py:186-194`), and the field is in the queue JSON in the PR diff. |
+| Tampering | PR body injection (Markdown, HTML, mentions) | Medium / medium | **Mitigated.** Model text in code spans whose ticks outnumber any run inside (`batch.py:267-283`, `:289-299`). The appended paint report is code-spanned the same way (`pipeline/visuals/paint.py:83-91`). |
+| Denial of service | An oversized PR body | Low / low | **Mitigated for the batch body, fails closed** (`batch.py:360-361`). The paint report is appended after that check (`weekly_scripts.yml:323-326`), see P3c-2 in 4.12. |
+| Tampering | The artifact changes already-approved scripts | Low / high | **Mitigated; P2-2 closed** (`weekly_scripts.yml:69-102`, `:139-172`, `:225-258`). |
+| Tampering (approval bypass) | The approval PR gets no CI before merge | Low / medium | **Mitigated; P2-4 closed** (`weekly_scripts.yml:53-114`). |
+| Spoofing | A source cites an HTTP or lookalike page | Low / medium | **Mitigated** (`pipeline/schema.py:105`); lookalikes left to review. |
+| Tampering | Gemini output tells the checker to pass every line | Low / medium | **Mitigated** (as of 3.1). |
 
 ### 4.6 Gemini API (boundary 8)
 
-Unchanged from version 2: key only in a header with redacted errors (`pipeline/script/gemini.py:59-80`, `105-111`), redirects refused (P2-5 closed, `gemini.py:24-31`), quota exhaustion mitigated for overlap (P2-6 closed, `weekly_scripts.yml:12-14`), billing on the key's project is an owner action, a wrong model id fails loudly.
+Unchanged from version 2: key only in a header with redacted errors, redirects refused (P2-5 closed), quota exhaustion mitigated (P2-6 closed, and p4d-gemini-quota-guard stops a batch early), billing on the key's project is an owner action.
 
-### 4.7 The Workflow A artifact (boundary 7)
+### 4.7 The Workflow A artifacts (boundary 7)
 
-Unchanged from version 2: `open-pr` runs only `git` and `gh` on files extracted to `runner.temp` (Mitigated); separate checkouts in `generate` and `open-pr` (Accepted).
+| STRIDE | Threat and scenario | Likelihood / impact | Status |
+|---|---|---|---|
+| Tampering | `weekly-scripts` lands on a checkout and replaces repo files | Low / high | **Mitigated.** Every consumer downloads to `runner.temp` and brings in only new `*.json` scripts through the same filtered copy step, refusing links and odd names (`weekly_scripts.yml:64-102`, `:134-172`, `:220-258`; `tests/test_weekly_hardening.py:106-141`). |
+| Tampering | `paint` repaints or uploads paintings of earlier weeks, or `weekly-images` carries files beyond this batch | Low / medium | **Mitigated.** `paint` deletes `queue/images` from its throwaway checkout before anything else (`:131-132`) and paints only untracked scripts (`:182-186`). `open-pr` copies only regular files matching `<id>/<1-99>.jpg` for an id this PR adds, and fails on anything else (`:269-300`); git hooks are off for that step and the commit step (`:270-273`, `:306-310`). |
+| Tampering | The paint report injects into the PR body | Low / medium | **Mitigated.** `open-pr` refuses a linked report (`:324`); every line is fixed text, a script id and a flattened, clipped, code-spanned reason (`paint.py:83-91`). |
 
 ### 4.8 Workflow B: publish path and YouTube API (boundaries 8 and 9)
 
-| STRIDE | Threat and scenario | Likelihood / impact | Status |
-|---|---|---|---|
-| Spoofing / EoP | **OAuth token theft from the upload job.** Code in that job reads the env and posts the tokens out | Low / critical | **Mitigated in the repo** (the branch and `main` paths are P1-1 and P1-2). The job installs hashed packages only (`daily_publish.yml:189`) and restores no cache; checks out without credentials (`:172-182`); reads the script from its own `main` checkout and re-checks its blob (`:230-233`); treats the artifact as bytes in `runner.temp` (`:191-194`, `youtube.py:209`) and reads the ledger with jq only (`:209-212`). |
-| Information disclosure | The access token or secrets go to a host other than Google | Very low / critical | **Mitigated.** Fixed endpoints (`pipeline/constants.py:122-125`); one opener refuses every redirect (`youtube.py:30-37`, `:231`); the resumable session URL must be `https` on exactly `www.googleapis.com`, port 443 at most, no user info, before the bearer token is sent to it (`youtube.py:190-193`, `:197-204`). |
-| EoP | The refresh token carries broader rights than upload (owner ticks a wider scope in the Playground) | Low / high | **Mitigated, fails closed.** The token answer's scope set must equal `youtube.upload` exactly (`youtube.py:147-148`, `pipeline/constants.py:126`). Consent screen limited to that scope (owner setting). |
-| Tampering | Published metadata differs from the approved script | Low / high | **Mitigated.** Metadata comes from `main`'s copy, whose blob must equal the rendered one (`daily_publish.yml:230-233`); `validate.problems` runs again (`youtube.py:94-96`); privacy, made-for-kids, synthetic-media and paid-placement flags are sent explicitly from constants (`youtube.py:166-174`). The video itself is P1-4 heavy half (4.2). |
-| Tampering | A crafted API answer injects a second line into `$GITHUB_OUTPUT` (for example a fake `video_id`) that `record` commits | Very low / medium | **Mitigated.** The id must match `[A-Za-z0-9_-]{11}` before it is written (`youtube.py:26`, `:220`, `:291`); `record` checks it again (`daily_publish.yml:280-283`) and compares `sent` literally (`:289`). |
-| Tampering | The ledger records a script version that was never rendered or uploaded | Low / medium | **Mitigated.** The blob is fixed at pick (`:69`) and re-checked by `claim` (`:140-143`) and `upload` (`:210-212`, `:230-233`); the claim stores it (`:145-148`) and `record` only adds the video id and time (`:284-286`). |
-| Tampering (at most once) | A run uploads twice, or uploads with no claim on the ledger | Medium / medium | **Mitigated.** Claim pushed to `ledger` before any upload (`:144-157`); a second run that claimed the same script first makes the rebase conflict and the push fail (`tests/test_daily_publish_ledger.py:391`); `upload` requires the claim, unconfirmed and with a matching blob, before the secret step (`:196-215`); `record` keeps the claim on an unknown outcome (`:292-295`); the next `pick` refuses while any claim lacks a video id (`pick.py:41-46`). "Re-run all jobs" re-runs `render`, whose `pick` refuses. **P4-2 closed:** the `ref: main` and `ref: ledger` checkouts and the guard running before the only step with the secrets are held by a locked test (`tests/test_daily_publish_ledger.py:86-93`, `:108-112`). |
-| Tampering (at most once) | **P4-1: "Re-run failed jobs" after an unknown outcome uploads a second copy.** Scenario: the PUT times out after YouTube received the bytes; `record` keeps the claim and fails; someone re-runs the failed jobs | Medium / medium | **Mitigated; P4-1 closed in the repo.** The claim stores `GITHUB_RUN_ID` and `GITHUB_RUN_ATTEMPT` (`daily_publish.yml:129-132`, `:145-148`); `upload` refuses unless both equal its own (`:205-215`; `tests/test_daily_publish_ledger.py:441`, `:133-143`). GitHub documents that `run_attempt` increments with each re-run while `run_id` stays (quoted in `p4b-plan.md`, F1 evidence); not yet seen on a live "re-run failed jobs". `record` checks `run_id` only (`:271-276`), so a re-run of just `record` after a failed push still records the earlier attempt's upload, and cannot send anything. **Accepted** trade-off: a failure before the upload step leaves a claim with nothing sent, which is now a manual reconcile. **Owner setting:** the deny rule on agent `gh run rerun`. |
-| Tampering | Someone deletes a kept claim by hand to unblock publishing without checking the channel, and the next run uploads again | Low / medium | **Accepted, runbook.** `pick.py:41-46` names the script and says to check the channel first. |
-| Repudiation | Later, nobody can tell which approved version was published | Low / medium | **Mitigated.** The record holds `script_sha`, the video id, the time and the run (`daily_publish.yml:145-148`, `:284-286`); the script stays unchanged in `queue/approved/`, so its blob equals `script_sha`. |
-| Denial of service | A revoked or expired refresh token, an API error, an expired artifact | Medium / low (a missed day) | **Accepted, fails visibly.** `invalid_grant` says the token must be made again (`youtube.py:251-252`); a failure before any byte is `sent=false` and the claim is released (`daily_publish.yml:289-291`). A failure before the upload step (artifact gone after 1 day, the claim check) leaves no outputs, so `record` keeps the claim though nothing was sent: the step log shows it. Every failure is a red run and a failure email (owner settings). No retry inside the upload by design. |
-| Spoofing | Unofficial upload methods get the account banned | Low / critical | **Mitigated.** Official `videos.insert` resumable upload only (`pipeline/constants.py:123`). |
-| Information disclosure | Publish responses or tokens end up in an artifact | Low / high | **Mitigated.** The only artifact is `final.mp4` from `render` (`daily_publish.yml:82-87`, `tests/test_daily_publish_workflow.py:89-92`); `upload` uploads none. |
+Unchanged from version 3.1 (references as of 3.1). The paintings reach the video through the `render` job's own `main` checkout; see P3c-5 in 4.12 for what the ledger does not bind.
 
 ### 4.9 The `ledger` branch (boundary 10)
 
-New in version 3.1. The ledger is data only: no job runs anything from it, and every workflow that touches it comes from `main`.
-
-| STRIDE | Threat and scenario | Likelihood / impact | Status |
-|---|---|---|---|
-| Tampering / EoP | **Who can push to `ledger`.** The owner; agent sessions with the owner's git credentials; and any workflow on any branch whose job asks for `contents: write`, including a workflow file committed to `ledger` itself, which runs on its own push. `WRITE_JOBS` catches such a job only in CI after it ran. Until the `main` ruleset is on, the same job can push `main` too (P1-2) | Medium / medium | **Owner setting.** The `ledger` ruleset blocks deletion and force pushes (section 7, item 2); "restrict updates" is left off because it would block the bot. Agent deny rule on `git push` to `ledger` (item 3). A workflow on `ledger` gets no YouTube secret: the `youtube` environment admits `main` only (item 1). The Gemini key is readable by any branch run (D1 option c, Accepted). |
-| Tampering | **A deleted completed record republishes its script.** Scripts never leave `queue/approved/`, so with the record gone `pick` sees a due script with no record (`pick.py:47-52`) and the next run uploads it again. Scenario: the owner follows the kept-claim runbook but deletes the wrong file, or a writer resets a record's `youtube_video_id` to null and then deletes it as a "stuck claim". Restricting deletions protects the branch, not files inside commits | Low / medium (a duplicate public video, a spam signal) | **Accepted, runbook.** Only claim-only records may be deleted, after checking the channel. A forced push back to an older ledger is blocked by the ruleset (owner setting). |
-| Tampering / DoS | **A forged record.** A forged claim-only record stops all publishing until the owner checks (`pick.py:41-46`). A forged completed record skips its script for good. Neither can choose what is sent: the script comes from `main` behind the blob check (`daily_publish.yml:230-233`), and `upload` sends only with a claim from its own run and attempt (`:205-215`) | Low / low | **Accepted.** Fails visibly or skips one script. Needs repo write access, which already allows worse. |
-| Tampering / Information disclosure | **A symlinked record.** A record that is itself a symlink is refused by `claim` (`daily_publish.yml:135`), `upload` (`:210`, `tests/test_daily_publish_ledger.py:449`) and `record` (`:272`). `pick` follows it (`pick.py:57-59`): a link to a non-JSON runner file fails the parse, and pydantic's error can quote the start of that file in the public render log. A symlinked parent folder (`data/` or `data/published/`) is not checked by any step | Low / low | **Accepted, untested.** Expected to fail closed: a link to anything but valid records fails the parse in `pick`, and `git add` refuses a path beyond a symlink in `claim` (`:151`) and `record` (`:287`, `:290`). The render job holds no secret and no write token, so a file it can read is no more than the runner image. Needs repo write access. |
-| Denial of service | The `ledger` branch is missing (not bootstrapped, or deleted) | Low / low | **Mitigated, fails closed.** The `ref: ledger` checkout in `render` fails and nothing is claimed (`daily_publish.yml:33-37`); `pick` also refuses a missing records folder (`pick.py:38-39`). |
-| EoP | Code execution from ledger content in a write job (git hooks, attributes) | Very low / high | **Mitigated.** Hooks are off in every git call of `claim` and `record` (`daily_publish.yml:116-118`, `:259-261`; `tests/test_daily_publish_ledger.py:555`); the write jobs run no `python` or `pip` (`tests/test_daily_publish_workflow.py:104-107`); the record is read with jq only. |
+Unchanged from version 3.1.
 
 ### 4.10 The public (boundary 11)
 
 | STRIDE | Threat and scenario | Likelihood / impact | Status |
 |---|---|---|---|
-| Tampering / EoP | A fork PR adds a script to `queue/approved/` or edits a workflow | Medium / critical if merged | **Mitigated with an owner setting.** Fork runs use `pull_request` with a read token and no secrets (`pull_request_target` forbidden, `tests/workflow_rules.py:111-112`); the owner merges nothing from outside. A fork PR that touches `requirements*.txt` also triggers the weekly audit, which holds no secret either. Owner setting: require approval for fork runs from all outside contributors (section 7, item 4). |
-| Spoofing | A stranger comments on the approval PR with a "correction" or link the owner adopts | Low / medium | **Accepted.** Edits on the PR re-run CI (`ci.yml:7-9`), and the URL rules still apply to anything published. |
-| Information disclosure | The public repo shows this threat model's open gaps and ties the code to the channel | Medium / medium | **Accepted** with O1 (b); the history was scanned before going public. It is one more reason to close P1-2 before go-live. The channel never links the repo (owner decision F3). |
+| Tampering / EoP | A fork PR adds a script or a painting, or edits a workflow | Medium / critical if merged | **Mitigated with an owner setting.** Fork runs get a read token and no secrets; owner setting: approval for outside contributors' runs (section 7, item 4). |
+| Spoofing | A stranger comments on the approval PR with a "correction" or link the owner adopts | Low / medium | **Accepted.** |
+| Information disclosure | The public repo shows this threat model's open gaps and ties the code to the channel | Medium / medium | **Accepted** with O1 (b). The paintings make the tie easier to spot (the same images appear in the videos); the channel never links the repo (F3). |
 
-## 5. Seeded threats for Phases 3 and 4b
+### 4.11 The Cloudflare token and the `paint` job (boundaries 3 and 8)
 
-The Phase 4 seeds of version 2 for YouTube are rows in sections 4.3, 4.4 and 4.8.
+| STRIDE | Threat and scenario | Likelihood / impact | Status |
+|---|---|---|---|
+| Spoofing / EoP | **Token theft from the `paint` job.** Code in that job reads the env and posts the token out | Low / low (quota theft, images under the owner's account) | **Mitigated in the repo.** The token is in one step's env (`weekly_scripts.yml:188-192`); the job is read-only (`:122-123`), keeps no checkout credentials (`:125-127`), installs only hashed packages (`:179`) and restores no cache (`tests/test_weekly_images.py:71-72`). The branch and `main` paths are P1-1 and P1-2. |
+| EoP | The token carries more than Workers AI (another account, zones, DNS, Workers scripts) | Low / high if it does | **Owner setting** (section 7, item 9): the token lists only the Workers AI permissions on the one account. Nothing in the repo can see the scope; a wider token would still only be used for one endpoint, but a thief would get the rest. |
+| EoP | **Repo secret or environment secret limited to `main`?** | | **Recommendation: not worth it now; revisit once P1-2 is closed (P3c-4, low).** Environment secrets with a deployment branch rule are free on GitHub Free for a **public** repo. The only threat they stop is P1-1, a branch run reading the token, and the token's worst case is a used-up daily allocation with no bill. Until the `main` ruleset is on, `main` is the same door, so an environment adds nothing. After P1-2 closes it is cheap, but it needs an Architect task, since `ENVIRONMENT_JOBS` is locked to `youtube` alone (`tests/test_workflow_safety.py:251`), and it only pays off if `GEMINI_API_KEY` moves with it (one `weekly` environment for `generate` and `paint`). |
+| Information disclosure | The token in a log, an exception or the PR body | Low / medium | **Mitigated.** The token goes only in the Authorization header (`pipeline/visuals/flux_cf.py:88-93`); errors re-raise `from None` with the exception type only (`:120-130`); an error body is redacted before use (`:143`) and clipped to 200 characters (`:150`). GitHub masks secrets in logs only, not in PR bodies or artifacts, so that `replace` is the only control on the path into the paint report and the public PR. A quoted Cloudflare routing error could contain the account id: accepted, it is not a credential. |
+| Tampering | The account id turns the request into another host or path | Very low / high | **Mitigated.** The host is fixed in `constants.py:141-142`; the only value put into it is the account id, which must be exactly 32 lowercase hex characters before any request (`flux_cf.py:24`, `:81-82`). There is no runtime URL check beyond that, and none is needed. |
+| Information disclosure | A redirect re-sends the token to another host | Very low / high | **Mitigated.** The only opener refuses every redirect (`flux_cf.py:32-39`); a 3xx becomes a FluxError at once (`:118-119`). |
+| Denial of service | Cloudflare hangs, 429s or 5xxs; the daily allocation runs out | Medium / low (a week on the flat sets) | **Mitigated, fails soft.** Timeout per request (`flux_cf.py:109`, `constants.py:144`), one retry after a wait (`:104-131`); a quota answer (code 4006 or "daily free allocation") raises FluxQuotaError with no retry (`:25`, `:116-117`) and the batch stops calling at once (`paint.py:45-47`); at most `FLUX_MAX_IMAGES_PER_BATCH` calls (`paint.py:37-38`, `constants.py:158`); job timeout 30 min (`weekly_scripts.yml:121`). A failed `paint` still opens the PR on the set fallback (`:207-208`, `:260-262`). Accepted residual: a job timeout loses the paintings already made, since the upload step skips on cancel. |
 
-### Phase 3: visual templates
+### 4.12 Cloudflare answers, image prompts and paintings in the repo (boundaries 6, 8 and 11)
+
+| STRIDE | Threat and scenario | Likelihood / impact | Status |
+|---|---|---|---|
+| Tampering / DoS | Cloudflare returns a huge, malformed or non-JPEG answer | Low / medium | **Mitigated.** Body read at most one byte past `FLUX_RESPONSE_MAX_BYTES` (`flux_cf.py:110-112`, error bodies `:138`); a successful JSON envelope with a string `result.image` (`:153-163`); strict base64 (`:165`); decoded image at most `FLUX_IMAGE_MAX_BYTES`, JPEG magic `FF D8 FF`, and a frame header whose sides lie in `FLUX_IMAGE_SIDE_PX` (`:172-206`, `constants.py:147-149`). The file is written only after that check (`paint.py:44-53`). Pixels are never decoded in the secret job; FFmpeg decodes them later in the render job, which holds no secret. |
+| Information disclosure | Model-written image prompts go to a third party | Low / low | **Mitigated.** The prompt is the locked style prefix plus a scene prompt (`flux_cf.py:85-87`). Scene prompts come from owner-reviewed public facts, hold no secret or personal detail, and pass the published-field text rules (no URL, `<`, `>` or control characters) with a 300 character cap (`validate.py:258-265`). `paint` never runs `validate.problems` itself (it only parses, `paint.py:70-73`); those rules hold because `paint` needs `validate` on the same artifact (`weekly_scripts.yml:119`), and `flux_cf` caps the sent prompt at 2048 characters as an in-job backstop (`:86-87`). |
+| Tampering (approval bypass) | **Image prompts are not in the PR body.** The plan (`p3c-plan.md:75`) and the task notes say the body shows each prompt; as built, it does not (`batch.py:345-346`). The owner sees the prompts only in the queue JSON diff, and judges the paintings themselves in the diff | Low / low | **Accepted, noted as a plan and code mismatch.** The painting, not the prompt, is what gets published, and the diff shows it. A prompt edited in the PR does not repaint (runbook owed, P3c-6). |
+| Tampering | **Text in a painting that the URL rules cannot read.** Scenario: a prompt asks for "a weathered sign reading" a spelled-out site name; Flux draws it, and small lettering is easy to miss in the diff | Low / medium | **Accepted, owner review.** The style prefix asks for no text (`constants.py:152`), the writer rules ban signs, and the owner looks at every painting before merging (section 7, item 10). Captions cover part of the lower half. |
+| Information disclosure / reputation | **Paintings are public before review and stay public.** `open-pr` pushes `scripts/<day>` to the public repo before the owner opens the PR; a deleted file stays in the commit, and GitHub keeps PR refs, so removing an odd or objectionable image from history needs GitHub Support | Low / medium | **Accepted.** Prompts describe places, objects and silhouettes, and the prefix fixes a dark painterly style. Runbook (P3c-6): close the PR and ask GitHub Support if an image must go. |
+| Denial of service | **Repo growth.** No pruning of paintings once their video is published; every checkout (CI, render, daily) pulls them | Low / low | **Accepted.** Plan estimate about 0.3 GB a year; per-file cap 4 MB (`constants.py:147`) and at most 56 images a batch. Revisit pruning published scripts' images when the tree passes about 500 MB. |
+| Denial of service | **P3c-2: the PR body can pass GitHub's limit.** The batch body is checked against 60,000 characters (`batch.py:360-361`), then the paint report is appended (`weekly_scripts.yml:323-326`). Scenario: a large batch with every prompt flagged (quota out at the first call) adds about 56 lines of about 200 characters; a body near the cap plus 11,000 characters passes 65,536 and `gh pr create` fails | Low / low (no PR that week, fails closed) | **Gap P3c-2.** Fix: give the report a character budget in `paint.py` (summarise past N lines) or count it inside the body cap. |
+| Repudiation / Tampering | **P3c-5: the ledger does not bind the paintings.** The claim stores `script_sha` only (`daily_publish.yml:145-148` as of 3.1). A change to `queue/images/<id>/` on `main` after approval changes the published picture, and later nobody can tell which paintings went out | Low / medium | **Gap P3c-5, low.** The write path is a push to `main` (P1-2). Fix: `render` outputs the tree id of `queue/images/<id>` (`git rev-parse HEAD:queue/images/<id>`, or none), `claim` stores it, `upload` re-checks it like the blob. |
+
+### 4.13 Compose with image inputs (render job)
+
+| STRIDE | Threat and scenario | Likelihood / impact | Status |
+|---|---|---|---|
+| Tampering / EoP | Image path injection into the FFmpeg command or filtergraph | Very low / high | **Mitigated.** Each painting is its own `-i` argument in the list (`compose.py:245-247`), never inside the filtergraph text; the graph refers to inputs by index only (`:204`). The path is `IMAGES_DIR/<id>/<n>.jpg` built from a validated id and an integer (`router.py:80`, `render_one.py:53`). FFmpeg runs with no shell and `-nostdin` (`compose.py:252`, `:304-305`). |
+| Denial of service | A slow or huge compose | Low / low | **Mitigated.** At most `IMAGES_PER_VIDEO[1]` paintings per script (`validate.py:271-272`); every input is scaled to a fixed size before zoompan (`compose.py:198`, `:204-205`); shots are checked before FFmpeg (`:70-78`, `:272-277`); `COMPOSE_TIMEOUT_S` with the partial log kept (`:301-308`, `constants.py:81`). |
+| Tampering / Information disclosure | **P3c-3: the render trusts any file at `queue/images/<id>/<n>.jpg`.** `plan_shots` accepts any `is_file()` path, symlinks included (`router.py:80-81`); compose checks only that it exists (`compose.py:272-274`). FFmpeg picks its demuxer by probing content, not the `.jpg` name. Scenario: a merged commit adds a symlink to a runner file or a crafted non-JPEG; FFmpeg fails (a missed day) or, at worst, reads a local file into the video. The render job holds no secret and no write token | Very low / low | **Gap P3c-3, low.** Needs a merge to `main` (owner review or P1-2). Fix: `plan_shots` skips a symlink or a file that fails the JPEG header check (`flux_cf.image_size`, or that function moved to a shared module), falling back as for a missing painting; or compose forces `-f image2` per painting input. |
+
+### 4.14 Overlays, diagram scenes and the statement line (render job, boundary 6)
+
+No new integration or secret. Model text reaches libass in four places; all of it is checked by `validate.problems` again at render (`render_one.py:41-43`).
+
+| STRIDE | Threat and scenario | Likelihood / impact | Status |
+|---|---|---|---|
+| Tampering | ASS override injection through an overlay label, a diagram label or value, or the statement line | Medium / low (visual only) | **Mitigated.** Every model string goes through `escape_ass_text` (`captions_ass.py:35`): overlay label (`pipeline/visuals/overlays.py:191`), diagram labels (`diagram.py:129`), step texts (`:281`), the statement line word by word (`:199-201`), and set text (`ass_kit.py:96`). Newlines and control characters are rejected first (`validate.py:152-156`). |
+| Tampering | **Count-up numbers are written unescaped.** `count_up_events` writes a value's prefix and suffix straight into Dialogue text (`overlays.py:102-114`, `:173`); its regex lets the suffix be anything (`overlays.py:23`) | Low / low | **Mitigated only through validation (backlog low, P3c-7).** Safe because overlay and diagram values must match `_VALUE_FORMATS` (`validate.py:53-59`, `:215-225`): the unit is letters only, at most `OVERLAY_UNIT_MAX_CHARS`. A future caller that skips validation could inject tags. Fix hint: escape the suffix in `_frames`, or have `count_up_events` refuse a value that does not fullmatch the validate pattern. |
+| Tampering / DoS | Unbounded visual data | Low / low | **Mitigated (Phase 3 seed closed).** Only allowed keys per template (`validate.py:304-311`); prompt cap and image count (`:262`, `:271-272`); overlays per script (`:273-274`); label and value caps (`:231-233`, `constants.py:133-134`); diagram item counts per kind and total text (`:197-200`, `:300-301`); percent at most 100 and timer bounds (`:221-224`). Diagram drawing loops are bounded by those caps. |
+| Tampering | Asset files (set YAML) load code | Very low / medium | **Mitigated.** `yaml.safe_load` into a pydantic model (`pipeline/visuals/art.py:120`); assets are committed and reviewed. |
+| Tampering (approval bypass) | The statement line is drawn but not shown, fact-checked or capped | Medium / high | **Gap P3c-1.** See 4.5. |
+
+### 4.15 The voice re-pin
+
+Covered in 4.2: `am_liam` at the same pinned revision, its own sha256 entry, checked before load. The old `af_heart` entry is gone, so no other voice can load.
+
+## 5. Seeded threats for later phases
+
+### Phase 3 seeds, as closed or carried by Phase 3c
+
+| Seed (version 3.1) | Now |
+|---|---|
+| `on_screen_text` not whitespace-collapsed; `drawtext` escaping | **Closed.** No `drawtext`; the statement line is split on whitespace and escaped for libass (`diagram.py:186`, `:199-201`). Painted scripts do not draw it. |
+| `on_screen_text` on screen but not in the PR body, no length cap | **Open as P3c-1** for diagram scripts. |
+| `visual.data` with no limits | **Closed** (4.14). |
+| Pexels or Pixabay returns an unexpected or huge file | **Still seeded** (b-roll deferred). The Flux checks in 4.12 are the pattern. |
+| Cloudflare or Pexels key in logs | **Closed for Cloudflare** (4.11); Pexels still seeded. |
+| Licence of each asset unknown later | Paintings are made per video and stored by script id in git; which ones went out is P3c-5. Licence terms are the Auditor's. |
+
+### Later: image-to-video, Blender, a second image provider
 
 | STRIDE | Threat and scenario | Required control |
 |---|---|---|
-| Tampering | `on_screen_text` is not whitespace-collapsed; `drawtext` has its own escaping | Collapse whitespace and escape it before FFmpeg |
-| Tampering (approval bypass) | `on_screen_text` appears on screen but not in the PR body, with no length cap | Show it in the PR body and cap it before any template renders it |
-| Tampering / DoS | `visual.data` is `dict[str, Any]` with no limits (`pipeline/schema.py:26`) | Validate per template, with size caps |
-| Tampering | Pexels or Pixabay returns an unexpected or huge file | Check type and size; HTTPS from the API's own host only |
-| Information disclosure | Cloudflare or Pexels key in logs | As for Gemini (4.6) |
-| Repudiation | Licence of each asset unknown later | Per-video asset log (PLAN.md section 10) |
+| All | Any new provider (p3c-i2v-spike "go", a free fallback to Flux) | Its own plan, CSO and Auditor pass; a one-step secret, read-only job, fixed host, no redirects, body and media caps, as `flux_cf` |
+| Tampering | Video clips from a provider into compose | Format and size checks before FFmpeg, and a forced demuxer (see P3c-3) |
 
 ### Phase 4b: Instagram, TikTok, alerts, ingest
 
-| STRIDE | Threat and scenario | Required control |
-|---|---|---|
-| Spoofing / EoP | Instagram or TikTok token theft | Environment secrets as for YouTube, minimum scopes, one job per token, P1-2 closed first |
-| EoP | The fine-grained PAT used by the IG token refresh can write every repo secret | Single repo, secrets permission only, an expiry date and an alert before it expires |
-| Denial of service | Rate limits, the TikTok pending cap, a revoked token | Alerts on every failure |
-| Spoofing | A leaked alert webhook lets anyone post fake alerts | Webhook URL in Secrets; alerts never ask the owner to log in through a link |
-| Tampering | Automatic ingest (RSS) is added | Fact text gets code spans in the PR body and the same URL and character checks as sources |
-| Tampering | A second platform publishes from the same ledger | Its own record field or file per platform, with the same claim-before-upload and run binding |
+Unchanged from version 3.1: environment secrets per token with minimum scopes, a single-repo secrets-only PAT with an expiry for the IG refresh, alerts on every failure, the webhook URL in Secrets, code spans and URL checks for any automatic ingest, per-platform ledger records with claim-before-upload and run binding.
 
 ## 6. Open gaps, ranked
 
 | ID | Severity | Gap | Must be closed before |
 |---|---|---|---|
-| P1-2 | **Critical** until the owner settings are on | Repo half done (no push to `main` from Workflow B). Open: the `main` ruleset with no bypass, the `ledger` ruleset and the agent deny rules (section 7, items 2 and 3) | Go-live |
-| P1-1 | High, owner setting | YouTube: the `youtube` environment's main-only rule (unverified, section 7). Gemini: accepted under D1 (c) | Go-live (verify the setting) |
-| P1-4 | Medium, residual P4b-1 | Render installs are hash-checked. Open: no recorded green Linux run of the lock, and the two sdists build with an unhashed backend | Go-live: the Linux proof. The build backend: next lock regeneration |
-| P4b-1 | Low | openai-whisper and stable-ts build from sdist under build isolation, so setuptools and wheel come from PyPI without hashes into the render job; a cached wheel built that way is reused | Next edit of the render locks |
-| P4-1 | | Closed by the run binding (`daily_publish.yml:205-215`); live confirmation of `run_attempt` on a re-run is pending | (closed) |
-| P4-2 | | Closed by `tests/test_daily_publish_ledger.py:108-112` | (closed) |
-| P1-5 | | Closed by p2d-ci-triggers (`ci.yml:7-17`); the repo is unmetered while public | (closed) |
-| P1-3, P1-6, P2-1 to P2-6 | | Closed in version 2 | (closed) |
+| P1-2 | **Critical** until the owner settings are on | Open: the `main` ruleset with no bypass, the `ledger` ruleset and the agent deny rules (section 7, items 2 and 3). Now also protects `queue/images/` | Go-live |
+| P1-1 | High, owner setting | YouTube: the `youtube` environment's main-only rule (unverified, section 7). Gemini and Cloudflare: accepted as repo secrets | Go-live (verify the setting) |
+| P3c-1 | **Medium** | The diagram statement line (`on_screen_text`) is published on screen but not shown in the PR body, not fact-checked and not length-capped (4.5). Fix: show it as a code span per scene in `batch.py`, cap it in validate with a constant, and run the exact check on its numbers | Go-live (before the first `chart` or `steps` script publishes) |
+| P1-4 | Medium, residual P4b-1 | Open: no recorded green Linux run of the render lock; two sdists build with an unhashed backend | Go-live: the Linux proof |
+| P3c-2 | Low | Paint report appended after the PR body cap; GitHub's 65,536 limit can be passed, and no PR opens (4.12) | Next Workflow A change |
+| P3c-3 | Low | Render accepts symlinks and non-JPEG files as paintings (4.13) | Next router or compose change |
+| P3c-4 | Low | Optional: move `CLOUDFLARE_API_TOKEN` and `GEMINI_API_KEY` into one main-only environment (4.11) | After P1-2 closes, owner's choice |
+| P3c-5 | Low | The ledger binds the script, not its paintings (4.12) | Owner's choice, after go-live |
+| P3c-6 | Low (docs) | `docs/runbook.md` has no Cloudflare steps: token setup and scope, rotation, the quota, deleting a painting, a prompt edit not repainting, removing an image from public history | First Workflow A run with paintings (M2) |
+| P3c-7 | Low (backlog) | `count_up_events` writes prefix and suffix unescaped; safe only through `_VALUE_FORMATS` (4.14) | Next overlays change |
+| P4b-1 | Low | openai-whisper and stable-ts build from sdist with an unhashed backend | Next edit of the render locks |
+| P4-1, P4-2, P1-5, P1-3 (painted scripts), P1-6, P2-1 to P2-6 | | Closed (see version 3.1) | (closed) |
 
 ## 7. Owner sign-off checklist (settings outside the repo)
 
@@ -226,12 +266,15 @@ None of these can be seen from the repo. Confirm each before signing off.
 
 1. The `youtube` environment exists, holds the three `YOUTUBE_*` values as environment secrets, and its deployment branches are `main` only. No repo-level secret with those names.
 2. Rulesets, turned on after the ledger workflow merged:
-   - The orphan `ledger` branch exists, bootstrapped as in `p4b-plan.md` (otherwise every daily run fails at the render checkout).
+   - The orphan `ledger` branch exists, bootstrapped as in `p4b-plan.md`.
    - `main`: restrict deletions, block force pushes, require a pull request and the `check` status, no bypass list. Closes P1-2.
-   - `ledger`: restrict deletions, block force pushes, no bypass. Not "restrict updates", which would block the bot.
-3. Claude Code deny rules for agent sessions: `git push` to `main` and to `ledger`, `gh pr merge`, `gh run rerun`, and `gh workflow run` of `daily-publish`. Owner-only settings.
+   - `ledger`: restrict deletions, block force pushes, no bypass. Not "restrict updates".
+3. Claude Code deny rules for agent sessions: `git push` to `main` and to `ledger`, `gh pr merge`, `gh run rerun`, and `gh workflow run` of `daily-publish` and `weekly-scripts`. Owner-only settings.
 4. Fork PR runs need approval for all outside contributors.
-5. Google: the YouTube Cloud project is separate from the Gemini AI Studio project, with no billing account on either; the consent screen is In production with only the `youtube.upload` scope; the Playground redirect URI was removed after the token was made.
-6. Failure emails for Actions are on, for the account that last edited the cron. Artifact and log retention is 30 days or less (F8).
-7. `daily-publish` stays disabled until go-live (the orchestrator state on 2026-11-23 says it is still active). The render lock's Linux proof (a green `render.yml` run with QA passed) is recorded before go-live.
-8. Runbook: with a kept claim, never re-run failed jobs; check the channel, then fill in or delete the claim-only record on `ledger`. Never delete a record that holds a video id. On any doubt about the tokens: revoke the app in the Google account's third-party access page, reset the client secret, make a new refresh token and replace the environment secrets.
+5. Google: the YouTube Cloud project is separate from the Gemini AI Studio project, with no billing account on either; the consent screen is In production with only the `youtube.upload` scope; the Playground redirect URI was removed.
+6. Failure emails for Actions are on, for the account that last edited the crons. Artifact and log retention is 30 days or less (F8).
+7. `daily-publish` stays disabled until go-live. The render lock's Linux proof (a green `render.yml` run with QA passed) is recorded before go-live.
+8. Runbook: with a kept claim, never re-run failed jobs; check the channel, then fill in or delete the claim-only record on `ledger`. Never delete a record that holds a video id. On any doubt about the YouTube tokens: revoke, reset, re-mint, replace.
+9. **Cloudflare (new):** the account has no payment method and stays on the free Workers plan, with two-factor login on. `CLOUDFLARE_API_TOKEN` lists only Workers AI permissions, on this one account, with no zone or other account permission. `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are repo secrets and appear nowhere else. On any doubt: roll the token in the Cloudflare dashboard and replace the secret.
+10. **Paintings (new):** open every painting in the scripts PR (the "Files changed" view shows them) before merging; look for lettering, faces and odd shapes. Delete a bad file in the PR; that scene keeps the painting before it.
+11. **Going private again (new):** GitHub documents environments in private repositories as a paid-plan feature. If the repo goes private on Free, the `youtube` main-only rule (the current P1-1 control) would no longer apply. Confirm against GitHub's current docs before any change of visibility.
