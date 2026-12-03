@@ -75,18 +75,18 @@ def test_seven_scripts_at_every_cap_fit_the_pr_body() -> None:
     flag = c.REASON_MAX_CHARS + 20  # "- Scene n: " and a span
     flags = c.VISUAL_DATA_SCENES_MAX + 2  # one per overlay, fewer paintings, the second spoken-extra
     per_script = c.SCENES_MAX * per_scene + c.VISUAL_DATA_SCENES_MAX * per_overlay + flags * flag
-    total = measured_phase2 + c.SCRIPTS_PER_BATCH * max(per_script, diagram_script(span, flag))
+    total = measured_phase2 + c.SCRIPTS_PER_BATCH * max(per_script, diagram_script(flag))
     assert total <= c.PR_BODY_MAX_CHARS, f"{total} characters"
 
 
-def diagram_script(span: int, flag: int) -> int:
+def diagram_script(flag: int) -> int:
     """A diagram script (p3c-contracts-diagram-script) instead of a painted one, counted as batch.py
     writes it: per scene a "Diagram: " line with its kind span and a "Text: " line with its
     statement span (p3c-statement-check, 2026-12-03), per item a label and a value span joined by
     "; ", the summed text cap (labels, values and statements), and two flags, the second
     spoken-extra and the one diagram flag (one per script, not per scene, or ten would not fit;
     statement misses join it). These spans are compact: 2 ticks when the text has no backtick at
-    its edge, not `span`. Painted and diagram data never share a script, so the larger counts."""
+    its edge, not the `span` above. Painted and diagram data never share a script, so the larger counts."""
     compact = 2
     longest_kind = max(len(k) for k in c.DIAGRAM_KINDS)
     items = c.SCENES_MAX * max(high for _, high in c.DIAGRAM_ITEMS.values())

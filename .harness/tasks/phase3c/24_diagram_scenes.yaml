@@ -14,8 +14,8 @@ notes: |
      most DIAGRAM_BIG_STATEMENT_LINES lines. Share the wrap, cut and line-building code with
      statement_events (pass the size range, line count and centre y) rather than copying it. Drop
      the two label.upper() calls (_label and _steps) so labels show as written; update the module
-     docstring ("Labels show as label.upper()") and the statement_events docstring ("one holding
-     the diagram before it").
+     docstring ("Labels show as label.upper()", "one holding the diagram before it") and the
+     diagram_events docstring ("the router extends `end` over scenes with no diagram").
   2. router.py diagram_lines: each keyed scene's diagram over its own span (start, end), the last
      scene's end being last; statement_events only for keyed scenes; big_statement_events for every
      keyless scene. No hold. Update the diagram_lines and build_scenes_ass docstrings; the latter

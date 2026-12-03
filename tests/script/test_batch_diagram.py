@@ -5,9 +5,10 @@ Contract:
 - Exact check: after any rewrite, every diagram label and value goes through `exact.unsupported`
   unchanged, against the texts of the facts that scene cites, with the overlay value matching
   ("3219" matches "3,219", "95%" matches "95 percent"). No Gemini call.
-- A miss drops the scene's whole diagram (`diagram` and `items`), so the scene holds the previous
-  one. The one exception: on a steps diagram, whose values are optional, a value miss drops every
-  value of that diagram and keeps the labels. With "title" gone there is no kind to fall back to.
+- A miss drops the scene's whole diagram (`diagram` and `items`), so the scene shows its statement
+  large instead (owner 2026-12-03; it held the previous diagram before). The one exception: on a
+  steps diagram, whose values are optional, a value miss drops every value of that diagram and
+  keeps the labels. With "title" gone there is no kind to fall back to.
 - All diagram misses of one script make one Flag (scene None) naming each scene and missing token,
   clipped to REASON_MAX_CHARS, so the PR body stays bounded (one Flag per scene would not fit).
 - No flag for a diagram script without diagrams: it falls back to the flat sets (re-plan "Routing").

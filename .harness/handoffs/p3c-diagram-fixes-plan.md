@@ -58,7 +58,7 @@ So the tests are passable, and the done suites are neutral to the change.
   - `check()` no longer pins diagram end times or keyless-scene statements;
   - `fake_modules` also fakes `big_statement_events` (`raising=False`).
 - `tests/render/test_diagram_render.py` (heavy): the scene-1 statement band now runs from the statement zone top to DIAGRAM_AREA's bottom.
-- `tests/test_render_constants_visuals.py`: `diagram_script` now counts the body as batch.py writes it:
+- `tests/test_render_constants_visuals.py`: `diagram_script(flag)` (the unused `span` parameter is gone) now counts the body as batch.py writes it:
   - the Diagram line label, compact 2-tick spans and the "; " joins;
   - plus the new "Text: " line.
   - It gives 1160 per script against 1222 of room.
@@ -67,6 +67,7 @@ So the tests are passable, and the done suites are neutral to the change.
   - the text cap test blanks the statements.
 - `tests/script/test_generate_diagram.py`: the drop test blanks the statements, and its docstring no longer says the renderer sets the case.
 - `tests/script/test_batch_diagram.py`: `capped_diagram` blanks the statements, since with the cap at 320 its items alone fill the cap.
+- Stale "holds the previous diagram" wording is fixed in the docstrings of `test_batch_diagram.py` and `test_validate_diagram.py`, in PRD R20d.1 and in p3c-replan-animation.md (line 134, dated). Task 24's notes list the three source docstrings it must fix (diagram.py module and `diagram_events`, router.py `diagram_lines`).
 
 **Tasks:**
 - `.harness/tasks/phase3c/23_statement_check.yaml`
@@ -174,7 +175,8 @@ After that, the owner re-dispatches render.yml on diagram-demo (M1b), and the CS
   - `:153: assert ('m a minute' in 'SLOWEST, M A MINUTE 2 km FASTEST, M A MINUTE 5 km')`.
   - `test_router_diagram_clear.py:51: a diagram runs over its own scene only` (got `(0.0, 74.4)`, expected `(0.0, 16.4)`).
   - `:110: scene 1 in the area`.
-- Throwaway implementation (reverted): both LOOM_TASK runs green, `tests/visuals/` and `tests/render/` 408 passed, `tests/script/` 1113 passed, full suite 2262 passed.
+- Throwaway implementation (reverted): both LOOM_TASK runs green, `tests/visuals/` and `tests/render/` 408 passed, `tests/script/` 1113 passed, full suite 2262 passed. The B prototype was re-applied after the last edits to `test_router_diagram_clear.py` and `test_diagram_scenes.py`, and the final files pass against it (408 passed). The A files were unchanged after the A run.
+- Later docstring-only edits (stale "holds the previous" wording in `test_batch_diagram.py`, `test_validate_diagram.py`, PRD R20d.1 and the p3c-replan-animation.md line 134), plus dropping the unused `span` parameter of `diagram_script`: full suite on main again, 2262 passed, 181 skipped.
 - `ruff check` on every changed Python file: all checks passed. `mypy --strict pipeline/`: no issues in 34 files.
 - `python tests/docs_check.py`: passed. `pytest .harness/tests`: 90 passed.
 - Local runs preload `sys.modules['tests']` with the repo's `tests/` because a stray site-packages `tests` package shadows it.

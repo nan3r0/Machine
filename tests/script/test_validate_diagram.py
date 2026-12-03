@@ -14,7 +14,7 @@ Every key of `visual.data` is optional. In a script whose `template` is in DIAGR
   statements (on_screen_text) count too, and a compare's two values share one unit: both pinned in
   tests/script/test_statement_check.py (p3c-statement-check). The cases here hold either way.
 VISUAL_DATA_SCENES_MAX does not apply (every scene may carry a diagram), and there is no scene-1
-rule (the batch may drop scene 1's diagram; the router then shows the bare background). `diagram`
+rule (the batch may drop scene 1's diagram; the router then shows its statement large). `diagram`
 and `items` are not allowed in a PAINTED_TEMPLATES script; `set`, `pose` and any other key are not
 allowed in a diagram script. Messages name the scene (1-based) and the field.
 """

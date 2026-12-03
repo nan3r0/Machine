@@ -131,7 +131,7 @@ Sample data from `out/spike-voice/` at speed 0.9: am_liam spoke sample-65s (167 
   - The PR body shows each kind and its items as code spans.
   - The exact check runs on every label and value (p3-plan D4, as for overlays).
   - A value miss drops that value. A kind left without a value it needs becomes `title` with its first label.
-  - A label miss drops the scene's diagram, so the scene holds the previous one.
+  - A label miss drops the scene's diagram, so the scene holds the previous one. (Owner, 2026-12-03: it now shows its statement large instead; task p3c-diagram-scenes.)
   - Each is a Flag.
 
 ### Fit with captions and overlays
