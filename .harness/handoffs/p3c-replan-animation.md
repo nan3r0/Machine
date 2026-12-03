@@ -120,7 +120,7 @@ Sample data from `out/spike-voice/` at speed 0.9: am_liam spoke sample-65s (167 
   - Labels use VISUAL_LABEL_MAX_CHARS 24 and values VISUAL_VALUE_MAX_CHARS 12. VISUAL_DATA_SCENES_MAX does not apply, because every scene of a diagram video is a data scene.
   - The summed text cap VISUAL_TEXT_MAX_CHARS (160) was sized for at most 3 data scenes. p3c-contracts-diagram-script sizes a diagram cap from the spike's demo.json and SCENES_MAX, and re-proves the PR body arithmetic.
   - The published-field text rules apply to every label and value.
-  - There is no scene-1 rule. The batch may drop scene 1's diagram on a label miss, and the `validate` job re-checks the queue before the PR opens, so such a rule would make the batch reject its own script. A scene without a diagram holds the previous diagram's final state, and scene 1 without one shows the bare background.
+  - There is no scene-1 rule. The batch may drop scene 1's diagram on a label miss, and the `validate` job re-checks the queue before the PR opens, so such a rule would make the batch reject its own script. A scene without a diagram holds the previous diagram's final state, and scene 1 without one shows the bare background. (Owner, 2026-12-03, after the M1b visual QA: replaced. A scene without a diagram clears it and shows its statement large in the diagram area; task p3c-diagram-scenes.)
 - Writer:
   - Still one Gemini call per script.
   - The schema gains a flat per-scene `diagram` enum (with "none") and an `items` array (at most 4 objects of label and value, no anyOf).

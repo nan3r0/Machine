@@ -125,7 +125,8 @@ def test_model_text_in_a_diagram_cannot_escape_its_code_span() -> None:
 def capped_diagram(n: int) -> Script:
     """capped_script turned into a diagram video at every cap: SCENES_MAX steps scenes of
     DIAGRAM_ITEMS["steps"][1] items (the most items a script can hold), whose labels and values sum
-    to DIAGRAM_TEXT_MAX_CHARS."""
+    to DIAGRAM_TEXT_MAX_CHARS, so the statements are blank (they share that cap since 2026-12-03; the
+    body with statements is built in tests/script/test_statement_check.py)."""
     data = json.loads(capped_script(n, capped_source(n)).model_dump_json())
     steps = c.DIAGRAM_ITEMS["steps"][1]
     count = c.SCENES_MAX * steps
@@ -136,6 +137,7 @@ def capped_diagram(n: int) -> Script:
         items = [{"label": f"{n}{i}{k}".ljust(label, "l"), "value": "9" * (each - label)}
                  for k in range(steps)]
         scene_["visual"] = {"type": "chart", "data": {"diagram": "steps", "items": items}}
+        scene_["on_screen_text"] = ""
     return Script.model_validate_json(json.dumps({**data, "template": "chart"}))
 
 
