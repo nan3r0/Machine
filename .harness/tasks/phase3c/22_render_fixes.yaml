@@ -1,0 +1,49 @@
+id: p3c-render-fixes
+title: Ripples keep the right edge; the last scene's fog lasts as long as its overlay
+depends_on: [p3c-router-diagram, p3c-retire-host]
+role: implementer
+notes: |
+  Two findings of the M1 visual QA (render.yml runs 47031596465 sample-65s and 47031654506
+  paint-demo), plan in .harness/handoffs/p3c-render-fixes-plan.md.
+
+  1. HIGH. compose._ripples: every ripples shot shows a black, jagged strip about 8 px wide down the
+  right edge (x about 1072 to 1080) from y 672 (the calm cut) to the bottom. Not the displacement
+  itself: with edge=smear, displace clamps to column 1079, and a 3 px offset cannot make 8 px of
+  black. The strip starts exactly at the cut and only on ripples shots, so it comes from what only
+  that branch does to the lower crop: the yuv420p to gbrp conversion before displace, or gbrp back
+  to yuv420p after it. 1080 mod 16 = 8, the strip's width, and the jagged inner edge is that black
+  band moved by up to RIPPLE_PX. Reasoned, not reproduced (no FFmpeg locally); the FFmpeg 6.1
+  x86 yuv2rgb code has no gbrp path, so the generic swscale path is the suspect, not confirmed.
+  Fix hint, not a requirement: pad the clip that goes through gbrp, in yuv420p before format=gbrp,
+  to a width that is a multiple of 16 with at least RIPPLE_PX + 2 px each side, by replicating the
+  edge pixels (a colour pad would be pulled into view by the displacement and leave a thinner dark
+  strip); build the two maps at that width; crop back to WIDTH at the same, even, x offset after
+  format=yuv420p, so the bottom stays aligned with the untouched top. Keep the calm top out of
+  gbrp as today. If CI shows another cause, fix that one; the locked test checks pixels only.
+
+  2. MEDIUM. router.plan_shots ends a percent Reveal at sp.end. build_scenes_ass ends the last
+  scene's overlay at sp.end + SCENE_TAIL_S, so the last ~0.9 s of trailing voice shows the number
+  with no fog. The last span's Reveal ends at sp.end + SCENE_TAIL_S; other spans are unchanged.
+  The plan_shots and Shot docstrings already say this (updated on the plan branch). compose needs
+  no change for it: _iris has no upper bound and -shortest cuts the tail.
+
+  Visual QA and security review (FFmpeg filter graph). The heavy test runs in CI only: hand off
+  as partial, awaiting CI, until CI is green. Then the owner re-dispatches render.yml for M1.
+paths_allowed:
+  - pipeline/render/compose.py
+  - pipeline/visuals/router.py
+tests:
+  - tests/render/test_ripples_edge.py
+  - tests/visuals/test_router.py
+  - tests/render/test_compose_motion.py
+  - tests/render/test_compose_stills.py
+acceptance: tests/render/test_ripples_edge.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3c-render-fixes-plan.md
+  - pipeline/render/compose.py
+  - pipeline/visuals/router.py
+  - tests/render/test_ripples_edge.py
+  - tests/render/test_compose_motion.py
+  - tests/visuals/test_router.py
+  - lessons.md
+max_turns: 25
