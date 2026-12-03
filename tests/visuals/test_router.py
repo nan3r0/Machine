@@ -163,18 +163,6 @@ def test_percent_overlay_reveals_on_the_shot_holding_its_scene(tmp_path: Path) -
     assert second.reveals == (), "a counter or timer has no reveal"
 
 
-def test_a_reveal_on_the_last_scene_lasts_as_long_as_its_overlay(tmp_path: Path) -> None:
-    """p3c-render-fixes: build_scenes_ass runs the last scene's overlay SCENE_TAIL_S past the last word,
-    so its fog must too, or the trailing silence shows the number with no fog (M1 visual QA)."""
-    percent = {"kind": "percent", "label": "still unexplored", "value": "95%"}
-    s = script(2, [10, 10], 2, [prompt(), {"overlay": percent}])
-    timings = timings_for(s)
-    paint(tmp_path, 1)
-    [shot] = router.plan_shots(s, timings, tmp_path)
-    [reveal] = shot.reveals
-    assert reveal.end == pytest.approx(timings[-1].end + c.SCENE_TAIL_S), "the last scene's overlay end"
-
-
 @pytest.mark.parametrize("case", ["no prompts", "no files", "no folder", "chart template", "steps template"])
 def test_no_painting_means_no_shots(tmp_path: Path, case: str) -> None:
     template = case.split()[0] if case.endswith("template") else "story"

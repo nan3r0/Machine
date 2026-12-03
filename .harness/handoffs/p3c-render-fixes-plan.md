@@ -6,13 +6,13 @@ Plan one implementer task, `p3c-render-fixes`, for the two bugs the M1 visual QA
 
 ## Status
 
-done (plan). The router regression test fails on main as intended. The heavy ripples test is skipped locally (no FFmpeg) and has not run in CI yet, because this branch is not pushed. Its failure on main is expected, not shown.
+done (plan). With LOOM_TASK=p3c-render-fixes, the router regression test fails on main's code as intended. The heavy ripples test is skipped locally (no FFmpeg). Its failure on main's code is expected but not shown: it runs only in CI on the task branch, where CI sets LOOM_TASK from the branch name. Without LOOM_TASK, both new tests skip until the task is done (tests/conftest.py), so merging this plan keeps main green.
 
 ## What changed
 
 - `.harness/tasks/phase3c/22_render_fixes.yaml`: the task. Paths allowed are `pipeline/render/compose.py` and `pipeline/visuals/router.py`. The acceptance test is the heavy ripples test. The notes give both causes and a fix hint.
 - `tests/render/test_ripples_edge.py` (new, heavy, the acceptance test): renders a flat grey painting with ripples for 3 s. At 1 s and 2 s and on three rows below the calm top, each of the 10 outermost columns on each side must stay within 16 luma steps of the mean of columns 30 to 49 in from that side. Columns are checked one by one, so a 2 to 3 px leftover strip still fails. The left side is checked too, because a padded fix could move the strip there. It reuses `render`, `still` and `GREY` from `test_compose_motion.py`.
-- `tests/visuals/test_router.py`: adds `test_a_reveal_on_the_last_scene_lasts_as_long_as_its_overlay`. A percent overlay on the last scene must give `reveal.end == timings[-1].end + SCENE_TAIL_S`. The existing `test_percent_overlay_reveals_on_the_shot_holding_its_scene` still pins non-last scenes to `sp.end`.
+- `tests/visuals/test_reveal_tail.py` (new, light): a percent overlay on the last scene must give `reveal.end == timings[-1].end + SCENE_TAIL_S`. It reuses the script helpers of `test_router.py`. The existing `test_router.py::test_percent_overlay_reveals_on_the_shot_holding_its_scene` still pins non-last scenes to `sp.end`. It is a separate file because conftest gates tests by the file's owning task: listing `test_router.py` under this task would skip that done suite on main.
 - `pipeline/visuals/router.py`, docstrings only (the contract): `plan_shots` now says the last scene's reveal ends at its end + SCENE_TAIL_S, where build_scenes_ass ends its overlay. `Shot` now says reveals start inside the shot and that the last shot's reveal may end after the voice, where -shortest cuts it.
 - `workflow.md`: adds wave 12b and an `open` row in the Phase 3c status table.
 - `.harness/backlog.md`: the existing fog-tail row now links to the task, and a new high row covers the ripples strip.
@@ -50,7 +50,7 @@ The orchestrator merges this plan branch, then dispatches `p3c-render-fixes` (So
 
 ## Evidence
 
-- `pytest tests/visuals/test_router.py -k last_scene` (through the namespace wrapper): 1 failed. `AssertionError: the last scene's overlay end`, `assert 9.600000000000001 == 11.600000000000001`. The reveal ends at the last word, not 2.0 s later.
-- `pytest tests/render/test_ripples_edge.py tests/visuals/test_router.py`: 21 passed, 1 failed (the test above), 1 skipped (heavy).
+- `LOOM_TASK=p3c-render-fixes pytest tests/visuals/test_reveal_tail.py tests/render/test_ripples_edge.py tests/visuals/test_router.py` (through the namespace wrapper): 21 passed, 1 failed, 1 skipped (heavy). The failure is `test_reveal_tail.py::test_acceptance`: `AssertionError: the last scene's overlay end`, `assert 9.600000000000001 == 11.600000000000001`. The reveal ends at the last word, not 2.0 s later.
+- The same files without LOOM_TASK: 21 passed, 2 skipped (task not done), so main stays green.
 - `ruff check` on the changed files: all checks passed. `mypy --strict pipeline/`: no issues in 34 files.
 - `python tests/docs_check.py`: passed. `pytest .harness/tests`: 90 passed.
