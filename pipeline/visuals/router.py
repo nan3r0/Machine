@@ -46,7 +46,8 @@ class Shot:
     `image` is the painting's file. The shot starts at `start` seconds (the first shot at 0) and runs
     to the next shot's start, the last one to the end of the voice. `camera` is in CAMERA_MOVES,
     `motion` in MOTION_LAYERS or None, and `zoom` is (opening, ending) zoom, eased as constants.py
-    describes for C1. `reveals` lie inside the shot.
+    describes for C1. `reveals` start inside the shot; the last shot's may end after the voice, as
+    its overlay does, and -shortest cuts them.
     """
 
     image: Path
@@ -67,7 +68,8 @@ def plan_shots(script: Script, timings: list[WordTiming], images: Path) -> list[
     before it or less than SHOT_MIN_S before timings[-1].end. Every shot of a painted script chains:
     zoom (CHAIN_OPEN_ZOOM, CHAIN_END_ZOOM). camera and motion come from the scene whose painting it
     is (camera DEFAULT_CAMERA when absent). A percent overlay adds a Reveal of share value / 100
-    from its scene start + OVERLAY_DELAY_S to its scene end, on the shot holding that scene.
+    from its scene start + OVERLAY_DELAY_S to its scene end (the last scene's end + SCENE_TAIL_S, where
+    build_scenes_ass ends its overlay), on the shot holding that scene.
     Returns [] for a script whose template is not in PAINTED_TEMPLATES or with no painting.
     """
     if script.template not in c.PAINTED_TEMPLATES:

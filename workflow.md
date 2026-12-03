@@ -339,6 +339,7 @@ wave 9b: p3c-compose-motion
 wave 10: p3c-router-paint                      (M1 painted re-render)
 wave 11: p3c-router-diagram                    (M1b diagram render)
 wave 12: p3c-weekly-images, p3c-retire-host
+wave 12b: p3c-render-fixes                     (M1 visual QA: ripples edge, last fog tail)
 wave 13: p3c-cso, p3c-audit
 wave 14: p3c-qa-lead
 wave 15: p3c-phase-review                      (M2: first Workflow A run)
@@ -395,3 +396,4 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3c-router-paint | done (PR #257) | painted shots and overlays, host modules deleted; merged before visual QA, so the M1 re-render runs on main |
 | p3c-router-diagram | done (PR #260) | diagram scripts get one background, one diagram per keyed scene and a statement per scene; heavy acceptance green in CI; visual QA waits for the M1b render |
 | p3c-retire-host | done (PR #261) | host constants, HostArt and host assets removed; DATA_PANEL, CARD_FONT_SIZE and CARD_ACCENT_RGB kept (still used) |
+| p3c-render-fixes | open | ripples black strip at the right edge (high) and the last scene's fog ending before its overlay (medium), from the M1 visual QA |
