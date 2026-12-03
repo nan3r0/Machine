@@ -291,7 +291,7 @@ shorts-pipeline/                  # private GitHub repo
 │   ├── script/                   # generate.py, prompts/
 │   ├── factcheck/                # exact.py, semantic.py, normalise.py
 │   ├── voice/                    # kokoro.py, align.py (stable-ts)
-│   ├── visuals/                  # router.py, charts.py, flux_cf.py, broll.py
+│   ├── visuals/                  # router.py, diagram.py, overlays.py, flux_cf.py
 │   ├── render/                   # captions_ass.py, compose.py, qa.py
 │   ├── publish/                  # youtube.py, instagram.py, tiktok_inbox.py
 │   ├── analytics/                # youtube_analytics.py
