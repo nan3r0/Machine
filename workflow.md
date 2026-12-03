@@ -332,7 +332,8 @@ Re-planned 2026-12-01 (`.harness/handoffs/p3c-replan-animation.md`): diagram sce
 ```
 done: p3c-voice-samples, p3c-render-spike, p3c-motion-spike, p3c-blender-spike, p3c-flux-client, p3c-contracts-voice
 done 2026-12-02: p3c-voice-liam, p3c-diagram-spike, p3c-contracts-voice-liam, p3c-contracts-script, p3c-contracts-diagram-script, p3c-validate-images, p3c-syllables, p3c-contracts-render, p3c-contracts-render-rest, p3c-contracts-diagram-render, p3c-overlays, p3c-compose-stills, p3c-paint, p3c-batch-images, p3c-writer-images, p3c-compose-motion, p3c-weekly-images, p3c-diagram, p3c-router-paint
-open: p3c-router-diagram, p3c-retire-host, then the rest below
+done 2026-12-03: p3c-router-diagram, p3c-retire-host
+open: p3c-cso and p3c-audit, then the rest below
 wave 9: p3c-diagram
 wave 9b: p3c-compose-motion
 wave 10: p3c-router-paint                      (M1 painted re-render)
@@ -392,3 +393,5 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3c-weekly-images | done (PR #254) | paint job in the weekly workflow; prunes old paintings after checkout; Cloudflare secrets owed before M2 |
 | p3c-diagram | done (PR #256) | counter, percent, compare and steps diagrams plus the statement line; imports overlays' private font reader; layout numbers still private (backlog) |
 | p3c-router-paint | done (PR #257) | painted shots and overlays, host modules deleted; merged before visual QA, so the M1 re-render runs on main |
+| p3c-router-diagram | done (PR #260) | diagram scripts get one background, one diagram per keyed scene and a statement per scene; heavy acceptance green in CI; visual QA waits for the M1b render |
+| p3c-retire-host | done (PR #261) | host constants, HostArt and host assets removed; DATA_PANEL, CARD_FONT_SIZE and CARD_ACCENT_RGB kept (still used) |
