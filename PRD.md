@@ -111,7 +111,7 @@ Goal: Workflow A opens a real pull request of 7 fact-checked scripts, with flags
 Goal: every video shows the recurring host, flat parallax sets and, where the script has numbers, data cards, so two videos on similar topics look clearly different (PLAN.md section 11). Planned 2026-11-25 (`.harness/handoffs/p3-plan.md`), method A from p3-spike. Painted sets (Flux, slice 2) and b-roll (D10) are out of this slice.
 
 **R19. Scene data and fallbacks.**
-- R19.1 `visual.data` holds only the optional keys `set` (one of `SET_IDS`; never `HOST_BACKDROP_SET`), `pose` (`POSES`), `camera` (`CAMERA_MOVES`) and `items` (1 to `VISUAL_ITEMS_MAX` `{label, value}` strings, only on chart, steps and map scenes). No schema change; Phase 2 scripts with `{}` stay valid.
+- R19.1 `visual.data` holds only the optional keys `set` (one of `SET_IDS`; never `HOST_BACKDROP_SET`), `pose` (`POSES`), `camera` (`CAMERA_MOVES`) and `items` (1 to `VISUAL_ITEMS_MAX` `{label, value}` strings, only on chart, steps and map scenes). No schema change; Phase 2 scripts with `{}` stay valid. (2026-12-03: the host is retired, so `pose`, `POSES` and `HOST_BACKDROP_SET` no longer exist; R19c.1 and the diagram rules replace this criterion.)
 - R19.2 Caps: label `VISUAL_LABEL_MAX_CHARS`, value `VISUAL_VALUE_MAX_CHARS`, at most `VISUAL_DATA_SCENES_MAX` data scenes and `VISUAL_TEXT_MAX_CHARS` of item text a script. Chart with 2 or more items needs plain-number values; steps values are all empty or all set; map has exactly one item. Every label and value passes the published-field text rules.
 - R19.3 Fallbacks: `{}` gives the template's default set, `talk` and `push_in`; a data type without items is drawn as a story scene.
 

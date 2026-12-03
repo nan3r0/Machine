@@ -26,9 +26,10 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-02, 37th session, replaces all earlier State blocks)
-- Merged this session: p3c-compose-motion (#253), p3c-weekly-images (#254), p3c-diagram (#256), p3c-router-paint (#257), close-out docs (#258) and `docs/orchestrator-37th-b`. Main CI green after each. #253 and #254 never got a PR CI run on their final head (lessons.md). #257 was merged before visual QA: the owner dispatches `render.yml` on main (M1 re-render, sample-65s and paint-demo), then run visual-qa on its frames (check the last-scene fog tail and wide counter values, backlog.md).
-- NEXT: p3c-router-diagram (`21`, both deps merged) and p3c-retire-host (`15`) can run in parallel. Then phase end (cso, audit, qa-lead, phase-review). Max 2 sessions at a time. Owner sets two Cloudflare repo secrets before M2.
+## State (2026-12-03, 38th session, replaces all earlier State blocks)
+- Merged this session: close-out #259, p3c-router-diagram (#260, heavy acceptance green in CI) and p3c-retire-host (#261). Close-out docs on `docs/orchestrator-38th`. Gate 2 and security notes went to backlog.md. Owner to-do page published as a private artifact (Shorts Pipeline: owner to-do); refresh it when owner items change.
+- Owed render checks: the owner dispatches `render.yml` on main for M1 (sample-65s, paint-demo) and M1b (diagram-demo); then run visual-qa on the frames of both (router-paint fog tail and wide counters, router-diagram layout).
+- NEXT: phase end of 3c. p3c-cso (`16`) and p3c-audit (`17`) can run in parallel, then p3c-qa-lead (`18`), then p3c-phase-review (`19`, M2: first Workflow A run). Read HARNESS.md section 6b "Phase-end review policy" before launching. Owner sets two Cloudflare repo secrets before M2.
 - Decision owed from the owner: compare diagrams with mixed units draw the bars backwards (backlog.md, medium); validate.py should require one unit per compare, which is a contract change for the Architect.
 - Session isolation: when this session sits in one worktree, git `-C` into another worktree is refused, and so is an owner `! git -C`. The owner pushes several branches at once from the current worktree: `! git push -u origin <branch> <branch> ...` (all worktrees share one repo). Switch worktrees with EnterWorktree `path` to verify a task.
 - Architect task owed (high, in backlog.md): regression tests for fixes made under locked tests (weekly stale paintings and no orphan branch, paint report folder and sanitising and 1-based scenes, batch whitespace-only code span). Also owed: visual QA of real frames for overlays, compose-stills, compose-motion; threat model update for the paint job (with p3c-cso).
@@ -38,7 +39,7 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 
 ## Open items
 Owner:
-- Push and merge each branch the orchestrator names, including `docs/p3-wave7`. Dispatch `render.yml` for M1 (sample-65s and demo-data) from the Actions page. Then R17 by hand, then re-enable `daily-publish`.
+- Push and merge each branch the orchestrator names. Dispatch `render.yml` for M1 (sample-65s, paint-demo) and M1b (diagram-demo) from the Actions page. Then R17 by hand, then re-enable `daily-publish`.
 - Sign off threat model v3.1. Approve the Phase 4 audit. Confirm the credit line text ("Narrated with a synthetic voice." after the sources line).
 - Create the reusable harness skill (expand `graph-engineering` or new via `skill-creator` in an owner admin window; `~/.claude/skills` is protected) baking in the rules in HARNESS.md: caveman chat, ponytail code, model per role, rotation, one watcher, one review pass, round cap, phase-end policy, contracts-first locks, read-only reviewers, handoff Docs, Scribe close-out, $0 rule, limit pause, at most 2 parallel sessions.
 - Pin `huggingface_hub` in `requirements-heavy.txt` (outside any task's paths).
