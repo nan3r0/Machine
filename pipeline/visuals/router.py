@@ -92,7 +92,8 @@ def plan_shots(script: Script, timings: list[WordTiming], images: Path) -> list[
         if not shots or not overlay or overlay["kind"] != "percent":
             continue
         k = max(i for i, shot in enumerate(shots) if shot.start <= sp.start)
-        reveal = Reveal(int(str(overlay["value"]).rstrip("%")) / 100, sp.start + c.OVERLAY_DELAY_S, sp.end)
+        until = sp.end + c.SCENE_TAIL_S if sp is spans[-1] else sp.end
+        reveal = Reveal(int(str(overlay["value"]).rstrip("%")) / 100, sp.start + c.OVERLAY_DELAY_S, until)
         shots[k] = replace(shots[k], reveals=(*shots[k].reveals, reveal))
     return shots
 
