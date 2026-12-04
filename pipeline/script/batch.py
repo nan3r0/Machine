@@ -42,8 +42,8 @@ def run(sources_dir: Path, queue_dir: Path, out_dir: Path, run_date: date) -> in
     """Write up to `constants.SCRIPTS_PER_BATCH` scripts and the PR body; return the exit code.
 
     1. The first SCRIPTS_PER_BATCH unused sources (`sources.unused_sources`), in slug order. The
-       script id is the source slug. publish_after is one day each, in order, starting the Monday
-       after `run_date` (a Monday run starts a week later).
+       script id is the source slug. publish_after is one day each, in order, starting
+       `PUBLISH_LEAD_DAYS` days after `run_date`.
     2. Each script: `generate.write_script` (one writer call; on GenerateError asked again, up to
        `SCRIPT_ATTEMPTS` calls in all); then each scene through `exact.unsupported` against its
        linked fact texts, and the script once through `semantic.check_script`. A scene that fails
@@ -83,7 +83,7 @@ def run(sources_dir: Path, queue_dir: Path, out_dir: Path, run_date: date) -> in
     if not picked:
         log.error("no unused source")
         return 1
-    first_day = run_date + timedelta(days=7 - run_date.weekday())
+    first_day = run_date + timedelta(days=constants.PUBLISH_LEAD_DAYS)
     budget = _Budget()
     requests_before = gemini.requests_sent
     streak = 0
@@ -343,7 +343,7 @@ def pr_body(
     """The approval PR body in Markdown, readable on a phone (no wide tables).
 
     Order: when `exhausted` (fewer unused sources than SCRIPTS_PER_BATCH), a line containing
-    "N of 7: sources exhausted" (N scripts written, 7 being SCRIPTS_PER_BATCH); when `stopped` is
+    "N of SCRIPTS_PER_BATCH: sources exhausted" (N scripts written); when `stopped` is
     given, the line "Stopped early: <stopped>" (`run` passes one of two fixed texts, never an error
     or model text, since the line is plain text); every flag (script id,
     scene number, reason); every left-out script with its reason; then per written script a heading
