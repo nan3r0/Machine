@@ -10,7 +10,7 @@ What was re-checked for version 4, against `main` at 5d6e019 on 2026-12-03:
 
 Version 4.1 is a small update after p3c-statement-check (#270) and p3c-diagram-scenes (#271): P3c-1 closed with its residuals, `big_statement_events` added to 4.14, and the `router.py`, `diagram.py` and `batch.py` references moved by those two PRs updated. Other `validate.py` references outside the rows changed here were not re-checked.
 
-**Owner sign-off: pending.** Signing off version 4.1 replaces the pending 3.1 sign-off as a go-live gate (PRD R18), where go-live means leaving the daily schedule on unattended (`.harness/handoffs/p4b-plan.md`). Several controls live in GitHub, Google, Cloudflare or Claude Code settings that this review cannot see from the repo. Section 7 lists them for the owner to confirm.
+**Owner sign-off: signed off 2026-12-04 (PRD section 7).** Signing off version 4.1 replaces the pending 3.1 sign-off as a go-live gate (PRD R18), where go-live means leaving the daily schedule on unattended (`.harness/handoffs/p4b-plan.md`). Several controls live in GitHub, Google, Cloudflare or Claude Code settings that this review cannot see from the repo. Section 7 lists them for the owner to confirm.
 
 Status values used below:
 - **Mitigated**: a control exists in the repo today (file:line given).
