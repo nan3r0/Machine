@@ -19,7 +19,7 @@ Not fully separable from the logs. Confirmed: our client could not show why (no 
 
 ## What changed (and why)
 - `pipeline/constants.py` (locked): `GEMINI_THINKING_LEVELS = {WRITER_MODEL: "low"}`; a comment on `GEMINI_TIMEOUT_S` saying what it bounds (value unchanged).
-- `tests/script/test_gemini_timing.py` (new): the writer sends `thinking_level` low; the checker body is unchanged; every attempt logs one INFO line with outcome, `<x.x> s`, `<n> bytes` and, on success, input, thought and output tokens; a 503 then a timeout logs both and does not say "twice"; two timeouts still say "twice"; no key, prompt or answer in the lines; acceptance.
+- `tests/script/test_gemini_timing.py` (new): the writer sends `thinking_level` low; the checker body is unchanged; every attempt logs (also a 404, a per-day 429 and an OSError) one INFO line with outcome, `<x.x> s`, `<n> bytes` and, on success, input, thought and output tokens; a 503 then a timeout logs both and does not say "twice"; two timeouts still say "twice"; no key, prompt or answer in the lines; usage that is not an int is not logged; acceptance.
 - `tests/script/test_gemini.py`: `test_request_shape` and `test_temperature_sent_when_given` now expect the writer's thinking level in `generation_config` (both call the writer model).
 - `.harness/tasks/phase4e/01_writer_timeout.yaml`: paths `pipeline/script/gemini.py` only. Security review applies (gemini.py is a trigger in `.harness/config.yaml`).
 - `.harness/locks.yaml` unchanged: `tests/**` and `pipeline/constants.py` already cover the contracts.
@@ -32,7 +32,7 @@ Not fully separable from the logs. Confirmed: our client could not show why (no 
 - Checker untouched: it already defaults to minimal thinking and has not timed out (it was never reached in M2).
 
 ## Tried and abandoned
-- A prototype gemini.py (not committed) passed all 1228 tests in tests/script and tests/factcheck with LOOM_TASK set, so the contracts can be met. Discarded; the implementer writes the real one.
+- A first prototype gemini.py parsed usage unguarded inside the send loop and broke the deeply nested envelope tests in test_gemini_errors.py and test_gemini_quota.py::test_counter_counts_every_request_sent. A guarded second prototype passed all 1228 tests in tests/script and tests/factcheck with LOOM_TASK set (before the two extra tests below, which it fails as expected: it logged no line for an OSError and logged usage strings verbatim). Both discarded; the YAML warns the implementer.
 
 ## Known risks
 - If Gemini itself was the slow part, low thinking may not be enough; the new log lines will show elapsed time against thought tokens on the next run.
@@ -42,6 +42,7 @@ Not fully separable from the logs. Confirmed: our client could not show why (no 
 - Local pytest needs the repo `tests` dir preloaded as `sys.modules['tests']` (a stray `tests` package shadows it). CI is unaffected.
 
 ## Owner decisions
+- O0 (urgent): `weekly-scripts` is active and its Saturday cron fires 2026-12-05 06:00 UTC (22:00 PST on 2026-12-04, the Pacific quota day M2 already used) on the unfixed client. Disable it until p4e-writer-timeout merges, or accept a likely second failure.
 - O1: accept low thinking for the writer (default here). If M2 scripts read worse, try medium with a longer timeout.
 - O2: when to re-run M2. Not on 2026-12-04 Pacific (6 writer requests already spent); after the task merges.
 
@@ -57,4 +58,5 @@ At close-out: gemini.py docstrings (in the task); CLAUDE.md Status line naming p
 
 ## Evidence (commands)
 - `gh run view 47417689664 --log` (grepped), plus runs 45300151673, 45674203276, 46274627996, 45278431238.
-- `LOOM_TASK=p4e-writer-timeout pytest tests/script/test_gemini_timing.py tests/script/test_gemini.py`: 9 failed, 32 passed. Failures are the expected ones: `KeyError: 'generation_config'` / missing `thinking_level` (request shape), and no attempt log records (unpack of 0 lines).
+- `LOOM_TASK=p4e-writer-timeout pytest tests/script/test_gemini_timing.py tests/script/test_gemini.py`: 13 failed, 32 passed. Failures are the expected ones: `KeyError: 'generation_config'` / missing `thinking_level` (request shape), and no attempt log records (unpack of 0 lines).
+- Without LOOM_TASK: full `pytest tests` 2294 passed, 162 skipped; `pytest .harness/tests` 90 passed; `python tests/docs_check.py` passed; `ruff check .` clean.

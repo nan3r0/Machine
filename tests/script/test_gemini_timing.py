@@ -141,6 +141,36 @@ def test_two_timeouts_still_say_twice(monkeypatch: pytest.MonkeyPatch, clock: li
     assert len(attempt_lines(caplog)) == 2
 
 
+@pytest.mark.parametrize("failure, logged", [
+    (http_error(404), "404"),
+    (http_error(429, '{"error": {"message": "limit: 20 requests per day"}}'), "429"),
+    (ConnectionResetError("reset"), "ConnectionResetError"),
+])
+def test_a_failure_without_retry_logs_its_attempt(failure: BaseException, logged: str,
+                                                  monkeypatch: pytest.MonkeyPatch, clock: list[float],
+                                                  caplog: pytest.LogCaptureFixture) -> None:
+    caplog.set_level(logging.INFO)
+    install(monkeypatch, clock, [2.0], failure)
+    with pytest.raises(GeminiError):
+        gemini.generate_json(constants.WRITER_MODEL, PROMPT, SCHEMA)
+    [line] = attempt_lines(caplog)
+    assert "attempt 1" in line and logged in line and "2.0 s" in line
+
+
+def test_usage_that_is_not_a_number_is_not_logged(monkeypatch: pytest.MonkeyPatch, clock: list[float],
+                                                  caplog: pytest.LogCaptureFixture) -> None:
+    """Usage comes from the response, so it is untrusted: only ints reach the log."""
+    caplog.set_level(logging.INFO)
+    response = interaction(as_json(ANSWER))
+    response["usage"]["total_input_tokens"] = "7\nINJECTED"
+    response["usage"]["total_thought_tokens"] = True
+    install(monkeypatch, clock, [1.0], response)
+    assert gemini.generate_json(constants.WRITER_MODEL, PROMPT, SCHEMA) == ANSWER
+    [line] = attempt_lines(caplog)
+    assert "INJECTED" not in caplog.text
+    assert "True" not in line and "attempt 1" in line
+
+
 def test_attempt_logs_hold_no_key_prompt_or_answer(monkeypatch: pytest.MonkeyPatch, clock: list[float],
                                                    caplog: pytest.LogCaptureFixture) -> None:
     caplog.set_level(logging.DEBUG)

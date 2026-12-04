@@ -32,6 +32,12 @@ notes: |
     answer).
   - Keep `requests_sent` semantics unchanged. Usage numbers are untrusted: log them only when they
     are ints (bool is not an int here).
+  - Reading usage for the log must never raise. A body that is not JSON, is deeply nested
+    (RecursionError) or has no dict usage gives no token counts and still goes to `_parse_answer`,
+    which raises the GeminiError the existing tests expect. A first prototype that parsed usage
+    unguarded inside the send loop broke test_gemini_errors.py (deeply nested envelope) and
+    test_gemini_quota.py::test_counter_counts_every_request_sent. Parsing the answer once and
+    logging after it is fine too, as long as each attempt still logs exactly one line.
 
   Security review runs alongside Gate 2 (pipeline/script/gemini.py is a trigger in
   .harness/config.yaml). Points for it: new log lines carry numbers, the model id and an HTTP status
