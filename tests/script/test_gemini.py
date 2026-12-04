@@ -64,7 +64,8 @@ def test_request_shape(monkeypatch: pytest.MonkeyPatch, sleeps: list[float]) -> 
     assert sent["content-type"] == "application/json"
     assert body(request) == {
         "model": constants.WRITER_MODEL, "input": "Write one line.",
-        "response_format": {"type": "text", "mime_type": "application/json", "schema": SCHEMA}}
+        "response_format": {"type": "text", "mime_type": "application/json", "schema": SCHEMA},
+        "generation_config": {"thinking_level": constants.GEMINI_THINKING_LEVELS[constants.WRITER_MODEL]}}
     assert fake.timeouts == [constants.GEMINI_TIMEOUT_S]
     assert KEY not in request.full_url
 
@@ -74,7 +75,9 @@ def test_temperature_sent_when_given(temperature: float, monkeypatch: pytest.Mon
                                      sleeps: list[float]) -> None:
     fake = install(monkeypatch, interaction(as_json(ANSWER)))
     call(temperature)
-    assert body(fake.requests[0])["generation_config"] == {"temperature": temperature}
+    assert body(fake.requests[0])["generation_config"] == {
+        "temperature": temperature,
+        "thinking_level": constants.GEMINI_THINKING_LEVELS[constants.WRITER_MODEL]}
 
 
 def test_text_parts_of_model_output_steps_are_joined(monkeypatch: pytest.MonkeyPatch,

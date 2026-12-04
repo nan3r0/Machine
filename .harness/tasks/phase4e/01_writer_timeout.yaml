@@ -1,0 +1,57 @@
+id: p4e-writer-timeout
+title: Low thinking for the writer and one timing log line per Gemini attempt
+depends_on: []
+role: implementer
+notes: |
+  Incident M2 (weekly-scripts run 47417689664, 2026-12-04): 3 writer calls timed out, the batch
+  stopped, 0 scripts. Plan and evidence: .harness/handoffs/p4e-writer-timeout-plan.md.
+
+  Already done on plan/p4e-writer-timeout (locked, do not edit): pipeline/constants.py has
+  GEMINI_THINKING_LEVELS = {WRITER_MODEL: "low"} and a comment on GEMINI_TIMEOUT_S (value unchanged).
+  tests/script/test_gemini_timing.py is new; tests/script/test_gemini.py::test_request_shape and
+  ::test_temperature_sent_when_given now expect the writer's thinking level.
+
+  Only pipeline/script/gemini.py changes:
+  - Request body: "generation_config" holds "temperature" when a temperature is given and
+    "thinking_level" when constants.GEMINI_THINKING_LEVELS has the model; it is left out when both
+    are absent. Nothing else in the body changes. Do not add a parameter to generate_json: its
+    callers and their test fakes keep the (model, prompt, schema, temperature) signature.
+  - Logging: a module logger (logging.getLogger(__name__)). Every HTTP attempt logs exactly one INFO
+    record: the model, "attempt N", the outcome ("ok", "HTTP <code>", "timed out", or the exception
+    type name), the elapsed time measured with time.monotonic() around that attempt only, formatted
+    "<seconds to one decimal> s", and the request body size as "<n> bytes". On "ok", when the
+    response's usage holds them, also "<i> input, <t> thought, <o> output tokens" from
+    usage.total_input_tokens, total_thought_tokens and total_output_tokens. A response without usage
+    still logs the line without tokens. Never the key, the prompt, the answer or an error body.
+    A per-day 429 (GeminiQuotaError) and a non-retryable error are attempts too and log their line.
+  - Final error: "Gemini request timed out twice" only when both attempts timed out. When the retry
+    times out after a different first failure, the message says the retry timed out (no "twice");
+    the first attempt's outcome is in its log line.
+  - Update the module and generate_json docstrings to match (thinking level, logging, timeout
+    meaning: it bounds each socket operation, which for this unstreamed response is the wait for the
+    answer).
+  - Keep `requests_sent` semantics unchanged. Usage numbers are untrusted: log them only when they
+    are ints (bool is not an int here).
+
+  Security review runs alongside Gate 2 (pipeline/script/gemini.py is a trigger in
+  .harness/config.yaml). Points for it: new log lines carry numbers, the model id and an HTTP status
+  only; no new endpoint, header or secret; the key never reaches a log record.
+
+  Before handing off also run tests/script/test_gemini_errors.py, test_gemini_quota.py,
+  test_gemini_redirect.py, test_gemini_shapes.py, test_survivors.py, test_batch_stop.py and
+  tests/script/test_batch_log.py, which must stay green. If a locked test cannot be passed as
+  written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/script/gemini.py
+tests:
+  - tests/script/test_gemini_timing.py
+  - tests/script/test_gemini.py
+acceptance: tests/script/test_gemini_timing.py::test_acceptance
+context_files:
+  - .harness/handoffs/p4e-writer-timeout-plan.md
+  - pipeline/script/gemini.py
+  - tests/script/test_gemini_timing.py
+  - tests/script/test_gemini.py
+  - tests/script/gemini_fakes.py
+  - lessons.md
+max_turns: 20

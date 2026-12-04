@@ -285,6 +285,7 @@ Specialist reviews: security for p4-youtube and p4-daily-workflow. No visual QA:
 | p4d-gemini-quota-guard | done, merged 2026-11-25 (PR #181, contracts #182) | daily-quota 429 and repeated Gemini errors stop the weekly batch; real request count logged |
 | p4c-lock-pin-5 | done, merged 2026-11-25 (PR #176) | num2words back to 0.5.6, num2words, docopt and srsly ignored in Dependabot; render.yml run green on main |
 | p4e-batch-split | done (PR #280; contracts #278, PLAN.md #279) | Workflow A twice a week, 4 scripts each, due 3 days after the run; security review (workflow and batch.py) |
+| p4e-writer-timeout | planned (`plan/p4e-writer-timeout`) | M2 writer timeouts: writer thinking level low, one timing log line per Gemini attempt, honest retry-timeout message; security review (gemini.py) |
 
 ## Phase 4b module order
 
@@ -310,6 +311,7 @@ Planned 2026-12-04 by the Architect (`.harness/handoffs/p4e-batch-split-plan.md`
 
 ```
 done 2026-12-04: p4e-batch-split (weekly-scripts stays disabled until M2)
+wave 2: p4e-writer-timeout                     (M2 run 47417689664 timed out; plan .harness/handoffs/p4e-writer-timeout-plan.md; then re-run M2)
 ```
 
 Status row in the `### Phase 4 status` table above.
