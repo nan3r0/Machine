@@ -57,7 +57,7 @@ def run(sources_dir: Path, queue_dir: Path, out_dir: Path, run_date: date) -> in
     3. Budgets: never more than `WRITER_MAX_CALLS_PER_BATCH` writer calls (each write_script and
        rewrite_line is one) or `CHECKER_MAX_CALLS_PER_BATCH` checker calls (one per check_script),
        counted as they are made. Rewrites never spend what the scripts still to be written need
-       (SCRIPT_ATTEMPTS writer calls and one checker call each), so all 7 scripts get written and
+       (SCRIPT_ATTEMPTS writer calls and one checker call each), so every script in the batch gets written and
        checked before any line is flagged for lack of budget. With too little left, flag instead
        of rewriting.
     4. GeminiError or GenerateError while writing or checking a script: the script is left out and

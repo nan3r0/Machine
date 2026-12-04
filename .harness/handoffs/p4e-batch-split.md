@@ -24,7 +24,7 @@ none
 Gate 2 review plus security review (workflow file and batch.py match the security trigger). Only the cron lines changed in the workflow: no new permission, secret, token use or job. The date change touches no input handling.
 
 ## Docs
-none from this task. The plan branch already updated PRD.md, spec.md, architecture.md, docs/runbook.md and workflow.md. Still owed from the plan: PLAN.md lines on the Sunday batch of 7 (owner), CLAUDE.md Status and `.harness/status.yaml` at close-out.
+none from this task. The plan branch already updated PRD.md, spec.md, architecture.md, docs/runbook.md and workflow.md. PLAN.md is done (PR #279). The orchestrator fixed the stale "all 7 scripts" in the `run` docstring (batch.py:60) after Gate 2. Owed at close-out: PRD R10.5 (line 86, "fewer than 7 unused sources" and "N of 7: sources exhausted" should name `SCRIPTS_PER_BATCH`), CLAUDE.md Status and `.harness/status.yaml`.
 
 ## Evidence
 - `LOOM_TASK=p4e-batch-split pytest -q tests/test_batch_split.py tests/script/test_batch.py tests/test_weekly_workflow.py`: 32 passed.
