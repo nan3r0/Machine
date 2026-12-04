@@ -28,6 +28,7 @@ none
 - If Gemini itself is the slow part, low thinking may not be enough; the new lines will show it on the next run.
 - Writer quality at low thinking is unmeasured (owner decision O1 in the plan handoff).
 - `generation_config.temperature` on the Interactions API is still unconfirmed for the checker (plan handoff, Known risks). Not changed here.
+- `pipeline/visuals/flux_cf.py` has the same "Flux request timed out twice" pattern (built from the retry alone, no per-attempt log). Out of scope here; worth a backlog item.
 - Security review runs alongside Gate 2 (gemini.py is a trigger). The new log records carry only the model id, numbers, an HTTP status and an exception type name; the key, prompt, answer and error body never reach them. No new endpoint, header or secret.
 
 ## Next step
@@ -44,5 +45,7 @@ Gate 2 plus security review. After merge, the owner re-runs M2 (not on the 2026-
 - `LOOM_TASK=p4e-writer-timeout pytest tests/script/test_gemini_timing.py tests/script/test_gemini.py`: 45 passed (acceptance included).
 - `pytest tests/script/test_gemini_errors.py test_gemini_quota.py test_gemini_redirect.py test_gemini_shapes.py test_survivors.py test_batch_stop.py test_batch_log.py`: 90 passed.
 - `pytest tests/script tests/factcheck -q`: 1232 passed.
+- Full `pytest tests -q` with LOOM_TASK set: 2339 passed, 121 skipped (heavy and other tasks' tests; none of this task's).
+- Grep for "timed out twice" outside tests: no code, workflow or runbook reads the message; spec.md's model calls row already matches the new behaviour.
 - `ruff check pipeline/script/gemini.py`, `ruff format --check pipeline/script/gemini.py`: clean. `mypy --strict pipeline/`: no issues. `python tests/docs_check.py`: passed.
 - pytest was run with the repo `tests` dir preloaded as `sys.modules['tests']` (a stray site-packages `tests` shadows it locally).
