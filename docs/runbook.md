@@ -68,12 +68,14 @@ Use this when a token may have leaked, or the upload job fails with an authorisa
 
 ## 5. Refill the sources and the queue
 
-The queue runs at 7 videos a week. The sources last about two weeks.
+The queue runs at 7 videos a week. Workflow A (weekly-scripts) runs on Wednesday and Saturday at 06:00 UTC and writes 4 scripts each time, so it uses 8 sources a week and the queue gains one spare script a week.
 
-1. Every second weekend, add about 14 new `sources/*.yaml` files by pull request. Follow the content rules in PLAN.md section 4. You review the facts yourself.
-2. Merge the refill before the Sunday run of the weekly-scripts workflow (Workflow A).
-3. When the batch pull request body says "sources exhausted", or a daily run stops with "queue empty", refill first. A "queue empty" run publishes nothing, so it is safe to leave red until the refill lands.
-4. In the weekly scripts pull request, a chart or steps script shows a "Text:" line under some scenes. That is the statement the video draws on screen for that scene. Read it like the narration: its numbers are checked against the cited facts, its words are not.
+1. Every second weekend, add about 16 new `sources/*.yaml` files by pull request. Follow the content rules in PLAN.md section 4. You review the facts yourself.
+2. Merge the refill before the next Workflow A run.
+3. Merge or close each scripts pull request before the next run (Wednesday's before Saturday 06:00 UTC, Saturday's before Wednesday). A run only sees scripts on `main`, so with the last pull request still open it writes the same sources again. If that happened, close the newer pull request and delete its branch.
+4. Do not run Workflow A by hand on a Tuesday, Wednesday, Friday or Saturday. The writer's limit of 20 requests a day resets at midnight Pacific time, so the Wednesday 06:00 UTC run counts against Tuesday's Gemini day and the Saturday run against Friday's; the Flux allowance resets at midnight UTC (lessons.md 2026-11-29). A hand run in the same day as a scheduled run goes over the free limits.
+5. When the batch pull request body says "sources exhausted", or a daily run stops with "queue empty", refill first. A "queue empty" run publishes nothing, so it is safe to leave red until the refill lands.
+6. In the scripts pull request, a chart or steps script shows a "Text:" line under some scenes. That is the statement the video draws on screen for that scene. Read it like the narration: its numbers are checked against the cited facts, its words are not.
 
 ## 6. `lock-resolve` is red on a pull request
 

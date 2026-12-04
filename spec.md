@@ -93,13 +93,13 @@ Phase 2 numbers (owner decisions D5 and D6):
 
 | Rule | Value | Source |
 |---|---|---|
-| Scripts per batch | 7 | PLAN.md section 11 |
+| Scripts per batch | 4, two runs a week (Wednesday and Saturday 06:00 UTC); the first script of a batch is due 3 days after the run (`PUBLISH_LEAD_DAYS`), one a day after that | PLAN.md section 11, owner decision 2026-12-04 |
 | Word target | 160 (65 s at 148 wpm) inside the 153 to 222 size cap | PLAN.md section 4 |
 | Writer and checker models | Writer `gemini-3.8-flash`, checker `gemini-3.5-flash-lite` at temperature 0; never a `gemini-2.5-*` or preview model. Model ids retire: someone checks the Gemini deprecations page every few months | D5, PRD.md section 7 |
-| Model calls per batch | At most 14 writer and 14 checker calls (7 scripts plus one retry or rewrite each), counted as made. The caps count logical calls: the client's one retry means each call can make 2 HTTP requests, so a run makes up to 28 HTTP requests per model, and each model's free daily limit must cover 28. Runs of `weekly_scripts.yml` never overlap (concurrency group `weekly-scripts`, CSO P2-6). 120 s timeout per call; one retry after 10 s on HTTP 429, a 5xx or a timeout, except a 429 whose body names a per-day limit, which is sent once and stops the batch (so does `GEMINI_MAX_CONSECUTIVE_ERRORS` scripts in a row left out by a Gemini error); HTTP 404 (retired model) fails at once | PLAN.md section 3 |
+| Model calls per batch | At most 8 writer and 8 checker calls (4 scripts plus one retry or rewrite each), counted as made. The caps count logical calls: the client's one retry means each call can make 2 HTTP requests, so a run makes up to 16 HTTP requests per model, under the writer's free limit of 20 a day (`GEMINI_FREE_DAILY_REQUESTS`). The two weekly runs fall on different UTC days. Runs of `weekly_scripts.yml` never overlap (concurrency group `weekly-scripts`, CSO P2-6). 120 s timeout per call; one retry after 10 s on HTTP 429, a 5xx or a timeout, except a 429 whose body names a per-day limit, which is sent once and stops the batch (so does `GEMINI_MAX_CONSECUTIVE_ERRORS` scripts in a row left out by a Gemini error); HTTP 404 (retired model) fails at once | PLAN.md section 3 |
 | Published fields | Title up to 100 characters (YouTube's limit), description up to 1000, at most 10 tags of up to 30 characters, 500 in total; no URLs, `<` or `>` anywhere | CSO P1-3, D6 |
 | Script and source size | At most 10 scenes and 1500 characters of narration; at most 10 facts per source, fact text up to 160 characters and url up to 100; reasons clipped to 120 | Keeps the PR body under its cap |
-| PR body | Up to 60000 characters (GitHub caps a body at 65536); 7 scripts at every cap come to about 48500 plus layout | R13.1 |
+| PR body | Up to 60000 characters (GitHub caps a body at 65536); 7 scripts at every cap came to about 48500 plus layout; a batch is now 4 | R13.1 |
 
 Never allowed: a render that continues after voice failure, an empty or silent wav, a caption word that differs from the script word.
 

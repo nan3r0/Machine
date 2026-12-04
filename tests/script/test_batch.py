@@ -20,11 +20,14 @@ from pipeline.script import batch, gemini
 from pipeline.script.gemini import GeminiError
 from tests.script.scripts import FILLER, make_source, scene
 
-RUN_DATE = date(2026, 11, 22)  # a Sunday, like the scheduled run
+RUN_DATE = date(2026, 11, 22)
 MONDAY = date(2026, 11, 23)
+FIRST_DUE = date(2026, 11, 25)  # RUN_DATE plus the 3 days lead the owner chose on 2026-12-04
+WEDNESDAY, SATURDAY = date(2026, 11, 25), date(2026, 11, 28)  # the two scheduled runs of a week
+BATCH = constants.SCRIPTS_PER_BATCH
 SHORT = " ".join(FILLER.split()[:11])
 REWRITE = FILLER  # 22 plain words: no number or name for the exact check to miss
-EXHAUSTED = re.compile(r"(\d+) of 7: sources exhausted")
+EXHAUSTED = re.compile(rf"(\d+) of {BATCH}: sources exhausted")
 
 
 def slug(n: int) -> str:
@@ -137,23 +140,37 @@ def use_up(dirs: Dirs, folder: str, n: int) -> None:
 
 # --- picking and writing --------------------------------------------------------------------------
 
-def test_seven_sources_give_seven_scripts(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_full_batch_takes_the_first_sources(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Seven unused sources, a batch of SCRIPTS_PER_BATCH: the first ones in slug order, due one a
+    day from PUBLISH_LEAD_DAYS after the run."""
     dirs, fake = setup(tmp_path, monkeypatch)
     assert run(dirs) == 0
     written = dirs.written()
-    assert list(written) == [slug(n) for n in range(1, 8)]
-    assert [s.publish_after for s in written.values()] == [MONDAY + timedelta(days=i) for i in range(7)]
-    assert fake.count(constants.WRITER_MODEL) == 7 and fake.count(constants.CHECKER_MODEL) == 7
+    assert list(written) == [slug(n) for n in range(1, BATCH + 1)]
+    due = [FIRST_DUE + timedelta(days=n) for n in range(BATCH)]
+    assert [s.publish_after for s in written.values()] == due
+    assert fake.count(constants.WRITER_MODEL) == BATCH and fake.count(constants.CHECKER_MODEL) == BATCH
     body = dirs.body()
     for script in written.values():
         assert script.title in body and script.hook in body
     assert not EXHAUSTED.search(body)
 
 
-def test_a_monday_run_starts_the_next_monday(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    dirs, _ = setup(tmp_path, monkeypatch, count=1)
-    assert batch.run(dirs.sources, dirs.queue, dirs.out, MONDAY) == 0
-    assert [s.publish_after for s in dirs.written().values()] == [MONDAY + timedelta(days=7)]
+def test_wednesday_and_saturday_runs_cover_every_day_of_the_week(tmp_path: Path,
+                                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    """Owner decision 2026-12-04: Workflow A runs Wednesday and Saturday, about 3 days ahead of use.
+    Wednesday's scripts are due Saturday to Tuesday, Saturday's Tuesday to Friday: the 8 scripts
+    cover all 7 days, and nothing is due earlier than 3 days after its run."""
+    due = []
+    for run_date in (WEDNESDAY, SATURDAY):
+        root = tmp_path / run_date.isoformat()
+        root.mkdir()
+        dirs, _ = setup(root, monkeypatch, count=BATCH)
+        assert batch.run(dirs.sources, dirs.queue, dirs.out, run_date) == 0
+        dates = [s.publish_after for s in dirs.written().values()]
+        assert dates == [run_date + timedelta(days=3 + i) for i in range(BATCH)]
+        due += dates
+    assert set(due) == {SATURDAY + timedelta(days=i) for i in range(7)}
 
 
 def test_used_sources_are_skipped(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -163,12 +180,12 @@ def test_used_sources_are_skipped(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     use_up(dirs, "published", 5)
     assert run(dirs) == 0
     new = [name for name in dirs.written() if not name.startswith("old-")]
-    assert new == [slug(n) for n in (1, 3, 4, 6, 7, 8, 9)]
+    assert new == [slug(n) for n in (1, 3, 4, 6, 7, 8, 9)][:BATCH]
     assert {c[1] for c in fake.calls} == set(new)
 
 
 def test_short_batch_says_sources_exhausted(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """R10.5: fewer unused sources than 7 still makes a PR, and its body says so."""
+    """R10.5: fewer unused sources than SCRIPTS_PER_BATCH still makes a PR, and its body says so."""
     dirs, _ = setup(tmp_path, monkeypatch, count=4)
     use_up(dirs, "published", 1)
     assert run(dirs) == 0
@@ -270,9 +287,9 @@ def test_retries_use_the_writer_budget_so_lines_are_flagged(tmp_path: Path,
     fake.check = lambda name, n, i: "UNSUPPORTED" if i == 0 else "SUPPORTED"
     assert run(dirs) == 0
     within_budget(fake)
-    assert len(dirs.written()) == 7
+    assert len(dirs.written()) == BATCH
     assert [c[2] for c in fake.calls].count("rewrite") == 0
-    assert sorted(flagged(dirs.body(), "checker says unsupported 0")) == sorted(fake.sources)
+    assert sorted(flagged(dirs.body(), "checker says unsupported 0")) == sorted(dirs.written())
 
 
 def test_every_line_failing_stays_within_budget(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -280,7 +297,7 @@ def test_every_line_failing_stays_within_budget(tmp_path: Path, monkeypatch: pyt
     fake.check = lambda name, n, i: "UNSUPPORTED"
     assert run(dirs) == 0
     within_budget(fake)
-    assert len(dirs.written()) == 7, "rewrites must not starve later scripts"
+    assert len(dirs.written()) == BATCH, "rewrites must not starve later scripts"
 
 
 # --- logs ---------------------------------------------------------------------------------------
@@ -299,7 +316,7 @@ def test_logs_hold_no_model_output_or_facts(tmp_path: Path, monkeypatch: pytest.
 
 def test_main_uses_todays_utc_date(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """The clock is frozen (QA lead: a run across UTC midnight made the real clock flaky). Sunday
-    23:30 UTC is already Monday in UTC+1, so a local-time date would start a week later."""
+    23:30 UTC is already Monday in UTC+1, so a local-time date would make the script due a day late."""
     dirs, _ = setup(tmp_path, monkeypatch, count=1)
 
     class FrozenClock(datetime):
@@ -311,7 +328,7 @@ def test_main_uses_todays_utc_date(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     monkeypatch.setattr(batch, "datetime", FrozenClock)
     assert batch.main([str(dirs.sources), str(dirs.queue), str(dirs.out)]) == 0
     [script] = dirs.written().values()
-    assert script.publish_after == MONDAY
+    assert script.publish_after == FIRST_DUE
 
 
 # --- the PR body (R13.1) --------------------------------------------------------------------------
@@ -471,19 +488,19 @@ def test_flags_and_left_out_come_first() -> None:
 
 
 def test_acceptance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """7 unused sources give 7 approved scripts and a PR body; a failing line is rewritten once and
-    then flagged; budgets hold; an over-long body raises."""
+    """7 unused sources give SCRIPTS_PER_BATCH approved scripts and a PR body; a failing line is
+    rewritten once and then flagged; budgets hold; an over-long body raises."""
     dirs, fake = setup(tmp_path, monkeypatch, count=8)
     use_up(dirs, "published", 8)
     fake.check = lambda name, n, i: "UNSUPPORTED" if name == slug(3) and i == 6 else "SUPPORTED"
     assert run(dirs) == 0
     written = dirs.written()
-    assert sorted(n for n in written if not n.startswith("old-")) == [slug(n) for n in range(1, 8)]
+    assert sorted(n for n in written if not n.startswith("old-")) == [slug(n) for n in range(1, BATCH + 1)]
     within_budget(fake)
     assert [c[2] for c in fake.calls if c[1] == slug(3)].count("rewrite") == 1
     body = dirs.body()
     assert body.index("checker says unsupported 6") < min(body.index(s.hook) for s in written.values()
                                                           if not s.id.startswith("old-"))
-    for name in (slug(n) for n in range(1, 8)):
+    for name in (slug(n) for n in range(1, BATCH + 1)):
         assert written[name].description in body
     test_over_long_body_raises_instead_of_cutting()
