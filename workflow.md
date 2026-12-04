@@ -332,8 +332,8 @@ Re-planned 2026-12-01 (`.harness/handoffs/p3c-replan-animation.md`): diagram sce
 ```
 done: p3c-voice-samples, p3c-render-spike, p3c-motion-spike, p3c-blender-spike, p3c-flux-client, p3c-contracts-voice
 done 2026-12-02: p3c-voice-liam, p3c-diagram-spike, p3c-contracts-voice-liam, p3c-contracts-script, p3c-contracts-diagram-script, p3c-validate-images, p3c-syllables, p3c-contracts-render, p3c-contracts-render-rest, p3c-contracts-diagram-render, p3c-overlays, p3c-compose-stills, p3c-paint, p3c-batch-images, p3c-writer-images, p3c-compose-motion, p3c-weekly-images, p3c-diagram, p3c-router-paint
-done 2026-12-03: p3c-router-diagram, p3c-retire-host
-open: p3c-cso and p3c-audit, then the rest below
+done 2026-12-03: p3c-router-diagram, p3c-retire-host, p3c-cso, p3c-audit, p3c-render-fixes
+open: p3c-statement-check, p3c-diagram-scenes, then the rest below
 wave 9: p3c-diagram
 wave 9b: p3c-compose-motion
 wave 10: p3c-router-paint                      (M1 painted re-render)
@@ -397,6 +397,8 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3c-router-paint | done (PR #257) | painted shots and overlays, host modules deleted; merged before visual QA, so the M1 re-render runs on main |
 | p3c-router-diagram | done (PR #260) | diagram scripts get one background, one diagram per keyed scene and a statement per scene; heavy acceptance green in CI; visual QA waits for the M1b render |
 | p3c-retire-host | done (PR #261) | host constants, HostArt and host assets removed; DATA_PANEL, CARD_FONT_SIZE and CARD_ACCENT_RGB kept (still used) |
-| p3c-render-fixes | open | ripples black strip at the right edge (high) and the last scene's fog ending before its overlay (medium), from the M1 visual QA |
+| p3c-cso | done (PR #264) | threat model v4 for Cloudflare paintings and diagram scenes; owner signed off 2026-12-03; P3c-1 fixed by p3c-statement-check |
+| p3c-audit | done (PR #265) | Auditor report for Cloudflare, FLUX.1 schnell and YouTube terms; owner approved 2026-12-03 |
+| p3c-render-fixes | done (PR #267) | ripples gbrp round trip on an aligned width; last reveal runs to the overlay end; heavy test green in CI; visual QA of a fresh render still owed |
 | p3c-statement-check | open | threat model P3c-1 (go-live blocker): statement line shown in the PR body, capped, numbers exact-checked; compare values share one unit (owner 2026-12-03) |
 | p3c-diagram-scenes | open | M1b visual QA (owner 2026-12-03): a keyless scene clears the diagram and shows its statement large; labels keep their written case; then the M1b re-render |
