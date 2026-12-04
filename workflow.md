@@ -284,7 +284,7 @@ Specialist reviews: security for p4-youtube and p4-daily-workflow. No visual QA:
 | p4c-ci-lock-resolve | done, merged 2026-11-25 (PR #179) | `lock-resolve` job in `ci.yml`; making it a required check is the owner's step |
 | p4d-gemini-quota-guard | done, merged 2026-11-25 (PR #181, contracts #182) | daily-quota 429 and repeated Gemini errors stop the weekly batch; real request count logged |
 | p4c-lock-pin-5 | done, merged 2026-11-25 (PR #176) | num2words back to 0.5.6, num2words, docopt and srsly ignored in Dependabot; render.yml run green on main |
-| p4e-batch-split | planned 2026-12-04 (contracts on `plan/p4e-batch-split`) | Workflow A twice a week, 4 scripts each, due 3 days after the run; security review (workflow and batch.py) |
+| p4e-batch-split | done (PR #280; contracts #278, PLAN.md #279) | Workflow A twice a week, 4 scripts each, due 3 days after the run; security review (workflow and batch.py) |
 
 ## Phase 4b module order
 
@@ -309,7 +309,7 @@ Specialist reviews: security for p4b-youtube, p4b-pick-ledger, p4b-ledger-workfl
 Planned 2026-12-04 by the Architect (`.harness/handoffs/p4e-batch-split-plan.md`) after the owner split Workflow A into two runs a week of 4 scripts. Task file: `.harness/tasks/phase4e/00_batch_split.yaml`. The contracts commit on `plan/p4e-batch-split` (constants, tests, docs) merges right before the implementation: its tests are skipped as pending until then, but on its own it sets 4 scripts while the Sunday cron and next-Monday dates stay.
 
 ```
-wave 1: p4e-batch-split                              (security review; owner re-enables weekly-scripts after merge)
+done 2026-12-04: p4e-batch-split (weekly-scripts stays disabled until M2)
 ```
 
 Status row in the `### Phase 4 status` table above.
