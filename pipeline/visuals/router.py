@@ -126,7 +126,8 @@ def build_scenes_ass(script: Script, timings: list[WordTiming], *, painted: bool
       with the scene's camera (DEFAULT_CAMERA when absent), dimmed under an overlay, fading in over
       SCENE_FADE_S at every scene start but the first.
     - Both: overlays.overlay_events for each scene with an overlay, over its span.
-    - A DIAGRAM_TEMPLATES script with a `diagram` key in any scene: diagram_lines instead.
+    - A DIAGRAM_TEMPLATES script with a `diagram` key in any scene: diagram_lines instead, and
+      `painted` is ignored.
     The last scene's events run to timings[-1].end + SCENE_TAIL_S; compose's -shortest cuts them.
     """
     spans = scene_spans(script, timings)
@@ -149,17 +150,18 @@ def build_scenes_ass(script: Script, timings: list[WordTiming], *, painted: bool
 
 
 def diagram_lines(script: Script, spans: list[Span], last: float) -> list[str]:
-    """A diagram video's events, back to front: the background from 0 to `last`, each keyed scene's
-    diagram from its span's start to the next keyed scene's start (or `last`), so a scene with no key
-    holds the diagram before it, then every scene's statement over its own span (the last to `last`).
+    """A diagram video's events, back to front: the background from 0 to `last`, then per scene over
+    its own span (the last scene's to `last`): a keyed scene's diagram and its statement as the top
+    line; a scene with no key only its statement, large, so no diagram is held over it.
     No set, no overlays, no images.
     """
-    keyed = [(sp, sc.visual.data) for sp, sc in zip(spans, script.scenes, strict=True)
-             if "diagram" in sc.visual.data]
-    ends = [sp.start for sp, _ in keyed[1:]] + [last]
     lines = diagram.background_events(0.0, last)
-    for (sp, data), end in zip(keyed, ends, strict=True):
-        lines += diagram.diagram_events(data["diagram"], data["items"], sp.start, end)
     for sp, sc in zip(spans, script.scenes, strict=True):
-        lines += diagram.statement_events(sc.on_screen_text, sp.start, last if sp is spans[-1] else sp.end)
+        data = sc.visual.data
+        end = last if sp is spans[-1] else sp.end
+        if "diagram" in data:
+            lines += diagram.diagram_events(data["diagram"], data["items"], sp.start, end)
+            lines += diagram.statement_events(sc.on_screen_text, sp.start, end)
+        else:
+            lines += diagram.big_statement_events(sc.on_screen_text, sp.start, end)
     return lines
