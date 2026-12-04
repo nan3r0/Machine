@@ -297,6 +297,12 @@ SCRIPT_ATTEMPTS = 2  # write_script calls the batch makes per script: first try 
 WRITER_MAX_CALLS_PER_BATCH = SCRIPTS_PER_BATCH * SCRIPT_ATTEMPTS
 CHECKER_MAX_CALLS_PER_BATCH = SCRIPTS_PER_BATCH * SCRIPT_ATTEMPTS
 GEMINI_FREE_DAILY_REQUESTS = 20  # the writer model's free-tier limit (HTTP 429 of the 2026-11-23 run)
+# Sent as generation_config.thinking_level for the models listed; others get the API default. The
+# writer's default (medium on gemini-3.8-flash) is the likely cause of its 120 s timeouts in run
+# 47417689664. 3.8 Flash refuses "minimal" (HTTP 400); the checker already defaults to minimal.
+GEMINI_THINKING_LEVELS = {WRITER_MODEL: "low"}
+# Bounds each blocking socket operation (connect, each read), not the whole call. The response is
+# not streamed, so in practice it bounds the time until Gemini answers.
 GEMINI_TIMEOUT_S = 120
 GEMINI_RETRY_WAIT_S = 10  # wait before the single retry after HTTP 429, a 5xx or a timeout
 # Scripts in a row left out by GeminiError before the batch stops; an outage would burn the quota.

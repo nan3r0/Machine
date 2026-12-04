@@ -524,3 +524,11 @@ How it was caught: owner-requested visual QA of the M1 render frames (runs 47031
 Fix: p3c-render-fixes (PR #267) pads the clip to 1120 px with replicated edge pixels before gbrp and crops back after. The locked pixel test `tests/render/test_ripples_edge.py` passed in CI, and visual QA of fresh renders (runs 47336044746 and 47336099195) found no strip. Which alignment (16 or 32) the conversion needs was not isolated; 1120 covers both.
 Rule going forward: any filter that changes pixel format or displaces pixels on a 1080 px wide frame is checked at the frame edges (first and last columns, top and bottom rows), not only in the middle.
 Test added: `tests/render/test_ripples_edge.py` (heavy, CI only).
+
+### 2026-12-04: the Gemini retry hid its first failure, so M2's timeouts could not be diagnosed
+What happened: M2 (weekly-scripts run 47417689664) left out 3 scripts with "Gemini request timed out twice". The third took 134 s, not 250 s, so one of its attempts failed fast, yet the message said "twice" and named no other reason. Nothing logged elapsed time, request size or token counts, so "Gemini was slow" and "our request is heavy" could not be told apart. Runs on 2026-11-23 and 2026-11-29 show the same 250 s and 130 s gaps with the smaller pre-Phase 3c prompt.
+Why it happened (root cause, not symptom): the client logged nothing per attempt and built its final message from the last attempt only. The writer also never set a thinking level, so gemini-3.8-flash thought at its default (medium) under a 120 s limit.
+How it was caught: timing the warning lines of the M2 log against GEMINI_TIMEOUT_S and GEMINI_RETRY_WAIT_S.
+Fix: p4e-writer-timeout: the writer sends thinking level low, every HTTP attempt logs its outcome, seconds, request bytes and token counts, and "twice" is said only when both attempts timed out.
+Rule going forward: a client that retries logs every attempt (outcome and elapsed time), not only the final error. Each model's thinking level is chosen on purpose: set it, or note in constants why its default is fine.
+Test added: `tests/script/test_gemini_timing.py`.
