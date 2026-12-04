@@ -333,8 +333,8 @@ Re-planned 2026-12-01 (`.harness/handoffs/p3c-replan-animation.md`): diagram sce
 done: p3c-voice-samples, p3c-render-spike, p3c-motion-spike, p3c-blender-spike, p3c-flux-client, p3c-contracts-voice
 done 2026-12-02: p3c-voice-liam, p3c-diagram-spike, p3c-contracts-voice-liam, p3c-contracts-script, p3c-contracts-diagram-script, p3c-validate-images, p3c-syllables, p3c-contracts-render, p3c-contracts-render-rest, p3c-contracts-diagram-render, p3c-overlays, p3c-compose-stills, p3c-paint, p3c-batch-images, p3c-writer-images, p3c-compose-motion, p3c-weekly-images, p3c-diagram, p3c-router-paint
 done 2026-12-03: p3c-router-diagram, p3c-retire-host, p3c-cso, p3c-audit, p3c-render-fixes
-done 2026-12-04: p3c-statement-check, p3c-diagram-scenes, p3c-qa-lead
-open: p3c-phase-review
+done 2026-12-04: p3c-statement-check, p3c-diagram-scenes, p3c-qa-lead, p3c-phase-review
+open: M2 (owner's first Workflow A run, R13.5)
 wave 9: p3c-diagram
 wave 9b: p3c-compose-motion
 wave 10: p3c-router-paint                      (M1 painted re-render)
@@ -404,3 +404,4 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3c-statement-check | done (PR #270) | statement line capped at 40, numbers exact-checked, shown on a Text: line in the PR body; one unit per compare; closes P3c-1 |
 | p3c-diagram-scenes | done (PR #271) | keyless scenes clear the diagram and show their statement large; labels keep their written case; heavy render test green in CI; the diagram-demo re-render passed visual QA (run 47346241028) |
 | p3c-qa-lead | done | read-only review of CI reports run 47346800257; 14 proposed tests in the handoff and backlog; its voice-end bug was refuted (align clamps word ends) |
+| p3c-phase-review | done | Phase 3c code can close; F1 cadence, F2 R22.3 rewrite and F3 Sunday cron are owner items before M2 and go-live (backlog) |
