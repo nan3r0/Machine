@@ -4,13 +4,19 @@ Interactions API, documented shape read 2026-11-16 (PRD.md section 7). Request:
 `POST constants.GEMINI_ENDPOINT` with headers `Content-Type: application/json`,
 `x-goog-api-key: <key>` and `Api-Revision: constants.GEMINI_API_REVISION`, and the JSON body
 `{"model": model, "input": prompt, "response_format": {"type": "text", "mime_type":
-"application/json", "schema": schema}}`, plus `"generation_config": {"temperature": t}` only when a
-temperature is given. Response: `{"status": "completed", "steps": [{"type": "model_output",
-"content": [{"type": "text", "text": "..."}]}], ...}`.
+"application/json", "schema": schema}}`, plus `"generation_config"` only when it has something:
+`"temperature": t` when a temperature is given and `"thinking_level"` when
+`constants.GEMINI_THINKING_LEVELS` names the model. Response: `{"status": "completed", "steps":
+[{"type": "model_output", "content": [{"type": "text", "text": "..."}]}], "usage": {...}, ...}`.
+
+Every HTTP attempt logs one INFO record on the module logger: model, attempt number, outcome,
+elapsed time, request size and, on success, the token counts from `usage`. Never the key, the
+prompt, the answer or an error body.
 """
 
 import http.client
 import json
+import logging
 import os
 import re
 import time
@@ -24,7 +30,9 @@ _EXCERPT_CHARS = 200
 _UNEXPECTED_SHAPE = "Gemini response has an unexpected shape"
 # "20 requests per day" and quota ids such as "GenerateRequestsPerDayPerProjectPerModel-FreeTier".
 _PER_DAY = re.compile(r"per\s?day", re.IGNORECASE)
+_TOKEN_FIELDS = ("total_input_tokens", "total_thought_tokens", "total_output_tokens")
 
+log = logging.getLogger(__name__)
 requests_sent = 0
 
 
@@ -56,9 +64,15 @@ def generate_json(
     x-goog-api-key header: never in the URL, a log record or an exception message. A missing or
     blank key raises GeminiError naming GEMINI_API_KEY before any request.
 
+    The request asks for the model's thinking level from `constants.GEMINI_THINKING_LEVELS`, if it
+    has one there, so callers keep this signature.
+
     Sends with `opener.open(request, timeout=constants.GEMINI_TIMEOUT_S)`, an opener that never
-    follows redirects. HTTP 429, any 5xx and a timeout are retried once after
-    `time.sleep(constants.GEMINI_RETRY_WAIT_S)`; if the retry fails too, GeminiError. A 429 whose
+    follows redirects. The timeout bounds each blocking socket operation, not the whole call; the
+    response is not streamed, so in practice it bounds the wait for Gemini's answer. HTTP 429, any
+    5xx and a timeout are retried once after `time.sleep(constants.GEMINI_RETRY_WAIT_S)`; if the
+    retry fails too, GeminiError. Its message says "timed out twice" only when both attempts timed
+    out; each attempt's own outcome is in its log record. A 429 whose
     full error body names a per-day limit (`_PER_DAY`) is not retried: GeminiQuotaError at once, also
     when it is the retry's answer. A 429 whose body cannot be read is an ordinary 429. Any other
     failure raises GeminiError at once with no retry: any 3xx (a redirect would re-send the key
@@ -75,6 +89,13 @@ def generate_json(
     errors, timeouts and retries alike), never a call that fails on a missing key. Callers take a
     difference to count their own requests.
 
+    Each attempt, the ones that raise included, logs one INFO record: `<model> attempt <n>:
+    <outcome>, <x.x> s, <n> bytes`, where the outcome is "ok", "HTTP <code>", "timed out" or the
+    exception type name, the time is `time.monotonic()` around that attempt and the size is the
+    request body's. On "ok" the record adds "<i> input, <t> thought, <o> output tokens" when the
+    response's `usage` holds all three as ints; the response is untrusted, so nothing else from it
+    is logged.
+
     The returned text is the text parts of the model_output steps joined in order. The output is
     untrusted: it is only parsed here, and callers validate it.
     """
@@ -86,11 +107,17 @@ def generate_json(
         "input": prompt,
         "response_format": {"type": "text", "mime_type": "application/json", "schema": schema},
     }
+    generation_config: dict[str, Any] = {}
     if temperature is not None:
-        payload["generation_config"] = {"temperature": temperature}
+        generation_config["temperature"] = temperature
+    if model in constants.GEMINI_THINKING_LEVELS:
+        generation_config["thinking_level"] = constants.GEMINI_THINKING_LEVELS[model]
+    if generation_config:
+        payload["generation_config"] = generation_config
+    data = json.dumps(payload).encode("utf-8")
     request = urllib.request.Request(
         constants.GEMINI_ENDPOINT,
-        data=json.dumps(payload).encode("utf-8"),
+        data=data,
         headers={
             "Content-Type": "application/json",
             "x-goog-api-key": key,
@@ -98,38 +125,64 @@ def generate_json(
         },
         method="POST",
     )
-    raw = _send_with_one_retry(request, model, key)
+    raw = _send_with_one_retry(request, model, key, len(data))
     return _parse_answer(raw)
 
 
-def _send_with_one_retry(request: urllib.request.Request, model: str, key: str) -> bytes:
+def _send_with_one_retry(request: urllib.request.Request, model: str, key: str, size: int) -> bytes:
     global requests_sent
+    timeouts = 0
     for attempt in (1, 2):
         requests_sent += 1
+        started = time.monotonic()
         try:
             with _OPENER.open(request, timeout=constants.GEMINI_TIMEOUT_S) as response:
                 body: bytes = response.read()
-                return body
         except urllib.error.HTTPError as error:
             error_text = _read_body(error, key)
+            _log_attempt(model, attempt, f"HTTP {error.code}", started, size)
             if error.code == 429 and error_text is not None and _PER_DAY.search(error_text):
                 raise GeminiQuotaError(_http_message(error, model, error_text)) from None
             retryable = error.code == 429 or error.code >= 500
             if not retryable or attempt == 2:
                 raise GeminiError(_http_message(error, model, error_text)) from None
-        except TimeoutError:
-            if attempt == 2:
-                raise GeminiError("Gemini request timed out twice") from None
-        except urllib.error.URLError as error:
-            if not isinstance(error.reason, TimeoutError):
-                raise GeminiError(f"Gemini request failed: {type(error.reason).__name__}") from None
-            if attempt == 2:
-                raise GeminiError("Gemini request timed out twice") from None
         except (OSError, http.client.HTTPException) as error:
-            # Last, since TimeoutError and URLError are OSErrors with their own rules above.
-            raise GeminiError(f"Gemini request failed: {type(error).__name__}") from None
+            # After HTTPError, which is an OSError too. A URLError carries the real cause in `reason`.
+            cause = error.reason if isinstance(error, urllib.error.URLError) else error
+            if not isinstance(cause, TimeoutError):
+                _log_attempt(model, attempt, type(cause).__name__, started, size)
+                raise GeminiError(f"Gemini request failed: {type(cause).__name__}") from None
+            _log_attempt(model, attempt, "timed out", started, size)
+            timeouts += 1
+            if attempt == 2:
+                what = "timed out twice" if timeouts == 2 else "retry timed out"
+                raise GeminiError(f"Gemini request {what}") from None
+        else:
+            _log_attempt(model, attempt, "ok", started, size, _token_counts(body))
+            return body
         time.sleep(constants.GEMINI_RETRY_WAIT_S)
     raise AssertionError("unreachable")
+
+
+def _log_attempt(model: str, attempt: int, outcome: str, started: float, size: int, tokens: str = "") -> None:
+    elapsed = time.monotonic() - started
+    log.info("%s attempt %d: %s, %.1f s, %d bytes%s", model, attempt, outcome, elapsed, size, tokens)
+
+
+def _token_counts(raw: bytes) -> str:
+    """The log suffix with the input, thought and output token counts from the response's usage, or
+    "" when any of them is missing or not an int. Never raises: `_parse_answer` reports a bad
+    response."""
+    try:
+        usage = json.loads(raw).get("usage")
+    except (ValueError, RecursionError, AttributeError):
+        return ""
+    if not isinstance(usage, dict):
+        return ""
+    counts = [usage.get(field) for field in _TOKEN_FIELDS]
+    if not all(type(count) is int for count in counts):
+        return ""
+    return ", {} input, {} thought, {} output tokens".format(*counts)
 
 
 def _read_body(error: urllib.error.HTTPError, key: str) -> str | None:
