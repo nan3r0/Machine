@@ -403,4 +403,4 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3c-render-fixes | done (PR #267) | ripples gbrp round trip on an aligned width; last reveal runs to the overlay end; heavy test green in CI; visual QA of a fresh render still owed |
 | p3c-statement-check | done (PR #270) | statement line capped at 40, numbers exact-checked, shown on a Text: line in the PR body; one unit per compare; closes P3c-1 |
 | p3c-diagram-scenes | done (PR #271) | keyless scenes clear the diagram and show their statement large; labels keep their written case; heavy render test green in CI; the diagram-demo re-render passed visual QA (run 47346241028) |
-| p3c-qa-lead | done | read-only review of CI reports run 47346800257; 15 proposed tests and one probable bug (router and compose disagree on the voice end) in the handoff and backlog |
+| p3c-qa-lead | done | read-only review of CI reports run 47346800257; 14 proposed tests in the handoff and backlog; its voice-end bug was refuted (align clamps word ends) |
