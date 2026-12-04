@@ -516,3 +516,11 @@ How it was caught: the orchestrator found zero check runs on both heads (`gh api
 Fix: main CI ran after each merge and both runs were green (085cfcf, 9502683).
 Rule going forward: before calling a PR ready, confirm its head commit has a finished CI run. If none started, retrigger it (Update branch, or close and reopen the PR) rather than merging.
 Test added: none, and why: a process rule, not code.
+
+### 2026-12-03: a pixel format round trip blacked out the right edge of every ripples shot
+What happened: every ripples shot in the M1 renders had a black, jagged strip about 8 px wide down the right edge, from the calm top (y 672) to the bottom.
+Why it happened (root cause, not symptom): `_ripples` converted the lower clip to gbrp and back at the frame width, 1080 px, which is not a multiple of 16 or 32. The conversion lost the rightmost columns. No light test looked at the frame edges, and the heavy test only checked that the video rendered.
+How it was caught: owner-requested visual QA of the M1 render frames (runs 47031596465 and 47031654506).
+Fix: p3c-render-fixes (PR #267) pads the clip to 1120 px with replicated edge pixels before gbrp and crops back after. The locked pixel test `tests/render/test_ripples_edge.py` passed in CI, and visual QA of fresh renders (runs 47336044746 and 47336099195) found no strip. Which alignment (16 or 32) the conversion needs was not isolated; 1120 covers both.
+Rule going forward: any filter that changes pixel format or displaces pixels on a 1080 px wide frame is checked at the frame edges (first and last columns, top and bottom rows), not only in the middle.
+Test added: `tests/render/test_ripples_edge.py` (heavy, CI only).

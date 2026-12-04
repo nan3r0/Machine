@@ -73,6 +73,7 @@ The queue runs at 7 videos a week. The sources last about two weeks.
 1. Every second weekend, add about 14 new `sources/*.yaml` files by pull request. Follow the content rules in PLAN.md section 4. You review the facts yourself.
 2. Merge the refill before the Sunday run of the weekly-scripts workflow (Workflow A).
 3. When the batch pull request body says "sources exhausted", or a daily run stops with "queue empty", refill first. A "queue empty" run publishes nothing, so it is safe to leave red until the refill lands.
+4. In the weekly scripts pull request, a chart or steps script shows a "Text:" line under some scenes. That is the statement the video draws on screen for that scene. Read it like the narration: its numbers are checked against the cited facts, its words are not.
 
 ## 6. `lock-resolve` is red on a pull request
 
