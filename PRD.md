@@ -113,7 +113,7 @@ Goal: every video shows the recurring host, flat parallax sets and, where the sc
 **R19. Scene data and fallbacks.**
 - R19.1 `visual.data` holds only the optional keys `set` (one of `SET_IDS`; never `HOST_BACKDROP_SET`), `pose` (`POSES`), `camera` (`CAMERA_MOVES`) and `items` (1 to `VISUAL_ITEMS_MAX` `{label, value}` strings, only on chart, steps and map scenes). No schema change; Phase 2 scripts with `{}` stay valid. (2026-12-03: the host is retired, so `pose`, `POSES` and `HOST_BACKDROP_SET` no longer exist; R19c.1 and the diagram rules replace this criterion.)
 - R19.2 Caps: label `VISUAL_LABEL_MAX_CHARS`, value `VISUAL_VALUE_MAX_CHARS`, at most `VISUAL_DATA_SCENES_MAX` data scenes and `VISUAL_TEXT_MAX_CHARS` of item text a script. Chart with 2 or more items needs plain-number values; steps values are all empty or all set; map has exactly one item. Every label and value passes the published-field text rules.
-- R19.3 Fallbacks: `{}` gives the template's default set, `talk` and `push_in`; a data type without items is drawn as a story scene.
+- R19.3 Fallbacks (Phase 3c): a story or map script with no painting, or a chart or steps script with no `diagram` key, renders on its template's flat set (`DEFAULT_SET`) for the whole video; a scene without `camera` gets `DEFAULT_CAMERA` (`push_in`).
 
 **R20. Layers, layout and timing.**
 - R20.1 One `scenes.ass` under the captions holds the overlays and, on the set fallback, the set layers, all libass; no new dependency, no FFmpeg drawtext. The paintings, motion layers and the O2 reveal are FFmpeg inputs and filters (Phase 3c, host and data cards retired).
@@ -124,13 +124,13 @@ Goal: every video shows the recurring host, flat parallax sets and, where the sc
 
 **R21. Writer and PR body.**
 - R21.1 The writer picks each scene's visual in the same single Gemini call; a broken visual falls back in code with no retry.
-- R21.2 The PR body shows each scene's set, pose and items as same-line code spans and stays under `PR_BODY_MAX_CHARS` at every cap.
+- R21.2 (Phase 3c) The PR body shows each scene's camera and motion ("Shot:"), overlay ("Overlay:") and diagram with its items ("Diagram:") as same-line code spans and stays under `PR_BODY_MAX_CHARS` at every cap (R21c.4, R21d.3).
 - R21.3 An item label or value that the scene's cited facts do not back is flagged and the scene becomes a story scene keeping its set (D4).
 
 **R22. Manual milestones.**
 - R22.1 M0: spike stills and the host still sheet approved by the owner (done 2026-11-25 and 2026-11-26).
-- R22.2 M1: the owner dispatches `render.yml` on the p3-wiring branch for `sample-65s` and `tests/fixtures/scripts/demo-data.json`, visual QA reviews the frames, and the owner watches the mp4.
-- R22.3 M2: the first Workflow A run (R13.5) opens a PR whose scripts choose sets and poses.
+- R22.2 M1: the owner dispatches `render.yml` for `sample-65s` and `tests/fixtures/scripts/paint-demo.json`, rendered with their committed paintings in `queue/images/`, visual QA reviews the frames, and the owner watches the mp4s. diagram-demo is M1b (R20d.4).
+- R22.3 M2 (rewritten 2026-12-04): the first Workflow A run (R13.5) opens a scripts PR in which every story and map script has image prompts in its queue JSON (R19c.1) and a committed `queue/images/<id>/<n>.jpg` for each prompt (R20.6); every chart and steps script has at least one diagram, and the PR body shows its diagrams and each non-blank `on_screen_text` as a "Text:" line (R21d.3); and the owner reads the PR body, flags included, on a phone and finds it readable.
 
 ### Phase 3c: painted scenes (script side)
 
@@ -303,6 +303,8 @@ Assumed by Claude (owner can overrule):
 - 2026-12-03: Owner decisions from the M1b visual QA of diagram-demo: (a) a diagram-script scene with no diagram shows its statement large and centred in `DIAGRAM_AREA`; (b) a scene with no diagram key clears the previous diagram instead of holding it (replaces the 2026-12-01 hold rule); (c) units and value suffixes keep their written case, labels are not upper-cased over them; (d) a compare diagram uses one unit across its items, and validate rejects mixed units.
 - 2026-12-03: The P3c-1 fix and decisions (a) to (d) above are planned in `.harness/handoffs/p3c-diagram-fixes-plan.md`. The statement line is shown in the PR body, capped at `ON_SCREEN_TEXT_MAX_CHARS` (40), and shares `DIAGRAM_TEXT_MAX_CHARS` (raised to 320) with the labels and values. Its numbers get the exact check; its words are not checked, because a title-case line would read as names (p3c-statement-check). Decisions (a) to (d) are task p3c-diagram-scenes, except the one-unit compare rule, which is in p3c-statement-check. R19d.2 to R19d.4, R20d.1, R20d.3, R21d.2 and R21d.3 changed.
 - 2026-12-04: Owner signed off threat model v4.1 (P3c-1 closed by p3c-statement-check, #270), which replaces the v4 sign-off as the go-live gate.
+- 2026-12-04: Owner approved the rewrite of R22.3 (M2 pass line) after p3c-phase-review F2; R19.3, R21.2 and R22.2 updated to the painted and diagram paths.
+- 2026-12-04: Owner set the cadence to one video a day, 7 a week, matching R18 and `SCRIPTS_PER_BATCH` 7 (p3c-phase-review F1). This replaces the 2026-12-03 p3c-audit advice to keep 3 to 4 a week until monetisation; the YouTube inauthentic-content risk stays accepted, with painting style rotation and mixed scene types after go-live (backlog).
 
 ## 8. Open questions
 
