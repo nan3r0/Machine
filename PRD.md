@@ -97,10 +97,10 @@ Goal: Workflow A opens a real pull request of 7 fact-checked scripts, with flags
 
 **R13. Approval pull request (Workflow A).**
 - R13.1 The PR body lists every flag first, then per script the hook, each line's narration with its fact texts and urls, and the title, description and tags verbatim. It stays under `PR_BODY_MAX_CHARS`; an over-long body fails the run instead of being cut. Every model-derived string (flag reasons, hook, narration, title, description, tags) sits inside a code block or span that its text cannot close, so no link, image, HTML or @mention from the model renders.
-- R13.2 `weekly_scripts.yml` runs on Sunday 06:00 UTC and by hand. The Gemini key is only in the job that calls Gemini, which has a read-only token; only the job that opens the PR has write permissions, and it holds no other secret. The Cloudflare secrets are only in the read-only paint job (Phase 3c).
+- R13.2 `weekly_scripts.yml` runs on Wednesday and Saturday 06:00 UTC and by hand (Sunday until 2026-12-04). The Gemini key is only in the job that calls Gemini, which has a read-only token; only the job that opens the PR has write permissions, and it holds no other secret. The Cloudflare secrets are only in the read-only paint job (Phase 3c).
 - R13.3 Every file in `.github/workflows/` passes the safety rules, and any job-level write permission or secret must be on an explicit per-job allowlist (CSO P1-6).
 - R13.4 CSO P1-1 is decided and recorded in section 7 before the Gemini key is added to the repo.
-- R13.5 Manual: the owner runs Workflow A; a PR with 7 scripts opens and its flags read well on the GitHub mobile app.
+- R13.5 Manual: the owner runs Workflow A; a PR with `SCRIPTS_PER_BATCH` scripts (7 until 2026-12-04, now 4) opens and its flags read well on the GitHub mobile app.
 - R13.6 Phase-end QA Lead, CSO and Auditor reviews are done, `docs/threat-model.md` covers Phase 2, and the owner has approved the audit report.
 - R13.7 CSO P2-1 to P2-6 are closed before the first live run of Workflow A: the key job installs only hash-checked packages, the PR adds only new id-named scripts, a read-only job re-checks the queue before the PR opens, runs never overlap, published fields reject bare domains and look-alike URL forms, and the Gemini client refuses redirects.
 
@@ -195,7 +195,7 @@ Goal: Workflow B publishes one approved script a day to YouTube with the owner's
 
 **R17. Manual first live run.** The owner adds the secrets (after O1) and dispatches Workflow B once: the video is public on the channel, carries the expected disclosure, and the record is on the `ledger` branch.
 
-**R18. Go-live** (leaving the schedule on unattended): threat model v3.1 signed off; the Phase 4 Auditor report approved; O1 implemented; the `main` and `ledger` rulesets and the agent deny rules in place (P1-2); the hashed render install (P1-4 heavy half), the run binding (P4-1), the paid placement flag (F1) and the weekly audit (F7) merged; artifact and log retention set to 30 days or less (F8); cadence decided (done: 7 a week, refill every two weeks).
+**R18. Go-live** (leaving the schedule on unattended): threat model v3.1 signed off; the Phase 4 Auditor report approved; O1 implemented; the `main` and `ledger` rulesets and the agent deny rules in place (P1-2); the hashed render install (P1-4 heavy half), the run binding (P4-1), the paid placement flag (F1) and the weekly audit (F7) merged; artifact and log retention set to 30 days or less (F8); cadence decided (done: 7 a week from two Workflow A runs of 4, refill about 16 sources every two weeks).
 
 ### Later phases
 
@@ -252,7 +252,7 @@ Confirmed by the owner:
   - D2: Workflow A writes into `queue/approved/` on its PR branch; merging is approval. No `queue/pending/`, no `on_merge_approve.yml`.
   - D3: The queue files are the ledger (approved and published). No `data/used_facts.json`. `queue/published/` is append-only.
   - D4: Hand-curated `sources/` only. NotebookLM or a Gemini notebook may be used by hand to help refill sources; no API and no task for it.
-  - D5: Writer `gemini-3.8-flash`, checker `gemini-3.5-flash-lite` (different models; no `gemini-2.5-*` and no preview model). Ids live only in `pipeline/constants.py`. The checker runs at temperature 0 and every verdict names its supporting fact id. At most 14 writer and 14 checker calls per batch.
+  - D5: Writer `gemini-3.8-flash`, checker `gemini-3.5-flash-lite` (different models; no `gemini-2.5-*` and no preview model). Ids live only in `pipeline/constants.py`. The checker runs at temperature 0 and every verdict names its supporting fact id. At most 14 writer and 14 checker calls per batch (8 and 8 since the 2026-12-04 batch split).
   - D6: No URLs in any published field; title 100 characters, description 1000, at most 10 tags of 30 characters and 500 in total. The 65 s sample keeps its NOAA credit by name only.
   - D7: Phase 2 runs at Stage 0; Loom is built later.
   - D8: Deferred: vacation-mode count, fallback text provider, `hook_stats.json` input, a `script/prompts/` folder.
@@ -304,7 +304,8 @@ Assumed by Claude (owner can overrule):
 - 2026-12-03: The P3c-1 fix and decisions (a) to (d) above are planned in `.harness/handoffs/p3c-diagram-fixes-plan.md`. The statement line is shown in the PR body, capped at `ON_SCREEN_TEXT_MAX_CHARS` (40), and shares `DIAGRAM_TEXT_MAX_CHARS` (raised to 320) with the labels and values. Its numbers get the exact check; its words are not checked, because a title-case line would read as names (p3c-statement-check). Decisions (a) to (d) are task p3c-diagram-scenes, except the one-unit compare rule, which is in p3c-statement-check. R19d.2 to R19d.4, R20d.1, R20d.3, R21d.2 and R21d.3 changed.
 - 2026-12-04: Owner signed off threat model v4.1 (P3c-1 closed by p3c-statement-check, #270), which replaces the v4 sign-off as the go-live gate.
 - 2026-12-04: Owner approved the rewrite of R22.3 (M2 pass line) after p3c-phase-review F2; R19.3, R21.2 and R22.2 updated to the painted and diagram paths.
-- 2026-12-04: Owner set the cadence to one video a day, 7 a week, matching R18 and `SCRIPTS_PER_BATCH` 7 (p3c-phase-review F1). This replaces the 2026-12-03 p3c-audit advice to keep 3 to 4 a week until monetisation; the YouTube inauthentic-content risk stays accepted, with painting style rotation and mixed scene types after go-live (backlog).
+- 2026-12-04: Owner set the cadence to one video a day, 7 a week, matching R18 (p3c-phase-review F1; `SCRIPTS_PER_BATCH` became 4 the same day, see below). This replaces the 2026-12-03 p3c-audit advice to keep 3 to 4 a week until monetisation; the YouTube inauthentic-content risk stays accepted, with painting style rotation and mixed scene types after go-live (backlog).
+- 2026-12-04: Owner chose two Workflow A runs a week, 4 scripts each (Wednesday and Saturday 06:00 UTC, about 3 days ahead of use), to fit the writer's free limit of 20 requests a day; 8 scripts a week against 7 published builds a small buffer. Planned as p4e-batch-split (`.harness/handoffs/p4e-batch-split-plan.md`). Assumed by Claude (owner can overrule): a batch's first script is due 3 days after its run, and each scripts PR is merged or closed before the next run, since a run cannot see an unmerged PR's scripts.
 
 ## 8. Open questions
 

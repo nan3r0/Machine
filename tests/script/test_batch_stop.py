@@ -132,9 +132,17 @@ def test_errors_in_a_row_keep_the_scripts_already_written(tmp_path: Path,
     assert "overloaded" not in lines[0]
 
 
+def longer_batch(monkeypatch: pytest.MonkeyPatch, count: int) -> None:
+    """A batch of `count` scripts with its call caps, for error runs longer than SCRIPTS_PER_BATCH."""
+    monkeypatch.setattr(constants, "SCRIPTS_PER_BATCH", count)
+    for cap in ("WRITER_MAX_CALLS_PER_BATCH", "CHECKER_MAX_CALLS_PER_BATCH"):
+        monkeypatch.setattr(constants, cap, count * constants.SCRIPT_ATTEMPTS)
+
+
 def test_fewer_errors_than_the_limit_go_on(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """N-1 errors, a written script (the count restarts), N-1 errors again, one more written."""
     count = 2 * N
+    longer_batch(monkeypatch, count)
     dirs, fake = make_batch(tmp_path, monkeypatch, count=count)
     down = {slug(n) for n in range(1, count + 1)} - {slug(N), slug(count)}
     gemini_down(fake, down)
@@ -148,6 +156,7 @@ def test_a_rejected_answer_breaks_the_run(tmp_path: Path, monkeypatch: pytest.Mo
     """GenerateError means Gemini answered, so a script left out by it is not part of an outage:
     N-1 GeminiErrors, one GenerateError, N-1 GeminiErrors, then a script that is written."""
     count = 2 * N
+    longer_batch(monkeypatch, count)
     dirs, fake = make_batch(tmp_path, monkeypatch, count=count)
     rejected = slug(N)
     down = {slug(n) for n in range(1, count)} - {rejected}
@@ -187,8 +196,8 @@ def test_request_count_is_this_runs_requests(tmp_path: Path, monkeypatch: pytest
 
 def test_acceptance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch,
                     caplog: pytest.LogCaptureFixture) -> None:
-    """Quota on script 3 of 7: scripts 1 and 2 go in the PR with one stop line, sources 4 to 7 get
-    no call, and the run's real request count is logged. A clean run has no stop line."""
+    """Quota on script 3 of SCRIPTS_PER_BATCH: scripts 1 and 2 go in the PR with one stop line, the
+    later sources get no call, and the run's real request count is logged. A clean run has no stop line."""
     caplog.set_level(logging.INFO)
     dirs, fake = make_batch(tmp_path, monkeypatch)
     count_two_per_call(monkeypatch, fake)

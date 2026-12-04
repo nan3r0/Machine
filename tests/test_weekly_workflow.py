@@ -32,7 +32,9 @@ def uses(wf: dict[str, Any], job: str, action: str) -> list[dict[str, Any]]:
 
 def test_triggers() -> None:
     on = workflow()["on"]
-    assert on["schedule"] == [{"cron": "0 6 * * 0"}]
+    # Owner decision 2026-12-04: two runs of SCRIPTS_PER_BATCH a week, Wednesday and Saturday 06:00
+    # UTC, so one run stays under the writer's free daily limit and they never share a UTC day.
+    assert on["schedule"] == [{"cron": "0 6 * * 3"}, {"cron": "0 6 * * 6"}]
     assert "workflow_dispatch" in on
     assert not (on["workflow_dispatch"] or {}).get("inputs"), "vacation-mode counts are deferred (D8)"
     assert set(on) == {"schedule", "workflow_dispatch"}
@@ -88,8 +90,8 @@ def test_open_pr_job() -> None:
 
 
 def test_acceptance() -> None:
-    """Sunday 06:00 UTC and by hand; the key only in the read-only generate job, the Cloudflare
-    secrets only in the read-only paint job; only open-pr writes, with no secret; the file passes
+    """Wednesday and Saturday 06:00 UTC and by hand; the key only in the read-only generate job, the
+    Cloudflare secrets only in the read-only paint job; only open-pr writes, with no secret; the file passes
     the p2-entry-ci rules with its own allowlist."""
     test_triggers()
     test_safe_with_this_files_allowlist()
