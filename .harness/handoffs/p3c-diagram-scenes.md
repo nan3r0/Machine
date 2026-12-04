@@ -44,8 +44,14 @@ Push the branch and open a PR so CI runs the heavy tests. Then the owner re-disp
 ## Docs
 
 - lessons.md (close-out): a layout formula written for two lines must be checked at the new line count. The old `y = mid - offset + 2 * offset * k`, with `offset = spread * size * (n - 1)`, doubles the pitch at three lines. I fixed it before running the centring test, as the plan's prototype had warned.
-- CLAUDE.md Status (close-out): p3c-diagram-scenes done once CI is green.
-- architecture.md / PLAN.md: if either describes the diagram hold over keyless scenes or labels in capitals, it needs updating at close-out (outside paths_allowed).
+- CLAUDE.md Status (close-out): it says "diagram scenes show their statement line across the top (2026-12-02)". That now holds only for keyed scenes; keyless scenes show it large in the area. Mark p3c-diagram-scenes done once CI is green.
+- `.harness/backlog.md` (close-out):
+  - row 60 ("ignores `painted`... say so in the docstring") is closed; the `build_scenes_ass` docstring now says it.
+  - row 62 (M1b QA) closes after the M1b re-render passes visual QA.
+  - row 54: the "ß" to "SS" half is gone (no more `upper()`); the counter box and parentheses halves stay.
+- `workflow.md` row 404: p3c-diagram-scenes moves from open to done.
+- `docs/threat-model.md`: the line refs in 4.5 and 4.14 (`router.py:160-161`, `diagram.py:129`, `:172-204`, `:186-194`, `:199-201`, `:281`) have shifted. Add `big_statement_events` to the escaping list in 4.14; it escapes through the same shared `_statement` code. That is for the CSO at the next threat-model revision.
+- PRD.md R20d.1 and R20d.3 already say what this task built (plan branch). Nothing found in architecture.md, PLAN.md, spec.md or docs/runbook.md (grepped capital, upper, hold, keyless, statement line).
 
 ## Evidence
 
