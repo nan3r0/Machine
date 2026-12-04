@@ -10,11 +10,11 @@ Rules the locked tests read (tests/visuals/test_diagram.py):
   point (x, y) shows at (px + x * sx, py + y * sy), where (px, py) is the `\\pos` or either end of the
   `\\move` and sx, sy are `\\fscx`, `\\fscy` / 100 (1 when absent). No `\\an` other than 7, no `\\org`,
   no rotation. Every drawing but the background lies inside DIAGRAM_AREA (outline included). The
-  statement line above it is statement_events, a separate call, so a scene with no diagram (scene 1,
-  or one holding the diagram before it) still shows its own statement.
+  statement line above it is statement_events, a separate call; a scene with no diagram shows its
+  statement large in the area instead, through big_statement_events.
 - Text is ass_kit text events (Card style, centred unless an `\\an` tag says otherwise), escaped with
-  ass_kit so model text never becomes a tag. Labels show as `label.upper()`; a steps value shows as
-  given, as its own text in its box. Every text fits between SAFE_LEFT_PX and SAFE_RIGHT_PX by widths
+  ass_kit so model text never becomes a tag. Labels and values show as written; a steps value
+  shows as its own text in its box. Every text fits between SAFE_LEFT_PX and SAFE_RIGHT_PX by widths
   measured from the font, and labels sit at DIAGRAM_LABEL_FONT_SIZE or smaller, never under
   DIAGRAM_LABEL_MIN_PX.
 - Numbers count up through `overlays.count_up_events` (called through the module) with
@@ -53,7 +53,7 @@ _BAR_LABEL_ABOVE = 40
 _COMPARE_NUM_X = (_BAR_RIGHT + _R) / 2 + 20
 _STEPS_TOP, _STEPS_BOTTOM, _STEP_GAP, _SLIDE_PX = 530, 1000, 50, 40
 _STATEMENT_Y = sum(c.DIAGRAM_STATEMENT_ZONE) / 2
-_STATEMENT_SPREAD = 0.55  # two lines sit this many sizes above and below the zone's middle
+_STATEMENT_SPREAD = 0.55  # statement lines sit twice this many sizes apart, the block centred
 _MS = 1000
 
 
@@ -124,9 +124,8 @@ def _count(kind: str, value: str, c0: float, end: float, pos: tuple[float, float
 
 def _label(label: str, start: float, end: float, pos: tuple[float, float], width: float,
            align: str = "") -> str:
-    shown = label.upper()
-    size = _fit([shown], c.DIAGRAM_LABEL_FONT_SIZE, width)
-    return _text(escape_ass_text(shown), start, end, f"\\pos({pos[0]:g},{pos[1]:g})", size,
+    size = _fit([label], c.DIAGRAM_LABEL_FONT_SIZE, width)
+    return _text(escape_ass_text(label), start, end, f"\\pos({pos[0]:g},{pos[1]:g})", size,
                  tags=align + _fade())
 
 
@@ -140,9 +139,9 @@ def background_events(start: float, end: float) -> list[str]:
     return [_shape(start, end, BACKGROUND_LAYER, _rect(0, 0, c.WIDTH, c.HEIGHT), c.DIAGRAM_BG_RGB)]
 
 
-def _wrap(words: list[str], size: int) -> list[str] | None:
-    """`words` greedily in lines of the area's width at `size`; None past DIAGRAM_STATEMENT_LINES or
-    when a word alone is too wide."""
+def _wrap(words: list[str], size: int, most: int) -> list[str] | None:
+    """`words` greedily in lines of the area's width at `size`; None past `most` lines or when a word
+    alone is too wide."""
     lines: list[str] = []
     for word in words:
         if lines and _px(f"{lines[-1]} {word}", size) <= _R - _L:
@@ -151,22 +150,22 @@ def _wrap(words: list[str], size: int) -> list[str] | None:
             lines.append(word)
         else:
             return None
-    return lines if len(lines) <= c.DIAGRAM_STATEMENT_LINES else None
+    return lines if len(lines) <= most else None
 
 
-def _cut(words: list[str], size: int) -> list[str]:
+def _cut(words: list[str], size: int, most: int) -> list[str]:
     """The longest run of leading words that fits with "..." after it; a word too long for a line
     alone (or a first word that leaves no room for the dots) is cut at a character."""
     n = 0
-    while n < len(words) and _wrap(words[:n] + [words[n] + "..."], size):
+    while n < len(words) and _wrap(words[:n] + [words[n] + "..."], size, most):
         n += 1
     if n < len(words) and (n == 0 or _px(words[n], size) > _R - _L):
         k = len(words[n])
-        while k > 0 and not _wrap(words[:n] + [words[n][:k] + "..."], size):
+        while k > 0 and not _wrap(words[:n] + [words[n][:k] + "..."], size, most):
             k -= 1
         if k:
-            return _wrap(words[:n] + [words[n][:k] + "..."], size) or []
-    return _wrap(words[:n - 1] + [words[n - 1] + "..."], size) or [] if n else ["..."]
+            return _wrap(words[:n] + [words[n][:k] + "..."], size, most) or []
+    return _wrap(words[:n - 1] + [words[n - 1] + "..."], size, most) or [] if n else ["..."]
 
 
 def statement_events(text: str, start: float, end: float) -> list[str]:
@@ -183,23 +182,43 @@ def statement_events(text: str, start: float, end: float) -> list[str]:
     line is cut at a character) and the last line ends in "...". When nothing is cut, the lines
     joined with spaces are the text with its runs of whitespace made single spaces. Deterministic.
     """
+    return _statement(text, start, end, (c.DIAGRAM_STATEMENT_FONT_SIZE, c.DIAGRAM_STATEMENT_MIN_PX),
+                      c.DIAGRAM_STATEMENT_LINES, _STATEMENT_Y)
+
+
+def big_statement_events(text: str, start: float, end: float) -> list[str]:
+    """A scene's on_screen_text large and centred in DIAGRAM_AREA, for a scene with no diagram.
+
+    The rules of statement_events, but at most DIAGRAM_BIG_STATEMENT_LINES lines, sized from
+    DIAGRAM_BIG_STATEMENT_FONT_SIZE down to DIAGRAM_BIG_STATEMENT_MIN_PX, the block of lines centred
+    on the middle of DIAGRAM_AREA's y and wholly inside the area.
+    """
+    return _statement(text, start, end, (c.DIAGRAM_BIG_STATEMENT_FONT_SIZE, c.DIAGRAM_BIG_STATEMENT_MIN_PX),
+                      c.DIAGRAM_BIG_STATEMENT_LINES, (_T + _B) / 2)
+
+
+def _statement(text: str, start: float, end: float, sizes: tuple[int, int], most: int,
+               mid_y: float) -> list[str]:
+    """`text` as up to `most` centred lines at the largest size in `sizes` (high, low) that fits,
+    cut with "..." at the low size if it still does not; the block of lines is centred on `mid_y`."""
     words = text.split()
     if not words:
         return []
-    size, lines = c.DIAGRAM_STATEMENT_MIN_PX, None
-    for size in range(c.DIAGRAM_STATEMENT_FONT_SIZE, c.DIAGRAM_STATEMENT_MIN_PX - 1, -1):
-        lines = _wrap(words, size)
+    high, low = sizes
+    size, lines = low, None
+    for size in range(high, low - 1, -1):
+        lines = _wrap(words, size, most)
         if lines:
             break
-    lines = lines or _cut(words, size)
-    offset = _STATEMENT_SPREAD * size * (len(lines) - 1)
+    lines = lines or _cut(words, size, most)
+    pitch = 2 * _STATEMENT_SPREAD * size
     out = []
     for k, line in enumerate(lines):
         head, _, last = line.rpartition(" ")
         body = escape_ass_text(head) + " " if head else ""
         body += f"{{\\1c{ass_colour(c.DIAGRAM_ACCENT_RGB)}}}" if k == len(lines) - 1 else ""
         body += escape_ass_text(last)
-        y = _STATEMENT_Y - offset + 2 * offset * k
+        y = mid_y + pitch * (k - (len(lines) - 1) / 2)
         out.append(_text(body, start, end, f"\\pos({_CX:g},{y:g})", size, tags=_fade()))
     return out
 
@@ -271,8 +290,8 @@ def _steps(its: list[dict[str, str]], start: float, end: float, c0: float) -> li
         edge = c.DIAGRAM_ACCENT_RGB if k == n - 1 else c.DIAGRAM_LINE_RGB
         evs.append(_shape(t, end, _LINE_LAYER, _rect(x0, y0, x1, y0 + box_h), c.DIAGRAM_BG_RGB, edge,
                           c.DIAGRAM_OUTLINE_PX, alpha="FF", tags=slide))
-        texts = [(item["label"].upper(), 0.5)] if not item["value"] else [
-            (item["label"].upper(), 0.32), (item["value"], 0.72)]
+        texts = [(item["label"], 0.5)] if not item["value"] else [
+            (item["label"], 0.32), (item["value"], 0.72)]
         share = 0.6 if len(texts) == 1 else 0.4
         size = _fit([s for s, _ in texts], min(c.DIAGRAM_LABEL_FONT_SIZE, math.floor(box_h * share)), room)
         for shown, at in texts:
@@ -300,7 +319,7 @@ def diagram_events(kind: str, items: list[dict[str, str]], start: float, end: fl
     """One scene's diagram as Dialogue lines inside [start, end], on layers above BACKGROUND_LAYER.
 
     `kind` is in DIAGRAM_KINDS and `items` ({"label", "value"} dicts) is valid for it (validate.py).
-    At `end` the diagram has settled and holds; the router extends `end` over scenes with no diagram.
+    At `end` the diagram has settled and holds; the router passes the scene's own span.
     Its settled drawings span at least DIAGRAM_FILL_MIN of DIAGRAM_AREA's height.
     - counter: the label, a container whose accent fill rises with the count-up of the value.
     - percent: the label, a 10 by 10 grid of cells; exactly round(value) cells light in order as the
