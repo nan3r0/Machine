@@ -157,8 +157,9 @@ FLUX_STYLE_PREFIX = ("Dark painterly digital illustration, muted teal and amber 
                      "people only as distant silhouettes. Scene: ")
 IMAGE_PROMPT_MAX_CHARS = 300  # one scene's prompt as the writer gives it, before the prefix
 IMAGES_PER_VIDEO = (4, 8)  # (min, max) paintings in one video
-# SCRIPTS_PER_BATCH * IMAGES_PER_VIDEO[1]; a third of the daily allowance, so a rerun still fits.
-FLUX_MAX_IMAGES_PER_BATCH = 56
+# SCRIPTS_PER_BATCH * IMAGES_PER_VIDEO[1]. Runs fall on different UTC days (Wednesday and Saturday),
+# and a rerun on the same day still fits the daily allowance.
+FLUX_MAX_IMAGES_PER_BATCH = 32
 # Painted scene data (p3c-contracts-script; owner G2b and the re-plan of 2026-12-01). image, camera,
 # overlay and motion are allowed only in these templates; "chart" and "steps" scripts are diagram videos.
 PAINTED_TEMPLATES = ("story", "map")
@@ -216,8 +217,8 @@ DIAGRAM_KINDS = ("counter", "percent", "compare", "steps")
 DIAGRAM_ITEMS = {"counter": (1, 1), "percent": (1, 1), "compare": (2, 2), "steps": (2, VISUAL_ITEMS_MAX)}
 # Every label, value and on_screen_text of a diagram script, summed (statements counted since
 # 2026-12-03, when the PR body began to show them). diagram-demo uses 152 for its 5 diagrams and 107
-# for its 7 statements; 7 scripts at this cap and SCENES_MAX steps scenes still fit PR_BODY_MAX_CHARS
-# (tests/test_render_constants_visuals.py).
+# for its 7 statements; SCRIPTS_PER_BATCH scripts at this cap and SCENES_MAX steps scenes still fit
+# PR_BODY_MAX_CHARS (tests/test_render_constants_visuals.py).
 DIAGRAM_TEXT_MAX_CHARS = 320
 # Diagram render (p3c-contracts-diagram-render). Palette D3 from p3c-diagram-spike (G6): dark teal
 # background, cream lines and text, amber accent. The spike's diagram box (y 500 to 980) filled only the
@@ -263,13 +264,15 @@ GOLDEN_STRIP_FRAMES = 8
 GOLDEN_STRIP_STEP_S = 0.25
 
 # Scripts (Phase 2). Published-field caps (CSO P1-3, owner decision D6): title is YouTube's limit.
-SCRIPTS_PER_BATCH = 7
+# Two Workflow A runs a week, Wednesday and Saturday (owner, 2026-12-04): 8 scripts against 7 videos.
+SCRIPTS_PER_BATCH = 4
+PUBLISH_LEAD_DAYS = 3  # the first script of a batch is due this many days after the run
 TITLE_MAX_CHARS = 100
 DESCRIPTION_MAX_CHARS = 1000
 TAGS_MAX = 10
 TAG_MAX_CHARS = 30
 TAGS_TOTAL_MAX_CHARS = 500
-# Size caps that keep a 7-script PR body under PR_BODY_MAX_CHARS (arithmetic in
+# Size caps that keep a SCRIPTS_PER_BATCH-script PR body under PR_BODY_MAX_CHARS (arithmetic in
 # tests/script/test_batch.py). TIKTOK_WORDS[1] words fit NARRATION_MAX_CHARS at up to
 # 6.8 characters a word, space included.
 SCENES_MAX = 10
@@ -288,10 +291,12 @@ GEMINI_API_REVISION = "2026-05-20"  # Api-Revision header in the structured-outp
 WRITER_MODEL = "gemini-3.8-flash"
 CHECKER_MODEL = "gemini-3.5-flash-lite"
 CHECKER_TEMPERATURE = 0.0
-# 7 scripts, each one first try plus one retry or line rewrite. Must sit inside the free daily limits.
-WRITER_MAX_CALLS_PER_BATCH = 14
-CHECKER_MAX_CALLS_PER_BATCH = 14
 SCRIPT_ATTEMPTS = 2  # write_script calls the batch makes per script: first try plus one retry
+# Each script one first try plus one retry or line rewrite. The client retry can double each call
+# into 2 HTTP requests, so 2 * a cap must fit the free tier's daily limit per model.
+WRITER_MAX_CALLS_PER_BATCH = SCRIPTS_PER_BATCH * SCRIPT_ATTEMPTS
+CHECKER_MAX_CALLS_PER_BATCH = SCRIPTS_PER_BATCH * SCRIPT_ATTEMPTS
+GEMINI_FREE_DAILY_REQUESTS = 20  # the writer model's free-tier limit (HTTP 429 of the 2026-11-23 run)
 GEMINI_TIMEOUT_S = 120
 GEMINI_RETRY_WAIT_S = 10  # wait before the single retry after HTTP 429, a 5xx or a timeout
 # Scripts in a row left out by GeminiError before the batch stops; an outage would burn the quota.

@@ -1,0 +1,58 @@
+id: p4e-batch-split
+title: Run Workflow A twice a week with 4 scripts, each due 3 days after its run
+depends_on: []
+role: implementer
+notes: |
+  Owner decision 2026-12-04 (PRD section 7): two Workflow A runs a week, Wednesday and Saturday
+  06:00 UTC, 4 scripts each, so a run stays under the writer's free limit of 20 requests a day.
+  Plan: .harness/handoffs/p4e-batch-split-plan.md.
+
+  Already done on plan/p4e-batch-split (locked, do not edit): pipeline/constants.py has
+  SCRIPTS_PER_BATCH = 4, PUBLISH_LEAD_DAYS = 3, both call caps = SCRIPTS_PER_BATCH *
+  SCRIPT_ATTEMPTS (8), GEMINI_FREE_DAILY_REQUESTS = 20 and FLUX_MAX_IMAGES_PER_BATCH = 32. The
+  tests below are updated; these fail until this task is done:
+  tests/script/test_batch.py::test_a_full_batch_takes_the_first_sources,
+  ::test_wednesday_and_saturday_runs_cover_every_day_of_the_week, ::test_main_uses_todays_utc_date,
+  tests/test_weekly_workflow.py::test_triggers and ::test_acceptance, and
+  tests/test_batch_split.py (two tests). Everything else already passes. Only these three files
+  are listed under `tests` (tests/conftest.py skips a listed file until its task is done); before
+  handing off also run tests/script/ (test_batch_qa.py, test_batch_stop.py, test_batch_visuals.py,
+  test_batch_diagram.py), tests/test_weekly_hardening.py, tests/test_workflow_safety.py and
+  tests/visuals/test_paint.py, which must stay green.
+
+  pipeline/script/batch.py, `run`:
+  - publish_after: the first picked script is due `run_date + PUBLISH_LEAD_DAYS` days, then one a
+    day in pick order. Drop the next-Monday rule (`7 - run_date.weekday()`). Use the constant, no
+    literal 3.
+  - Update the `run` docstring step 1 to say so, and the `pr_body` docstring: the exhausted line is
+    "N of SCRIPTS_PER_BATCH: sources exhausted" (the code already uses the constant; only the "of 7"
+    wording is stale). Nothing else in batch.py changes.
+
+  .github/workflows/weekly_scripts.yml:
+  - `on.schedule` becomes exactly two entries, in this order: cron "0 6 * * 3" and cron "0 6 * * 6".
+    Keep workflow_dispatch with no inputs and the `weekly-scripts` concurrency group.
+  - Nothing else changes: the branch name `scripts/<UTC date>` differs between the two runs; the
+    paint job's `rm -rf queue/images` only clears its own throwaway checkout; the job split,
+    permissions and secrets stay as they are (tests/workflow_rules.py).
+
+  Both files match the security trigger in .harness/config.yaml: a security review runs alongside
+  Gate 2. Points for it: only the cron lines change in the workflow; no new permission, secret,
+  token use or job; the date change in batch.py touches no input handling.
+
+  If a locked test cannot be passed as written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/script/batch.py
+  - .github/workflows/weekly_scripts.yml
+tests:
+  - tests/test_batch_split.py
+  - tests/script/test_batch.py
+  - tests/test_weekly_workflow.py
+acceptance: tests/test_batch_split.py::test_acceptance
+context_files:
+  - .harness/handoffs/p4e-batch-split-plan.md
+  - pipeline/script/batch.py
+  - .github/workflows/weekly_scripts.yml
+  - tests/test_batch_split.py
+  - tests/script/test_batch.py
+  - lessons.md
+max_turns: 20
