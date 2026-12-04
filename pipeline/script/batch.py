@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from pipeline import constants
-from pipeline.factcheck import exact, semantic
+from pipeline.factcheck import exact, normalise, semantic
 from pipeline.schema import Flag, LineVerdict, Scene, Script, SourceFile
 from pipeline.script import gemini, generate, sources
 
@@ -208,11 +208,21 @@ def _check_diagram(data: dict[str, Any], facts: list[str]) -> tuple[dict[str, An
     return {k: v for k, v in data.items() if k not in ("diagram", "items")}, label_miss + value_miss
 
 
+def _statement_misses(text: str, facts: list[str]) -> list[str]:
+    """Numbers of a drawn on_screen_text no fact holds. Words are not checked: a title-case
+    statement would read as names, and the owner reads the text in the PR body."""
+    supported = {number for fact in facts for number in normalise.numbers(fact)}
+    return [n for n in dict.fromkeys(normalise.numbers(text)) if n not in supported]
+
+
 def _check_visuals(script: Script, source: SourceFile) -> tuple[Script, list[tuple[int | None, str]]]:
     """Exact-check each overlay and diagram against the facts its scene cites, no Gemini call. A miss
     drops it from the returned script. Overlay misses are one flag per scene; all diagram misses of
-    the script are one flag (scene None). A painted script with too few image prompts gets one flag."""
+    the script are one flag (scene None). In a DIAGRAM_TEMPLATES script the numbers of each
+    on_screen_text are checked too: a miss keeps the text and joins that one diagram flag. A painted
+    script with too few image prompts gets one flag."""
     texts = {fact.id: fact.text for fact in source.facts}
+    drawn = script.template in constants.DIAGRAM_TEMPLATES
     scenes: list[Scene] = []
     flags: list[tuple[int | None, str]] = []
     diagram_misses: list[str] = []
@@ -222,11 +232,13 @@ def _check_visuals(script: Script, source: SourceFile) -> tuple[Script, list[tup
         if missing:
             flags.append((index, "overlay not in the cited facts: " + ", ".join(missing)))
         data, missing = _check_diagram(data, facts)
+        if drawn:
+            missing = _statement_misses(scene.on_screen_text, facts) + missing
         if missing:
             diagram_misses.append(f"scene {index + 1}: " + ", ".join(missing))
         scenes.append(scene.model_copy(update={"visual": scene.visual.model_copy(update={"data": data})}))
     if diagram_misses:
-        flags.append((None, "diagrams not in the cited facts: " + "; ".join(diagram_misses)))
+        flags.append((None, "diagram text not in the cited facts: " + "; ".join(diagram_misses)))
     prompts = sum(1 for scene in scenes if scene.visual.data.get("image"))
     if script.template in constants.PAINTED_TEMPLATES and prompts < constants.IMAGES_PER_VIDEO[0]:
         needed = constants.IMAGES_PER_VIDEO[0]
@@ -303,9 +315,12 @@ def _visual_lines(data: dict[str, Any]) -> list[str]:
 def _script_section(script: Script, source: SourceFile) -> str:
     facts = {fact.id: fact for fact in source.facts}
     shown: set[int] = set()
+    drawn = script.template in constants.DIAGRAM_TEMPLATES
     lines = [f"## {script.id}", f"Hook: {_code(script.hook)}"]
     for number, scene in enumerate(script.scenes, 1):
         lines.append(f"Scene {number}: {_code(scene.narration)}")
+        if drawn and scene.on_screen_text.strip():
+            lines.append(f"Text: {_code(scene.on_screen_text, True)}")
         lines += _visual_lines(scene.visual.data)
         for fact_id in scene.source_fact_ids:
             if fact_id not in shown:
@@ -337,13 +352,15 @@ def pr_body(
     line, and the title, description and tags verbatim together in one fenced code block.
 
     Model output never renders as Markdown (security review of p2-batch): every model-derived string
-    (reasons, hook, narration, loop line, title, description, tags) sits inside a fenced code block
-    opened at the start of a line, or an inline code span closed on the same line, whose fence is
-    longer than any backtick run in the text. So no link, image, HTML tag or comment, and no
-    @mention (GitHub notifies on a bare @name), can come from the model. Only fact texts and urls
-    (owner-reviewed sources), script ids and fixed labels are plain text. Under each narration, the
-    scene's camera and motion, overlay (kind, label, value) and diagram (kind, items) as code spans;
-    image prompts are not shown (they are in the queue JSON in the same PR).
+    (reasons, hook, narration, on_screen_text, loop line, title, description, tags) sits inside a
+    fenced code block opened at the start of a line, or an inline code span closed on the same
+    line, whose fence is longer than any backtick run in the text. So no link, image, HTML tag or
+    comment, and no @mention (GitHub notifies on a bare @name), can come from the model. Only fact
+    texts and urls (owner-reviewed sources), script ids and fixed labels are plain text. Under each
+    narration of a DIAGRAM_TEMPLATES script, a "Text: " line with the scene's on_screen_text as a
+    code span (what the video draws; none for a blank one, and none in a painted script, which does
+    not draw it). Then the scene's camera and motion, overlay (kind, label, value) and diagram
+    (kind, items) as code spans; image prompts are not shown (they are in the queue JSON in the same PR).
     Raises ValueError when the body would exceed `PR_BODY_MAX_CHARS`; never truncates.
     """
     parts = ["# Weekly scripts for approval"]

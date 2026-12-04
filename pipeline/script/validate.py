@@ -18,6 +18,7 @@ from pipeline.constants import (
     IMAGES_PER_VIDEO,
     MOTION_LAYERS,
     NARRATION_MAX_CHARS,
+    ON_SCREEN_TEXT_MAX_CHARS,
     OVERLAY_KINDS,
     OVERLAY_TIMER_MAX_S,
     OVERLAY_UNIT_MAX_CHARS,
@@ -187,6 +188,10 @@ def _length_problems(script: Script) -> Iterator[str]:
     total = sum(len(tag) for tag in script.tags)
     if total > TAGS_TOTAL_MAX_CHARS:
         yield f"tags: {total} characters in total, at most {TAGS_TOTAL_MAX_CHARS}"
+    for number, scene in enumerate(script.scenes, 1):
+        if len(scene.on_screen_text) > ON_SCREEN_TEXT_MAX_CHARS:
+            yield (f"scene {number} on_screen_text: {len(scene.on_screen_text)} characters, "
+                   f"at most {ON_SCREEN_TEXT_MAX_CHARS}")
 
 
 def _item_problems(where: str, kind: Any, items: Any) -> Iterator[str]:
@@ -210,6 +215,15 @@ def _item_problems(where: str, kind: Any, items: Any) -> Iterator[str]:
     values = [i["value"] for i in items if isinstance(i, dict) and isinstance(i.get("value"), str)]
     if kind == "steps" and len({bool(v) for v in values}) > 1:
         yield f"{where} items value: steps values must be all empty or all set"
+    units = {_unit(v) for v in values} if kind == "compare" else set()
+    if None not in units and len(units) > 1:
+        yield f"{where} items value: compare values must share one unit"
+
+
+def _unit(value: str) -> tuple[bool, str] | None:
+    """The "$" prefix and the letters after the number of a counter-style value, None if it is not one."""
+    match = _COUNTER.fullmatch(value)
+    return (value.startswith("$"), match.group(2) or "") if match else None
 
 
 def _value_problem(label: str, kind: Any, value: str) -> str | None:
@@ -277,7 +291,7 @@ def _painted_problems(script: Script) -> Iterator[str]:
 
 
 def _diagram_problems(script: Script) -> Iterator[str]:
-    text_chars = 0
+    text_chars = sum(len(scene.on_screen_text) for scene in script.scenes)
     for number, scene in enumerate(script.scenes, 1):
         where = f"scene {number}"
         data = scene.visual.data
@@ -298,7 +312,8 @@ def _diagram_problems(script: Script) -> Iterator[str]:
                 if isinstance(item.get(k), str)
             )
     if text_chars > DIAGRAM_TEXT_MAX_CHARS:
-        yield f"visual items: {text_chars} characters in total, at most {DIAGRAM_TEXT_MAX_CHARS}"
+        yield (f"visual items and on_screen_text: {text_chars} characters in total, "
+               f"at most {DIAGRAM_TEXT_MAX_CHARS}")
 
 
 def _visual_problems(script: Script) -> Iterator[str]:
@@ -322,6 +337,7 @@ def problems(script: Script) -> list[str]:
     - At most `SCENES_MAX` scenes.
     - Title at most `TITLE_MAX_CHARS` characters, description at most `DESCRIPTION_MAX_CHARS`, at
       most `TAGS_MAX` tags, each non-blank and at most `TAG_MAX_CHARS`, `TAGS_TOTAL_MAX_CHARS` summed.
+      Every scene's on_screen_text at most `ON_SCREEN_TEXT_MAX_CHARS`, any template.
     - Spoken and published fields (title, description, every tag, hook, every scene's narration and
       on_screen_text, loop_line) contain no URL: no `://`, no `www.` and no bare domain (Unicode
       letters, digits, underscores or hyphens, a dot, then a TLD of 2 or more letters), any case.
@@ -342,8 +358,10 @@ def problems(script: Script) -> list[str]:
       prompt, at most `IMAGE_PROMPT_MAX_CHARS`, at most `IMAGES_PER_VIDEO[1]` per script, scene 1
       needs one when any scene has one), camera, motion and overlay ({kind, label, value}, at most
       `VISUAL_DATA_SCENES_MAX` per script, value formats per kind). A `DIAGRAM_TEMPLATES` script
-      allows diagram and items together (item count and value format per kind, text summing to at
-      most `DIAGRAM_TEXT_MAX_CHARS`). Any other key, such as set or pose, is rejected. Labels and
+      allows diagram and items together (item count and value format per kind, a compare's two
+      values sharing one unit: the same "$" prefix and the same letters after the number, exact
+      case, a space before them ignored). Its labels, values and every scene's on_screen_text sum
+      to at most `DIAGRAM_TEXT_MAX_CHARS`. Any other key, such as set or pose, is rejected. Labels and
       values go through the text checks above. Messages name the scene and the field.
     """
     found = list(_length_problems(script))
