@@ -83,7 +83,7 @@ Goal: Workflow A opens a real pull request of 7 fact-checked scripts, with flags
 - R10.2 Source facts reach the model inside a delimited data block that the prompt says is data, never instructions.
 - R10.3 A source is used once: a source with any fact id in a script under `queue/` (`approved/` or `published/`) is not picked again. The queue files are the ledger; there is no `used_facts.json`.
 - R10.4 Invalid model output is retried once, then the script is left out and listed in the PR body.
-- R10.5 With fewer than 7 unused sources the batch writes what it can and the PR body says "N of 7: sources exhausted". With none, it opens no PR and the run fails visibly.
+- R10.5 With fewer than `SCRIPTS_PER_BATCH` (4) unused sources the batch writes what it can and the PR body says "N of 4: sources exhausted". With none, it opens no PR and the run fails visibly.
 
 **R11. Meaning check and flags.**
 - R11.1 One checker call per script, at temperature 0, returns one verdict per line; a missing or malformed verdict counts as UNSUPPORTED, never as a pass. A SUPPORTED or PARTIAL verdict must name a fact id linked to that line; one that names none counts as UNSUPPORTED.
