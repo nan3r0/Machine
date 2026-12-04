@@ -26,12 +26,12 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-04, 39th session part 2, replaces all earlier State blocks)
-- Merged this session: plan #268, close-out #269, p3c-statement-check (#270, closes P3c-1) and p3c-diagram-scenes (#271, heavy render test green in CI). All got Gate 2 with no blocking findings; task 23 also passed the security review. Close-out on `docs/orchestrator-39th-b`, including the CSO's threat model update for P3c-1 and the ripples lesson.
-- Fresh renders of sample-65s and paint-demo (runs 47336044746 and 47336099195) passed visual QA: ripples right edge and last fog tail fixed.
-- Owner: re-dispatch render.yml on main with `tests/fixtures/scripts/diagram-demo.json` (M1b), then run visual-qa on its frames: keyless scenes show the big statement, no stale diagram, labels as written, and count-up timing on keyed scenes before keyless ones (backlog). Backlog row for the M1b decisions closes when it passes.
-- NEXT: p3c-qa-lead (`18`, read-only, Opus), then p3c-phase-review (`19`, M2: first weekly-scripts run). Owner sets two Cloudflare repo secrets before M2.
-- Outcome log has no entries for p3c tasks between p3c-flux-client and p3c-cso (earlier sessions skipped it); not backfilled.
+## State (2026-12-04, 40th session, replaces all earlier State blocks)
+- Owner signed off threat model v4.1 on 2026-12-04; recorded in PRD section 7, the threat model header and CLAUDE.md on `docs/orchestrator-40th` (PR #273, pushed). P3c-1 is closed.
+- M1b: render.yml run 47346241028 (diagram-demo, main 378b9a7) is green; visual QA approved with no blocking findings. Decisions (a) to (d) and the D3 look hold. Two low notes went to backlog.md (scenes 4 and 6 not covered by the golden frames; muddy gauge on one-item counters). sample-65s and paint-demo re-renders passed visual QA earlier (ripples edge and fog tail fixed). All Phase 3c build tasks are merged.
+- NEXT: p3c-qa-lead (`18`, read-only qa-lead agent) needs the CI reports artifact: the owner dispatched ci.yml run 47346800257 on main (reports job: mutmut, coverage). Download `reports`, give the qa-lead the Phase 3c modules from the task YAML, findings go to backlog.md. Then p3c-phase-review (`19`, M2). Owner sets two Cloudflare repo secrets before M2.
+- I cannot run `gh workflow run`; the owner dispatches workflows with `! gh workflow run <file> --ref main`.
+- The owner's "what is left" artifact is updated to this state.
 - Session isolation: when this session sits in one worktree, git `-C` into another worktree is refused, and so is an owner `! git -C`. The owner pushes several branches at once from the current worktree: `! git push -u origin <branch> <branch> ...` (all worktrees share one repo). Switch worktrees with EnterWorktree `path` to verify a task.
 - Architect task owed (high, in backlog.md): regression tests for fixes made under locked tests (weekly stale paintings and no orphan branch, paint report folder and sanitising and 1-based scenes, batch whitespace-only code span). Also owed: visual QA of real frames for overlays, compose-stills, compose-motion; threat model update for the paint job (with p3c-cso).
 - Brief every implementer: local `ruff check .` inside a `.claude/worktrees` checkout lints nothing (pyproject excludes `.claude`), so run `ruff check <explicit files>`. CI is the only real lint check.
@@ -41,7 +41,7 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 ## Open items
 Owner:
 - Push and merge each branch the orchestrator names. Dispatch `render.yml` for M1 (sample-65s, paint-demo) and M1b (diagram-demo) from the Actions page. Then R17 by hand, then re-enable `daily-publish`.
-- Sign off threat model v3.1. Approve the Phase 4 audit. Confirm the credit line text ("Narrated with a synthetic voice." after the sources line).
+- Approve the Phase 4 audit. Confirm the credit line text ("Narrated with a synthetic voice." after the sources line).
 - Create the reusable harness skill (expand `graph-engineering` or new via `skill-creator` in an owner admin window; `~/.claude/skills` is protected) baking in the rules in HARNESS.md: caveman chat, ponytail code, model per role, rotation, one watcher, one review pass, round cap, phase-end policy, contracts-first locks, read-only reviewers, handoff Docs, Scribe close-out, $0 rule, limit pause, at most 2 parallel sessions.
 - Pin `huggingface_hub` in `requirements-heavy.txt` (outside any task's paths).
 - Decide on `git push` in the global deny list (see State).
