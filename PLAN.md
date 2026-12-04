@@ -88,8 +88,8 @@ flowchart TD
 ```
 ┌──────────────────────────── GitHub (private repo) ────────────────────────────┐
 │                                                                               │
-│  [A] WEEKLY (Sun)                                                             │
-│   sources/ + RSS/APIs ─► fact ledger ─► Gemini writes 7 scripts               │
+│  [A] WED + SAT 06:00                                                          │
+│   sources/ + RSS/APIs ─► fact ledger ─► Gemini writes 4 scripts               │
 │        ─► exact check (numbers/dates/names) ─► meaning check (LLM)            │
 │        ─► opens Pull Request  (⚠️ flags listed in the PR)                     │
 │                                   │                                           │
@@ -216,10 +216,10 @@ Two layers, each with a clear job:
 
 ## 7. Workflows
 
-### Workflow A — Weekly script batch (Sunday)
+### Workflow A — Script batch (Wednesday and Saturday, 06:00 UTC)
 1. Ingest: new RSS/API items + any `sources/*.md` you added.
 2. Choose unused sources: a source is used once any of its fact ids appears in a script under `queue/` (decision D3), steering away from recently covered topics.
-3. Gemini (JSON mode) generates **N scripts** in the 65 s format of section 4 (N = videos per week; up to 28 for "vacation mode" via a `workflow_dispatch` input, deferred by decision D8):
+3. Gemini (JSON mode) generates **N scripts** in the 65 s format of section 4 (N = `SCRIPTS_PER_BATCH`, 4 per run; two runs a week give 8 scripts against 7 published, so the queue keeps a small buffer, and each run's scripts are due from 3 days later; two runs fit the writer's free limit of 20 requests a day where one run of 7 did not; up to 28 for "vacation mode" via a `workflow_dispatch` input, deferred by decision D8):
    ```json
    {
      "id": "2026-11-16-ai-chip-war",
@@ -259,7 +259,7 @@ Two layers, each with a clear job:
 10. Save `final.mp4` as an Actions artifact (short retention) for debugging; no permanent video storage needed.
 
 ### Workflow C — Daily analytics
-- Pull engaged views, average percentage viewed and retention for Shorts at 3 and 7 days old (data lags 48–72 h, so day 1 is empty) → update `data/hook_stats.json` → used by next Sunday's batch.
+- Pull engaged views, average percentage viewed and retention for Shorts at 3 and 7 days old (data lags 48–72 h, so day 1 is empty) → update `data/hook_stats.json` → used by the next batch.
 
 ---
 
@@ -331,7 +331,7 @@ shorts-pipeline/                  # private GitHub repo
 |---|---|---|
 | 0 · Admin (week 1) | Create the Google Cloud project (OAuth consent screen "In production"), IG Business account linked to a Facebook Page + Meta app with Facebook Login for Business, TikTok dev app with `video.upload` scope requested, Cloudflare account. No payment method anywhere | All keys stored in GitHub Secrets; TikTok scope approved |
 | 1 · Core render | Hand-written script JSON → voice → aligned .ass captions → FFmpeg MP4, **inside GitHub Actions** | A good 65 s video produced as a workflow artifact |
-| 2 · Scripts + fact-check | Workflow A opens a real PR with flagged scripts | 7 scripts per PR, flags readable on mobile |
+| 2 · Scripts + fact-check | Workflow A opens a real PR with flagged scripts | 4 scripts per PR, flags readable on mobile |
 | 3 · Visual templates | Chart + Flux + b-roll templates | Two videos on similar topics look clearly different |
 | 4 · Publishing | Workflow B publishes to YouTube, IG, TikTok inbox; weekly Instagram token refresh | Full loop runs with your PC off |
 | 5 · Analytics loop | Workflow C feeds hook stats | Hook choice shifts based on data |
