@@ -1,0 +1,43 @@
+id: p3c-diagram-scenes
+title: Keyless diagram scenes clear the diagram and show their statement large; labels keep their case
+depends_on: [p3c-render-fixes]
+role: implementer
+notes: |
+  Owner decisions 5a, 5b and 5c of 2026-12-03, from the M1b visual QA (render run 47031673688,
+  diagram-demo: a 15 s empty hook, a stale chart held over keyless scenes, "M A MINUTE"). Plan in
+  .harness/handoffs/p3c-diagram-fixes-plan.md. Rules pinned in the docstrings of
+  tests/visuals/test_diagram_scenes.py (diagram.py) and tests/visuals/test_router_diagram_clear.py
+  (router.py). Depends on p3c-render-fixes, which owns router.py until it merges.
+
+  1. diagram.py: big_statement_events(text, start, end), the statement large and centred in
+     DIAGRAM_AREA at DIAGRAM_BIG_STATEMENT_FONT_SIZE, shrinking to DIAGRAM_BIG_STATEMENT_MIN_PX, at
+     most DIAGRAM_BIG_STATEMENT_LINES lines. Share the wrap, cut and line-building code with
+     statement_events (pass the size range, line count and centre y) rather than copying it. Drop
+     the two label.upper() calls (_label and _steps) so labels show as written; update the module
+     docstring ("Labels show as label.upper()", "one holding the diagram before it") and the
+     diagram_events docstring ("the router extends `end` over scenes with no diagram").
+  2. router.py diagram_lines: each keyed scene's diagram over its own span (start, end), the last
+     scene's end being last; statement_events only for keyed scenes; big_statement_events for every
+     keyless scene. No hold. Update the diagram_lines and build_scenes_ass docstrings; the latter
+     also says that `painted` is ignored on the diagram path (backlog row).
+  test_diagram.py, test_router_diagram.py and test_diagram_render.py belong to done tasks and must
+  keep passing (they were made neutral to this change on the plan branch). Visual QA: labels in
+  their written case are a look change from G6 (capitals); flag it in the handoff. Then the owner
+  re-dispatches render.yml on diagram-demo (M1b).
+paths_allowed:
+  - pipeline/visuals/diagram.py
+  - pipeline/visuals/router.py
+tests:
+  - tests/visuals/test_diagram_scenes.py
+  - tests/visuals/test_router_diagram_clear.py
+acceptance: tests/visuals/test_router_diagram_clear.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3c-diagram-fixes-plan.md
+  - pipeline/visuals/diagram.py
+  - pipeline/visuals/router.py
+  - tests/visuals/test_diagram_scenes.py
+  - tests/visuals/test_router_diagram_clear.py
+  - tests/visuals/test_router_diagram.py
+  - tests/visuals/test_diagram.py
+  - lessons.md
+max_turns: 30
