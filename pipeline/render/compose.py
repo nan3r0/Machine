@@ -122,8 +122,17 @@ def _fog(i: int, frames: int) -> str:
     return _over(i, mask, constants.FOG_RGB, frames)
 
 
+# Not a tuning knob: the suspected yuv/gbrp loss follows width mod 16, and 32 also covers a coarser one.
+_GBRP_ALIGN = 32
+
+
 def _ripples(i: int, frames: int) -> str:
-    w, h, px, drift = constants.WIDTH, constants.HEIGHT, constants.RIPPLE_PX, constants.RIPPLE_DRIFT_PX
+    h, px, drift = constants.HEIGHT, constants.RIPPLE_PX, constants.RIPPLE_DRIFT_PX
+    # Suspected cause of the black right strip (M1 QA): the yuv/gbrp round trip drops the last 8 columns
+    # of a 1080 px frame (1080 mod 16). So the round trip runs on an aligned width, edges smeared
+    # outwards so the displacement pulls in no pad colour, and is cropped back at an even offset.
+    w = -(-(constants.WIDTH + 2 * (px + 2)) // _GBRP_ALIGN) * _GBRP_ALIGN
+    side = (w - constants.WIDTH) // 2 // 2 * 2
     qw, qh = (w + math.ceil(drift * frames) + 4 + 3) // 4, h // 4
     calm = constants.RIPPLE_CALM_TOP
     k = f"clip((Y/{qh}-{calm:g})/{1 - calm:g},0,1)"
@@ -134,8 +143,11 @@ def _ripples(i: int, frames: int) -> str:
     # Only the rows below the calm top go through gbrp; the top stays the untouched camera clip, so the
     # yuv to rgb round trip cannot change the number's zone.
     cut = 2 * round(h * calm / 2)
-    parts.append(f"[k{i}]split[ka{i}][kb{i}];[kb{i}]format=gbrp[kg{i}];"
-                 f"[kg{i}][rx{i}][ry{i}]displace=edge=smear,format=yuv420p,crop={w}:{h - cut}:0:{cut}[kd{i}];"
+    right = w - constants.WIDTH - side
+    parts.append(f"[k{i}]split[ka{i}][kb{i}];[kb{i}]pad={w}:{h}:{side}:0,"
+                 f"fillborders=left={side}:right={right}:mode=smear,format=gbrp[kg{i}];"
+                 f"[kg{i}][rx{i}][ry{i}]displace=edge=smear,format=yuv420p,"
+                 f"crop={constants.WIDTH}:{h - cut}:{side}:{cut}[kd{i}];"
                  f"[ka{i}][kd{i}]overlay=0:{cut}:format=yuv420:eof_action=pass[c{i}]")
     return ";".join(parts)
 

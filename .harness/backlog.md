@@ -63,3 +63,12 @@ Severity: critical, high, medium, low. Source: the handoff or review that raised
 | low | tests/fixtures/scripts/demo-data.json still carries `pose` keys that validate rejects; drop or refresh the fixture | p3c-retire-host Gate 2 | |
 | low | art.py: _check_fills has one caller left; Shape.layer le=19 was sized for the host's layers | p3c-retire-host Gate 2 | |
 | high | Ripples: a black, jagged strip about 8 px wide down the right edge (x about 1072 to 1080) of every ripples shot, from the calm top (y 672) to the bottom | M1 visual QA, render.yml runs 47031596465 and 47031654506 | p3c-render-fixes |
+| medium | Template look (YouTube inauthentic-content policy): one style prefix and Ken Burns stills on every video. After go-live, rotate 4 to 6 painting styles per video by topic and mix scene types (a diagram scene in story videos, a painting in chart videos). Owner accepted the risk until then | p3c-audit, owner decision 2026-12-03 | |
+| low | P3c-2: the paint report joins the PR body after the 60,000-character check, so a worst case passes GitHub's 65,536 limit and no PR opens that week (fails closed) | threat model v4 | |
+| low | P3c-3: render accepts any file at queue/images/<id>/<n>.jpg, symlinks and non-JPEG included; needs a merge to main to exploit | threat model v4 | |
+| low | P3c-4: optional main-only environment for CLOUDFLARE_API_TOKEN and GEMINI_API_KEY; needs an Architect change to tests/test_workflow_safety.py:251; not worth it yet | threat model v4 | |
+| low | P3c-5: the ledger claim hashes the script but not its paintings, so a painting changed on main after approval cannot be told apart later | threat model v4 | |
+| low | P3c-6: docs/runbook.md has no Cloudflare steps (token setup and scope, rotation, quota, deleting a painting, removing one already public); owed before M2 | threat model v4 | |
+| low | Captions: zero-length highlight events leave some spoken words never highlighted (sample-65s 0.60, 30.46, 65.78 s; paint-demo and diagram-demo too); give each highlight at least one frame | M1 visual QA, 2026-12-03 | |
+| low | compose._particles: particles at 30 s in sample-65s draw as pairs about 10 px apart; dust and snow in paint-demo are dense behind captions | M1 visual QA, 2026-12-03 | |
+| low | constants.py:301 comment names only the voice as the reason for YOUTUBE_SYNTHETIC_MEDIA; AI imagery is a second reason; optionally add 'Visuals generated with AI' to the credit line | p3c-audit | |
