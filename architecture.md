@@ -126,6 +126,7 @@ Threat model and open security items: `docs/threat-model.md`.
 - Stage 0 relies on the owner launching each implementer with `LOOM_TASK` set. Without it, only locks are enforced, not `paths_allowed`.
 - Kokoro is the only voice. If it breaks, nothing renders until it's fixed.
 - Heavy tests run only in CI, so every fix round on a heavy task waits for a CI run.
+- Phase 3c: FFmpeg pixel format conversions at the 1080 px frame width can lose edge columns. `_ripples` pads to an aligned width (1120 px, `_GBRP_ALIGN` 32) before gbrp and crops back; a new filter that converts format or displaces pixels needs the same care and an edge pixel test.
 - The task-aware conftest trusts `.harness/status.yaml`. Marking a task done by mistake turns on tests that may fail on main.
 - torch makes the install heavy. Without caching, a run may exceed the 15-minute target.
 - The compose, qa, Kokoro and align heavy-only paths now have fast fake-based tests (p1-qa-tests). The ffprobe, silencedetect and loudnorm fakes use real FFmpeg output in `tests/fixtures/ffmpeg/`; the heavy guard `tests/render/test_ffmpeg_fixtures.py` flags drift when FFmpeg changes.
