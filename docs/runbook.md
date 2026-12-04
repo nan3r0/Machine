@@ -73,7 +73,7 @@ The queue runs at 7 videos a week. Workflow A (weekly-scripts) runs on Wednesday
 1. Every second weekend, add about 16 new `sources/*.yaml` files by pull request. Follow the content rules in PLAN.md section 4. You review the facts yourself.
 2. Merge the refill before the next Workflow A run.
 3. Merge or close each scripts pull request before the next run (Wednesday's before Saturday 06:00 UTC, Saturday's before Wednesday). A run only sees scripts on `main`, so with the last pull request still open it writes the same sources again. If that happened, close the newer pull request and delete its branch.
-4. Do not run Workflow A by hand on a Tuesday, Wednesday, Friday or Saturday. The writer's limit of 20 requests a day resets at midnight Pacific time, so the Wednesday 06:00 UTC run counts against Tuesday's Gemini day and the Saturday run against Friday's; the Flux allowance resets at midnight UTC (lessons.md 2026-11-29). A hand run in the same day as a scheduled run goes over the free limits.
+4. Do not run Workflow A by hand on a Tuesday, Wednesday, Friday or Saturday. The writer's limit of 20 requests a day resets at midnight Pacific time, so the Wednesday 06:00 UTC run counts against Tuesday's Gemini day and the Saturday run against Friday's; the Flux allowance resets at midnight UTC (lessons.md 2026-11-29). A hand run in the same day as a scheduled run goes over the free limits. The exception is re-running a scheduled run that stopped or failed (section 7).
 5. When the batch pull request body says "sources exhausted", or a daily run stops with "queue empty", refill first. A "queue empty" run publishes nothing, so it is safe to leave red until the refill lands.
 6. In the scripts pull request, a chart or steps script shows a "Text:" line under some scenes. That is the statement the video draws on screen for that scene. Read it like the narration: its numbers are checked against the cited facts, its words are not.
 
@@ -90,7 +90,9 @@ The `lock-resolve` job in CI resolves the hashed render and generate locks. Red 
 
 The generate job log ends with a warning, and the PR body (if any script was written) has a "Stopped early" line.
 
-1. "Gemini daily quota used up": the free tier's 20 requests a day for the writer model is gone. Do not re-run the same day. Run it again after the next reset (midnight Pacific time).
+1. "Gemini daily quota used up": the free tier's 20 requests a day for the writer model is gone. Do not re-run the same day. Run it again after the next reset (midnight Pacific time, 08:00 UTC).
 2. "N Gemini errors in a row": Google was overloaded (HTTP 503). Wait a few hours and run again.
+
+Before a re-run: if the run opened a pull request, merge or close it first (section 5, step 3). If its paint job ran, wait for the next UTC day, so Flux is not spent twice in one day.
 3. Scripts already written are in the PR. The sources that were left out are picked again on the next run, so nothing is lost.
 4. The log line "<N> Gemini requests" says how many requests the run really sent, retries included.
