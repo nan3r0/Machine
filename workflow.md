@@ -340,6 +340,7 @@ wave 10: p3c-router-paint                      (M1 painted re-render)
 wave 11: p3c-router-diagram                    (M1b diagram render)
 wave 12: p3c-weekly-images, p3c-retire-host
 wave 12b: p3c-render-fixes                     (M1 visual QA: ripples edge, last fog tail)
+wave 12c: p3c-statement-check (now), p3c-diagram-scenes (after p3c-render-fixes)   (P3c-1, M1b visual QA)
 wave 13: p3c-cso, p3c-audit
 wave 14: p3c-qa-lead
 wave 15: p3c-phase-review                      (M2: first Workflow A run)
@@ -397,3 +398,5 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3c-router-diagram | done (PR #260) | diagram scripts get one background, one diagram per keyed scene and a statement per scene; heavy acceptance green in CI; visual QA waits for the M1b render |
 | p3c-retire-host | done (PR #261) | host constants, HostArt and host assets removed; DATA_PANEL, CARD_FONT_SIZE and CARD_ACCENT_RGB kept (still used) |
 | p3c-render-fixes | open | ripples black strip at the right edge (high) and the last scene's fog ending before its overlay (medium), from the M1 visual QA |
+| p3c-statement-check | open | threat model P3c-1 (go-live blocker): statement line shown in the PR body, capped, numbers exact-checked; compare values share one unit (owner 2026-12-03) |
+| p3c-diagram-scenes | open | M1b visual QA (owner 2026-12-03): a keyless scene clears the diagram and shows its statement large; labels keep their written case; then the M1b re-render |

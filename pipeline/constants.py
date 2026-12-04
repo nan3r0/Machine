@@ -133,6 +133,9 @@ VISUAL_DATA_SCENES_MAX = 3  # overlays per painted script (a diagram script has 
 VISUAL_LABEL_MAX_CHARS = 24
 VISUAL_VALUE_MAX_CHARS = 12
 VISUAL_TEXT_MAX_CHARS = 160  # every label and value of a script, summed
+# A scene's on_screen_text, any template. A diagram video draws it (threat model P3c-1, owner
+# 2026-12-03); 40 fits the big statement at full size on three lines and the top line at two.
+ON_SCREEN_TEXT_MAX_CHARS = 40
 
 # Paintings (Phase 3c, .harness/handoffs/p3c-plan.md). Cloudflare Workers AI flux-1-schnell, model page
 # and pricing read 2026-11-28: the input schema takes only `prompt` (1 to 2048 characters) and `steps`
@@ -211,10 +214,11 @@ IRIS_EDGE_PX = 32
 DIAGRAM_TEMPLATES = ("chart", "steps")
 DIAGRAM_KINDS = ("counter", "percent", "compare", "steps")
 DIAGRAM_ITEMS = {"counter": (1, 1), "percent": (1, 1), "compare": (2, 2), "steps": (2, VISUAL_ITEMS_MAX)}
-# Every label and value of a diagram script, summed. diagram-demo's 5 diagrams use 152, so a diagram on
-# each of its 7 scenes at that average fits with room; 7 scripts at this cap and SCENES_MAX steps
-# scenes still fit PR_BODY_MAX_CHARS (tests/test_render_constants_visuals.py).
-DIAGRAM_TEXT_MAX_CHARS = 280
+# Every label, value and on_screen_text of a diagram script, summed (statements counted since
+# 2026-12-03, when the PR body began to show them). diagram-demo uses 152 for its 5 diagrams and 107
+# for its 7 statements; 7 scripts at this cap and SCENES_MAX steps scenes still fit PR_BODY_MAX_CHARS
+# (tests/test_render_constants_visuals.py).
+DIAGRAM_TEXT_MAX_CHARS = 320
 # Diagram render (p3c-contracts-diagram-render). Palette D3 from p3c-diagram-spike (G6): dark teal
 # background, cream lines and text, amber accent. The spike's diagram box (y 500 to 980) filled only the
 # top half of the frame, so G6 asked for a bigger layout: the area keeps the spike's x (30 px inside the
@@ -233,6 +237,11 @@ DIAGRAM_STATEMENT_ZONE = (300, 450)
 DIAGRAM_STATEMENT_FONT_SIZE = 64
 DIAGRAM_STATEMENT_MIN_PX = 44
 DIAGRAM_STATEMENT_LINES = 2
+# The big statement (owner 2026-12-03): a scene with no diagram shows its statement large, centred in
+# DIAGRAM_AREA, instead of the top line; same fit rules, these sizes and line count.
+DIAGRAM_BIG_STATEMENT_FONT_SIZE = 110
+DIAGRAM_BIG_STATEMENT_MIN_PX = DIAGRAM_STATEMENT_FONT_SIZE
+DIAGRAM_BIG_STATEMENT_LINES = 3
 DIAGRAM_FILL_MIN = 0.75  # a settled diagram's drawings span at least this share of the area's height
 DIAGRAM_LABEL_FONT_SIZE = OVERLAY_LABEL_FONT_SIZE  # the spike's 44 px scaled by the bigger area
 DIAGRAM_LABEL_MIN_PX = 30  # the spike's readability floor; 24 W fits the area's width at about 35 px

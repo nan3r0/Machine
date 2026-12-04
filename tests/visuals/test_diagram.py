@@ -115,6 +115,12 @@ def shown(evs: list[Event], text: str) -> list[Event]:
     return [e for e in texts(evs) if shown_text(e.text) == text]
 
 
+def labelled(evs: list[Event], label: str) -> list[Event]:
+    """Events showing `label` as written or in capitals. The case is pinned in
+    tests/visuals/test_diagram_scenes.py (owner 2026-12-03: as written, so units keep their case)."""
+    return [e for e in texts(evs) if shown_text(e.text) in (label, label.upper())]
+
+
 def number_value(text: str) -> float:
     return float(re.sub(r"[^\d.]", "", text))
 
@@ -163,10 +169,10 @@ def test_settled_diagram_fills_the_area(kind: str, its: list[dict[str, str]]) ->
 
 
 @pytest.mark.parametrize(("kind", "its"), CASES, ids=IDS)
-def test_labels_show_in_capitals_and_values_as_given(kind: str, its: list[dict[str, str]]) -> None:
+def test_labels_and_values_show(kind: str, its: list[dict[str, str]]) -> None:
     evs = draw(kind, its)
     for item in its:
-        assert shown(visible(evs, SETTLED), item["label"].upper()), item["label"]
+        assert labelled(visible(evs, SETTLED), item["label"]), item["label"]
     if kind == "steps":
         for item in its:
             if item["value"]:
@@ -236,8 +242,8 @@ def test_numbers_count_up_through_overlays_with_the_diagram_palette(monkeypatch:
                                              ("224 m", "224 m"), ("1,200 kg", "1,200 kg")])
 def test_counter_never_goes_down_and_ends_on_the_value(value: str, last: str) -> None:
     evs = draw("counter", items(("Heaviest stone, kg", value)))
-    numbers = sorted((e for e in texts(evs) if shown_text(e.text) != "HEAVIEST STONE, KG"),
-                     key=lambda e: e.start)
+    label = labelled(evs, "Heaviest stone, kg")
+    numbers = sorted((e for e in texts(evs) if e not in label), key=lambda e: e.start)
     values = [number_value(shown_text(e.text)) for e in numbers]
     assert values == sorted(values), "shown values never go down"
     assert shown_text(visible(numbers, SETTLED)[-1].text) == last
@@ -265,7 +271,7 @@ def compare_areas(its: list[dict[str, str]]) -> list[float]:
     evs = draw("compare", its)
     now = visible(evs, SETTLED)
     for item in its:
-        assert shown(now, item["label"].upper()), item["label"]
+        assert labelled(now, item["label"]), item["label"]
     shapes = [bbox(e, SETTLED) for e in now if is_accent(e)]
     assert len(shapes) == 2, "one accent shape per item"
     (a, b) = shapes
@@ -292,7 +298,7 @@ def test_compare_areas_follow_the_values_with_a_capped_ratio(small: str, big: st
 # --- steps -----------------------------------------------------------------------------------------
 
 def step_labels(evs: list[Event], its: list[dict[str, str]]) -> list[list[Event]]:
-    found = [shown(evs, item["label"].upper()) for item in its]
+    found = [labelled(evs, item["label"]) for item in its]
     assert all(found), "every label shows"
     return found
 
@@ -322,7 +328,7 @@ def boxes_holding(evs: list[Event], its: list[dict[str, str]]) -> list[tuple[flo
     outlines = [bbox(e, SETTLED) for e in drawings(now) if not is_accent(e)]
     result = []
     for item in its:
-        (label,) = shown(now, item["label"].upper())
+        (label,) = labelled(now, item["label"])
         x, y = anchor_at(label, SETTLED)
         holding = [b for b in outlines if b[0] <= x <= b[2] and b[1] <= y <= b[3]]
         assert holding, f"no box holds {item['label']!r}"
@@ -381,7 +387,7 @@ def test_widest_labels_at_the_cap_fit_their_box(kind: str, its: list[dict[str, s
 
 def test_normal_labels_keep_the_label_size() -> None:
     evs = draw("counter", items(("Heaviest stone, kg", "300")))
-    (label, *_) = shown(evs, "HEAVIEST STONE, KG")
+    (label, *_) = labelled(evs, "Heaviest stone, kg")
     assert font_size(label) == c.DIAGRAM_LABEL_FONT_SIZE
 
 
@@ -390,8 +396,8 @@ def test_model_text_never_becomes_an_override_tag(label: str) -> None:
     for kind, its in [("counter", items((label, "60"))), ("steps", items((label, ""), ("next", "")))]:
         lines = diagram.diagram_events(kind, its, START, END)
         assert all(not any(ord(ch) < 0x20 for ch in line) for line in lines)
-        labels = shown(events(lines), label.upper())
-        assert labels, f"{kind} shows {label!r} exactly, in capitals"
+        labels = labelled(events(lines), label)
+        assert labels, f"{kind} shows {label!r} exactly"
         assert all(font_size(e) <= c.DIAGRAM_LABEL_FONT_SIZE for e in labels)
 
 
@@ -492,7 +498,7 @@ def test_acceptance() -> None:
     for d in scenes:
         test_events_lie_inside_the_scene_and_the_area(d["diagram"], d["items"])
         test_settled_diagram_fills_the_area(d["diagram"], d["items"])
-        test_labels_show_in_capitals_and_values_as_given(d["diagram"], d["items"])
+        test_labels_and_values_show(d["diagram"], d["items"])
     test_counter_never_goes_down_and_ends_on_the_value("300", "300")
     assert lit_cells(draw("percent", scenes[2]["items"]), SETTLED) == 40
     a, b = compare_areas(scenes[4]["items"])

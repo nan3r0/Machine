@@ -14,7 +14,7 @@ Contract:
 - The prompt asks a "chart" or "steps" script for diagrams built from the numbers in each scene's
   cited facts, and a "story" or "map" script for image prompts; it names the kinds and the label
   cap, and asks for labels in sentence case (the exact check reads a capitalised word as a name, so
-  an all-caps label would be flagged; the renderer sets the case).
+  an all-caps label would be flagged; labels are drawn as written since 2026-12-03).
 - rewrite_line keeps the scene's diagram.
 Prompt checks read the rules, not exact phrasing.
 """
@@ -105,8 +105,9 @@ def test_items_without_a_diagram_are_absent(monkeypatch: pytest.MonkeyPatch) -> 
 
 
 def test_diagrams_past_the_text_cap_are_dropped_in_scene_order(monkeypatch: pytest.MonkeyPatch) -> None:
-    full = [fields("steps", *[(f"{i}{k}" + "s" * (c.VISUAL_LABEL_MAX_CHARS - 2), "") for k in range(4)])
-            for i in range(c.SCENES_MAX)]
+    # Blank statements: since 2026-12-03 they share the cap (tests/script/test_statement_check.py).
+    full = [{**fields("steps", *[(f"{i}{k}" + "s" * (c.VISUAL_LABEL_MAX_CHARS - 2), "") for k in range(4)]),
+             "on_screen_text": ""} for i in range(c.SCENES_MAX)]
     per_scene = 4 * c.VISUAL_LABEL_MAX_CHARS
     fit = c.DIAGRAM_TEXT_MAX_CHARS // per_scene
     assert 0 < fit < c.SCENES_MAX

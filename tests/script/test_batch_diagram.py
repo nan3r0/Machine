@@ -5,9 +5,10 @@ Contract:
 - Exact check: after any rewrite, every diagram label and value goes through `exact.unsupported`
   unchanged, against the texts of the facts that scene cites, with the overlay value matching
   ("3219" matches "3,219", "95%" matches "95 percent"). No Gemini call.
-- A miss drops the scene's whole diagram (`diagram` and `items`), so the scene holds the previous
-  one. The one exception: on a steps diagram, whose values are optional, a value miss drops every
-  value of that diagram and keeps the labels. With "title" gone there is no kind to fall back to.
+- A miss drops the scene's whole diagram (`diagram` and `items`), so the scene shows its statement
+  large instead (owner 2026-12-03; it held the previous diagram before). The one exception: on a
+  steps diagram, whose values are optional, a value miss drops every value of that diagram and
+  keeps the labels. With "title" gone there is no kind to fall back to.
 - All diagram misses of one script make one Flag (scene None) naming each scene and missing token,
   clipped to REASON_MAX_CHARS, so the PR body stays bounded (one Flag per scene would not fit).
 - No flag for a diagram script without diagrams: it falls back to the flat sets (re-plan "Routing").
@@ -125,7 +126,8 @@ def test_model_text_in_a_diagram_cannot_escape_its_code_span() -> None:
 def capped_diagram(n: int) -> Script:
     """capped_script turned into a diagram video at every cap: SCENES_MAX steps scenes of
     DIAGRAM_ITEMS["steps"][1] items (the most items a script can hold), whose labels and values sum
-    to DIAGRAM_TEXT_MAX_CHARS."""
+    to DIAGRAM_TEXT_MAX_CHARS, so the statements are blank (they share that cap since 2026-12-03; the
+    body with statements is built in tests/script/test_statement_check.py)."""
     data = json.loads(capped_script(n, capped_source(n)).model_dump_json())
     steps = c.DIAGRAM_ITEMS["steps"][1]
     count = c.SCENES_MAX * steps
@@ -136,6 +138,7 @@ def capped_diagram(n: int) -> Script:
         items = [{"label": f"{n}{i}{k}".ljust(label, "l"), "value": "9" * (each - label)}
                  for k in range(steps)]
         scene_["visual"] = {"type": "chart", "data": {"diagram": "steps", "items": items}}
+        scene_["on_screen_text"] = ""
     return Script.model_validate_json(json.dumps({**data, "template": "chart"}))
 
 

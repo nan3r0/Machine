@@ -10,9 +10,11 @@ Every key of `visual.data` is optional. In a script whose `template` is in DIAGR
 - Values per kind, on the overlay formats p3c-contracts-script locked: counter takes the counter
   format; percent an integer 0 to 100 followed by `%`; compare two values, each in the counter
   format; steps values are optional, all empty or all set.
-- Every label and value of the script sums to at most DIAGRAM_TEXT_MAX_CHARS.
+- Every label and value of the script sums to at most DIAGRAM_TEXT_MAX_CHARS. Since 2026-12-03 the
+  statements (on_screen_text) count too, and a compare's two values share one unit: both pinned in
+  tests/script/test_statement_check.py (p3c-statement-check). The cases here hold either way.
 VISUAL_DATA_SCENES_MAX does not apply (every scene may carry a diagram), and there is no scene-1
-rule (the batch may drop scene 1's diagram; the router then shows the bare background). `diagram`
+rule (the batch may drop scene 1's diagram; the router then shows its statement large). `diagram`
 and `items` are not allowed in a PAINTED_TEMPLATES script; `set`, `pose` and any other key are not
 allowed in a diagram script. Messages name the scene (1-based) and the field.
 """
@@ -91,7 +93,7 @@ def test_text_cap_leaves_room_over_the_demo() -> None:
     *[diagram("counter", ("rocks", v)) for v in ("60", "3,219", "3219", "1.5", "$1,200", "224 m", "300kg")],
     *[diagram("percent", ("of the ocean", v)) for v in ("0%", "40%", "100%")],
     diagram("compare", ("Slowest, m a minute", "2"), ("Fastest, m a minute", "5")),
-    diagram("compare", ("before", "1,200 kg"), ("after", "$3.5")),
+    diagram("compare", ("before", "1,200 kg"), ("after", "3.5 kg")),
     diagram("steps", ("Wind?", ""), ("Magnets?", "")),
     diagram("steps", ("one", ""), ("two", ""), ("three", ""), ("four", "")),
     diagram("steps", ("found", "1997"), ("solved", "2005")),
@@ -168,11 +170,17 @@ def test_text_is_capped_per_script() -> None:
 
     over = {i: steps_of(per_scene) for i in range(scenes)}
     assert sum(text_chars(d) for d in over.values()) > cap
-    found = validate.problems(with_data(over))
+    found = validate.problems(silent(with_data(over)))
     assert any(str(cap) in p for p in found), found
     exact = {**over, 0: steps_of(cap - per_scene * (scenes - 1))}
     assert sum(text_chars(d) for d in exact.values()) == cap
-    assert validate.problems(with_data(exact)) == []
+    assert validate.problems(silent(with_data(exact))) == []
+
+
+def silent(script: Script) -> Script:
+    """`script` with every on_screen_text blank, so only labels and values fill the summed cap."""
+    return script.model_copy(update={"scenes": [s.model_copy(update={"on_screen_text": ""})
+                                                for s in script.scenes]})
 
 
 def test_every_scene_may_carry_a_diagram() -> None:
