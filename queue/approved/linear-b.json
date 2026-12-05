@@ -1,0 +1,121 @@
+{
+  "schema_version": 1,
+  "id": "linear-b",
+  "topic": "The decipherment of Linear B",
+  "template": "story",
+  "hook": "For over three millennia, an ancient voice remained completely silenced in stone.",
+  "scenes": [
+    {
+      "narration": "In nineteen hundred, excavators broke ground at Knossos on Crete. Deep under the ruins, hundreds of unreadable clay tablets emerged from the dark earth.",
+      "on_screen_text": "Unearthed at Knossos",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Ancient palace ruins of Knossos under gloomy storm clouds, cracked stone walls, excavation trenches in dry Mediterranean soil, dim amber lantern light, no people.",
+          "camera": "push_in",
+          "motion": "dust"
+        }
+      },
+      "source_fact_ids": [
+        701
+      ]
+    },
+    {
+      "narration": "They carried forgotten markings from fourteen fifty BC. An unknown civilization had carved eighty-seven phonetic signs and over one hundred symbols.",
+      "on_screen_text": "Dating to 1450 BC",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Closer to the excavation trench of the same ruins, unearthing weathered clay tablets lying in dry soil, mysterious carved geometric grooves, dim amber lantern light, no people.",
+          "camera": "still",
+          "motion": "dust",
+          "overlay": {
+            "kind": "counter",
+            "label": "Syllabic signs",
+            "value": "87"
+          }
+        }
+      },
+      "source_fact_ids": [
+        702,
+        703
+      ]
+    },
+    {
+      "narration": "In April 1900, excavators unearthed a massive cache of Linear B tablets at Knossos. Later, Alice Kober mapped the symbols into grids... grouped in threes.",
+      "on_screen_text": "An unsolvable mystery",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Further down in the dark excavation archive room, wooden tables stacked with dried clay fragments, dim candlelight flickering across ancient stone walls.",
+          "camera": "pan_right",
+          "motion": "fog"
+        }
+      },
+      "source_fact_ids": [
+        701,
+        704
+      ]
+    },
+    {
+      "narration": "Alice Kober began sorting the symbols into meticulous grids of three. She proved the mystery language had complex grammar, without knowing how it sounded.",
+      "on_screen_text": "Grids of ancient symbols",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Down on the wooden desk in the same dark room, paper grids and indexing cards beside fragments of clay tablets, illuminated by a solitary brass oil lamp.",
+          "camera": "push_in"
+        }
+      },
+      "source_fact_ids": [
+        704
+      ]
+    },
+    {
+      "narration": "Then in nineteen fifty-two, architect Michael Ventris took the risk. Teaming up with classicist John Chadwick, the code suddenly shattered.",
+      "on_screen_text": "Deciphered in 1952",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Back up at the same dimly lit archive desk, notes and cross-referenced charts scattered across the wood, shadow falling across ancient tablets, faint golden glow.",
+          "camera": "pan_left"
+        }
+      },
+      "source_fact_ids": [
+        705,
+        706
+      ]
+    },
+    {
+      "narration": "The script was not an alien tongue at all. It was an archaic dialect of early Greek, whispering across thirty-four centuries.",
+      "on_screen_text": "An early form of Greek",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Closer to the clay tablets on the same wooden desk, warm amber lamp light washing over deeply carved ancient inscriptions, soft dust motes glowing in the dark room.",
+          "camera": "push_in",
+          "motion": "dust"
+        }
+      },
+      "source_fact_ids": [
+        707
+      ]
+    }
+  ],
+  "loop_line": "Yet across the world, other buried scripts still wait in absolute silence.",
+  "title": "Cracking the Code of Linear B",
+  "description": "How the mysterious Bronze Age script Linear B was finally deciphered after decades of silence.",
+  "tags": [
+    "archaeology",
+    "history",
+    "ancientgreece",
+    "linearb",
+    "linguistics"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-12-11"
+}
