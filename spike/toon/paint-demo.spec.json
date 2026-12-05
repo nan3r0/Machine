@@ -1,0 +1,24 @@
+{
+  "script": "tests/fixtures/scripts/paint-demo.json",
+  "scenes": [
+    {"shot": "wide", "ground": "cracked", "particles": "dust", "counter_kind": "none",
+     "actors": [{"glyph": "rock", "count": 5, "motion": "slide", "trail": true, "accent": true},
+                {"glyph": "sun", "count": 1, "motion": "pulse", "trail": false, "accent": false}]},
+    {"shot": "close", "ground": "cracked", "particles": "dust", "counter_kind": "counter",
+     "counter_value": "100 m", "counter_label": "up to",
+     "actors": [{"glyph": "rock", "count": 1, "motion": "slide", "trail": true, "accent": true}]},
+    {"shot": "wide", "ground": "flat", "particles": "wind", "counter_kind": "none",
+     "actors": [{"glyph": "cloud", "count": 3, "motion": "drift", "trail": false, "accent": false},
+                {"glyph": "rock", "count": 3, "motion": "shake", "trail": false, "accent": true}]},
+    {"shot": "wide", "ground": "ice", "particles": "ripples", "counter_kind": "none",
+     "actors": [{"glyph": "ice_panel", "count": 4, "motion": "drift", "trail": false, "accent": true},
+                {"glyph": "rock", "count": 4, "motion": "still", "trail": false, "accent": false}]},
+    {"shot": "top", "ground": "ice", "particles": "none", "counter_kind": "counter",
+     "counter_value": "60", "counter_label": "rocks moving at once",
+     "actors": [{"glyph": "rock", "count": 60, "motion": "slide", "trail": true, "accent": true}]},
+    {"shot": "close", "ground": "water", "particles": "ripples", "counter_kind": "counter",
+     "counter_value": "224 m", "counter_label": "traveled as far as",
+     "actors": [{"glyph": "ice_panel", "count": 1, "motion": "slide", "trail": false, "accent": false},
+                {"glyph": "rock", "count": 1, "motion": "slide", "trail": true, "accent": true}]}
+  ]
+}

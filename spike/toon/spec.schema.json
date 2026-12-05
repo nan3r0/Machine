@@ -1,0 +1,41 @@
+{
+  "$comment": "p3d-toon-spike scene spec. Shaped as the writer's response schema (pipeline/script/generate.py): flat objects, enums and short strings, no anyOf, no coordinates. The statement is the scene's on_screen_text. counter_value, counter_label and grid_fill use only numbers and words the scene cites.",
+  "type": "object",
+  "properties": {
+    "script": {"type": "string"},
+    "scenes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "shot": {"type": "string", "enum": ["wide", "close", "top"]},
+          "ground": {"type": "string", "enum": ["flat", "water", "ice", "cracked", "sky", "none"]},
+          "actors": {
+            "type": "array",
+            "maxItems": 3,
+            "items": {
+              "type": "object",
+              "properties": {
+                "glyph": {"type": "string", "enum": ["rock", "ice_panel", "wave_source", "person", "building", "ship", "drop", "gear", "sun", "cloud", "blob", "box", "dot"]},
+                "count": {"type": "integer"},
+                "motion": {"type": "string", "enum": ["still", "drift", "slide", "fall", "rise", "pulse", "spread", "shake"]},
+                "trail": {"type": "boolean"},
+                "accent": {"type": "boolean"}
+              },
+              "required": ["glyph", "count", "motion", "trail", "accent"]
+            }
+          },
+          "particles": {"type": "string", "enum": ["none", "wind", "snow", "dust", "bubbles", "splash", "ripples"]},
+          "counter_kind": {"type": "string", "enum": ["counter", "percent", "none"]},
+          "counter_label": {"type": "string"},
+          "counter_value": {"type": "string"},
+          "grid_rows": {"type": "integer"},
+          "grid_cols": {"type": "integer"},
+          "grid_fill": {"type": "integer"}
+        },
+        "required": ["shot", "ground", "actors", "particles", "counter_kind"]
+      }
+    }
+  },
+  "required": ["script", "scenes"]
+}
