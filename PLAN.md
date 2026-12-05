@@ -152,7 +152,7 @@ flowchart TD
 | YouTube Shorts (finance/tech, US) | ~$0.10–0.35 |
 | TikTok Creator Rewards (>1 min, eligibility rules) | ~$0.40–1.00 |
 
-Ad revenue alone won't pay much. Plan for **affiliate links, sponsorships, and Shorts as a funnel into long-form videos**.
+Ad revenue alone won't pay much. Plan for **affiliate links, sponsorships, and Shorts as a funnel into long-form videos**. The funnel (owner, 2026-12-05): daily shorts on TikTok and YouTube Shorts build the audience, and YouTube gets standalone long videos of 10 minutes or more, one story per video, written and animated as a deep dive, not stitched from shorts. Long videos are what count toward YouTube's watch-hour bar for monetisation; Shorts views do not.
 
 ### Chosen niche: Solved Internet & Everyday Mysteries
 
@@ -334,7 +334,7 @@ shorts-pipeline/                  # private GitHub repo
 | 3 · Visual templates | Diagram (chart, steps) + Flux painting (story, map) templates; stock b-roll retired (owner, 2026-12-05) | Two videos on similar topics look clearly different. Evidence (owner, 2026-12-05): the M1 renders of sample-65s (run 47336044746) and paint-demo (run 47336099195) and the M1b render of diagram-demo (run 47346241028) |
 | 4 · Publishing | Workflow B publishes to YouTube, IG, TikTok inbox; weekly Instagram token refresh | Full loop runs with your PC off |
 | 5 · Analytics loop | Workflow C feeds hook stats | Hook choice shifts based on data |
-| 6 · Scale | Raise cadence, long-form compilations | Retention holds at the higher cadence |
+| 6 · Scale | Raise cadence; standalone long-form YouTube videos (10 min or more, one story each, not compilations) fed by the shorts audience | Retention holds at the higher cadence; a long video renders and publishes at $0 |
 
 ---
 

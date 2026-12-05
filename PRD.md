@@ -311,6 +311,7 @@ Assumed by Claude (owner can overrule):
 - 2026-12-05: Owner watched the M1 mp4s (sample-65s run 47336044746, paint-demo run 47336099195): voice and text approved, motion rejected because the paintings read as still images. Measured: the chained camera pushes 1.0 to 1.25 over shots of about 12 s, slowest mid-shot (about 6 px/s at the frame edge), and consecutive frames differ by 0.2 to 1.2 of 255. R22.2 is not met and Phase 3 stays open.
 - 2026-12-05: Owner retired stock b-roll (Pexels and Pixabay), which D10 had deferred: real footage clashes with the painted look, paintings and diagrams cover every script type, and it would add an API key and a credit line per video. PLAN.md no longer lists it.
 - 2026-12-05: Owner confirmed the flags of scripts PR #286 read well on the GitHub mobile app, so R13.5 is met under its reworded text (run 47451416305). Phase 2 is closed.
+- 2026-12-05: Owner goal for Phase 6: use the daily shorts (TikTok and YouTube Shorts) to build an audience, then publish standalone long-form YouTube videos of 10 minutes or more, one story per video, written and animated as a deep dive, not compilations of shorts. To plan in Phase 6: a long video is about 9 times a short in voice, render time and Flux drawings and needs several writer calls, so the cadence (likely weekly) must fit the free limits.
 
 ## 8. Open questions
 
