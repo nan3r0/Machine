@@ -100,7 +100,7 @@ Goal: Workflow A opens a real pull request of 7 fact-checked scripts, with flags
 - R13.2 `weekly_scripts.yml` runs on Wednesday and Saturday 06:00 UTC and by hand (Sunday until 2026-12-04). The Gemini key is only in the job that calls Gemini, which has a read-only token; only the job that opens the PR has write permissions, and it holds no other secret. The Cloudflare secrets are only in the read-only paint job (Phase 3c).
 - R13.3 Every file in `.github/workflows/` passes the safety rules, and any job-level write permission or secret must be on an explicit per-job allowlist (CSO P1-6).
 - R13.4 CSO P1-1 is decided and recorded in section 7 before the Gemini key is added to the repo.
-- R13.5 Manual: the owner runs Workflow A; a PR with `SCRIPTS_PER_BATCH` scripts (7 until 2026-12-04, now 4) opens and its flags read well on the GitHub mobile app.
+- R13.5 Manual: the owner runs Workflow A; a PR opens with `SCRIPTS_PER_BATCH` scripts (7 until 2026-12-04, now 4) attempted, at least one written, every script left out flagged with its reason in the PR body, and its flags read well on the GitHub mobile app.
 - R13.6 Phase-end QA Lead, CSO and Auditor reviews are done, `docs/threat-model.md` covers Phase 2, and the owner has approved the audit report.
 - R13.7 CSO P2-1 to P2-6 are closed before the first live run of Workflow A: the key job installs only hash-checked packages, the PR adds only new id-named scripts, a read-only job re-checks the queue before the PR opens, runs never overlap, published fields reject bare domains and look-alike URL forms, and the Gemini client refuses redirects.
 
@@ -307,6 +307,7 @@ Assumed by Claude (owner can overrule):
 - 2026-12-04: Owner set the cadence to one video a day, 7 a week, matching R18 (p3c-phase-review F1; `SCRIPTS_PER_BATCH` became 4 the same day, see below). This replaces the 2026-12-03 p3c-audit advice to keep 3 to 4 a week until monetisation; the YouTube inauthentic-content risk stays accepted, with painting style rotation and mixed scene types after go-live (backlog).
 - 2026-12-04: Owner chose two Workflow A runs a week, 4 scripts each (Wednesday and Saturday 06:00 UTC, about 3 days ahead of use), to fit the writer's free limit of 20 requests a day; 8 scripts a week against 7 published builds a small buffer. Planned as p4e-batch-split (`.harness/handoffs/p4e-batch-split-plan.md`). Assumed by Claude (owner can overrule): a batch's first script is due 3 days after its run, and each scripts PR is merged or closed before the next run, since a run cannot see an unmerged PR's scripts.
 - 2026-12-05: Owner accepted the M1 and M1b renders as the evidence for PLAN.md section 11's Phase 3 done-when line: sample-65s (run 47336044746), paint-demo (run 47336099195) and diagram-demo (run 47346241028).
+- 2026-12-05: Owner reworded R13.5 and PLAN.md section 11's Phase 2 done-when line (Architect ruling): a batch writes up to `SCRIPTS_PER_BATCH` scripts and flags any it leaves out, so run 47451416305 (3 of 4, blc1 left out for short narration, scripts PR #286) meets the count. R13.5 still needs the owner to confirm PR #286's flags read well on the GitHub mobile app.
 
 ## 8. Open questions
 
