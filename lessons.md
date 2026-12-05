@@ -555,4 +555,13 @@ Why it happened (root cause, not symptom): the rule lives in the orchestrator's 
 How it was caught: the orchestrator checked the UTC date after the push.
 Fix: none needed for this run (6 calls, about 346 neurons, 15 h after the weekly paint). Pushes are now asked for with the allowed day stated first.
 Rule going forward: a Flux-spending push is requested only with its allowed UTC day; a future spike workflow gates its paint job on the weekday.
+Repeated: push A2 (run 47543674706) also ran on Saturday 2026-12-05, a few hours after the late weekly-scripts paint. Asking is not enough; the weekday gate is the real fix.
 Test added: none.
+
+### 2026-12-05: a theory visual showed a beast the narration never mentions
+What happened: in toon round 2c, paint-demo scene 3 showed a ghosted sabretooth on the word "complex", and it dragged a rock's sand groove as if pushed.
+Why it happened (root cause, not symptom): the spec writer turned an abstract word ("ranged from the supernatural to the complex") into an invented subject, and every ground subject with `slide` motion gets a trail.
+How it was caught: the owner watching P.mp4. The orchestrator's strip review had called it a planned beat because the spec listed it.
+Fix: round 2d drops the creature member, beat and cast entry from `paint-demo.spec.json`.
+Rule going forward: a theory beat depicts only a theory the narration names; reviewing a frame checks it against the narration, not only against the spec.
+Test added: none (spike spec; a dry check for this needs a list of named theories the script does not carry).
