@@ -45,17 +45,38 @@ flowchart LR
 
 `.github/workflows/weekly_scripts.yml` has three jobs. `generate` holds the Gemini key and a read-only token, installs only hash-checked packages, runs `python -m pipeline.script.batch` and uploads the scripts and `pr_body.md` as an artifact. `validate` holds no secret, copies only the new script files from the artifact (extracted to the runner temp folder, never over the checkout) and runs `tests/test_queue_scripts.py`. `open-pr` holds no secret, gets `contents` and `pull-requests` write, commits the copied scripts to a `scripts/<date>` branch and opens the PR; it needs `validate`. Merging that PR is the approval. `script/gemini.py` is the only module that talks to Gemini; every other step reaches it through the module, so tests replace it with a fake.
 
+## 1b. Visuals (Phase 3c)
+
+```mermaid
+flowchart LR
+    NEW[this batch's new scripts] --> PAINT[visuals.paint<br/>paint job, Workflow A]
+    PAINT --> FLUX[visuals.flux_cf<br/>Cloudflare Workers AI]
+    FLUX --> IMG[queue/images/id/n.jpg<br/>in the scripts PR]
+    J[script JSON] --> R[visuals.router]
+    IMG --> R
+    T[word timings] --> R
+    R --> SH[shots: painting, camera,<br/>motion layer, reveals]
+    R --> SA[scenes.ass: overlays, diagrams,<br/>statements or the flat set]
+    SH --> C[render.compose<br/>FFmpeg]
+    SA --> C
+    CAP[captions.ass] --> C
+```
+
+Paintings are made in Workflow A, not at render time. The `paint` job of `weekly_scripts.yml` runs after `validate`, alone holds `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` (in one step's env, with a read-only token), paints only the batch's new scripts and uploads `queue/images/` with a paint report; `open-pr` commits the paintings with the scripts, so the owner reviews each one before merging. A failed `paint` still opens the PR. `visuals/flux_cf.py` is the only module that talks to Cloudflare, and `paint.py` calls it through the module so tests replace it.
+
+At render time `render_one.py` asks `router.plan_shots` for the shots of a "story" or "map" script: one shot per scene whose `image/<n>.jpg` exists, a scene without one keeping the painting before it, and no picture change closer than `SHOT_MIN_S`. `router.build_scenes_ass` writes `scenes.ass`: art overlays on a painted video, the D3 diagrams and statement lines on a "chart" or "steps" script, or the flat set for a painted script with no painting at all (paintings and sets never mix). `compose` crops each painting to 9:16 (`IMAGE_FIT`), runs Ken Burns, zoom transitions, motion layers and the percent fog reveal as FFmpeg filters, and burns `scenes.ass` under the captions. The render job holds no secret and calls no API.
+
 ## 2. Layers and boundaries
 
 | Layer | Files | Owns | Must not |
 |---|---|---|---|
 | Contracts | `schema.py`, `constants.py` | Data shapes and every number from spec.md section 4 | Import other pipeline code; do IO |
-| Adapters | `voice/*.py`, `render/*.py`, `script/gemini.py` | One external tool each (Kokoro, stable-ts, FFmpeg, Gemini) | Import each other; hardcode numbers |
-| Domain | `factcheck/*.py`, `script/validate.py`, `script/sources.py`, `script/generate.py` | Fact-check rules, publishable-field rules, prompts, source selection | Do network IO except through `script/gemini.py` |
-| Wiring | `render_one.py`, `script/batch.py` | Order of steps, file names, flags, exit code | Contain logic that belongs in a module |
+| Adapters | `voice/*.py`, `render/*.py`, `script/gemini.py`, `visuals/flux_cf.py` | One external tool each (Kokoro, stable-ts, FFmpeg, Gemini, Cloudflare Workers AI) | Import each other; hardcode numbers |
+| Domain | `factcheck/*.py`, `script/validate.py`, `script/sources.py`, `script/generate.py`, `visuals/router.py`, `diagram.py`, `overlays.py`, `sets.py`, `ass_kit.py`, `art.py` | Fact-check rules, publishable-field rules, prompts, source selection, shot planning and libass scene events | Do network IO except through `script/gemini.py` or `visuals/flux_cf.py` |
+| Wiring | `render_one.py`, `script/batch.py`, `visuals/paint.py` | Order of steps, file names, flags, exit code | Contain logic that belongs in a module |
 | Runner | `.github/workflows/*.yml` | Install, cache, run, upload artifact | Contain pipeline logic |
 
-Imports only point upward in that table: wiring imports adapters and contracts, adapters import contracts.
+Wiring imports the modules and contracts, and every module imports contracts. A few edges run between modules: `render/compose.py` imports the `Shot` and `Reveal` types from `visuals/router.py`, and `visuals/ass_kit.py`, `diagram.py` and `overlays.py` use `render/captions_ass.escape_ass_text`, so ASS text is escaped in one place. Inside `visuals/`, imports only point down this order: router, diagram, overlays and sets, `ass_kit`, `art`.
 
 ## 3. Key flows
 
@@ -73,7 +94,7 @@ Imports only point upward in that table: wiring imports adapters and contracts, 
 - **Kokoro only.** One CPU voice with pinned weights, no unofficial endpoint. Rejected: edge-tts with Kokoro fallback (owner decision 2026-11-15).
 - **PyTorch `kokoro` package with misaki, weights pinned by revision and sha256.** Best pronunciation for English names and numbers, which the owner's quality bar requires. Rejected: `kokoro-onnx`, lighter but likely relies on a more generic pronunciation engine; reconsidered only after a side-by-side listen. Caption timing does not depend on this choice, since captions come from forced alignment on the actual audio.
 - **Orchestrated Stage 0.** An orchestrating Claude session launches each task as a fresh session with `LOOM_TASK` set, in a visible PowerShell window that closes when the session exits, then verifies the gates itself, runs read-only reviewer sessions and opens the PR. Rejected: the owner launching sessions by hand (the owner wants hands-off) and building Loom early (HARNESS.md stages it for Phase 2, after Stage 0 evidence).
-- **Docs kept in sync by the harness.** Every handoff lists its doc changes, the reviewer blocks on docs the diff makes false, a Haiku Scribe applies the mechanical updates at each task close-out, and `tests/docs_check.py` fails CI when status, task ids or the criterion map disagree. Rejected: a `/loop` (dies with the session) and a scheduled cloud agent (spends usage on every run).
+- **Docs kept in sync by the harness.** Every handoff lists its doc changes, the reviewer blocks on docs the diff makes false, a Haiku Scribe applies the mechanical updates at each task close-out, and `tests/docs_check.py` fails CI when status, task ids or the criterion map disagree, when a done task's handoff has no Docs section, when a lessons.md entry leaves a field empty, or when a heading those checks read is renamed. Rejected: a `/loop` (dies with the session) and a scheduled cloud agent (spends usage on every run).
 - **Task-aware conftest.** Locked tests for unbuilt tasks are skipped until the task is in `.harness/status.yaml`, so main and CI stay green. Rejected: gate commands that list test files per task, which every runner would have to repeat.
 - **FFmpeg via argument lists.** No shell, so no injection through titles or paths. Rejected: shell command strings.
 - **Phase 2: merge is approval** (proposed, owner decision D2). Workflow A writes scripts straight into `queue/approved/` on its PR branch. Rejected: `queue/pending/` plus an `on_merge_approve.yml` move, which adds a workflow with write access for no extra safety.
@@ -81,6 +102,10 @@ Imports only point upward in that table: wiring imports adapters and contracts, 
 - **Phase 2: hand-curated sources only** (proposed, D4). Rejected for now: RSS and news ingest, which adds untrusted internet text (prompt injection) and stale news to an evergreen niche.
 - **Phase 2: Gemini over the standard library.** One small `urllib` client. Rejected: the Google SDK, a new dependency for one POST.
 - **Phase 2: two jobs in Workflow A.** The Gemini key and the write token never share a job (CSO P1-6). Rejected: one job with both.
+- **Phase 3c: paintings made in Workflow A and committed** (owner gate G4, option a). The owner sees every painting in the scripts PR before it can be published, which is the only $0 control for odd outputs and text in images, and Workflow B gains no new secret. Rejected: painting in Workflow B (option b), where nobody sees an image before it is published and the publishing workflow holds a third-party secret.
+- **Phase 3c: diagrams as libass events.** "chart" and "steps" scripts are drawn in `scenes.ass` (look D3, gate G6), with no Flux call. Rejected: a drawing package, a new dependency for a look libass already gives (p3-plan D3, p3c-replan-animation).
+- **Phase 3c: centre crop and Ken Burns.** The square painting is centre-cropped to 9:16 and moved with a chained zoom, zoom transitions and a motion layer picked by the writer (gates G2 and G2b). Rejected: a blurred fill around the square (F1 chosen at G2).
+- **Phase 3c: paintings replace the character** (owner, after the M1 review of 2026-11-28). The flat sets stay only as the fallback for a painted script with no painting. Rejected: the recurring character with an intro and outro (owner decision of 2026-11-26, superseded).
 - **Current task from `LOOM_TASK` env var.** Set at launch, so the agent can't rewrite it from inside the session. Rejected: a `.harness/current_task` file.
 
 ## 5. Error handling
@@ -133,9 +158,8 @@ Threat model and open security items: `docs/threat-model.md`.
 - FFmpeg's `subtitles=` filter path escaping differs between Windows and Linux.
 - Outcome records are logged by hand in Stage 0, so they can be missed.
 - Phase 3 flat sets: libass scales `\p1` drawings about their `\pos` point, not `\org`, so any zoom anchor must be set through `\move` and checked on a rendered frame.
-- Phase 3: the script length check counts words, but Kokoro paces speech by syllables, so a script of short words can render under the 62 s floor. See the backlog row on a syllable-based check.
 - Phase 2: repo secrets reach a workflow on any pushed branch, and GitHub Free gives private repos no environment secrets or branch rules (CSO P1-1, PRD.md section 7). The Gemini key's damage is capped at its free quota, so D1 took option (c): the key is a repo secret (2026-11-18). Publishing tokens in Phase 4 need a stronger answer.
-- Phase 2: p2-weekly-hardening (CSO P2-1, P2-2, P2-4, P2-6) is merged: the key job installs hash-checked packages only, `open-pr` adds only new id-named script files, the `validate` job re-runs the queue tests before the PR opens, and runs never overlap. Workflow A stays disabled until the owner's first manual run.
+- Phase 2: p2-weekly-hardening (CSO P2-1, P2-2, P2-4, P2-6) is merged: the key job installs hash-checked packages only, `open-pr` adds only new id-named script files, the `validate` job re-runs the queue tests before the PR opens, and runs never overlap. Workflow A is now active on its Wednesday and Saturday schedule.
 - Phase 2: the URL check fails closed on legitimate text. The bare-domain rule rejects file names ("report.pdf"), "Amazon.com" and "Node.js". Unassigned code points (Cn) are rejected too, so an emoji newer than the runtime's Unicode tables is refused with the "control or invisible character" message (Python 3.11 locally is Unicode 14.0, 3.12 in CI is 15.0). Such a script is regenerated or edited, never published with a link.
 - Phase 2: the exact check reads proper nouns from capital letters, so a name at the start of a sentence is not checked, and number words below ten are ignored. Both miss rather than false-flag; the meaning check and the owner's review cover the rest.
 - Phase 2: the scripts PR opened with `GITHUB_TOKEN` starts no CI run; the batch validates before opening it, and the owner's edit commits do run CI.
@@ -148,4 +172,4 @@ Threat model and open security items: `docs/threat-model.md`.
 - Phase 4e: a Workflow A run picks unused sources from `main` only. If the previous run's scripts PR is still open, the next run picks the same sources and opens a PR with the same script ids, which conflicts on merge. With two runs a week the owner has about 3 days to merge or close each scripts PR (runbook section 5). A guard that refuses to run while a scripts PR is open is possible but needs a read token in a new job (owner decision, p4e-batch-split-plan).
 - Phase 4 gap: upload, then commit. If a publish run uploads a video and dies before committing, the next run uploads it again. Workflow B must commit the platform video id and the move to `queue/published/` right after each upload, and skip any script that already has a video id.
 - Workflow safety rules (`tests/workflow_rules.py`, p2-entry-ci reviewer notes, non-blocking): the `actions/checkout@` match is case-sensitive (`tests/workflow_rules.py:83`), so a differently cased `uses:` would skip the persist-credentials rule (GitHub resolves action names case-insensitively); local `./` actions are not checked; the bare word "secrets" anywhere (even a step name) fails closed; `shell:` and `defaults.run` are not checked; and `tests/docs_check.py`'s task-id matching (`TASK_ID`) leaves a loophole for rows that avoid naming a task id.
-- Phase 3c: the syllable fit for `bm_lewis` (275.9 syllables a minute plus 0.212 s a full stop) is off by up to 3.5 s per text. `sample-65s` speaks 2.55 s faster than predicted, so a script predicted at 62 to 64.5 s may run near 59.5 s and fail QA after rendering. Revisit with real runs; a per-word cost term may be missing.
+- Phase 3c: the length check predicts seconds from syllables (`SPEECH_SYLLABLES_PER_MIN`, with `SPEECH_FULL_STOP_PAUSE_S` locked at 0 because the `am_liam` fit gave a negative pause), and the fit is off by up to 3.34 s per text. `sample-65s` speaks 3.34 s faster than predicted, so a script predicted just above the 62 s floor may run under it and fail QA after rendering. Revisit with real runs; a per-word cost term may be missing.

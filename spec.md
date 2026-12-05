@@ -37,6 +37,20 @@ sources/<slug>.yaml                         # hand-curated facts, one solved mys
 .github/workflows/weekly_scripts.yml        # Workflow A
 ```
 
+Phase 3 (built as Phase 3c) adds:
+
+```
+pipeline/visuals/router.py                  # scene spans, painted shots and scenes.ass
+pipeline/visuals/diagram.py                 # "chart" and "steps" diagram scenes as libass events
+pipeline/visuals/overlays.py                # art overlays: counter, timer, percent
+pipeline/visuals/sets.py, art.py            # flat set fallback layers and the set art loader
+pipeline/visuals/ass_kit.py                 # shared libass drawing and text events
+pipeline/visuals/flux_cf.py                 # the only file that talks to Cloudflare Workers AI
+pipeline/visuals/paint.py                   # entry point of Workflow A's paint job
+assets/sets/<id>.yaml                       # flat set art
+queue/images/<script id>/<scene>.jpg        # committed paintings (IMAGES_DIR), scene 1-based
+```
+
 Phase 4 and 4b add:
 
 ```
@@ -49,7 +63,7 @@ requirements-render.txt                     # hashed everything else the render 
 docs/runbook.md                             # owner runbook for Workflow B
 ```
 
-Import rule: `schema` and `constants` import nothing from `pipeline`. Modules under `voice/` and `render/` import only those two, never each other. `render_one.py` is the only file that imports the modules. Details in architecture.md section 2.
+Import rule: `schema` and `constants` import nothing from `pipeline`. Modules under `voice/` and `render/` import only those two and never each other; the one exception is `render/compose.py`, which takes the `Shot` and `Reveal` types from `visuals/router.py`. Modules under `visuals/` import the contracts, each other in one direction, and `render/captions_ass.py` for text escaping. `render_one.py` is the only file that wires the render steps together. Details in architecture.md section 2.
 
 ## 3. Data model
 
@@ -107,6 +121,7 @@ Never allowed: a render that continues after voice failure, an empty or silent w
 
 - Secrets only in GitHub Actions encrypted secrets. Phase 1 needs none. Phase 2 needs one, `GEMINI_API_KEY`: a repo secret (D1 option (c), decided 2026-11-18, PRD.md section 7), from an AI Studio project with no billing. It reaches no unpinned install: Workflow A stays disabled until p2-weekly-hardening (CSO P2-1) has merged. It is read from the environment at call time, sent only in the `x-goog-api-key` header, and never logged or put in an exception. Only the `generate` job of `weekly_scripts.yml` gets it; that job has a read-only token. Restrict the key in Google Cloud to the Generative Language API.
 - Phase 4 adds three secrets, `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET` and `YOUTUBE_REFRESH_TOKEN`. They are environment secrets of the `youtube` environment, whose deployment rule allows `main` only (O1 option (b)), and only the `upload` job of `daily_publish.yml` uses that environment. That job has a read-only token and installs only `requirements-generate.txt` with `--require-hashes` (the light set, no torch). It checks out `main` and verifies the run's claim on the `ledger` branch in a step before the one step that holds the secrets.
+- Phase 3c adds two repo secrets (owner choice at gate G3), `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. Only the `paint` job of `weekly_scripts.yml` gets them, in one step's env. That job runs after `validate`, has a read-only token, keeps no checkout credentials and installs only `requirements-generate.txt` with `--require-hashes`. The token lists only Workers AI permissions on this one account, and the account has no payment method, so the free daily allocation errors instead of billing. `visuals/flux_cf.py` sends the token only in the `Authorization` header, never logs it or puts it in an exception or the paint report, refuses every redirect, requires the account id to be 32 lowercase hex characters, and caps the response at `FLUX_RESPONSE_MAX_BYTES` and the decoded JPEG at `FLUX_IMAGE_MAX_BYTES` and `FLUX_IMAGE_SIDE_PX` before `paint.py` writes it. A daily-quota answer stops the batch at once, and a batch makes at most `FLUX_MAX_IMAGES_PER_BATCH` calls. Threat model section 4.11 has the detail.
 - The render jobs (`daily_publish.yml` render and `render.yml`) hold no secret and install only from `requirements-render-torch.txt` and `requirements-render.txt` with `--require-hashes`. Regenerate both with `pip download` and `pip hash` after any bump in `requirements.txt` or `requirements-heavy.txt` (no new tool). `ci.yml` keeps its unhashed install because it holds no secret and publishes nothing. Its `lock-resolve` job resolves the render and generate locks on every push and PR (a dry run; only torch is really installed).
 - Text from sources and from the model is untrusted: source facts go into prompts as delimited data, model output is parsed and validated before use, and branch names, PR titles and commit messages never come from model output.
 - In the approval PR body every model-derived string (flag and left-out reasons, hook, narration, loop line, title, description, tags) sits inside a fenced code block or a same-line code span whose fence is longer than any backtick run in the text. No link, image, HTML tag or comment, and no @mention (GitHub notifies on a bare @name), can come from the model. Only fact texts and urls (owner-reviewed), script ids and fixed labels are plain Markdown.
@@ -147,5 +162,7 @@ Voice package: `kokoro` (PyTorch, misaki G2P), by owner decision, for voice and 
 Install order: CI installs `torch` and `torchaudio` from the PyTorch CPU index alone and without their dependencies (`--no-deps --index-url https://download.pytorch.org/whl/cpu`), then every requirements file from PyPI alone. No requirements file names an extra index, so no package can be resolved from both. Direct wheel URLs carry a `#sha256=` fragment.
 
 Phase 2 adds no dependency: the Gemini client uses the standard library (`urllib.request`, `json`), and the fact-check is plain Python.
+
+Phase 3 adds no dependency (p3-plan D3): the Cloudflare client uses the standard library and checks JPEG headers without an image package, and diagrams, overlays and sets are libass events drawn by the FFmpeg already installed.
 
 Anything else needs owner approval first.
