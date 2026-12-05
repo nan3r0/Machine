@@ -1,0 +1,62 @@
+id: p3d-toon-round2
+title: Throwaway runner spike round 2 - Flux line-art sprites animated by code, cued on spoken words, camera follow, globe locator, fill the frame
+depends_on: [p3d-toon-spike]
+role: architect
+notes: |
+  Plan: .harness/handoffs/p3d-toon-round2-plan.md. Round 1 and the owner's review: Results in
+  .harness/handoffs/p3d-toon-spike.md. Do not push before the owner answers the plan's questions 1 to
+  6 and the CSO note on the spike's Cloudflare secrets is in docs/threat-model.md.
+  Same throwaway branch `spike/p3d-toon`, push-triggered, never merged. Never edit pipeline/.
+  - Secrets: only a `paint` job in spike_toon.yml holds CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID,
+    in one step's env, `contents: read`, `persist-credentials: false`, pinned actions. It calls
+    `pipeline.visuals.flux_cf.generate_image` (spike style prefix set on constants at run time), writes
+    raw JPEGs named by the sha256 of the sent prompt, paints only missing ones, at most 16 calls a run,
+    never fails on a FluxError, and caches them with actions/cache (key: hash of spike/toon/*.spec.json,
+    restore prefix `toon-sprites-`). `render` holds no secret and does all decoding and keying.
+  - Flux days: no painting push on a Wednesday or Saturday UTC, at most one Flux-spending spike a UTC
+    day (lessons.md 2026-11-29). results.json reports calls, neurons (calls x 57.6), and real versus
+    fallback sprites separately.
+  - Keying: FFmpeg colorkey plus despill on a pure green key, numpy alpha erode, posterise to D1 line
+    and fill, accent tint by code. Key checks: clear border ring, opaque share 3% to 75%, residue under
+    1%; a failure falls back to the round 1 vector glyph.
+  - Render: one spike-owned FFmpeg call (background, under.ass, numpy RGBA sprites on stdin through
+    overlay, over.ass, dark captions on an off-white box), audio via compose.build_measure_args and
+    parse_loudnorm_json, video bounded to round(voice_s x FPS) frames. Sync by production's rule
+    (DURATION_MATCH_TOLERANCE_S, container vs voice). Gate: under 0.5 of RENDER_BUDGET_S at 90 s;
+    fallbacks in the plan.
+  - Spec v2 and checks per the plan: cast (at most 8, prompt at most 120 chars), members with place,
+    beats with a cue that is a narration word, camera (wide, detail, pull_out, follow), motion,
+    frame (fact, theory), optional locate. Shots at most 3.5 s (auto camera beats), no camera move
+    without subject motion, no theory beat in the last scene, counters start on their cue.
+  - Globe: spike/toon/geo/world.json built by spike/toon/geo_build.py from Natural Earth GeoJSON at a
+    pinned release tag (public domain; geo/SOURCE.txt with URLs, tag, sha256 and terms), under about
+    600 KB, stdlib json and numpy orthographic math only. No new dependency anywhere.
+  - Fix review items 5 (draw order by place), 7 (creature sprite), 8 (crack and calve); keep the grid.
+  - Order and freeze: tune on paint-demo (push A, then local tuning with the downloaded sprites through
+    preview.py, no FFmpeg locally), commit with "freeze" and update freeze.sha, then write the
+    sample-65s spec and cast with no change under spike/toon/*.py (push B). The freeze diff must be
+    empty; a missing primitive is reported, not added.
+  - Videos: P (paint-demo) and B (sample-65s), both dark captions. Evidence per video: mp4, shots,
+    8-frame strips per scene, and the results.json fields listed in the plan's step 5.
+  Throwaway, so no locked tests and no acceptance test (spike precedent). Update the Results in
+  .harness/handoffs/p3d-toon-spike.md or write .harness/handoffs/p3d-toon-round2.md.
+paths_allowed:
+  - spike/toon/**
+  - .github/workflows/spike_toon.yml
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3d-toon-round2-plan.md
+  - .harness/handoffs/p3d-toon-spike.md
+  - .harness/handoffs/p3d-toon-plan.md
+  - .harness/handoffs/p3c-motion-spike.md
+  - pipeline/visuals/flux_cf.py
+  - pipeline/visuals/paint.py
+  - pipeline/render/compose.py
+  - pipeline/render/qa.py
+  - pipeline/voice/align.py
+  - docs/threat-model.md
+  - tests/fixtures/scripts/paint-demo.json
+  - queue/approved/sample-65s.json
+  - lessons.md
+max_turns: 80

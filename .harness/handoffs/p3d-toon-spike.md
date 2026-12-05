@@ -4,7 +4,7 @@
 Show the owner Funcheta-style line-art animation driven by a per-scene spec of fixed primitives, and prove it generalises: a second script rendered with zero code change after a recorded freeze. Plan: `.harness/handoffs/p3d-toon-plan.md`. Task: `.harness/tasks/phase3d/01_toon_spike.yaml`.
 
 ## Status
-partial, awaiting CI render. Plan steps 1 to 5 are done on branch `spike/p3d-toon` (from `plan/p3d-toon-spike`), committed, not pushed. Next: the owner pushes the branch, CI renders, and the Architect fills Results from the artifact.
+done for round 1. CI run 47478593988 rendered T1, T1d and T2; Results and the owner's review (2026-12-05) are below. The owner chose a round 2 with Flux-drawn sprites: plan `.harness/handoffs/p3d-toon-round2-plan.md`, task `.harness/tasks/phase3d/02_toon_round2.yaml`.
 
 ## What changed (and why)
 - `spike/toon/render.py`: the renderer. Grown from the diagram spike (`a19b0b0f`: frame spans, the frame method, dark captions, results.json). It imports `diagram.statement_events` and recolours the output from D3 to D1, plus `overlays.count_up_events` with a D1 palette, `build_ass`, `compose`, and the font metrics behind `diagram._fit`. It never edits `pipeline/`. The voice is `kokoro.synthesize` with its defaults (`VOICE_NAME` am_liam at `VOICE_SPEED`).
@@ -38,14 +38,41 @@ partial, awaiting CI render. Plan steps 1 to 5 are done on branch `spike/p3d-too
 - The accent check is recorded, not enforced. Scene 4 of T2 is short (5.5 s), so its strip gap stays 0.25 s.
 
 ## Next step
-1. The owner pushes `spike/p3d-toon` and downloads the artifact: `gh run download <id> -D out/spike-toon`.
-2. The Architect views the shots and strips, fills Results here from results.json, and the handoff alone goes to main on `docs/p3d-toon-spike`.
-3. The owner gives a go or no-go from the plan's list.
+1. The owner answers the questions in `.harness/handoffs/p3d-toon-round2-plan.md`.
+2. Orchestrator: launch `p3d-toon-round2` as an Architect session on the same branch.
+3. The handoff alone still goes to main on `docs/p3d-toon-spike` when the spike ends.
 
 ## Results
-Pending the CI run.
+CI run 47478593988 (push to `spike/p3d-toon` at 2983a0d), artifact `spike-toon`. Voice am_liam at 0.75, D1 palette.
 
-Dry run (local, fake timings 0.42 s a word):
+| Video | Script | Captions | Voice s | Events | scenes.ass MB | Spec chars | Compose s | Budget share | mp4 MB | Video s | Audio s | sync_ok |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| T1 | paint-demo | current | 70.42 | 9,165 | 28.21 | 1,426 | 27.86 | 0.093 | 5.87 | 70.50 | 70.50 | false |
+| T1d | paint-demo | dark | 70.42 | 9,165 | 28.21 | 1,426 | 27.68 | 0.092 | 5.73 | 70.63 | 70.50 | false |
+| T2 | sample-65s | dark | 71.22 | 6,360 | 9.39 | 1,599 | 25.24 | 0.084 | 4.82 | 71.30 | 71.30 | false |
+
+- Freeze: sha 142aefc, diff of `spike/toon/*.py` empty, ok. Coverage build: 14 scenes, 8,405 events. Generality held in the narrow sense: sample-65s rendered with no code change and no missing primitive reported.
+- Compose cost is low: about 28 s per 70 s video, 0.08 to 0.09 of RENDER_BUDGET_S. The `\move` fallback is not needed.
+- Accent motion: the accent box moves in every scene of T1 and T1d, and in T2 scenes 1 to 6. T2 scene 7 is false: it is the 95% grid, which fills in place inside a fixed box, so the box probe cannot see it. A probe limit, not a failure.
+- sync_ok is false in all three, for two reasons. The check compares the streams with voice_s at 2 frames (0.067 s), stricter than production QA (`qa._duration_failure`, DURATION_MATCH_TOLERANCE_S 0.2 s against the container). T1 and T2 run 0.08 s over the voice, which production would pass. T1d's video stream runs 0.21 s over the voice and 0.13 s over its own audio, which production would fail too. The cause is the open-ended lavfi `color` source cut by `-shortest`. Production compose's solid-background path has the same open-ended source (risk for the orchestrator, `pipeline/` not edited). Round 2 bounds the video input to round(voice_s x FPS) frames and uses the production rule.
+
+### Owner review (2026-12-05)
+1. The art fills only a thin middle band of the 1080x1920 frame. It looks small and empty.
+2. Place names (for example California): show a globe, highlight the country then the state, and zoom in to the area.
+3. Timing: the track appears only after the narration says "100 m". Actions must fire on the spoken word.
+4. "Supernatural": show a theory visual, for example UFOs pushing rocks with lasers or a huge mysterious animal, framed as a theory (PLAN.md content rules).
+5. T1 "Thin ice" scene: the rocks render as white domes under the ice line and the orange ice panels read as rocks. The layering is wrong.
+6. T2 Bloop: the first 11+ s are the same picture. Shots are too long, with too few beats.
+7. The "something unknown" glyph looks like a rock.
+8. Icequake: the ice shelf is a flat slab, with no cracking or calving.
+9. The 95% grid is liked. Keep it.
+
+The owner also wants the camera to follow the subject, as in the "build a polar bear" CGI reference: zoom in to a detail, pull out to the whole body, and track it as it moves. Zoom alone is not animation, but camera moves are fine on top of real subject motion.
+
+Owner decisions (2026-12-05): round 2 uses Flux-drawn subjects (line-art sprites in the D1 palette on a flat key background, keyed out with FFmpeg colorkey or similar, no new dependency) animated by code. Captions use the dark style (T1d and T2).
+
+### Dry run before CI
+Local, fake timings 0.42 s a word:
 
 | Video | Events | scenes.ass | Spec chars (compact scenes JSON) |
 |---|---|---|---|
@@ -62,3 +89,4 @@ none. This is a throwaway spike. The docs owed at close-out and on a go are list
 - `python -m spike.toon.preview ...`: frames viewed for paint-demo (9 times, then 5 after the fixes) and sample-65s (8 times).
 - `workflow_rules.directory_problems()` returned [] with spike_toon.yml present.
 - No FFmpeg and no torch were run locally.
+- Round 1 results: read from the run 47478593988 artifact's results.json; `T1d_shots.png` and `T2_shots.png` viewed (art band about y 470 to 930 of 1920).
