@@ -4,13 +4,26 @@
 Round 2 of the throwaway toon spike, per `.harness/handoffs/p3d-toon-round2-plan.md`: Flux line-art sprites animated by code, cued on spoken words, camera beats, a globe locator, theory visuals, review fixes 5 to 8, the sync fix and frame fill. Task: `.harness/tasks/phase3d/02_toon_round2.yaml`.
 
 ## Status
-partial: awaiting push A2, not before Sunday 2026-12-06 UTC. Push A ran (CI run 47534301097, 2026-12-05). Round 2b (keying, prompts, cue sync) and round 2c (owner items 1 to 3: trail, fallback drop, ice layer) are committed on local branch `spike/p3d-toon-r2c` (on top of `spike/p3d-toon-r2b`), not pushed. Do not freeze and do not write the sample-65s spec yet.
+partial: awaiting push B. Push A2 ran (CI run 47543674706, 2026-12-05): 5 of 5 sprites real, sync ok, cues on time; the owner accepted P.mp4 except the creature. Round 2d is committed on local branch `spike/p3d-toon-r2d` (on top of `spike/p3d-toon-r2c`), not pushed: the creature is dropped from paint-demo, the code is frozen (`freeze.sha` 8816c013dc0460f3e623e46714b9bf3efe8e7385) and the sample-65s spec is written with no `.py` change.
 
-Preconditions for push A2: a UTC day that is not Wednesday or Saturday, 2026-12-06 or later, with no other Flux-spending spike that day.
+Push command (fast-forward; `origin/spike/p3d-toon` is an ancestor of this branch): `git push origin spike/p3d-toon-r2d:spike/p3d-toon`
 
-Push A2 Flux: 5 calls, 288 neurons (the ice sprite left the cast; the r2b STYLE_PREFIX change renames every sprite, so all 5 are painted). Counted with `paint_sprites` and the secrets unset: `calls 5, neurons 288.0`.
+Allowed UTC day: Sunday 2026-12-06 or later, never a Wednesday or Saturday (weekly-scripts paints then), and no other Flux spend that UTC day.
 
-Push command (fast-forward; `origin/spike/p3d-toon` is an ancestor of this branch): `git push origin spike/p3d-toon-r2c:spike/p3d-toon`
+Push B Flux: 8 calls, 460.8 neurons expected (the sample-65s cast; paint-demo's 4 remaining sprites are restored from push A2's cache by the `toon-sprites-` prefix). If that cache is gone (GitHub evicts after 7 days unused), the paint-demo 4 repaint too: 12 calls, 691.2 neurons, still under the 16-call cap. Counted with `paint_sprites`, the secrets unset and an empty folder: `calls 12, neurons 691.2`.
+
+## Round 2d (owner decision after push A2, built 2026-12-05)
+- paint-demo: the creature ("huge mysterious shaggy unknown beast") left the cast, scene 3's members and its "complex" beat. The narration never names a beast, and its `slide` dragged a sand groove (lessons.md 2026-12-05). Scene 3 is now: explanations (rock, fact), supernatural (UFO, theory), winds (ghost rock, theory). Flash cuts and crops were left as they are; the owner accepted the video.
+- Freeze: commit 8816c01 ("freeze" in its message) holds the spec change; `spike/toon/freeze.sha` records it (commit f83c2e3). No `spike/toon/*.py` changed after d90c840.
+- `spike/toon/sample-65s.spec.json` (v2), 8 cast, 7 scenes, 20 beats, two globes (South Pacific Ocean on "southern", Antarctica on "Antarctica"). Theory beats (scene 3 only), each against a theory the narration names:
+  - "military" (from "Secret military exercises"): submarine, drift;
+  - "Whales": whale, drift, follow;
+  - "squid" ("A giant squid"): squid, rise;
+  - "creature" ("a sea creature unknown to science"): creature, appear.
+  "Ship engines" has no picture: a scene takes at most 4 members.
+- No `slide` or `shove` anywhere in sample-65s: nothing in it is pushed along the ground, so no trails (`trail_px` all 0).
+- Cast: ship, hydrophone, submarine, whale, squid, creature, iceberg, wave (the grid icon for "95 percent of the ocean"). Scene 6 cracks the iceberg on "cracking". The last scene is the 10x10 grid, 95 filled on "95", no theory.
+- Missing primitive: none needed. Not depicted for lack of room rather than a primitive: "Ship engines" and a glacier behind the iceberg (the cast cap 8 went to the grid icon).
 
 ## Round 2c (owner items 1 to 3, built 2026-12-05)
 1. Trail. Cause of the stub: the track ran from the rock's start centre to its current centre at 40 px/s, about 130 to 245 px, while the rock's half width is about 250 px, so it sat under the sprite. Now:
@@ -83,7 +96,7 @@ Built in round 2c (see above) (owner feedback 2026-12-05, second message):
 - `spike/toon/globe.py`: orthographic projection in numpy, with points behind the limb clamped to it. The lookup is case-insensitive over states, then countries, then marine areas.
 - `spike/toon/geo/world.json` (444,324 bytes) is built by `spike/toon/geo_build.py` from Natural Earth v5.1.2: countries at 1:110m, admin-1 at 1:50m and marine polygons at 1:110m. `geo/SOURCE.txt` records the URLs, tag, commit, sha256s and the public-domain terms.
 - `spike/toon/preview.py`: renders local frames with the real sprite layer between the under and over drawings. `--keyed DIR` takes CI-keyed `.npy` sprites.
-- `spike/toon/paint-demo.spec.json` (v2): 6 cast members (rock, ridge, ice, ufo, creature, camera), 6 scenes and 26 beats. Scene 1 locates California. Scene 3 is theory: the UFO on "supernatural", the creature on "complex", the ghost rock on "winds". Scene 4 has the ice on water, the rocks in water and the crack on "broke".
+- `spike/toon/paint-demo.spec.json` (v2): 6 cast members (rock, ridge, ice, ufo, creature, camera), 6 scenes and 26 beats. Scene 1 locates California. Scene 3 is theory: the UFO on "supernatural", the creature on "complex", the ghost rock on "winds" (round 2d dropped the creature: 4 cast after the ice also left in 2c). Scene 4 has the ice on water, the rocks in water and the crack on "broke".
 - Removed: `spike/toon/freeze.sha` (round 1) and the v1 `sample-65s.spec.json`.
 
 ## Decisions made
@@ -100,6 +113,7 @@ Built in round 2c (see above) (owner feedback 2026-12-05, second message):
 - **The camera has no rotation**, only zoom and pan. The plan allowed a small rotation; it was left out because nothing needed it.
 
 ## Tried and abandoned
+- Round 2d, sample-65s: all four scene 3 theories in the water (in_water): each got a quarter of the width and came out small; the submarine and whale moved to on_water, two per place. A locate cue on "Pacific" was dropped: its first occurrence is in the hook, so the globe could not open early enough to light on it; it is cued on "southern". Beats after each globe were removed where the words that follow fall inside its 2.15 s after the cue ("hydrophones", "Following", "South").
 - Round 2c, a trail drawn as one solid dark band: at the rock's base it merged with the outline and read as a thick bottom edge. Now a sand fill with thin line edges.
 - Round 2c, a pre-drawn trail behind each slider from the scene start: dropped before building, since the owner asked for a trail that grows as the subject slides.
 - Round 2b, a single-phase grow through any non-ink pixel: it walked into ink along shallow anti-aliased edges (small steps one at a time) and, through the white frame and pale card, into the creature's white fur. Fixed by blocking ink and growing white first, then coloured pixels only.
@@ -111,6 +125,8 @@ Built in round 2c (see above) (owner feedback 2026-12-05, second message):
 - A full-frame unpremultiply cost 59 ms a frame. Converting only the soft-edge pixels costs 26 ms.
 
 ## Known risks
+- **Round 2d globe margins (sample-65s, fake timings 0.42 s a word):** scene 1's "something" beat is 0.79 s after the South Pacific globe closes; scene 5's "moved" beat is 1.27 s before the Antarctica globe opens. A slower real voice could put a beat under a globe, and `check_cues` would then fail B rather than shift it. A fix is a spec edit only (move the cue), not a `.py` change.
+- **Round 2d sprites:** the 8 sample-65s prompts are unpainted. A failed sprite drops its member and beats (results.json `dropped`); a scene left with no member fails B. Watch the hydrophone (scenes 1, 2, 4, 5) and the wave (the only member of the grid scene).
 - **Round 2c sizes:** making room to slide shrinks sliding groups. In scene 4 (3 rocks plus room) the glyph rocks are about 100 px tall and their trails thin; real rocks with a narrower aspect come out taller. Tune SLIDE_ROOM and TRAIL_W on the push A2 sprites.
 - **Round 2c speed:** a slider's speed is its room over its slide time, so a short slide is fast (dry scene 4: 335 px in 1.3 s; push A timings give about 4 s).
 - **Round 2c ice look** is judged only in the local preview (alpha now blended there). libass draws the panel edges with `\bord` and alpha only on the fill; check the strips in push A2.
@@ -131,7 +147,8 @@ Built in round 2c (see above) (owner feedback 2026-12-05, second message):
 - actionlint is not installed locally, so the workflow is unchecked by it.
 
 ## Next step
-0. Push A2, 2026-12-06 UTC or later: `git push origin spike/p3d-toon-r2c:spike/p3d-toon`. 5 calls, 288 neurons (well under the free 10,000 a day). A re-push with unchanged prompts makes 0 calls. Then read results.json `dropped`, `trail_px` and the scene 2, 4 and 6 strips.
+0. Push B, Sunday 2026-12-06 UTC or later (never Wednesday or Saturday, no other Flux spend that day): `git push origin spike/p3d-toon-r2d:spike/p3d-toon`. 8 calls, 460.8 neurons expected (12 calls, 691.2 if the cache is gone). Then read results.json for B (freeze ok with an empty diff, sprites real, `dropped`, sync, `cues`, compose s) and the owner watches B.mp4 and P.mp4. A spec-only fix push repaints nothing.
+00. (Done.) Push A2, CI run 47543674706.
 1. (Done for push A.) CSO note in `docs/threat-model.md`, push A.
 2. (Done.) Push A: 6 calls, 345.6 neurons.
 3. After push A2:
@@ -143,11 +160,20 @@ Built in round 2c (see above) (owner feedback 2026-12-05, second message):
 4. Write the sample-65s spec and cast with no `.py` change (push B).
 
 ## Docs
+- Round 2d: none needed beyond this handoff. The creature lesson is already in lessons.md (2026-12-05). Owed at close-out: CLAUDE.md Status and `orchestrator.md` (round 2d frozen, push B pending).
 - Owed at close-out (lessons.md is outside paths_allowed): the globe lights its place 1.6 s after it opens, and `shots_for` silently dropped beat cuts that fell under the globe, so the animation lagged the narration with no failing check. Rule: an event is timed by its visible moment, and a cue that cannot be shown on its word is an error, never a shift.
 - Owed before push A: the CSO note in `docs/threat-model.md`.
 - Owed at close-out and on a go: as in the plan handoff, plus a licences entry for Natural Earth (`geo/SOURCE.txt` holds the terms).
 
 ## Evidence
+Round 2d:
+- After the creature drop, before the freeze: `python -m spike.toon.render out/dry-r2d --dry` exit 0. P and Ph pass every check (4,715 under events, down from 4,924 with the creature's trail gone; 3,517 over; longest shot 3.4 s). Scene 3 cues: explanations 23.52, supernatural 25.2, winds 28.56; every other scene's cues match round 2c's dry run.
+- After the freeze and the sample-65s spec: `python -m spike.toon.render out/dry-r2d-b --dry` exit 0. Freeze `{'sha': '8816c01...', 'diff': '', 'ok': True, 'frozen': True}`. B passes every check: 7 scenes, voice 70.64 s (fake), 382 under and 1,931 over events, longest shot 3.4 s, spec 4,005 characters, `trail_px` all 0, 8 fallback glyphs (dry). B cues (fake timings): Pacific 1.26 (hook), Researchers 4.2, locate southern 7.98, something 10.92; strange 12.6, powerful 13.86, 3,219 15.54, Bloop 19.74; military 22.26, Whales 23.94, squid 25.2, creature 26.88; answer 29.4, alive 33.6; Scientists 34.02, moved 38.22, locate Antarctica 40.74; found 44.1, icequake 46.62, cracking 47.88; ice 53.76, 95 58.38.
+- `python -m spike.toon.preview sample-65s.spec.json out/pv_b.png 3.0 11.5 17.0 27.5 37.0 48.6 60.0`, viewed with fallback glyphs: ship on the water, spread rings on the hydrophones, ghosted theory subjects, the iceberg crack, the 10x10 grid filling.
+- `env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID python -m spike.toon.paint_sprites out/sprites-r2d` (empty folder): calls 12, neurons 691.2.
+- `git diff --stat 8816c01 -- "spike/toon/*.py"`: empty.
+- No FFmpeg, no torch, no Flux calls locally.
+
 Round 2c:
 - `python -m spike.toon.render out/dry-r2c --dry`: exit 0. P and Ph pass every check (4,924 under events, 3.15 MB; 3,517 over, 20.22 MB; longest shot 3.4 s; layer 57.4 ms a frame). Coverage: 13 scenes, 8,781 events, 27 synthetic sprites keyed, 8 fallbacks, 1 member dropped, a shove on ice reached. Scene 4 cues: tracked 34.02, winter 37.8, millimeters 40.74, broke 44.52 (fake timings).
 - `python -m spike.toon.key_check`: every synthetic case as before.
