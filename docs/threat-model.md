@@ -186,6 +186,14 @@ Unchanged from version 3.1.
 | Information disclosure | A redirect re-sends the token to another host | Very low / high | **Mitigated.** The only opener refuses every redirect (`flux_cf.py:32-39`); a 3xx becomes a FluxError at once (`:118-119`). |
 | Denial of service | Cloudflare hangs, 429s or 5xxs; the daily allocation runs out | Medium / low (a week on the flat sets) | **Mitigated, fails soft.** Timeout per request (`flux_cf.py:109`, `constants.py:144`), one retry after a wait (`:104-131`); a quota answer (code 4006 or "daily free allocation") raises FluxQuotaError with no retry (`:25`, `:116-117`) and the batch stops calling at once (`paint.py:45-47`); at most `FLUX_MAX_IMAGES_PER_BATCH` calls (`paint.py:37-38`, `constants.py:158`); job timeout 30 min (`weekly_scripts.yml:121`). A failed `paint` still opens the PR on the set fallback (`:207-208`, `:260-262`). Accepted residual: a job timeout loses the paintings already made, since the upload step skips on cancel. |
 
+**Time-boxed exception, 2026-12-05: the `paint` job on `spike/p3d-toon`.** The owner approved it on 2026-12-05 (`.harness/handoffs/p3d-toon-round2-plan.md`, Secrets and owner answer 1). It is the accepted P1-1 case (4.3), a non-main branch running its own workflow with a repo secret, written down here because it is planned rather than an attack.
+- **Scope.** One job, `paint` in `.github/workflows/spike_toon.yml`, on the throwaway branch `spike/p3d-toon` only. It reads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The `render` job holds no secret and decodes the sprites. The branch is never merged or opened as a PR into `main`. `spike_toon.yml` is not in `SECRET_JOBS` (`tests/workflow_rules.py`, locked), and `ci.yml` does not run on the branch, so no automated check reads this workflow.
+- **Controls the exception depends on.** It holds only while all of these are true of `spike_toon.yml`, checked by reading it, since CI does not: the two secrets sit in one step's env, never the job env; `contents: read` and `persist-credentials: false`; actions pinned by sha; hashed installs and no cache restore; no `${{ }}` inside `run:`; requests go through `pipeline/visuals/flux_cf.py` (fixed host, 32-hex account id check, redirects refused, errors redacted), with no new HTTP code; the job uploads only the raw JPEGs and decodes no pixels; the only trigger is a push to `spike/p3d-toon`.
+- **Flux spend.** At most one Flux-spending run per UTC day, never on a Wednesday or Saturday (Workflow A paints then). This is orchestrator discipline: nothing in the workflow enforces it unless the job has its own gate, and a push trigger runs `paint` on every push.
+- **Residual risk.** Anyone who can push to the branch, an agent session included, can change the workflow to post the token out, and nothing runs CI on it. The blast radius is Workers AI on the one account (quota used up, images made under the owner's account) only if the token scope in section 7 item 9 holds; the repo cannot see that scope.
+- **End.** The exception ends when the branch and its workflow are deleted. If the branch still exists once the spike's results handoff is written, roll the token in the Cloudflare dashboard and replace the secret.
+- **Version.** No control on `main` changes, so this note needs no version bump.
+
 ### 4.12 Cloudflare answers, image prompts and paintings in the repo (boundaries 6, 8 and 11)
 
 | STRIDE | Threat and scenario | Likelihood / impact | Status |
@@ -252,7 +260,7 @@ Unchanged from version 3.1: environment secrets per token with minimum scopes, a
 | ID | Severity | Gap | Must be closed before |
 |---|---|---|---|
 | P1-2 | **Critical** until the owner settings are on | Open: the `main` ruleset with no bypass, the `ledger` ruleset and the agent deny rules (section 7, items 2 and 3). Now also protects `queue/images/` | Go-live |
-| P1-1 | High, owner setting | YouTube: the `youtube` environment's main-only rule (unverified, section 7). Gemini and Cloudflare: accepted as repo secrets | Go-live (verify the setting) |
+| P1-1 | High, owner setting | YouTube: the `youtube` environment's main-only rule (unverified, section 7). Gemini and Cloudflare: accepted as repo secrets. Time-boxed exception for the `spike/p3d-toon` `paint` job (4.11, 2026-12-05) | Go-live (verify the setting) |
 | P1-4 | Medium, residual P4b-1 | Open: no recorded green Linux run of the render lock; two sdists build with an unhashed backend | Go-live: the Linux proof |
 | P3c-2 | Low | Paint report appended after the PR body cap; GitHub's 65,536 limit can be passed, and no PR opens (4.12) | Next Workflow A change |
 | P3c-3 | Low | Render accepts symlinks and non-JPEG files as paintings (4.13) | Next router or compose change |
