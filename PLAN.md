@@ -35,13 +35,14 @@ flowchart TD
     subgraph GH[GitHub · private repo]
         direction TB
 
-        subgraph W1[Workflow A · Weekly script batch · Sun 06:00 UTC]
+        subgraph W1[Workflow A · Script batch · Wed and Sat 06:00 UTC]
             ING[Ingest sources<br/>sources/*.md + RSS / arXiv / news APIs] --> LED[(queue/ scripts<br/>used-fact ledger)]
             LED --> GEN[Gemini API · JSON mode<br/>generate N scripts]
             HOOK[(data/hook_stats.json)] --> GEN
             GEN --> FC1[Exact check in code<br/>numbers · dates · names]
             FC1 --> FC2[Meaning check by LLM<br/>does the source support this?]
-            FC2 --> PR[Open pull request<br/>queue/approved/*.json<br/>⚠️ flags in PR description]
+            FC2 --> PNT[Paint job · Cloudflare Workers AI Flux<br/>queue/images/id/n.jpg]
+            PNT --> PR[Open pull request<br/>queue/approved/*.json + paintings<br/>⚠️ flags in PR description]
         end
 
         PR --> YOU{{You · GitHub mobile app<br/>edit lines → Merge}}
@@ -52,11 +53,10 @@ flowchart TD
             PICK[Pick next approved script] --> TTS[Kokoro TTS on CPU]
             TTS --> ALN[stable-ts forced alignment<br/>against the script text]
             PICK --> VIS[Visual template router]
-            VIS --> V1[Charts · matplotlib]
-            VIS --> V2[AI images · Cloudflare Workers AI Flux]
-            VIS --> V3[B-roll · Pexels / Pixabay API]
+            VIS --> V1[Diagrams · libass<br/>chart and steps scripts]
+            VIS --> V2[Committed paintings · queue/images<br/>story and map scripts]
             ALN --> ASS[.ass word-by-word captions]
-            V1 & V2 & V3 --> FF[FFmpeg render<br/>1080×1920 · 30fps · −14 LUFS]
+            V1 & V2 --> FF[FFmpeg render<br/>1080×1920 · 30fps · −14 LUFS]
             ASS --> FF
             FF --> QA{Automated QA<br/>duration · silence · sync · size}
             QA -->|pass| PUB
@@ -100,7 +100,7 @@ flowchart TD
 │                                   │                                           │
 │  [B] DAILY                        ▼                                           │
 │   next script ─► Kokoro TTS ─► stable-ts align ─► .ass captions ──────┐       │
-│              └─► visuals: charts / Cloudflare Flux / Pexels ──────────┤       │
+│              └─► visuals: diagrams / paintings ───────────────────────┤       │
 │                                                                       ▼       │
 │                                              FFmpeg render ─► QA gate         │
 │                                                                   │           │
@@ -129,9 +129,8 @@ flowchart TD
 | Fact-check | Python (exact) + LLM (meaning) | See §5 |
 | Voice | **Kokoro** | Open model, runs on the runner's CPU; weights cached between runs. The only voice: edge-tts was dropped because it is unofficial and may be blocked from cloud IPs |
 | Caption timing | **stable-ts `align()`** against the script text | CPU is fine for 30–90 s audio. The words come from the script; only the timings come from the audio. |
-| AI images | **Cloudflare Workers AI** (`flux-1-schnell`) | 10,000 free neurons/day (resets 00:00 UTC), about 170 images/day at default 4 steps; 4–8 per video is plenty. The model has no aspect-ratio setting, so square images are fitted to 9:16 over a blurred fill of the same image |
-| Charts / diagrams | matplotlib (Manim optional) | Data visuals generated from the script's actual facts |
-| Stock motion | Pexels / Pixabay APIs | Accent only, never the main visual. Free (Pexels 200 requests/hour; Pixabay 100 per minute, results cached 24 h, no hotlinking). Videos using Pexels clips credit "Video from Pexels" in the description (API terms) |
+| AI images | **Cloudflare Workers AI** (`flux-1-schnell`) | 10,000 free neurons/day (resets 00:00 UTC), about 170 images/day at default 4 steps; 4–8 per video is plenty. Only "story" and "map" scripts get paintings. Workflow A's `paint` job makes them and commits them to `queue/images/` in the scripts PR, so the owner sees every painting before merging; the render job calls no API. The model has no aspect-ratio setting, so the square painting is centre-cropped to 9:16 (F1, owner gate G2, 2026-11-28), then moved with Ken Burns and zoom transitions |
+| Charts / diagrams | libass drawings in `scenes.ass`, burned in by FFmpeg | "chart" and "steps" scripts are diagram videos built from the script's own numbers, with no Flux call (owner, 2026-12-01; look D3 at gate G6). No drawing package, so no new dependency (p3-plan D3) |
 | Render | FFmpeg (CPU, libx264) | A 60 s 1080×1920 video renders in a few minutes on a runner |
 | Publish | YouTube Data API v3, Instagram Graph API (Facebook Login for Business, resumable upload), TikTok Content Posting API (inbox) | YouTube uploads use their own quota bucket: 1 unit each, 100 uploads/day by default. Instagram: 100 API posts per 24 h, 300 MB and 3 s to 15 min per Reel |
 | Analytics | YouTube Analytics API | `engagedViews`, `averageViewPercentage`, `averageViewDuration` and retention (`audienceWatchRatio` by `elapsedVideoTimeRatio`), filtered to `creatorContentType=SHORTS`. There is no "viewed vs swiped away" metric in the API (Studio only). Data lags 48–72 h |
@@ -204,12 +203,12 @@ Two layers, each with a clear job:
 
 ## 6. Avoiding YouTube's "Inauthentic Content" Policy
 
-1. **4–6 visual templates** chosen by content type (data → chart, place → map, process → steps, story → Flux scenes + b-roll).
+1. **4–6 visual templates** chosen by content type (data → chart and process → steps as libass diagram videos; place → map and story → Flux paintings with motion layers and art overlays). Stock b-roll is retired (owner, 2026-12-05).
 2. **Custom data visuals** built from the script's own numbers.
 3. **Rotating hook styles**, picked using `hook_stats.json`.
 4. **Distinctive voice** (Kokoro voice and speed chosen per series).
 5. **Human approval of every script** (the PR history is your evidence of oversight).
-6. **Moderate cadence:** start at 3–4/week; raise it only on good retention.
+6. **Cadence:** one video a day, 7 a week (owner decision 2026-12-04), fed by two Workflow A runs of 4 scripts.
 7. Set YouTube's **altered/synthetic content** disclosure when AI imagery looks realistic.
 
 ---
@@ -247,7 +246,7 @@ Two layers, each with a clear job:
 1. Pick the oldest approved script whose `publish_after` ≤ today. If the queue is empty → alert ("queue empty") and exit cleanly.
 2. Voice: Kokoro → `voice.wav`. A voice failure stops the run with an alert; it never continues with an empty or silent file.
 3. Timing: `stable-ts` aligns the **known script text** to the audio → per-word timings.
-4. Visuals: the template router generates charts / Flux images / b-roll fetches.
+4. Visuals: the template router plans the shots from the paintings already committed in `queue/images/<id>/` (painted by Workflow A) and draws the diagrams and overlays as libass events. No API is called at render time. Stock b-roll is retired (owner, 2026-12-05).
 5. Captions: build `captions.ass` (word pop/highlight, safe zones away from the platform UI).
 6. Render with FFmpeg: visuals + voice + SFX + captions → `final.mp4`.
 7. **QA gate:** duration in range, no silence > 1.5 s, every script word aligned once, in order, with timings inside the audio, file size in range. Fail → skip, alert, try the next script.
@@ -320,7 +319,7 @@ shorts-pipeline/                  # private GitHub repo
 | Hallucinated facts | Exact layer for numbers/names + meaning layer + your merge review |
 | Stale queued content | Evergreen niche; `publish_after` dates; optional fast lane |
 | Silent failures | Every workflow alerts on failure and on "queue empty"; weekly digest |
-| Copyright | Licensed sources only (Pexels/Pixabay/YouTube Audio Library); per-video asset log |
+| Copyright | Licensed sources only (YouTube Audio Library); Flux paintings covered by one standing paragraph in `assets/LICENSES.md` (owner, 2026-12-03); per-video asset log |
 | Demonetisation | Template variety, custom visuals, human approval, moderate cadence |
 
 ---
@@ -331,8 +330,8 @@ shorts-pipeline/                  # private GitHub repo
 |---|---|---|
 | 0 · Admin (week 1) | Create the Google Cloud project (OAuth consent screen "In production"), IG Business account linked to a Facebook Page + Meta app with Facebook Login for Business, TikTok dev app with `video.upload` scope requested, Cloudflare account. No payment method anywhere | All keys stored in GitHub Secrets; TikTok scope approved |
 | 1 · Core render | Hand-written script JSON → voice → aligned .ass captions → FFmpeg MP4, **inside GitHub Actions** | A good 65 s video produced as a workflow artifact |
-| 2 · Scripts + fact-check | Workflow A opens a real PR with flagged scripts | 4 scripts per PR, flags readable on mobile |
-| 3 · Visual templates | Chart + Flux + b-roll templates | Two videos on similar topics look clearly different |
+| 2 · Scripts + fact-check | Workflow A opens a real PR with flagged scripts | A PR with up to 4 scripts, any left out flagged with the reason; flags readable on mobile |
+| 3 · Visual templates | Diagram (chart, steps) + Flux painting (story, map) templates; stock b-roll retired (owner, 2026-12-05) | Two videos on similar topics look clearly different. Evidence (owner, 2026-12-05): the M1 renders of sample-65s (run 47336044746) and paint-demo (run 47336099195) and the M1b render of diagram-demo (run 47346241028) |
 | 4 · Publishing | Workflow B publishes to YouTube, IG, TikTok inbox; weekly Instagram token refresh | Full loop runs with your PC off |
 | 5 · Analytics loop | Workflow C feeds hook stats | Hook choice shifts based on data |
 | 6 · Scale | Raise cadence, long-form compilations | Retention holds at the higher cadence |
