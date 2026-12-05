@@ -18,6 +18,11 @@ VIEW_HALF_PX = 280  # the zoom stops when the place is about this wide either si
 MAX_ZOOM = 9
 
 
+def highlight_at(info: dict) -> float:
+    """Seconds from the globe's start to when the place itself lights up."""
+    return STATE_AT if info["kind"] == "state" else COUNTRY_AT
+
+
 @cache
 def world() -> dict:
     return json.loads(WORLD.read_text(encoding="utf-8"))

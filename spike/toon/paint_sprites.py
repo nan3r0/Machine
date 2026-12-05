@@ -22,8 +22,9 @@ HERE = Path(__file__).parent
 MAX_CALLS = 16
 NEURONS_PER_CALL = 57.6  # 1024x1024 at FLUX_STEPS 4
 STYLE_PREFIX = (
-    "Clean black ink line art, thick even outlines, flat white fill, no shading, no text, one isolated "
-    "subject, whole subject in frame with margin, on a solid flat pure green #00FF00 background. Subject: "
+    "Clean black ink line art, thick even outlines, flat white fill, no shading, no text. One subject "
+    "alone, fully visible with empty space around it, on a flat solid bright green background that fills "
+    "the entire image edge to edge. No border, no card, no vignette, no ground shadow. Subject: "
 )
 
 

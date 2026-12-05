@@ -1,7 +1,7 @@
 {
   "script": "tests/fixtures/scripts/paint-demo.json",
   "cast": [
-    {"id": "rock", "prompt": "a single heavy rounded desert boulder, side view"},
+    {"id": "rock", "prompt": "a large weathered desert rock, side view"},
     {"id": "ridge", "prompt": "a low rocky desert mountain ridge, side view, with clear space on both sides"},
     {"id": "ice", "prompt": "a thin flat broken panel of ice, side view at a low angle"},
     {"id": "ufo", "prompt": "a classic flying saucer UFO, side view, with a short cone of light just under it"},
@@ -15,7 +15,6 @@
      "locate": {"place": "California", "cue": "California"},
      "beats": [{"cue": "rocks", "camera": "wide", "subject": "rock", "motion": "slide", "frame": "fact"},
                {"cue": "Racetrack", "camera": "detail", "subject": "rock", "motion": "slide", "frame": "fact"},
-               {"cue": "Heavy", "camera": "follow", "subject": "rock", "motion": "slide", "frame": "fact"},
                {"cue": "tracks", "camera": "pull_out", "subject": "rock", "motion": "slide", "frame": "fact"}]},
     {"ground": "cracked", "particles": "dust", "counter_kind": "counter",
      "counter_value": "100 m", "counter_label": "up to", "counter_cue": "hundred",

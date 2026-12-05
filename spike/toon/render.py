@@ -211,7 +211,9 @@ def resolve(words: list[str], lo: int, hi: int, cue: str, where: str) -> int:
     for i in range(lo, hi):
         if words[i] == key:
             return i
-    raise AssertionError(f"{where}: cue {cue!r} is not a word of the scene after its previous beat")
+    raise AssertionError(
+        f"{where}: cue {cue!r} is not spoken after the previous beat's cue (beats go in spoken order)"
+    )
 
 
 def cue_times(
@@ -659,10 +661,11 @@ class Scene:
                     m.gone_at = later_fact[0]
         self.locate = None
         span = None
-        if "locate" in spec:
-            g0 = times["locate"]
+        if "locate" in spec:  # the globe opens early so the place lights up on its cue word
+            info = globe.find(spec["locate"]["place"])
+            g0 = max(a, times["locate"] - globe.highlight_at(info))
             span = (g0, min(b, g0 + globe.GLOBE_S))
-            self.locate = (globe.find(spec["locate"]["place"]), span)
+            self.locate = (info, span)
         self.counter_t = times.get("counter", a + DELAY_S)
         self.shots = shots_for(self.members, beats, a, b, span)
         self.cams = cameras(self.shots, self.crack_moving)
@@ -724,29 +727,23 @@ class Scene:
             for m in self.members:
                 if m.place != place:
                     continue
-                tint = wl if place in ("in_water", "on_water") and self.water else None
                 for i, inst in enumerate(m.insts):
                     s = state(m, i, t)
                     if s is not None and s.scale > 0.01:
-                        self._draw_inst(layer, m, inst, s, cam, tint)
+                        self._draw_inst(layer, m, inst, s, cam)
 
-    def _draw_inst(
-        self, layer: np.ndarray, m: Member, inst: Inst, s: State, cam: Cam, tint: float | None
-    ) -> None:
+    def _draw_inst(self, layer: np.ndarray, m: Member, inst: Inst, s: State, cam: Cam) -> None:
         sp = m.sprite
         size = inst.height * s.scale / sp.h  # world px per sprite px
         anchor = np.array([sp.w / 2, sp.h])
         origin = np.array([s.x, s.y])
         if s.piece is None:
-            sprites.draw(
-                layer, sp.mips(s.tone, "whole", s.crack), affine(origin, size, s.rot, anchor, cam), tint
-            )
+            sprites.draw(layer, sp.mips(s.tone, "whole", s.crack), affine(origin, size, s.rot, anchor, cam))
             return
         sprites.draw(
             layer,
             sp.mips(s.tone, "main", sprites.CRACK_STEPS),
             affine(origin, size, s.rot, anchor, cam),
-            tint,
         )
         tilt, drop = s.piece
         pivot = np.array([sp.pivot_x, sp.h])
@@ -756,7 +753,6 @@ class Scene:
             layer,
             sp.mips(s.tone, "piece", sprites.CRACK_STEPS),
             affine(p_origin, size, s.rot + tilt, pivot, cam),
-            tint,
         )
 
     # ----- ASS -----
@@ -986,6 +982,22 @@ def check_camera(sc: Scene, where: str) -> None:
         )
 
 
+def check_cues(sc: Scene, times: dict, where: str) -> None:
+    """Every beat cuts to its own shot within one frame of its cue word, never hidden under the globe or
+    shifted to a later moment, and the globe lights its place up within one frame of the locate cue."""
+    cuts = [sh.t0 for sh in sc.shots if not sh.auto and sh.kind != "globe"]
+    for t, bt in zip(times["beats"], sc.spec["beats"], strict=True):
+        assert any(abs(c - t) <= 1 / FPS for c in cuts), (
+            f"{where}: beat {bt['cue']!r} at {t:.2f}s gets no shot of its own (under the globe?)"
+        )
+    if sc.locate:
+        info, (g0, _) = sc.locate
+        lit = g0 + globe.highlight_at(info)
+        assert abs(lit - times["locate"]) <= 1 / FPS, (
+            f"{where}: globe lights {sc.spec['locate']['place']} at {lit:.2f}s, cue at {times['locate']:.2f}s"
+        )
+
+
 # ---------- build ----------
 
 
@@ -1015,6 +1027,7 @@ def build(
         times = cue_times(s, words, ranges[i], timings, where)
         scene = Scene(s, sc.on_screen_text, a, b, times, sprite_of, seed=i)
         check_camera(scene, where)
+        check_cues(scene, times, where)
         u, o = scene.under_events(), scene.over_events()
         check_events(u + o, a, b, where, s.get("counter_value") if s["counter_kind"] != "none" else None)
         under += u
@@ -1022,6 +1035,7 @@ def build(
         scenes.append(scene)
         info["cues"].append(
             [[bt["cue"], round(t, 2)] for bt, t in zip(s["beats"], times["beats"], strict=True)]
+            + ([[f"locate:{s['locate']['cue']}", round(times["locate"], 2)]] if "locate" in s else [])
         )
         info["shots"].append([[sh.kind, round(sh.t1 - sh.t0, 2), sh.auto] for sh in scene.shots])
     info["events_under"], info["events_over"] = len(under), len(over)

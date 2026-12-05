@@ -18,13 +18,22 @@ import numpy as np
 from pipeline.visuals import flux_cf
 
 PAL = {"bg": "F4F1EA", "line": "1A1A1A", "accent": "E8501E", "ghost": "8A8A8A"}  # D1, plus the theory grey
-GREEN_CLEAR, GREEN_SOLID = 90, 40  # g - max(r, b): at or above CLEAR is key, at or below SOLID is subject
+STEP_MAX = 24  # neighbour colour step (max over channels) the background grows across from the edge
+KEY_CHROMA = 30  # a key colour with max - min channel above this is coloured, so it is also keyed globally
+T_CLEAR, T_SOLID = (
+    0.6,
+    0.3,
+)  # share of the key's chroma in a pixel: at or above CLEAR is key, at or below SOLID is subject
+# An opaque pixel holding this share of the key's chroma is residue. JPEG chroma smear adds a fixed amount
+# of chroma to line pixels, a bigger share of the paler keys Flux draws (round 2 push A), so 0.15 failed
+# clean sprites; an unkeyed pocket is near 1.0 and still counts.
+RESIDUE_T = 0.2
 LINE_LUMA = 110  # posterise: darker is line, lighter is fill
 RING = 0.02  # border ring checked clear, as a share of the side
 OPAQUE_SHARE = (0.03, 0.75)
 RESIDUE_MAX = 0.01
+RIM_INK_MIN = 0.3  # ink share of the opaque outer 2 px: line art is outlined, a card left unkeyed is not
 GHOST_ALPHA = 0.6
-UNDERWATER_MIX = 0.45  # share of the background mixed into a sprite below the waterline
 CRACK_STEPS = 8
 CROP_PAD = 4
 
@@ -222,32 +231,93 @@ def decode(jpeg: Path) -> np.ndarray:
     return np.frombuffer(raw, np.uint8).reshape(h, w, 3).astype(np.float32)
 
 
+def _spread(ids: np.ndarray, reached: np.ndarray) -> np.ndarray:
+    hit = np.zeros(int(ids.max()) + 1, bool)
+    hit[ids[reached]] = True
+    return hit[ids]
+
+
+def _grow(img: np.ndarray, seeds: np.ndarray, allowed: np.ndarray) -> np.ndarray:
+    """`allowed` pixels joined to `seeds` by neighbour steps of at most STEP_MAX, grown along whole runs
+    of rows and columns, so it converges in a few passes."""
+    h, w = allowed.shape
+    row_start = ~allowed
+    row_start[:, 0] = True
+    row_start[:, 1:] |= ~allowed[:, :-1] | (np.abs(np.diff(img, axis=1)).max(-1) > STEP_MAX)
+    col_start = ~allowed.T
+    col_start[:, 0] = True
+    col_start[:, 1:] |= ~allowed.T[:, :-1] | (np.abs(np.diff(img, axis=0)).max(-1) > STEP_MAX).T
+    row_ids = np.cumsum(row_start.ravel()).reshape(h, w)
+    col_ids = np.cumsum(col_start.ravel()).reshape(w, h).T
+    reached = seeds & allowed
+    while True:
+        grown = _spread(col_ids, _spread(row_ids, reached)) & allowed
+        if (grown == reached).all():
+            return grown
+        reached = grown
+
+
+def background(img: np.ndarray) -> np.ndarray:
+    """The key plus any frame, card or vignette around it, grown from the image edge: first through
+    white or grey (a frame), then through coloured pixels only (the key or card), so the growth never
+    walks back out of a coloured key into the subject's white fill. Ink is never background: small steps
+    along a shallow anti-aliased edge would otherwise walk into it."""
+    h, w = img.shape[:2]
+    ink = img @ np.array([0.3, 0.59, 0.11], np.float32) < LINE_LUMA
+    coloured = np.ptp(img, axis=-1) > KEY_CHROMA / 2
+    ring = np.zeros((h, w), bool)
+    ring[[0, -1]] = True
+    ring[:, [0, -1]] = True
+    # seed only edge pixels near the edge's median colour, so a subject cut by the edge is not grown into
+    seeds = ring & (np.abs(img - np.median(img[ring], axis=0)).max(-1) <= 2 * STEP_MAX)
+    frame = _grow(img, seeds, ~ink & ~coloured)
+    return frame | _grow(img, seeds | frame, ~ink & (coloured | frame))
+
+
 def key(img: np.ndarray) -> tuple[np.ndarray, np.ndarray, dict]:
-    """(alpha 0..1, line mask, key-check report) of an RGB image on a green key."""
-    r, g, b = img[..., 0], img[..., 1], img[..., 2]
-    green = g - np.maximum(r, b)
-    alpha = np.clip((GREEN_CLEAR - green) / (GREEN_CLEAR - GREEN_SOLID), 0, 1)
+    """(alpha 0..1, line mask, key-check report) of line art on any flat background. The background is
+    grown from the edge (cards and frames included) and its colour K sampled where it meets the subject.
+    A coloured K is also keyed everywhere by its chroma share, which clears enclosed pockets and soft
+    edges and drives the despill; a white or grey K is keyed only where grown, so white fill survives."""
+    bg = background(img)
+    edge = bg & ~erode(bg, 2)
+    edge[[0, -1]] = False
+    edge[:, [0, -1]] = False
+    k = np.median(img[edge if edge.any() else bg], axis=0)
+    if np.ptp(k) <= KEY_CHROMA:  # a white frame: a coloured card just inside it is the key
+        inner = erode(~bg, 3) & ~erode(~bg, 8) & (img @ np.array([0.3, 0.59, 0.11], np.float32) >= LINE_LUMA)
+        k_in = np.median(img[inner], axis=0) if inner.any() else k
+        k = k_in if np.ptp(k_in) > KEY_CHROMA else k
+    chroma_k = (k - k.mean()).astype(np.float32)
+    t = np.zeros(bg.shape, np.float32)
+    if np.ptp(k) > KEY_CHROMA:
+        t = (img - img.mean(-1, keepdims=True)) @ chroma_k / float(chroma_k @ chroma_k)
+    alpha = np.where(bg, 0.0, np.clip((T_CLEAR - t) / (T_CLEAR - T_SOLID), 0, 1))
     solid = erode(alpha > 0.5, 1)
     alpha = np.where(solid, alpha, 0.0).astype(np.float32)  # 1 px erode against JPEG fringes
-    despilled_g = np.minimum(g, np.maximum(r, b))
-    luma = 0.3 * r + 0.59 * despilled_g + 0.11 * b
+    luma = (img - np.clip(t, 0, 1)[..., None] * chroma_k) @ np.array([0.3, 0.59, 0.11], np.float32)
     h, w = alpha.shape
     ring = max(2, int(RING * min(h, w)))
     border = np.ones((h, w), bool)
     border[ring:-ring, ring:-ring] = False
     opaque = alpha > 0.5
     n = max(int(opaque.sum()), 1)
+    line = luma < LINE_LUMA
+    rim = opaque & ~erode(opaque, 2)
     report = {
+        "key": "".join(f"{round(float(c)):02X}" for c in k),
         "border_opaque_px": int((opaque & border).sum()),
         "opaque_share": round(float(opaque.mean()), 4),
-        "residue_share": round(float((opaque & (green > 25)).sum() / n), 4),
+        "residue_share": round(float((opaque & (t > RESIDUE_T)).sum() / n), 4),
+        "rim_ink": round(float((line & rim).sum() / max(1, rim.sum())), 4),
     }
     report["ok"] = (
         report["border_opaque_px"] == 0
+        and report["rim_ink"] >= RIM_INK_MIN
         and OPAQUE_SHARE[0] <= report["opaque_share"] <= OPAQUE_SHARE[1]
         and report["residue_share"] < RESIDUE_MAX
     )
-    return alpha, luma < LINE_LUMA, report
+    return alpha, line, report
 
 
 def crop(alpha: np.ndarray, line: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -340,10 +410,9 @@ def load_keyed(keyed_dir: Path, cast_id: str) -> Sprite | None:
 # ---------- drawing into the layer ----------
 
 
-def draw(layer: np.ndarray, chain: list[np.ndarray], m: np.ndarray, tint_row: float | None = None) -> None:
+def draw(layer: np.ndarray, chain: list[np.ndarray], m: np.ndarray) -> None:
     """Composite a sprite over `layer` (premultiplied RGBA float, 0..255) with the 2x3 affine `m` from
-    level-0 sprite px to layer px, bilinear from the mip level nearest a 1:1 to 2:1 minification.
-    Pixels at or below layer row `tint_row` get UNDERWATER_MIX of the background mixed in."""
+    level-0 sprite px to layer px, bilinear from the mip level nearest a 1:1 to 2:1 minification."""
     lin = m[:, :2]
     scale = math.sqrt(abs(np.linalg.det(lin)))
     level = min(len(chain) - 1, max(0, int(math.floor(math.log2(1 / scale))) if scale < 1 else 0))
@@ -379,12 +448,6 @@ def draw(layer: np.ndarray, chain: list[np.ndarray], m: np.ndarray, tint_row: fl
         top = padded[iv, iu] + (padded[iv, iu + 1] - padded[iv, iu]) * fu
         low = padded[iv + 1, iu] + (padded[iv + 1, iu + 1] - padded[iv + 1, iu]) * fu
         src = top + (low - top) * fv
-    if tint_row is not None and tint_row < y1:
-        k = max(0, int(tint_row) - y0)
-        below = src[k:]
-        below[..., :3] = below[..., :3] * (1 - UNDERWATER_MIX) + rgb(PAL["bg"]) * (
-            below[..., 3:] / 255 * UNDERWATER_MIX
-        )
     dst = layer[y0:y1, x0:x1]
     dst *= 1 - src[..., 3:] / 255
     dst += src
