@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "id": "face-on-mars",
+  "topic": "The Face on Mars",
+  "template": "story",
+  "hook": "In nineteen seventy-six, a camera above Mars stared into the red desert... and saw human eyes staring back.",
+  "scenes": [
+    {
+      "narration": "July 1976. Viking 1 photographed a mesa in Cydonia. It looked like a face. A human face.",
+      "on_screen_text": "A face in the Martian sand",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Wide shot of a desolate red Martian desert in Cydonia, bleak orange dunes beneath an ochre haze, long dramatic shadows cast across rocky plateaus.",
+          "camera": "push_in",
+          "motion": "dust"
+        }
+      },
+      "source_fact_ids": [
+        1101
+      ]
+    },
+    {
+      "narration": "Scientists called it an illusion. Just random shadows dancing across a two-kilometer mound of Martian rock.",
+      "on_screen_text": "Two kilometers across",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Closer to the same red Martian desert, a massive solitary mesa rises abruptly from the dusty plains, cast in harsh low-angle sunlight, empty open sky filling the upper third of the picture",
+          "camera": "pan_left",
+          "motion": "dust"
+        }
+      },
+      "source_fact_ids": [
+        1102,
+        1103
+      ]
+    },
+    {
+      "narration": "Thirty-five orbits later, Viking returned under a completely different sun angle. The eyes and mouth remained.",
+      "on_screen_text": "The visage refused to fade",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Closer to the same solitary mesa, now illuminated under steep direct sunlight, jagged ridges and shadows uncannily outlining eyes and a mouth.",
+          "camera": "still"
+        }
+      },
+      "source_fact_ids": [
+        1104
+      ]
+    },
+    {
+      "narration": "Could ancient hands have built a monument on another world? Or was our own technology hiding the truth?",
+      "on_screen_text": "Monument or cosmic trick?",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Further down on the same solitary mesa, grain and pixelation creeping over the eroded ridges of dark stone and reddish dust, eerie silence.",
+          "camera": "push_in",
+          "motion": "dust"
+        }
+      },
+      "source_fact_ids": [
+        1105
+      ]
+    },
+    {
+      "narration": "The early pictures were blurred, fifty meters per pixel. Decades drifted by in speculation, until new orbiters finally peered closer.",
+      "on_screen_text": "Decades of questions linger",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Back up at the same solitary mesa from orbital altitude, faint metallic probe drifting silently overhead across the vast rusty plains, empty open sky filling the upper third of the picture",
+          "camera": "pan_right",
+          "overlay": {
+            "kind": "counter",
+            "label": "Pixel resolution m",
+            "value": "50"
+          }
+        }
+      },
+      "source_fact_ids": [
+        1105,
+        1106
+      ]
+    },
+    {
+      "narration": "In two thousand one and two thousand seven, crystal-clear cameras revealed the chilling reality: just a natural, crumbling hill.",
+      "on_screen_text": "Sharp cameras expose the truth",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Down on the same solitary mesa in ultra crisp detail, revealing fractured natural bedrock, crumbling ravines, and wind-sculpted sand ripples without any human form.",
+          "camera": "push_in",
+          "motion": "dust"
+        }
+      },
+      "source_fact_ids": [
+        1106,
+        1107
+      ]
+    },
+    {
+      "narration": "The face was an illusion. Pure pareidolia. Our minds simply forged humanity out of empty alien stone.",
+      "on_screen_text": "Pareidolia in the abyss",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Back up at the same red Martian desert, pulling high into the freezing Martian void as shadows slowly swallow the distant geological mound.",
+          "camera": "still"
+        }
+      },
+      "source_fact_ids": [
+        1108
+      ]
+    }
+  ],
+  "loop_line": "Yet the mystery began on the day a camera above Mars stared into the red desert.",
+  "title": "The Ghostly Face of Mars",
+  "description": "How a strange two-kilometer mesa in the Cydonia region of Mars baffled the world until sharper satellite imagery revealed the psychological truth.",
+  "tags": [
+    "mars",
+    "space",
+    "astronomy",
+    "nasa",
+    "science",
+    "history",
+    "pareidolia"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-12-09"
+}
