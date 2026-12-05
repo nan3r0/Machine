@@ -11,8 +11,10 @@ notes: |
     in one step's env, `contents: read`, `persist-credentials: false`, pinned actions. It calls
     `pipeline.visuals.flux_cf.generate_image` (spike style prefix set on constants at run time), writes
     raw JPEGs named by the sha256 of the sent prompt, paints only missing ones, at most 16 calls a run,
-    never fails on a FluxError, and caches them with actions/cache (key: hash of spike/toon/*.spec.json,
-    restore prefix `toon-sprites-`). `render` holds no secret and does all decoding and keying.
+    never fails on a FluxError, and caches them with actions/cache (key
+    `toon-sprites-<hash of spike/toon/*.spec.json>-<github.run_id>`, restore prefix `toon-sprites-`,
+    so every run saves). It uploads the JPEGs as an artifact; `render` takes them from that artifact,
+    holds no secret and does all decoding and keying. A style prefix change repaints the whole cast.
   - Flux days: no painting push on a Wednesday or Saturday UTC, at most one Flux-spending spike a UTC
     day (lessons.md 2026-11-29). results.json reports calls, neurons (calls x 57.6), and real versus
     fallback sprites separately.
@@ -20,7 +22,8 @@ notes: |
     and fill, accent tint by code. Key checks: clear border ring, opaque share 3% to 75%, residue under
     1%; a failure falls back to the round 1 vector glyph.
   - Render: one spike-owned FFmpeg call (background, under.ass, numpy RGBA sprites on stdin through
-    overlay, over.ass, dark captions on an off-white box), audio via compose.build_measure_args and
+    overlay, over.ass, dark captions, on an off-white box only if the owner says yes to question 5),
+    audio via compose.build_measure_args and
     parse_loudnorm_json, video bounded to round(voice_s x FPS) frames. Sync by production's rule
     (DURATION_MATCH_TOLERANCE_S, container vs voice). Gate: under 0.5 of RENDER_BUDGET_S at 90 s;
     fallbacks in the plan.
@@ -38,8 +41,10 @@ notes: |
     empty; a missing primitive is reported, not added.
   - Videos: P (paint-demo) and B (sample-65s), both dark captions. Evidence per video: mp4, shots,
     8-frame strips per scene, and the results.json fields listed in the plan's step 5.
-  Throwaway, so no locked tests and no acceptance test (spike precedent). Update the Results in
-  .harness/handoffs/p3d-toon-spike.md or write .harness/handoffs/p3d-toon-round2.md.
+  - Record events per layer (under.ass, over.ass) in results.json: camera moves make world-anchored
+    ground and trail paths per-frame events.
+  Throwaway, so no locked tests and no acceptance test (spike precedent). Handoff:
+  .harness/handoffs/p3d-toon-round2.md.
 paths_allowed:
   - spike/toon/**
   - .github/workflows/spike_toon.yml

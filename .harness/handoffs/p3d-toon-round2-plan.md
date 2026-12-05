@@ -26,7 +26,11 @@ done (plan only), committed on the branch, not pushed. The owner answers the que
 - 57.6 neurons a call (1024x1024 at 4 steps, constants.py), which matches 19 calls at about 1,100 in p3c-motion-spike. 10,000 a day, so about 173 calls a day.
 - Spike: paint-demo cast about 6 (rock, ice sheet, desert ridge, UFO, giant creature, time-lapse camera). sample-65s cast about 8 (ship, hydrophone, whale, submarine, giant squid, unknown creature, ice cliff, iceberg). That is 14 calls, about 810 neurons, capped at 16 calls (922) by the cast limit. A run paints only missing sprites and stops at 16 calls.
 - Weekly batch on a go: 4 scripts x 6 to 8 = 24 to 32 calls, 1,380 to 1,840 neurons, the same as today's paintings and inside FLUX_MAX_IMAGES_PER_BATCH 32. Rerolls or a cast of 10 would need a higher cap, a contract decision at go time.
-- **No repaint on a fix push.** `actions/cache` keyed on the hash of the spec files, with a `toon-sprites-` restore prefix. The paint job never fails on a Flux error (flags, as `paint.py`), so its cache is always saved.
+- **No repaint on a fix push.**
+  - The paint job uses `actions/cache` with the key `toon-sprites-<hash of spec files>-<run_id>` and the restore prefix `toon-sprites-`. Every run saves what it holds, so a sprite a quota error left missing is painted once later and then kept.
+  - The paint job never fails on a Flux error (flags, as `paint.py`), so the save always runs.
+  - `render` takes the sprites from the paint job's artifact, not a second cache restore.
+  - Changing the style prefix renames every sprite, so the whole cast repaints (about 6 to 8 calls). Zero Flux holds only while the prompts stay the same.
 - **Push days.** No painting push on a Wednesday or Saturday UTC (weekly-scripts paints then), and at most one Flux-spending spike per UTC day (lessons.md 2026-11-29). Today, 2026-12-05, is a Saturday. A plain push of this plan commit re-runs round 1 with zero Flux, so it is harmless.
 
 ## Secrets
@@ -107,7 +111,7 @@ done (plan only), committed on the branch, not pushed. The owner answers the que
 6. Accept rigid motion plus camera, since one Flux still per subject cannot give limb animation like the polar bear reference?
 
 ## Known risks
-- The sprite layer's cost is unmeasured; the fallback ladder is in Method.
+- Render cost is unmeasured on two fronts. The first is the sprite layer, with its fallback ladder in Method. The second is the ASS layers: under `follow` and `pull_out`, every world-anchored ground path and trail needs an event per frame, which could be several times round 1's 9,165 events. Record events per layer so the gate shows which one is slow.
 - Flux may ignore the flat green background or crop the subject. The key checks catch it and fall back to vector glyphs, and the counts show it.
 - Sprites from separate calls can differ in line weight. Posterising helps; the owner judges.
 - For the orchestrator: production compose's solid-background path has the same open-ended `color` source cut by `-shortest` as round 1 (T1d ran 0.21 s over the voice, over DURATION_MATCH_TOLERANCE_S). Diagram scripts use that path. Worth a task.
