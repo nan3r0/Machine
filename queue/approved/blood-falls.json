@@ -1,0 +1,137 @@
+{
+  "schema_version": 1,
+  "id": "blood-falls",
+  "topic": "Blood Falls in Antarctica",
+  "template": "story",
+  "hook": "Deep in Antarctica's frozen desert, an icy white glacier bleeds crimson.",
+  "scenes": [
+    {
+      "narration": "In the arid Taylor Valley, silence rules the dry valleys of East Antarctica. Nothing should flow here. Yet something does.",
+      "on_screen_text": "A frozen desert in East Antarctica",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "A desolate expanse in Taylor Valley Antarctica with pale rocky ground, surrounded by towering icy ridges under a pale overcast sky. Distant shadows stretch across cold gravel. Atmospheric dim lighting.",
+          "camera": "pan_right",
+          "motion": "fog"
+        }
+      },
+      "source_fact_ids": [
+        302
+      ]
+    },
+    {
+      "narration": "A stark red plume creeps down the tongue of Taylor Glacier, staining the frozen crust of West Lake Bonney.",
+      "on_screen_text": "A red plume emerges on the ice",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Closer to the same desolate expanse, a massive white glacier face looms ahead. A vivid rust-red saltwater plume seeps down the glacier snout onto a frozen lake below, cutting through stark white ice.",
+          "camera": "push_in",
+          "motion": "snow"
+        }
+      },
+      "source_fact_ids": [
+        301
+      ]
+    },
+    {
+      "narration": "In nineteen eleven, explorers stumbled upon this scarlet cascade. At first, they blamed red algae.",
+      "on_screen_text": "First discovered in 1911",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Down on the same glacier edge, the deep red deposit pools over cracked white ice, showing intricate rust-colored veins under heavy gray polar clouds. Distant tiny silhouette of an explorer on the far ridge.",
+          "camera": "still",
+          "motion": "snow",
+          "overlay": {
+            "kind": "counter",
+            "label": "Discovered",
+            "value": "1911"
+          }
+        }
+      },
+      "source_fact_ids": [
+        303,
+        304
+      ]
+    },
+    {
+      "narration": "They were wrong. What could survive under miles of crushing ice to turn water red?",
+      "on_screen_text": "What causes the crimson color?",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Closer to the same rust-colored pool, macro view of dark liquid oozing between sheer slabs of glacial ice, cold ambient light catching frozen droplets.",
+          "camera": "push_in"
+        }
+      },
+      "source_fact_ids": [
+        304
+      ]
+    },
+    {
+      "narration": "The secret lay locked beneath. Trapped deep under the glacier rests ancient seawater, isolated for millennia into a dense, salty brine.",
+      "on_screen_text": "Ancient seawater trapped below",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Further down in the same glacial cavern beneath Taylor Glacier, walls of ancient compressed blue ice surround an eerie dark pocket of hyper-saline liquid, dim subterranean twilight.",
+          "camera": "pan_left",
+          "motion": "fog"
+        }
+      },
+      "source_fact_ids": [
+        306
+      ]
+    },
+    {
+      "narration": "Rich in dissolved iron, this buried brine slowly forces its way upward through fissures in the ice.",
+      "on_screen_text": "Iron-rich brine rises",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Closer to the same icy fissure inside the glacier, clear liquid heavily saturated with minerals seep upward through a narrow crevasse in deep blue ice.",
+          "camera": "push_in"
+        }
+      },
+      "source_fact_ids": [
+        305,
+        306
+      ]
+    },
+    {
+      "narration": "The moment the clear liquid touches open air, oxygen triggers a sudden reaction. The iron rusts on contact, painting the glacier in crimson iron oxides.",
+      "on_screen_text": "Air turns the liquid red",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Back up at the same glacier face outside, the liquid hits surface air, turning instantly into a stark red flow across the blinding white snowfield under an empty open sky filling the upper third of the picture.",
+          "camera": "still",
+          "motion": "snow"
+        }
+      },
+      "source_fact_ids": [
+        305,
+        307
+      ]
+    }
+  ],
+  "loop_line": "A haunting reminder that even within absolute stillness, the ice holds secrets.",
+  "title": "The Mystery of Antarctica's Blood Falls",
+  "description": "Discover the eerie science behind Blood Falls, where ancient iron-rich brine turns crimson as it escapes Taylor Glacier in Antarctica.",
+  "tags": [
+    "antarctica",
+    "science",
+    "geology",
+    "bloodfalls",
+    "nature",
+    "mystery"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-12-10"
+}
