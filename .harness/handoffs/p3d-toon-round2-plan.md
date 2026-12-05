@@ -110,6 +110,8 @@ done (plan only), committed on the branch, not pushed. The owner answers the que
 5. Captions on an off-white box so the art can run behind them? Recommended: yes.
 6. Accept rigid motion plus camera, since one Flux still per subject cannot give limb animation like the polar bear reference?
 
+**Owner answers (2026-12-05):** all six recommendations accepted: (1) Cloudflare secrets in the spike `paint` job, after the CSO note; (2) commit the trimmed Natural Earth data; (3) the locator stops at state level; (4) theory visuals may go beyond the narration, ghosted with the THEORY tag and never in the last scene; (5) dark captions on an off-white box; (6) rigid motion plus camera moves is acceptable (no limb animation).
+
 ## Known risks
 - Render cost is unmeasured on two fronts. The first is the sprite layer, with its fallback ladder in Method. The second is the ASS layers: under `follow` and `pull_out`, every world-anchored ground path and trail needs an event per frame, which could be several times round 1's 9,165 events. Record events per layer so the gate shows which one is slow.
 - Flux may ignore the flat green background or crop the subject. The key checks catch it and fall back to vector glyphs, and the counts show it.
