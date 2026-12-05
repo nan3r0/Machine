@@ -4,11 +4,24 @@
 Round 2 of the throwaway toon spike, per `.harness/handoffs/p3d-toon-round2-plan.md`: Flux line-art sprites animated by code, cued on spoken words, camera beats, a globe locator, theory visuals, review fixes 5 to 8, the sync fix and frame fill. Task: `.harness/tasks/phase3d/02_toon_round2.yaml`.
 
 ## Status
-partial: awaiting push A2, not before Sunday 2026-12-06 UTC. Push A ran (CI run 47534301097, 2026-12-05); round 2b (keying, prompts, cue sync) is committed on local branch `spike/p3d-toon-r2b`, not pushed. Owner items 1 to 3 of the second feedback message (trail, fallbacks, ice layer) are NOT built yet: see "Round 2b" below. Do not freeze and do not write the sample-65s spec yet.
+partial: awaiting push A2, not before Sunday 2026-12-06 UTC. Push A ran (CI run 47534301097, 2026-12-05). Round 2b (keying, prompts, cue sync) and round 2c (owner items 1 to 3: trail, fallback drop, ice layer) are committed on local branch `spike/p3d-toon-r2c` (on top of `spike/p3d-toon-r2b`), not pushed. Do not freeze and do not write the sample-65s spec yet.
 
 Preconditions for push A2: a UTC day that is not Wednesday or Saturday, 2026-12-06 or later, with no other Flux-spending spike that day.
 
-Push command (fast-forward; `origin/spike/p3d-toon` is an ancestor of this branch): `git push origin spike/p3d-toon-r2b:spike/p3d-toon`
+Push A2 Flux: 5 calls, 288 neurons (the ice sprite left the cast; the r2b STYLE_PREFIX change renames every sprite, so all 5 are painted). Counted with `paint_sprites` and the secrets unset: `calls 5, neurons 288.0`.
+
+Push command (fast-forward; `origin/spike/p3d-toon` is an ancestor of this branch): `git push origin spike/p3d-toon-r2c:spike/p3d-toon`
+
+## Round 2c (owner items 1 to 3, built 2026-12-05)
+1. Trail. Cause of the stub: the track ran from the rock's start centre to its current centre at 40 px/s, about 130 to 245 px, while the rock's half width is about 250 px, so it sat under the sprite. Now:
+   - every slide goes left to right, and a sliding member keeps the right SLIDE_ROOM 0.3 of its span free;
+   - its speed is set per scene so its instance nearest the right edge reaches the frame edge (less EDGE_PX 30) at the scene's end: the trail is as long as the room allows and the subject never stops early (the old fixed speed plus clamp could stop it before a pull_out beat);
+   - the trail is a tapered sand groove (TRAIL_RGB, line edges) from the start foot's back edge to under the foot now, so its visible length is the distance slid. Foot width is the sprite's widest opaque extent in its bottom 10% of rows (`Sprite.foot_w`);
+   - a follow shot on a ground slider leads toward the trail by 0.25 of the subject's width;
+   - results.json `trail_px` per scene (dry: 335, 346, 203, 335, 328, 338).
+2. Fallbacks. In a real run a member whose sprite fails is dropped with its beats (`drop_members`). Cues are resolved on the full beat list first, so the kept beats keep their times; `check_cues` runs on the kept beats only. results.json: `dropped` (scene, member, cues) and a `"dropped"` mark on each dropped cue in `cues`. A scene left with no member fails: "no member left: every sprite failed". The dry run keeps the glyphs. Coverage drops one member (scene 6, its middle beat) and runs `check_cues` on scenes 3 to 12. `preview.py --drop ID` renders as if ID failed.
+3. Ice. Ground `ice` is now flat playa under a translucent cool pale sheet (ICE_RGB C9DDE6 at ASS alpha 60, line edges, white glints); each ground instance gets a shallow ice lens over its foot ("frozen in"). New motion `shove` (ice ground, subject on the ground only; `check_scene` enforces it): on the scene's first shove the cracks grow over CRACK_GROW_S between the ground instances (and spaced out to the frame edges), then each panel moves with the instances in it, the moving panels ride over the still ones, and the trails form in the gap. The crack phase counts as motion for the camera check. paint-demo scenes 4 and 6 use it: scene 4 cracks on "broke", scene 6 on "drifting".
+   - The ice sprite is no longer needed: it left the cast, so push A2 paints 5 sprites, not 6. Water, in_water, on_water and the sprite `crack` stay as primitives (coverage).
 
 ## Round 2b (after push A)
 
@@ -33,7 +46,7 @@ What changed:
   - Scene 5: recorded 47.38, 60 48.36, moving 49.22.
   - Scene 6: drifting 50.98, shoved 51.68, 224 55.88, shove 58.42.
 
-Not built yet (owner feedback 2026-12-05, second message; next session):
+Built in round 2c (see above) (owner feedback 2026-12-05, second message):
 1. Trail: in "Up to 100 m" the track is a stub under the rock. It must trail behind the rock along the ground, opposite the motion, grow as it slides, and read at phone size.
 2. Fallbacks, decided: drop a member whose sprite fails, and any beat on it, with a results.json flag, instead of drawing a glyph. The creature and camera fallbacks (grey blob with THEORY, black box) were unreadable, and a missing member reads better than a wrong shape. A scene left with no member fails the check. The keying fix should bring the real sprites back anyway. The glyphs stay only for the dry run's synthetic sprites.
 3. Ice (owner's idea, adopted): a thin whitish translucent ice layer over the playa ground with the rocks frozen into it; on the wind cue it cracks into panels that push the rocks, trails forming behind. Keep it a generic primitive (a ground kind plus a motion), no paint-demo-only code, since sample-65s renders with no code change after the freeze. If the ice sprite leaves the cast, its push A2 paint call (1 of 6) is wasted; push A2 before or after this is the owner's call.
@@ -80,12 +93,15 @@ Not built yet (owner feedback 2026-12-05, second message; next session):
 - **No freeze file means "not frozen yet".** That case is reported and is not a failure. A `freeze.sha` that is present must show an empty diff. `VIDEOS` already lists B, which is skipped while its spec is missing. Push B then needs no `.py` change, and the paint job picks up the sample-65s cast by itself.
 - **Keying in numpy, not FFmpeg's colorkey and despill.** The plan named FFmpeg. The numpy version does the same job and runs locally on synthetic sprites. FFmpeg only decodes, and only in the render job.
 - **Push A renders both P (full-size sprite layer) and Ph (half size, scaled up by FFmpeg) on one voice.** The cost gate cannot be judged locally (see Known risks). This gives the cost and the look of both in one Flux-free render, so the fallback choice needs no extra push.
-- **Trails** are drawn for any member on the `ground` place while it slides (no schema field). Slides are horizontal, with a per-instance speed, and they stop at the frame margins.
+- **Trails** are drawn for any member on the `ground` place that slides or is shoved (no schema field). Round 2c: slides go left to right at one speed per member, set so it uses its room by the scene's end.
+- **Round 2c: shove is a motion, ice a ground kind.** The crack is keyed to a beat, so it lands on a spoken word like every other event. A failed sprite drops its member rather than drawing a glyph (owner's decision).
 - **A grid scene has exactly one member**, its cell icon. Its fill starts on `counter_cue`.
 - **The camera-only rule is enforced two ways.** A spec beat with pull_out or follow on a subject that is not moving fails the check. The frame check fails any camera move when nothing has moved in the last 0.5 s. Spread rings count as motion.
 - **The camera has no rotation**, only zoom and pan. The plan allowed a small rotation; it was left out because nothing needed it.
 
 ## Tried and abandoned
+- Round 2c, a trail drawn as one solid dark band: at the rock's base it merged with the outline and read as a thick bottom edge. Now a sand fill with thin line edges.
+- Round 2c, a pre-drawn trail behind each slider from the scene start: dropped before building, since the owner asked for a trail that grows as the subject slides.
 - Round 2b, a single-phase grow through any non-ink pixel: it walked into ink along shallow anti-aliased edges (small steps one at a time) and, through the white frame and pale card, into the creature's white fur. Fixed by blocking ink and growing white first, then coloured pixels only.
 - Round 2b, sampling K only where the grown region meets the subject: with a hard white frame around a green card the growth stops at the frame, so K came out white. Fixed by taking a coloured band just inside a white K.
 - Round 2b, RESIDUE_T 0.15 and a `box_fill` at most 0.92: see Decisions and What changed.
@@ -95,6 +111,10 @@ Not built yet (owner feedback 2026-12-05, second message; next session):
 - A full-frame unpremultiply cost 59 ms a frame. Converting only the soft-edge pixels costs 26 ms.
 
 ## Known risks
+- **Round 2c sizes:** making room to slide shrinks sliding groups. In scene 4 (3 rocks plus room) the glyph rocks are about 100 px tall and their trails thin; real rocks with a narrower aspect come out taller. Tune SLIDE_ROOM and TRAIL_W on the push A2 sprites.
+- **Round 2c speed:** a slider's speed is its room over its slide time, so a short slide is fast (dry scene 4: 335 px in 1.3 s; push A timings give about 4 s).
+- **Round 2c ice look** is judged only in the local preview (alpha now blended there). libass draws the panel edges with `\bord` and alpha only on the fill; check the strips in push A2.
+- **Sprite facing:** every slide is left to right; a walking creature drawn facing left slides backwards.
 - **Round 2b keyer:** tuned on five push A JPEGs and synthetic cases. The ridge's rim ink is 0.50 against a floor of 0.3. A subject drawn straight onto a white background with gaps in its outline can lose white fill. A white card inside a green key is not stripped; it fails `rim_ink`. Local decoding is Pillow, CI's is FFmpeg.
 - **Round 2b globe margin:** scene 1's tracks beat is 0.14 s after the globe closes on push A's timings. A slower voice could put it under the globe, and the check would then fail the render rather than shift it.
 - **Cost.** Local dry timing of the sprite layer, including the straight-alpha conversion, after the fill tuning made the sprites bigger:
@@ -111,7 +131,7 @@ Not built yet (owner feedback 2026-12-05, second message; next session):
 - actionlint is not installed locally, so the workflow is unchecked by it.
 
 ## Next step
-0. Round 2b next session: build owner items 1 to 3 under "Round 2b" (trail, fallback drop, ice layer) and dry-check. Push A2 (`git push origin spike/p3d-toon-r2b:spike/p3d-toon`, 2026-12-06 UTC or later) can go before or after them; that is the owner's call. Pushing now tests the keyer on fresh art, and later render-only pushes cost 0 calls. Pushing after avoids a wasted ice call if the ice layer replaces the ice sprite. Push A2 Flux: the STYLE_PREFIX change renames every sprite, so all 6 are repainted: 6 calls, 345.6 neurons (well under the free 10,000 a day). Keeping the old prefix and changing only the rock prompt would be 1 call and reuse the five push A sprites, which the new keyer now passes; the prefix change was asked for and protects push B's cast. A re-push with unchanged prompts makes 0 calls.
+0. Push A2, 2026-12-06 UTC or later: `git push origin spike/p3d-toon-r2c:spike/p3d-toon`. 5 calls, 288 neurons (well under the free 10,000 a day). A re-push with unchanged prompts makes 0 calls. Then read results.json `dropped`, `trail_px` and the scene 2, 4 and 6 strips.
 1. (Done for push A.) CSO note in `docs/threat-model.md`, push A.
 2. (Done.) Push A: 6 calls, 345.6 neurons.
 3. After push A2:
@@ -128,6 +148,14 @@ Not built yet (owner feedback 2026-12-05, second message; next session):
 - Owed at close-out and on a go: as in the plan handoff, plus a licences entry for Natural Earth (`geo/SOURCE.txt` holds the terms).
 
 ## Evidence
+Round 2c:
+- `python -m spike.toon.render out/dry-r2c --dry`: exit 0. P and Ph pass every check (4,924 under events, 3.15 MB; 3,517 over, 20.22 MB; longest shot 3.4 s; layer 57.4 ms a frame). Coverage: 13 scenes, 8,781 events, 27 synthetic sprites keyed, 8 fallbacks, 1 member dropped, a shove on ice reached. Scene 4 cues: tracked 34.02, winter 37.8, millimeters 40.74, broke 44.52 (fake timings).
+- `python -m spike.toon.key_check`: every synthetic case as before.
+- Preview frames viewed (`out/pv_trail2.png`, `out/pv_ice.png`, `out/pv_drop.png`): trails grow behind the sliders as sand grooves, long lines in the 60-rock scene; the ice sheet reads as ice, cracks grow on "broke", panels move with the rocks and open a bare gap with the trail; with `--drop creature` scene 3 builds and passes `check_cues`, and the rock takes the whole ground row. `--drop rock` fails with "no member left".
+- `env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID python -m spike.toon.paint_sprites out/sprites-r2c`: calls 5, neurons 288.0.
+- `ruff format` and `ruff check spike/toon`: clean. `git merge-base --is-ancestor origin/spike/p3d-toon HEAD`: true.
+- No FFmpeg, no torch, no Flux calls locally.
+
 Round 2b:
 - `python -m spike.toon.key_check <the five push A JPEGs>`: every synthetic case as expected (IoU 0.981 to 0.999; white card on green and blob cut by the edge fail). Real JPEGs, Pillow decode (CI decodes with FFmpeg, a few levels apart), all five now pass:
   - ridge: key 99E566, opaque 0.0524, residue 0.0047, border 0.

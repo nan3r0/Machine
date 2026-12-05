@@ -1,5 +1,5 @@
 {
-  "$comment": "p3d-toon round 2 spec v2. Shaped as the writer's response schema (pipeline/script/generate.py): flat objects, enums and short strings, no anyOf, no coordinates. The statement is the scene's on_screen_text. A cue is one word of the scene's narration (scene 1 also the hook, the last scene also the loop line), compared lower-cased with punctuation stripped. counter_value, counter_label and grid_fill use only numbers and words the scene cites.",
+  "$comment": "p3d-toon round 2 spec v2. Shaped as the writer's response schema (pipeline/script/generate.py): flat objects, enums and short strings, no anyOf, no coordinates. The statement is the scene's on_screen_text. A cue is one word of the scene's narration (scene 1 also the hook, the last scene also the loop line), compared lower-cased with punctuation stripped. counter_value, counter_label and grid_fill use only numbers and words the scene cites. Ground ice is a translucent ice sheet with the ground members frozen in; a shove beat (ice ground, subject on the ground) cracks it into panels on its cue, and the panels push their members, which leave trails. Slides go left to right.",
   "type": "object",
   "properties": {
     "script": {"type": "string"},
@@ -45,7 +45,7 @@
                 "cue": {"type": "string"},
                 "camera": {"type": "string", "enum": ["wide", "detail", "pull_out", "follow"]},
                 "subject": {"type": "string"},
-                "motion": {"type": "string", "enum": ["still", "appear", "slide", "drift", "bob", "fall", "rise", "pulse", "shake", "sway", "spread", "crack"]},
+                "motion": {"type": "string", "enum": ["still", "appear", "slide", "drift", "bob", "fall", "rise", "pulse", "shake", "sway", "spread", "crack", "shove"]},
                 "frame": {"type": "string", "enum": ["fact", "theory"]}
               },
               "required": ["cue", "camera", "subject", "motion", "frame"]

@@ -14,6 +14,7 @@ splash, globe, counter, THEORY tag, statement) and the dark captions on an off-w
 bounded to round(voice_s x FPS) frames.
 """
 
+import bisect
 import json
 import math
 import random
@@ -63,8 +64,17 @@ PLACE_HEIGHT = {"sky": 230, "horizon": 280, "ground": 330, "in_water": 360, "on_
 X_RANGE = (90.0, 990.0)
 SHOT_MAX_S = 3.5
 DETAIL_Z, FOLLOW_Z, FOLLOW_TAU, PULL_S = 2.4, 1.6, 0.35, 2.0
-APPEAR_S, SLIDE_PX_S = 0.4, 40.0
+APPEAR_S = 0.4
+SLIDES = ("slide", "shove")  # every slide goes left to right, so trails run to the left
+SLIDE_ROOM = 0.3  # share of its span a sliding member leaves free on its right, to slide into
+EDGE_PX = 30  # a slider stops with its front edge this far inside the frame
+TRAIL_W, TRAIL_TAPER, TRAIL_LEAD = 0.14, 0.5, 0.25  # x height; tail width share; follow lead x width
+TRAIL_RGB = "C9BBA0"  # a sand groove with line edges: a solid dark band merged with the rock's outline
 CRACK_GROW_S, CRACK_DROP_S, CRACK_TILT = 0.8, 1.4, 0.45
+# ice ground: a cool pale sheet (whitish vanishes on the D1 background), panel edges, glints
+ICE_RGB, ICE_GLINT, ICE_ALPHA = "C9DDE6", "FFFFFF", "60"
+ICE_X = (-200.0, WIDTH + 200.0)
+ICE_PANEL_MIN, ICE_JITTER, ICE_COLLAR = 180.0, 18.0, 0.07  # collar height x instance height
 SHAKE_PX = 5
 MOVE_EPS, CAM_EPS, STILL_LOOKBACK_S = 0.5, 1.0, 0.5
 LINE_PX = 3
@@ -74,7 +84,7 @@ THEORY_POS, THEORY_SIZE = (790, 530), 46
 DARK_CAPTION, CAPTION_BOX_PAD = "1A1A1A", 12
 STRIP_N, STRIP_GAP_S = 8, 0.25
 # under.ass layers, then over.ass layers; text is ASS_LAYER_CARD
-U_GROUND, U_GRID, U_TRAIL = 1, 2, 3
+U_GROUND, U_GRID, U_ICE, U_ICE_MOVING, U_TRAIL = 1, 2, 3, 4, 5
 O_PART, O_RING, O_GLOBE_BG, O_GLOBE = 1, 2, 3, 4
 TEXT_LAYER = constants.ASS_LAYER_CARD
 Pt = tuple[float, float]
@@ -157,8 +167,12 @@ def check_scene(scene: dict, cast: set[str], cited: str, last: bool, where: str)
     assert ids and set(ids) <= cast and len(set(ids)) == len(ids), f"{where}: members {ids} vs cast"
     for m in scene["members"]:
         assert 1 <= m["count"] <= 60, f"{where}: count {m['count']} outside 1..60"
+    place = {m["id"]: m["place"] for m in scene["members"]}
     for b in scene["beats"]:
         assert b["subject"] in ids, f"{where}: beat subject {b['subject']} is not a member"
+        assert b["motion"] != "shove" or (scene["ground"] == "ice" and place[b["subject"]] == "ground"), (
+            f"{where}: shove needs ice ground and a subject on the ground"
+        )
     assert not (last and any(b["frame"] == "theory" for b in scene["beats"])), (
         f"{where}: theory in last scene"
     )
@@ -241,8 +255,6 @@ def cue_times(
 class Inst:
     def __init__(self, x: float, y: float, height: float, phase: float) -> None:
         self.x, self.y, self.height, self.phase = x, y, height, phase
-        self.dir = 1.0 if x < WIDTH / 2 else -1.0
-        self.speed = 0.7 + 0.6 * phase
 
 
 class Member:
@@ -261,6 +273,17 @@ class Member:
         self.hidden_until = -1.0
         self.gone_at = math.inf
         self.fill_at: list[float] = []  # grid: when each instance turns accent
+        self.speed = 0.0  # slide px/s, set so the member uses its room by the scene's end
+
+    @property
+    def slides(self) -> bool:
+        return any(s[1] in SLIDES for s in self.segs)
+
+    def width(self, inst: Inst) -> float:
+        return inst.height * self.sprite.w / self.sprite.h
+
+    def foot(self, inst: Inst) -> float:
+        return inst.height * self.sprite.foot_w / self.sprite.h
 
     def seg_at(self, t: float) -> tuple[float, str, str] | None:
         cur = None
@@ -271,11 +294,13 @@ class Member:
 
 
 def layout(members: list[Member], water: bool, rng: random.Random) -> None:
-    """Instances per member: members sharing a place split the width; one row up to 4, else a grid."""
+    """Instances per member: members sharing a place split the width; one row up to 4, else a grid. A
+    sliding member keeps the right SLIDE_ROOM of its span free to slide into."""
     for m in members:
         peers = [p for p in members if p.place == m.place]
         span = (X_RANGE[1] - X_RANGE[0]) / len(peers)
         x0 = X_RANGE[0] + peers.index(m) * span
+        span *= 1 - SLIDE_ROOM if m.slides else 1
         aspect = m.sprite.w / m.sprite.h
         n = m.count
         if n <= 4:
@@ -312,13 +337,29 @@ def base_y(place: str, height: float, water: bool, depth: float) -> float:
     return lo + (hi - lo) * depth if depth else hi - 30
 
 
-def slide_dx(m: Member, inst: Inst, t: float) -> float:
+def slide_time(m: Member, t: float) -> float:
+    """Seconds `m` has slid by `t`; a shove moves only once its ice has cracked."""
     total = 0.0
     for k, (ts, motion, _) in enumerate(m.segs):
         te = m.segs[k + 1][0] if k + 1 < len(m.segs) else math.inf
-        if motion == "slide" and t > ts:
-            total += (min(t, te) - ts) * SLIDE_PX_S * inst.speed * inst.dir
-    return min(X_RANGE[1], max(X_RANGE[0], inst.x + total)) - inst.x
+        if motion == "shove":
+            ts = min(te, ts + CRACK_GROW_S)
+        if motion in SLIDES and t > ts:
+            total += min(t, te) - ts
+    return total
+
+
+def set_speed(m: Member, end: float) -> None:
+    """A slider's speed: its closest instance to the right edge reaches it at the scene's end, so the
+    trail is as long as the room allows and the subject never stops early."""
+    moving_s = slide_time(m, end)
+    if moving_s > 0:
+        room = min(WIDTH - EDGE_PX - m.width(i) / 2 - i.x for i in m.insts)
+        m.speed = max(0.0, room) / moving_s
+
+
+def slide_dx(m: Member, t: float) -> float:
+    return m.speed * slide_time(m, t)
 
 
 class State:
@@ -355,7 +396,7 @@ def state(m: Member, k: int, t: float) -> State | None:
     if t < m.hidden_until or t >= m.gone_at:
         return None
     seg = m.seg_at(t)
-    dx, dy, scale, rot, crack, piece = slide_dx(m, inst, t), 0.0, 1.0, 0.0, 0, None
+    dx, dy, scale, rot, crack, piece = slide_dx(m, t), 0.0, 1.0, 0.0, 0, None
     tone = "accent" if m.accent else "plain"
     if m.fill_at:
         tone = "accent" if t >= m.fill_at[k] else "plain"
@@ -390,10 +431,13 @@ def state(m: Member, k: int, t: float) -> State | None:
 
 
 def moving(m: Member, t: float, dt: float = 0.3) -> bool:
-    """Whether any instance of `m` changes over [t, t + dt]; spread rings count as motion."""
+    """Whether any instance of `m` changes over [t, t + dt]; spread rings and a shove's cracking ice
+    count as motion."""
     for u in (t, t + dt):
         seg = m.seg_at(u)
-        if seg is not None and seg[1] == "spread" and state(m, 0, u) is not None:
+        if seg is None or state(m, 0, u) is None:
+            continue
+        if seg[1] == "spread" or (seg[1] == "shove" and u - seg[0] < CRACK_GROW_S):
             return True
     for k in range(len(m.insts)):
         samples = [state(m, k, t + dt * j / 4) for j in range(5)]  # endpoints alone can miss an oscillation
@@ -429,12 +473,14 @@ WIDE = Cam(1.0, *FOCUS)
 
 
 def focus_point(m: Member, t: float, detail: bool) -> Pt:
-    """The first shown instance's centre, or its top third for a detail shot."""
+    """The first shown instance's centre, or its top third for a detail shot. A follow on a ground
+    slider leads toward its trail, so the trail stays in frame."""
     for k, inst in enumerate(m.insts):
         s = state(m, k, t)
         if s is not None:
             h = inst.height * s.scale
-            return s.x, s.y - h * (0.7 if detail else 0.5)
+            lead = TRAIL_LEAD * m.width(inst) if not detail and m.place == "ground" and m.slides else 0.0
+            return s.x - lead, s.y - h * (0.7 if detail else 0.5)
     return FOCUS
 
 
@@ -536,10 +582,7 @@ def ground_shapes(ground: str, rng: random.Random) -> list[list[Pt]]:
             x0 = rng.uniform(-100, 500)
             out.append([(x, y + 6 * math.sin(x / 32)) for x in range(int(x0), int(x0) + 700, 25)])
         return out
-    out = [[(-60, HORIZON_Y), (1140, HORIZON_Y)]]
-    if ground == "ice":
-        out += [[(-60, HORIZON_Y + 18), (1140, HORIZON_Y + 18)]]
-        out += [[(x, HORIZON_Y), (x + 12, HORIZON_Y + 18)] for x in range(40, 1080, 140)]
+    out = [[(-60, HORIZON_Y), (1140, HORIZON_Y)]]  # ice is flat ground under the sheet (Scene.ice_events)
     for _ in range(26 if ground == "cracked" else 18):
         x, y = rng.uniform(-50, 1130), rng.uniform(HORIZON_Y + 30, HEIGHT - 10)
         if ground == "cracked":
@@ -631,6 +674,90 @@ def ellipses_path(ells: list[tuple[float, float, float, float]], cam: Cam) -> st
     return "".join(smooth(circle_pts(*cam(x, y), rx * cam.z, ry * cam.z, 10)) for x, y, rx, ry in ells)
 
 
+class Ice:
+    """Ice ground: a translucent sheet over the ground, the ground members frozen into it. Cracks run
+    between the ground instances (spaced out to the frame edges beyond them); they grow on the scene's
+    first shove beat and split the sheet into panels, and each panel moves with the instances in it."""
+
+    def __init__(self, members: list[Member], crack_t: float | None, rng: random.Random) -> None:
+        ground = [(m, i) for m in members if m.place == "ground" for i in m.insts]
+        widest = max((m.width(i) for m, i in ground), default=ICE_PANEL_MIN)
+        pitch = max(ICE_PANEL_MIN, 1.3 * widest)
+        xs = sorted(i.x for _, i in ground) or [WIDTH / 2]
+        cuts = [(a + b) / 2 for a, b in zip(xs, xs[1:], strict=False) if b - a > 0.6 * widest]
+        cuts += list(np.arange(xs[0] - pitch / 2, ICE_X[0], -pitch))
+        cuts += list(np.arange(xs[-1] + pitch / 2, ICE_X[1], pitch))
+        self.cuts = sorted(float(c) for c in cuts)
+        ys = [HORIZON_Y + (HEIGHT + 20 - HORIZON_Y) * j / 7 for j in range(8)]
+        self.cracks = [[(c + rng.uniform(-ICE_JITTER, ICE_JITTER), y) for y in ys] for c in self.cuts]
+        edges = [
+            [(ICE_X[0], ys[0]), (ICE_X[0], ys[-1])],
+            *self.cracks,
+            [(ICE_X[1], ys[0]), (ICE_X[1], ys[-1])],
+        ]
+        self.panels = [a + b[::-1] for a, b in zip(edges, edges[1:], strict=False)]
+        self.carriers: list[list[Member]] = [[] for _ in self.panels]
+        for m, i in ground:
+            self.carriers[bisect.bisect(self.cuts, i.x)].append(m)
+        bounds = [ICE_X[0], *self.cuts, ICE_X[1]]
+        self.glints = [
+            (
+                p,
+                rng.uniform(max(0, bounds[p]) + 20, min(WIDTH, bounds[p + 1]) - 40),
+                rng.uniform(ys[0] + 40, HEIGHT - 60),
+            )
+            for p in range(len(self.panels))
+            for _ in range(2)
+            if min(WIDTH, bounds[p + 1]) - max(0, bounds[p]) > 80
+        ]
+        self.crack_t = crack_t
+
+    def dx(self, p: int, t: float) -> float:
+        return max((slide_dx(m, t) for m in self.carriers[p]), default=0.0)
+
+    def events(self, t: float, t0: float, t1: float, cam: Cam) -> list[str]:
+        """The sheet whole, then its cracks growing, then its panels; glints ride on their panel."""
+        u = -math.inf if self.crack_t is None else t - self.crack_t
+        dxs = [self.dx(p, t) if u >= 0 else 0.0 for p in range(len(self.panels))]
+        edge = (PAL["line"], LINE_PX / 2 * cam.z)
+
+        def path(pts: list[Pt], dx: float) -> str:
+            return poly([cam(x + dx, y) for x, y in pts])
+
+        evs = []
+        if u < CRACK_GROW_S:
+            whole = [
+                (ICE_X[0], HORIZON_Y),
+                (ICE_X[1], HORIZON_Y),
+                (ICE_X[1], HEIGHT + 20),
+                (ICE_X[0], HEIGHT + 20),
+            ]
+            evs.append(shape(t0, t1, U_ICE, path(whole, 0), ICE_RGB, *edge, ICE_ALPHA))
+            if u >= 0:
+                n = max(2, math.ceil(len(self.cracks[0]) * u / CRACK_GROW_S)) if self.cracks else 0
+                lines = [[cam(*p) for p in c[:n]] for c in self.cracks]
+                evs.append(
+                    shape(
+                        t0,
+                        t1,
+                        U_ICE_MOVING,
+                        "".join(stroke(ln, LINE_PX * cam.z) for ln in lines),
+                        PAL["line"],
+                    )
+                )
+        else:
+            for layer, moved in ((U_ICE, False), (U_ICE_MOVING, True)):
+                pth = "".join(path(pn, dxs[p]) for p, pn in enumerate(self.panels) if (dxs[p] != 0) == moved)
+                if pth:
+                    evs.append(shape(t0, t1, layer, pth, ICE_RGB, *edge, ICE_ALPHA))
+        glints = [
+            stroke([cam(x + dxs[p], y), cam(x + dxs[p] + 22, y - 12)], 3 * cam.z) for p, x, y in self.glints
+        ]
+        if glints:
+            evs.append(shape(t0, t1, U_ICE_MOVING, "".join(glints), ICE_GLINT))
+        return evs
+
+
 # ---------- one scene ----------
 
 
@@ -642,15 +769,19 @@ class Scene:
         self.water = spec["ground"] == "water"
         rng = random.Random(seed)
         self.members = [Member(m, sprite_of(m["id"])) for m in spec["members"]]
+        by_id = {m.id: m for m in self.members}
+        beats = list(zip(times["beats"], spec["beats"], strict=True))
+        for t, beat in beats:
+            by_id[beat["subject"]].segs.append((t, beat["motion"], beat["frame"]))
         self.grid = spec.get("grid_rows", 0)
         if self.grid:
             self._grid_layout(times.get("counter", a + DELAY_S), rng)
         else:
             layout(self.members, self.water, rng)
-        by_id = {m.id: m for m in self.members}
-        beats = list(zip(times["beats"], spec["beats"], strict=True))
-        for t, beat in beats:
-            by_id[beat["subject"]].segs.append((t, beat["motion"], beat["frame"]))
+        for m in self.members:
+            set_speed(m, b)
+        shoves = [t for t, bt in beats if bt["motion"] == "shove"]
+        self.ice = Ice(self.members, min(shoves, default=None), rng) if spec["ground"] == "ice" else None
         for m in self.members:
             if m.segs and (m.segs[0][1] == "appear" or m.segs[0][2] == "theory"):
                 m.hidden_until = m.segs[0][0]
@@ -771,22 +902,30 @@ class Scene:
             t, cam = k / FPS, self.cams[k]
             if self.globe_on(t):
                 continue
+            if self.ice:
+                evs += self.ice.events(t, t0, t1, cam)
             for m in self.members:
-                if m.place != "ground":
-                    continue
-                trails = []
-                for i, inst in enumerate(m.insts):
-                    s = state(m, i, t)
-                    if s is not None and abs(s.x - inst.x) > 2 and any(seg[1] == "slide" for seg in m.segs):
-                        y = inst.y - 3
-                        trails.append(
-                            stroke([cam(inst.x, y), cam(s.x, y)], max(4.0, inst.height * 0.05) * cam.z)
-                        )
-                if trails:
-                    evs.append(
-                        shape(t0, t1, U_TRAIL, "".join(trails), PAL["accent"] if m.accent else PAL["line"])
-                    )
+                trails = [trail(m, i, t, cam) for i in range(len(m.insts))] if m.place == "ground" else []
+                tone = next((s.tone for i in range(len(m.insts)) if (s := state(m, i, t))), "plain")
+                if any(trails):
+                    edge = PAL["ghost" if tone == "ghost" else "line"]
+                    evs.append(shape(t0, t1, U_TRAIL, "".join(trails), TRAIL_RGB, edge, LINE_PX / 2 * cam.z))
         return evs
+
+    def collar_events(self, t: float, t0: float, t1: float, cam: Cam) -> list[str]:
+        """On ice, a shallow ice lens over each ground instance's foot: frozen in, and carried along."""
+        lenses = ""
+        for m in self.members:
+            for i, inst in enumerate(m.insts):
+                s = state(m, i, t) if m.place == "ground" else None
+                if s is not None and s.scale > 0.01:
+                    rx, ry = 0.6 * m.foot(inst) * s.scale, ICE_COLLAR * inst.height * s.scale
+                    lenses += smooth(circle_pts(*cam(s.x, s.y - 0.4 * ry), rx * cam.z, ry * cam.z, 12))
+        return (
+            [shape(t0, t1, O_PART, lenses, ICE_RGB, PAL["line"], LINE_PX / 2 * cam.z, ICE_ALPHA)]
+            if lenses
+            else []
+        )
 
     def over_events(self) -> list[str]:
         evs: list[str] = []
@@ -797,6 +936,8 @@ class Scene:
             if self.globe_on(t):
                 evs += self._globe_events(t, t0, t1)
                 continue
+            if self.ice:
+                evs += self.collar_events(t, t0, t1, cam)
             lines, ells = self.particles(u)
             if self.spec["particles"] in ("wind", "snow", "dust"):
                 cam_p = WIDE  # weather stays on screen
@@ -894,6 +1035,18 @@ class Scene:
                 )
             )
         return evs
+
+
+def trail(m: Member, i: int, t: float, cam: Cam) -> str:
+    """The groove a ground slider leaves: from its foot's back edge at the start to under its foot now,
+    so the visible length is the distance slid, tapered toward the old end."""
+    inst, dx = m.insts[i], slide_dx(m, t)
+    if dx < 1 or state(m, i, t) is None:
+        return ""
+    foot, half = m.foot(inst), max(6.0, TRAIL_W * inst.height / 2)
+    tail, head, y = inst.x - foot / 2, inst.x + dx - foot / 4, inst.y - half
+    pts = [(tail, y - half * TRAIL_TAPER), (head, y - half), (head, y + half), (tail, y + half * TRAIL_TAPER)]
+    return poly([cam(*p) for p in pts])
 
 
 def rot2(r: float) -> np.ndarray:
@@ -1016,28 +1169,60 @@ def sprite_loader(cast: list[dict], folder: Path | None, keyed: Path | None, rep
     return get
 
 
+def drop_members(scene: dict, times: dict, gone: set[str]) -> tuple[dict, dict, list[dict]]:
+    """The scene without the members whose sprite failed, nor their beats. Cues are resolved on the full
+    beat list first, so the kept beats keep their times."""
+    lost = [m["id"] for m in scene["members"] if m["id"] in gone]
+    if not lost:
+        return scene, times, []
+    members = [m for m in scene["members"] if m["id"] not in gone]
+    assert members, f"no member left: every sprite failed ({lost})"
+    kept = [(t, b) for t, b in zip(times["beats"], scene["beats"], strict=True) if b["subject"] not in gone]
+    report = [{"member": i, "beats": [b["cue"] for b in scene["beats"] if b["subject"] == i]} for i in lost]
+    return (
+        {**scene, "members": members, "beats": [b for _, b in kept]},
+        {**times, "beats": [t for t, _ in kept]},
+        report,
+    )
+
+
 def build(
-    spec: dict, script: Script, timings: list[WordTiming], windows: list[tuple[float, float]], sprite_of
-) -> tuple[list[Scene], str, str, dict]:  # noqa: ANN001
+    spec: dict,
+    script: Script,
+    timings: list[WordTiming],
+    windows: list[tuple[float, float]],
+    sprite_of,  # noqa: ANN001
+    gone: set[str],
+) -> tuple[list[Scene], str, str, dict]:
+    """Every scene built and checked; members in `gone` (failed sprites) are dropped with their beats."""
     words = [norm(w) for w in script.narration_words()]
-    scenes, under, over, info = [], [], [], {"cues": [], "shots": [], "events_under": 0, "events_over": 0}
+    scenes, under, over = [], [], []
+    info: dict = {"cues": [], "shots": [], "dropped": [], "trail_px": []}
     ranges = word_ranges(script)
     for i, (s, sc, (a, b)) in enumerate(zip(spec["scenes"], script.scenes, windows, strict=True)):
         where = f"scene {i + 1}"
         times = cue_times(s, words, ranges[i], timings, where)
-        scene = Scene(s, sc.on_screen_text, a, b, times, sprite_of, seed=i)
+        kept, kept_times, lost = drop_members(s, times, gone)
+        scene = Scene(kept, sc.on_screen_text, a, b, kept_times, sprite_of, seed=i)
         check_camera(scene, where)
-        check_cues(scene, times, where)
+        check_cues(scene, kept_times, where)
         u, o = scene.under_events(), scene.over_events()
         check_events(u + o, a, b, where, s.get("counter_value") if s["counter_kind"] != "none" else None)
         under += u
         over += o
         scenes.append(scene)
+        info["dropped"] += [{"scene": i + 1, **d} for d in lost]
         info["cues"].append(
-            [[bt["cue"], round(t, 2)] for bt, t in zip(s["beats"], times["beats"], strict=True)]
+            [
+                [bt["cue"], round(t, 2)] + (["dropped"] if bt["subject"] in gone else [])
+                for bt, t in zip(s["beats"], times["beats"], strict=True)
+            ]
             + ([[f"locate:{s['locate']['cue']}", round(times["locate"], 2)]] if "locate" in s else [])
         )
         info["shots"].append([[sh.kind, round(sh.t1 - sh.t0, 2), sh.auto] for sh in scene.shots])
+        info["trail_px"].append(
+            round(max((slide_dx(m, b) for m in scene.members if m.place == "ground"), default=0.0))
+        )
     info["events_under"], info["events_over"] = len(under), len(over)
     info["longest_shot_s"] = max(d for sc in info["shots"] for _, d, _ in sc)
     return scenes, header() + "\n".join(under) + "\n", header() + "\n".join(over) + "\n", info
@@ -1076,7 +1261,7 @@ def coverage() -> dict:
             synthetic[cast_id] = synthetic_sprite(cast_id)
         return synthetic[cast_id]
 
-    total, t, timed, scenes = 0, 0.0, 0.0, []
+    total, t, timed, scenes, dropped = 0, 0.0, 0.0, [], 0
     for i in range(max(len(motions), 12)):
         members = [
             {
@@ -1115,7 +1300,13 @@ def coverage() -> dict:
             scene.update(grid_rows=10, grid_cols=10, grid_fill=95, members=members[:1])
             for bt in beats:
                 bt.update(subject=members[0]["id"], frame="fact", camera="wide")
+        if scene["ground"] == "ice":  # ice cracks into panels that push a ground member
+            members[0]["place"] = "ground"
+            beats[0].update(motion="shove", subject=members[0]["id"])
+        place = {m["id"]: m["place"] for m in scene["members"]}
         for bt in beats:
+            if bt["motion"] == "shove" and (scene["ground"] != "ice" or place[bt["subject"]] != "ground"):
+                bt["motion"] = "slide"
             if bt["motion"] == "still" and bt["camera"] in ("pull_out", "follow"):  # the check forbids it
                 bt["camera"] = "detail"
         dur = 12.0 if i % 2 == 0 else 4.0
@@ -1123,12 +1314,21 @@ def coverage() -> dict:
         if i < 3:
             scene["locate"] = {"place": places[i][1], "cue": "x"}
             times["locate"] = t + 0.3
+        # scene 6 drops its failed (blob) member and that member's middle beat; the others keep their cuts
+        gone = {m["id"] for m in members if not sprite_of(m["id"]).real} if i == 6 else set()
+        scene, times, lost = drop_members(scene, times, gone)
+        dropped += len(lost)
         sc = Scene(scene, "Coverage scene text", t, t + dur, times, sprite_of, seed=i)
         check_camera(sc, f"coverage {i}")
+        if i >= 3:  # the first three scenes' fake globe cues do not line up
+            check_cues(sc, times, f"coverage {i}")
         evs = sc.under_events() + sc.over_events()
         check_events(evs, t, t + dur, f"coverage {i}", value or None)
         total, t = total + len(evs), t + dur
         scenes.append(sc)
+    assert dropped and any(s.ice and s.ice.crack_t is not None for s in scenes), (
+        "coverage missed drop or shove"
+    )
     started = time.perf_counter()
     n = 0
     for _, _ in layer_frames(scenes, round(t * FPS), every=7):
@@ -1141,6 +1341,7 @@ def coverage() -> dict:
         "layer_ms_per_frame": round(timed * 1000, 1),
         "synthetic_sprites_keyed": real,
         "synthetic_fallbacks": len(synthetic) - real,
+        "members_dropped": dropped,
     }
 
 
@@ -1457,7 +1658,9 @@ def render_video(
     sprite_report: list[dict] = []
     keyed = None if dry else out / "keyed"
     sprite_of = sprite_loader(spec["cast"], sprite_dir, keyed, sprite_report)
-    scenes, under, over, info = build(spec, script, timings, windows, sprite_of)
+    # a failed sprite drops its member; the glyphs stay only in the dry run, which has no real sprites
+    gone = set() if dry else {c["id"] for c in spec["cast"] if not sprite_of(c["id"]).real}
+    scenes, under, over, info = build(spec, script, timings, windows, sprite_of, gone)
     n_frames = round(voice_s * FPS)
     files = {
         "under": folder / "under.ass",
@@ -1483,6 +1686,8 @@ def render_video(
         ),
         "windows": [[round(a, 2), round(b, 2)] for a, b in windows],
         "cues": info["cues"],
+        "dropped": info["dropped"],
+        "trail_px": info["trail_px"],
         "shots": info["shots"],
         "longest_shot_s": info["longest_shot_s"],
         "sprites": sprite_report,
@@ -1551,6 +1756,8 @@ def main(argv: list[str]) -> int:
             record.get("sync_ok", "-"),
             record.get("sprites_real"),
             record.get("sprites_fallback"),
+            "dropped",
+            [d["member"] for d in record.get("dropped", [])],
             record.get("error", "")[:300],
             flush=True,
         )

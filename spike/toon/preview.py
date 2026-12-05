@@ -2,8 +2,9 @@
 (even-odd fills, 1 px edges), the real sprite layer, then over.ass drawings. No text, captions or clip;
 libass is the truth. Fake word timings (render.FAKE_WORD_S), so times are not the CI video's times.
 
-Usage: python -m spike.toon.preview SPEC_NAME OUT_PNG [--keyed DIR] T [T ...]
+Usage: python -m spike.toon.preview SPEC_NAME OUT_PNG [--keyed DIR] [--drop ID] T [T ...]
 --keyed DIR: sprites keyed in CI (the artifact's keyed/ folder); missing ones use the round 1 glyphs.
+--drop ID: render as if cast member ID's sprite failed: dropped with its beats.
 """
 
 import sys
@@ -28,8 +29,10 @@ def paint(img: np.ndarray, events: list[str], t: float) -> None:
     for e in sorted(live, key=lambda e: int(e.split(",")[0].split()[1])):
         block, path = e.split("\\p1}", 1)
         polys = [p / S for p in sprites.bezier_subpaths(path.split("{")[0])]
-        if "\\1a&HFF&" not in block:
-            img[sprites.fill_mask(img.shape[:2], polys)] = colour("\\1c", block)
+        clear = int(block.split("\\1a&H", 1)[1][:2], 16) / 255
+        if clear < 1:
+            mask = sprites.fill_mask(img.shape[:2], polys)
+            img[mask] = img[mask] * clear + colour("\\1c", block) * (1 - clear)
         if "\\3c" in block and "\\bord0" not in block:
             for p in polys:
                 q = np.vstack([p, p[:1]])
@@ -42,7 +45,9 @@ def paint(img: np.ndarray, events: list[str], t: float) -> None:
 
 def main(argv: list[str]) -> None:
     keyed = Path(argv[argv.index("--keyed") + 1]) if "--keyed" in argv else None
-    args = [a for i, a in enumerate(argv) if a != "--keyed" and (i == 0 or argv[i - 1] != "--keyed")]
+    gone = {argv[i + 1] for i, a in enumerate(argv) if a == "--drop"}
+    flags = ("--keyed", "--drop")
+    args = [a for i, a in enumerate(argv) if a not in flags and (i == 0 or argv[i - 1] not in flags)]
     spec, script = render.load_spec(args[0])
     timings, voice_s = render.voice_for(script, Path("."), True)
     starts = render.scene_starts(script, timings)
@@ -52,7 +57,7 @@ def main(argv: list[str]) -> None:
     def sprite_of(cast_id: str) -> sprites.Sprite:
         return (sprites.load_keyed(keyed, cast_id) if keyed else None) or fallback(cast_id)
 
-    scenes, under, over, _ = render.build(spec, script, timings, windows, sprite_of)
+    scenes, under, over, _ = render.build(spec, script, timings, windows, sprite_of, gone)
     u_ev = [ln for ln in under.splitlines() if ln.startswith("Dialogue:")]
     o_ev = [ln for ln in over.splitlines() if ln.startswith("Dialogue:")]
     frames = []

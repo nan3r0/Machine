@@ -36,6 +36,7 @@ RIM_INK_MIN = 0.3  # ink share of the opaque outer 2 px: line art is outlined, a
 GHOST_ALPHA = 0.6
 CRACK_STEPS = 8
 CROP_PAD = 4
+FOOT_ROWS = 0.1  # bottom share of the sprite whose width is its foot
 
 Pt = tuple[float, float]
 
@@ -340,6 +341,9 @@ class Sprite:
         self.h, self.w = alpha.shape
         self.crack_path, self.piece = crack_split(alpha, seed)
         self.pivot_x = float(np.argmax(self.piece[-1]))  # the crack's foot: the piece tilts about it
+        foot = np.nonzero((alpha[int(self.h * (1 - FOOT_ROWS)) :] > 0.5).any(axis=0))[0]
+        # where it touches the ground: a rounded base is narrower than the crop box
+        self.foot_w = float(foot.max() - foot.min() + 1) if len(foot) else float(self.w)
         self._cache: dict[tuple[str, str, int], list[np.ndarray]] = {}
 
     def mips(self, tone: str, part: str = "whole", crack: int = 0) -> list[np.ndarray]:
