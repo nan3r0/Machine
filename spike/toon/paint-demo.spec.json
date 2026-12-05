@@ -2,9 +2,9 @@
   "script": "tests/fixtures/scripts/paint-demo.json",
   "cast": [
     {"id": "rock", "prompt": "a single heavy rounded desert boulder, side view"},
-    {"id": "ridge", "prompt": "a wide low rocky desert mountain ridge, side view"},
+    {"id": "ridge", "prompt": "a low rocky desert mountain ridge, side view, with clear space on both sides"},
     {"id": "ice", "prompt": "a thin flat broken panel of ice, side view at a low angle"},
-    {"id": "ufo", "prompt": "a classic flying saucer UFO, side view, with a cone of light beaming down"},
+    {"id": "ufo", "prompt": "a classic flying saucer UFO, side view, with a short cone of light just under it"},
     {"id": "creature", "prompt": "a huge mysterious shaggy unknown beast, side view, walking"},
     {"id": "camera", "prompt": "a time-lapse camera on a tripod, side view"}
   ],

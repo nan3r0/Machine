@@ -38,7 +38,7 @@ Push command (fast-forward; `origin/spike/p3d-toon` is an ancestor of this branc
   - Shots cut at the scene start, at each beat and at the globe. A gap over SHOT_MAX_S 3.5 s gets automatic camera beats: detail, pull_out and follow in turn on a moving subject, or wide and detail when nothing moves (item 6).
   - Camera: detail is 2.4x on the subject's top third. pull_out eases from that to wide and advances only while a subject moves. follow is 1.6x with damping (tau 0.35 s). The camera is clamped so the art zone is never left empty.
   - Globe: on its cue, it covers the art zone for 3.4 s. It spins to the place in 1.2 s, fills the country and then the state in the accent, then zooms in. A beat that falls under the globe takes over when it ends.
-  - One FFmpeg call: the background (bounded with `d=`), then under.ass, then the sprite layer (premultiplied RGBA on stdin, art zone y 450 to 1920 only, `overlay ... alpha=premultiplied`), then over.ass, then the dark captions. The audio uses `build_measure_args` and `parse_loudnorm_json`. Output is `-frames:v round(voice_s x FPS)` (sync fix). Sync is judged by the production rule: container against voice within DURATION_MATCH_TOLERANCE_S.
+  - One FFmpeg call: the background (bounded with `d=`), then under.ass, then the sprite layer (straight-alpha RGBA on stdin, art zone y 450 to 1920 only, default `overlay`; the numpy layer is premultiplied and only its soft-edge pixels are converted back), then over.ass, then the dark captions. The audio uses `build_measure_args` and `parse_loudnorm_json`. Output is `-frames:v round(voice_s x FPS)` (sync fix). Sync is judged by the production rule: container against voice within DURATION_MATCH_TOLERANCE_S.
   - Dark captions sit on an off-white box: BorderStyle 3 with the outline colour set to the background and padding 12 (owner answer 5).
   - Counters sit at the top left of the art zone and start on their cue.
 - `spike/toon/globe.py`: orthographic projection in numpy, with points behind the limb clamped to it. The lookup is case-insensitive over states, then countries, then marine areas.
@@ -59,11 +59,18 @@ Push command (fast-forward; `origin/spike/p3d-toon` is an ancestor of this branc
 ## Tried and abandoned
 - 2D fancy-index bilinear for every draw ran at 130 ms a frame locally. Replaced by float32 maths, pre-padded mips and a separable path (no rotation): 57 ms.
 - Admin-1 points kept at 0.1 degree gave 764 KB. A 0.3-degree minimum step for states gives 444 KB.
+- Premultiplied RGBA with `overlay=alpha=premultiplied` on a yuv main stream: dropped before any run. A clear premultiplied pixel may convert to video black (Y 16) and leave a seam at y 450. Straight alpha is the common path. Evidence records `bg_step` (the median colour below y 450 minus the one above) to confirm.
+- A full-frame unpremultiply cost 59 ms a frame. Converting only the soft-edge pixels costs 26 ms.
 
 ## Known risks
-- **Cost.** Local dry timing of the sprite layer, including the uint8 conversion: P at 56.8 ms a frame and Ph at 14.4 ms. P is 2,233 frames at fake timings, so about 127 s of Python. That is about 0.42 of RENDER_BUDGET_S at 70 s of voice and about 0.55 at 90 s, before CI runner speed. FFmpeg runs in parallel in its own process. P may fail the gate, and Ph is the plan's first fallback. Coverage: 61.4 ms a frame.
+- **Cost.** Local dry timing of the sprite layer, including the straight-alpha conversion, after the fill tuning made the sprites bigger:
+  - P: 78.6 ms a frame. At 2,233 frames that is about 175 s of Python, about 0.58 of RENDER_BUDGET_S at 70 s of voice, so P will likely fail the gate.
+  - Ph: 17.1 ms a frame, about 38 s, well inside the gate.
+  - Coverage: 71.5 ms a frame.
+  - FFmpeg runs in parallel in its own process; CI runner speed is unknown.
+  - Expect Ph to be the choice unless its look is too soft. The next lever is nearest sampling.
 - **Never run locally:** the FFmpeg decode, the RGBA pipe, `overlay alpha=premultiplied`, libass rendering of the globe and of the off-white caption box (BorderStyle 3), and the real Flux sprites. Push A is the first true look. Evidence records `edge_black_share` per settled frame (lessons 2026-12-03).
-- **Paint-demo still does not fill the frame (item 1).** In the preview most scenes leave y 450 to 850 empty when there is no sky member, and three ground rocks are about 186 px tall, under the 40%-of-box target (272 px). Recorded in `evidence[].fill`, not enforced. Tune on the real sprites after push A.
+- **Fill (item 1) is tuned before push A.** The horizon moved up to y 740, the waterline to 780, the ground band to 880 to 1150 and the sky baseline to 700, and groups of 2 to 4 use 0.95 of their cell. In the preview the ground now starts at y 740. Scenes with no sky member still leave about y 450 to 700 to the particles. Recorded in `evidence[].fill` (`spans_500_1400`), not enforced. Tune again on the real sprites.
 - **The UFO's beam** is whatever Flux draws. The theory ghosting tints it grey.
 - **Event counts:** under.ass 1,493 events (5.5 MB) and over.ass 2,470 events (23 MB, mostly globe and particles per frame).
 - **`tests/workflow_rules.directory_problems()`** (locked) now reports two problems: `spike_toon.yml paint: secret reference 'secrets.CLOUDFLARE_API_TOKEN' / 'secrets.CLOUDFLARE_ACCOUNT_ID' is not allowlisted`. This is the plan's accepted P1-1 case: the branch is never merged and ci.yml does not run on it. The locked file is not touched.
@@ -87,10 +94,10 @@ Push command (fast-forward; `origin/spike/p3d-toon` is an ancestor of this branc
 ## Evidence
 - `python -m spike.toon.render out/spike-toon-dry --dry`: exit 0.
   - Freeze: not frozen, ok.
-  - Coverage: 12 scenes, 5,036 events, 24 synthetic sprites keyed and 8 forced fallbacks.
-  - P and Ph pass every check: 1,493 under and 2,470 over events, longest shot 3.4 s, spec 4,007 characters (cast plus scenes, compact). Shots per scene: 6, 6, 5, 7, 4, 9.
+  - Coverage: 12 scenes, 5,046 events, 24 synthetic sprites keyed and 8 forced fallbacks.
+  - P and Ph pass every check: 1,492 under events (5.84 MB) and 2,470 over events (22.96 MB), longest shot 3.4 s, spec 4,041 characters (cast plus scenes, compact). Shots per scene: 6, 6, 5, 7, 4, 9.
   - B is skipped (no spec yet).
-- `python -m spike.toon.preview paint-demo.spec.json out/pv1.png 2.0 5.5 10.6 12.9 26.0 39.0 45.6 52.5` (fallback glyphs), viewed:
+- `python -m spike.toon.preview paint-demo.spec.json out/pv1.png 2.0 5.5 10.6 12.9 26.0 39.0 45.6 52.5` and `out/pv2.png` after the fill tuning (fallback glyphs), viewed:
   - the rocks slide with accent trails;
   - the detail zoom works;
   - the globe fills the USA with California;
@@ -99,5 +106,7 @@ Push command (fast-forward; `origin/spike/p3d-toon` is an ancestor of this branc
   - the ice piece tilts and drops with a splash;
   - the 60 rocks have trails.
 - `ruff check spike/toon`: clean, after `ruff format`.
+- `env -u CLOUDFLARE_API_TOKEN -u CLOUDFLARE_ACCOUNT_ID python -m spike.toon.paint_sprites out/sprites-test`: exit 0. `paint.json` was written with 6 flags. `calls` counts attempts, so it read 6 even though none reached Cloudflare. Importing the paint module loads neither numpy nor pydantic.
+- Natural Earth terms were read from naturalearthdata.com on 2026-12-05 and quoted in `geo/SOURCE.txt`. Two prompts were reworded against border cropping before any paint: the UFO with a short cone just under it, and the ridge with clear space on both sides.
 - `git merge-base --is-ancestor origin/spike/p3d-toon HEAD`: true.
 - No FFmpeg and no torch were run locally. No Flux calls.

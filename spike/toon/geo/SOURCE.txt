@@ -14,6 +14,8 @@ Outer rings only, coordinates in tenths of a degree; admin-1 points kept 0.3 deg
 Admin-1 at 1:50m covers only Australia, Brazil, Canada, China, India, Indonesia, Russia, South Africa
 and the United States of America.
 
-Terms: Natural Earth is in the public domain. "No permission is needed to use Natural Earth. Crediting
-the authors is unnecessary." (https://www.naturalearthdata.com/about/terms-of-use/). Credit anyway:
-Made with Natural Earth.
+Terms (https://www.naturalearthdata.com/about/terms-of-use/, read 2026-12-05): "All versions of Natural
+Earth raster + vector map data found on this website are in the public domain." "No permission is needed
+to use Natural Earth." "Crediting the authors is unnecessary." Suggested citation, used anyway: Made with
+Natural Earth. The page also describes third-party data licensed to Natural Earth; which layers draw
+on it was not checked, so the Auditor should confirm before any go.

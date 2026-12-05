@@ -9,7 +9,7 @@ Kokoro or alignment; it also times the sprite layer on every 10th frame.
 to the round 1 glyphs, counted separately.
 
 Layers, back to front, in one FFmpeg call: the D1 background, under.ass (ground, trails, grid cells),
-the numpy sprite layer (RGBA on stdin, art zone only, premultiplied), over.ass (particles, rings,
+the numpy sprite layer (straight RGBA on stdin, art zone only), over.ass (particles, rings,
 splash, globe, counter, THEORY tag, statement) and the dark captions on an off-white box. The video is
 bounded to round(voice_s x FPS) frames.
 """
@@ -54,9 +54,9 @@ ART_TOP = 450  # the art zone runs from under the statement to the bottom edge
 CLIP = f"\\clip(0,{ART_TOP},{WIDTH},{HEIGHT})"
 LAYER_DIV = 1  # set per video from VIDEOS before its build
 FOCUS = (540.0, 810.0)  # where the camera puts its centre; the wide camera is world == screen
-HORIZON_Y, WATER_Y = 880, 900
-GROUND_BAND = (1000, 1180)
-SKY_Y = 720
+HORIZON_Y, WATER_Y = 740, 780
+GROUND_BAND = (880, 1150)
+SKY_Y = 700  # a 230 px sky sprite stays under the statement
 BOX = (470, 1150)  # focus box: subjects are framed in it
 PLACE_ORDER = ["sky", "horizon", "ground", "in_water", "on_water"]
 PLACE_HEIGHT = {"sky": 230, "horizon": 280, "ground": 330, "in_water": 360, "on_water": 200}
@@ -278,7 +278,7 @@ def layout(members: list[Member], water: bool, rng: random.Random) -> None:
         n = m.count
         if n <= 4:
             cell = span / n
-            height = min(PLACE_HEIGHT[m.place], 0.85 * cell / aspect)
+            height = min(PLACE_HEIGHT[m.place], 0.95 * cell / aspect)
             spots = [(x0 + cell * (k + 0.5), 0.0) for k in range(n)]
         else:
             cols = math.ceil(math.sqrt(n * 2.5))
@@ -1209,7 +1209,7 @@ def render_args(
     scale = f"scale={WIDTH}:{HEIGHT - ART_TOP}," if LAYER_DIV != 1 else ""
     graph = (
         f"[0:v]{subs(under)}[u];[1:v]{scale}format=rgba[s];"
-        f"[u][s]overlay=0:{ART_TOP}:alpha=premultiplied:eof_action=pass[o];"
+        f"[u][s]overlay=0:{ART_TOP}:eof_action=pass[o];"
         f"[o]{subs(over)},{subs(captions)}[v]"
     )
     loud = f"loudnorm=I={constants.LOUDNESS_LUFS:g}:TP={constants.TRUE_PEAK_DBTP:g}"
@@ -1262,6 +1262,17 @@ def render_args(
     ]
 
 
+def straight_bytes(layer: np.ndarray) -> bytes:
+    """The premultiplied layer as straight-alpha RGBA bytes: FFmpeg's default overlay blend, which keeps a
+    clear pixel clear on a yuv main stream."""
+    out = np.clip(layer, 0, 255)
+    edge = (out[..., 3] > 0) & (out[..., 3] < 254.5)  # only soft edges differ: opaque and clear already match
+    px = out[edge]
+    px[:, :3] *= 255 / px[:, 3:]
+    out[edge] = np.minimum(px, 255)
+    return out.astype(np.uint8).tobytes()
+
+
 def render_ffmpeg(scenes: list[Scene], files: dict[str, Path], out: Path, n_frames: int, log: Path) -> dict:
     """Loudnorm pass 1, then one FFmpeg call fed the sprite layer on stdin. Returns timing numbers."""
     measure = subprocess.run(
@@ -1284,7 +1295,7 @@ def render_ffmpeg(scenes: list[Scene], files: dict[str, Path], out: Path, n_fram
         try:
             for _, layer in layer_frames(scenes, n_frames):
                 t0 = time.perf_counter()
-                data = np.clip(layer, 0, 255).astype(np.uint8).tobytes()
+                data = straight_bytes(layer)
                 layer_s += time.perf_counter() - t0
                 proc.stdin.write(data)
                 if time.perf_counter() - started > constants.COMPOSE_TIMEOUT_S:
@@ -1374,11 +1385,14 @@ def evidence(video: Path, tag: str, windows: list[tuple[float, float]], out: Pat
         frames = [grab(video, a + 0.3 + k * gap) for k in range(STRIP_N)]
         write_png(out / f"{tag}_strip_s{i + 1}.png", np.concatenate([f[::2, ::2] for f in frames], 1))
         edge = settled[i][:, [0, -1]].astype(np.int32).sum(axis=2) < 60
+        above = np.median(settled[i][ART_TOP // 2 - 12 : ART_TOP // 2 - 2, 2:40].reshape(-1, 3), 0)
+        below = np.median(settled[i][ART_TOP // 2 + 2 : ART_TOP // 2 + 12, 2:40].reshape(-1, 3), 0)
         report.append(
             {
                 "scene": i + 1,
                 "fill": fill_box(settled[i]),
                 "edge_black_share": round(float(edge.mean()), 4),
+                "bg_step": [int(x) for x in below - above],  # sprite layer top edge: 0 means no seam
                 "changed_px_per_step": [
                     int(np.count_nonzero(np.any(frames[k] != frames[k - 1], axis=2)))
                     for k in range(1, STRIP_N)
@@ -1464,7 +1478,7 @@ def render_video(
     if dry:
         started, n = time.perf_counter(), 0
         for _, layer in layer_frames(scenes, n_frames, every=10):
-            np.clip(layer, 0, 255).astype(np.uint8).tobytes()
+            straight_bytes(layer)
             n += 1
         record["dry_layer_ms_per_frame"] = round((time.perf_counter() - started) / n * 1000, 1)
         return record
