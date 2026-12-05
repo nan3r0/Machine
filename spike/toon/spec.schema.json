@@ -1,41 +1,75 @@
 {
-  "$comment": "p3d-toon-spike scene spec. Shaped as the writer's response schema (pipeline/script/generate.py): flat objects, enums and short strings, no anyOf, no coordinates. The statement is the scene's on_screen_text. counter_value, counter_label and grid_fill use only numbers and words the scene cites.",
+  "$comment": "p3d-toon round 2 spec v2. Shaped as the writer's response schema (pipeline/script/generate.py): flat objects, enums and short strings, no anyOf, no coordinates. The statement is the scene's on_screen_text. A cue is one word of the scene's narration (scene 1 also the hook, the last scene also the loop line), compared lower-cased with punctuation stripped. counter_value, counter_label and grid_fill use only numbers and words the scene cites.",
   "type": "object",
   "properties": {
     "script": {"type": "string"},
+    "cast": {
+      "type": "array",
+      "maxItems": 8,
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {"type": "string"},
+          "prompt": {"type": "string"}
+        },
+        "required": ["id", "prompt"]
+      }
+    },
     "scenes": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": {
-          "shot": {"type": "string", "enum": ["wide", "close", "top"]},
           "ground": {"type": "string", "enum": ["flat", "water", "ice", "cracked", "sky", "none"]},
-          "actors": {
+          "particles": {"type": "string", "enum": ["none", "wind", "snow", "dust", "bubbles", "splash", "ripples"]},
+          "members": {
             "type": "array",
-            "maxItems": 3,
+            "maxItems": 4,
             "items": {
               "type": "object",
               "properties": {
-                "glyph": {"type": "string", "enum": ["rock", "ice_panel", "wave_source", "person", "building", "ship", "drop", "gear", "sun", "cloud", "blob", "box", "dot"]},
+                "id": {"type": "string"},
+                "place": {"type": "string", "enum": ["sky", "horizon", "ground", "in_water", "on_water"]},
                 "count": {"type": "integer"},
-                "motion": {"type": "string", "enum": ["still", "drift", "slide", "fall", "rise", "pulse", "spread", "shake"]},
-                "trail": {"type": "boolean"},
                 "accent": {"type": "boolean"}
               },
-              "required": ["glyph", "count", "motion", "trail", "accent"]
+              "required": ["id", "place", "count", "accent"]
             }
           },
-          "particles": {"type": "string", "enum": ["none", "wind", "snow", "dust", "bubbles", "splash", "ripples"]},
+          "beats": {
+            "type": "array",
+            "maxItems": 6,
+            "items": {
+              "type": "object",
+              "properties": {
+                "cue": {"type": "string"},
+                "camera": {"type": "string", "enum": ["wide", "detail", "pull_out", "follow"]},
+                "subject": {"type": "string"},
+                "motion": {"type": "string", "enum": ["still", "appear", "slide", "drift", "bob", "fall", "rise", "pulse", "shake", "sway", "spread", "crack"]},
+                "frame": {"type": "string", "enum": ["fact", "theory"]}
+              },
+              "required": ["cue", "camera", "subject", "motion", "frame"]
+            }
+          },
+          "locate": {
+            "type": "object",
+            "properties": {
+              "place": {"type": "string"},
+              "cue": {"type": "string"}
+            },
+            "required": ["place", "cue"]
+          },
           "counter_kind": {"type": "string", "enum": ["counter", "percent", "none"]},
-          "counter_label": {"type": "string"},
           "counter_value": {"type": "string"},
+          "counter_label": {"type": "string"},
+          "counter_cue": {"type": "string"},
           "grid_rows": {"type": "integer"},
           "grid_cols": {"type": "integer"},
           "grid_fill": {"type": "integer"}
         },
-        "required": ["shot", "ground", "actors", "particles", "counter_kind"]
+        "required": ["ground", "particles", "members", "beats", "counter_kind"]
       }
     }
   },
-  "required": ["script", "scenes"]
+  "required": ["script", "cast", "scenes"]
 }
