@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "id": "clever-hans",
+  "topic": "Clever Hans, the counting horse",
+  "template": "story",
+  "hook": "A horse in Berlin could supposedly do your math homework.",
+  "scenes": [
+    {
+      "narration": "A mathematics teacher stepped forward. Wilhelm von Osten had a secret. Beside him stood a horse called Clever Hans.",
+      "on_screen_text": "A prodigy in Berlin",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "A misty Berlin courtyard in autumn dawn, cobblestones wet under gas lamps, brick facades fading into shadow, an empty wooden chair beside a tethering post.",
+          "camera": "push_in",
+          "motion": "fog"
+        }
+      },
+      "source_fact_ids": [
+        1201,
+        1202
+      ]
+    },
+    {
+      "narration": "Ask him to add numbers, and he answered. He tapped his hoof against the stones. Eleven taps for eleven.",
+      "on_screen_text": "Tapping out answers",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "The same cobblestone courtyard, closer to a single heavy horseshoe resting on worn stone, autumn leaves caught in damp crevices under dim gaslight.",
+          "camera": "still",
+          "motion": "dust"
+        }
+      },
+      "source_fact_ids": [
+        1202,
+        1203
+      ]
+    },
+    {
+      "narration": "In September nineteen-o-four, a formal commission investigated. Their final verdict shocked the world. No tricks were found.",
+      "on_screen_text": "No fraud detected",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "The same courtyard, back up at a cluster of distant silhouetted observers standing beneath an iron archway, pale morning light filtering through autumn mist.",
+          "camera": "pan_right",
+          "motion": "fog"
+        }
+      },
+      "source_fact_ids": [
+        1204
+      ]
+    },
+    {
+      "narration": "So was this animal truly thinking? Or was something hidden in plain sight?",
+      "on_screen_text": "True intelligence?",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "The same courtyard, further down near an empty wooden easel and dark chalkboards leaning against a cold brick wall, gas lamps flickering in dusk.",
+          "camera": "push_in"
+        }
+      },
+      "source_fact_ids": [
+        1202,
+        1205
+      ]
+    },
+    {
+      "narration": "A researcher named Oskar Pfungst devised a test. He fitted Hans with blinders. He asked questions nobody in the yard knew the answers to.",
+      "on_screen_text": "The blindfold test",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "The same courtyard, closer to leather blinders lying on a rustic wooden bench, shadows stretching across cold damp stones under twilight.",
+          "camera": "pan_left"
+        }
+      },
+      "source_fact_ids": [
+        1205
+      ]
+    },
+    {
+      "narration": "The horse failed. He only gave the correct answer when he could see a person who already knew it.",
+      "on_screen_text": "The power of sight",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "The same courtyard, back up at the long shadowy arena, a lone silhouette standing far back under a flickering streetlamp in thick evening fog.",
+          "camera": "push_in",
+          "motion": "fog"
+        }
+      },
+      "source_fact_ids": [
+        1206
+      ]
+    },
+    {
+      "narration": "Hans could not do arithmetic. He was reading involuntary body language. A slight shift in posture told him when to stop tapping.",
+      "on_screen_text": "Reading the room",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "The same courtyard, down on the scuffed cobblestones where hoof marks dent the wet dirt, quiet lamplight catching thin drifting mist.",
+          "camera": "still",
+          "motion": "dust"
+        }
+      },
+      "source_fact_ids": [
+        1207
+      ]
+    },
+    {
+      "narration": "Today, science calls this the Clever Hans effect. It proves our quiet expectations can shape the results of an entire room.",
+      "on_screen_text": "The Clever Hans effect",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "The same courtyard, panning back toward the iron gates leading out to the shadowy Berlin street, cold night settling over empty damp stones.",
+          "camera": "pan_right",
+          "motion": "fog"
+        }
+      },
+      "source_fact_ids": [
+        1208
+      ]
+    }
+  ],
+  "loop_line": "Yet it all began when people believed that",
+  "title": "The Mystery of Clever Hans",
+  "description": "How a nineteenth-century horse in Berlin fooled scientists into believing animals could do math, revealing the power of unconscious body language.",
+  "tags": [
+    "history",
+    "psychology",
+    "science",
+    "cleverhans",
+    "mystery"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-12-11"
+}
