@@ -1,0 +1,19 @@
+world.json is derived from Natural Earth vector data, release tag v5.1.2 of nvkelso/natural-earth-vector
+(commit f1890d9f152c896d250a77557a5751a93d494776), built by spike/toon/geo_build.py.
+
+Inputs (saved as countries.geojson, states.geojson, marine.geojson):
+- https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_admin_0_countries.geojson
+  sha256 6866c877d39cba9c357620878839b336d569f8c662d3cfab4cb1dbe2d39c977f
+- https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_1_states_provinces.geojson
+  sha256 69a0e06e640b2d505858ae1cb63034e4677f3000b35a98e16312932b98c426b9
+- https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_110m_geography_marine_polys.geojson
+  sha256 b9c3f7f557d0ff5217906adc82b66ecdac14aa7438df7e518cf6675d037bceb8
+
+Output: world.json, 444,324 bytes, sha256 5c2aab808d5a1276dfcc0817342f707b7d287765d4f1e4bfa94c05ae127eefef.
+Outer rings only, coordinates in tenths of a degree; admin-1 points kept 0.3 degrees apart.
+Admin-1 at 1:50m covers only Australia, Brazil, Canada, China, India, Indonesia, Russia, South Africa
+and the United States of America.
+
+Terms: Natural Earth is in the public domain. "No permission is needed to use Natural Earth. Crediting
+the authors is unnecessary." (https://www.naturalearthdata.com/about/terms-of-use/). Credit anyway:
+Made with Natural Earth.

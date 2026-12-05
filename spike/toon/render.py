@@ -1,15 +1,17 @@
-"""Throwaway p3d-toon-spike (never merged): Funcheta-style line art driven by a per-scene spec of fixed
-primitives, computed per frame in Python as libass vector events in one scenes.ass and burned by the
-production compose() on a solid background with the captions. Grown from the p3c-diagram-spike renderer
-(sha a19b0b0f092aafcbd3067468b1df2b1600815e51: frame spans, the frame method, dark captions, results.json).
+"""Throwaway p3d-toon-round2 (never merged): Flux line-art sprites animated by code, cued on spoken
+words, with camera beats, a globe locator and theory visuals. Round 1 (sha 2983a0d) is the lineage:
+frame spans, the statement, counters, the grid, dark captions and results.json come from it.
 
-Usage: python -m spike.toon.render OUT_DIR [--dry]
---dry uses fake word timings and runs every check with no FFmpeg, Kokoro or alignment.
+Usage: python -m spike.toon.render OUT_DIR [--dry] [--sprites DIR]
+--dry uses fake word timings, fallback or synthetic sprites, and runs every check with no FFmpeg,
+Kokoro or alignment; it also times the sprite layer on every 10th frame.
+--sprites DIR holds the paint job's JPEGs (named by paint_sprites.sprite_name); missing ones fall back
+to the round 1 glyphs, counted separately.
 
-Videos: T1 paint-demo with current captions, T1d the same with dark captions, T2 sample-65s with dark
-captions. All in the D1 palette. A spec (spike/toon/<id>.spec.json, shaped by spec.schema.json) picks
-words from fixed sets; this file owns every coordinate. Shots are static: motion is the subjects,
-particles, trails, rings, fills and counters, and shots change only by a cut.
+Layers, back to front, in one FFmpeg call: the D1 background, under.ass (ground, trails, grid cells),
+the numpy sprite layer (RGBA on stdin, art zone only, premultiplied), over.ass (particles, rings,
+splash, globe, counter, THEORY tag, statement) and the dark captions on an off-white box. The video is
+bounded to round(voice_s x FPS) frames.
 """
 
 import json
@@ -20,7 +22,6 @@ import subprocess
 import sys
 import time
 import zlib
-from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
@@ -32,222 +33,71 @@ from pipeline.render.captions_ass import BLACK, HIGHLIGHT, WHITE, build_ass, esc
 from pipeline.schema import Script, WordTiming
 from pipeline.visuals import diagram, overlays
 from pipeline.visuals.ass_kit import CARD_STYLE, ass_colour, dialogue, header
+from spike.toon import globe, sprites
+from spike.toon.paint_sprites import sprite_name
+from spike.toon.sprites import PAL, circle_pts, poly, smooth, stroke
 
 HERE = Path(__file__).parent
 ROOT = HERE.parent.parent
 SCHEMA = json.loads((HERE / "spec.schema.json").read_text(encoding="utf-8"))
 FREEZE_FILE = HERE / "freeze.sha"
 FAKE_WORD_S = 0.42
+# tag, spec, sprite layer divisor (1 full size; 2 half size scaled up by FFmpeg, the cost fallback).
+# All with dark captions. P and Ph show the cost and the look of both layer sizes on one voice.
+VIDEOS = [("P", "paint-demo.spec.json", 1), ("Ph", "paint-demo.spec.json", 2), ("B", "sample-65s.spec.json", 1)]
 
-PAL = {"bg": "F4F1EA", "line": "1A1A1A", "accent": "E8501E"}  # D1
-DARK_CAPTION = "1A1A1A"
-# tag, spec file, captions
-VIDEOS = [
-    ("T1", "paint-demo.spec.json", "current"),
-    ("T1d", "paint-demo.spec.json", "dark"),
-    ("T2", "sample-65s.spec.json", "dark"),
-]
-
-ART = (0, 470, 1080, 930)  # left, top, right, bottom: under the statement zone, over the counter
-CLIP = f"\\clip({ART[0]},{ART[1]},{ART[2]},{ART[3]})"
-CX = (constants.SAFE_LEFT_PX + constants.SAFE_RIGHT_PX) / 2
-XL, XR = 84, 888  # subjects stay inside the safe zone
-HY = 690  # horizon in the side view
-BANDS = {"sky": (510, 610), "surface": (HY, HY), "ground": (725, 905)}
-ZONE = {"sun": "sky", "cloud": "sky", "ship": "surface", "ice_panel": "surface"}
-FOCUS = (CX, 700)  # where a close shot puts its subject
-ZOOM = 1.8
-SECOND_SHOT = {"wide": "close", "close": "wide", "top": "wide"}
-CUT_S = 6.0
-LINE_PX, BODY_BORDER = 3, 3
-DETAIL_MIN_PX = 60  # instances smaller than this skip their inner lines
-SLIDE_PX_S = 35
-TRAIL_EVERY = 5  # frames between trail points
-COUNTER_Y, COUNTER_SIZE, DELAY_S = 978, 84, 0.4
-COUNTER_LABEL_Y, COUNTER_LABEL_SIZE = 1028, 40
+ART_TOP = 450  # the art zone runs from under the statement to the bottom edge
+CLIP = f"\\clip(0,{ART_TOP},{WIDTH},{HEIGHT})"
+LAYER_DIV = 1  # set per video from VIDEOS before its build
+FOCUS = (540.0, 810.0)  # where the camera puts its centre; the wide camera is world == screen
+HORIZON_Y, WATER_Y = 880, 900
+GROUND_BAND = (1000, 1180)
+SKY_Y = 720
+BOX = (470, 1150)  # focus box: subjects are framed in it
+PLACE_ORDER = ["sky", "horizon", "ground", "in_water", "on_water"]
+PLACE_HEIGHT = {"sky": 230, "horizon": 280, "ground": 330, "in_water": 360, "on_water": 200}
+X_RANGE = (90.0, 990.0)
+SHOT_MAX_S = 3.5
+DETAIL_Z, FOLLOW_Z, FOLLOW_TAU, PULL_S = 2.4, 1.6, 0.35, 2.0
+APPEAR_S, SLIDE_PX_S = 0.4, 40.0
+CRACK_GROW_S, CRACK_DROP_S, CRACK_TILT = 0.8, 1.4, 0.45
+SHAKE_PX = 5
+MOVE_EPS, CAM_EPS, STILL_LOOKBACK_S = 0.5, 1.0, 0.5
+LINE_PX = 3
+COUNTER_POS, COUNTER_SIZE, DELAY_S = (270, 540), 84, 0.4
+COUNTER_LABEL_POS, COUNTER_LABEL_SIZE, COUNTER_LABEL_W = (270, 612), 40, 440
+THEORY_POS, THEORY_SIZE = (790, 530), 46
+DARK_CAPTION, CAPTION_BOX_PAD = "1A1A1A", 12
 STRIP_N, STRIP_GAP_S = 8, 0.25
-ACCENT_TOL = 90  # summed RGB distance that still counts as accent after yuv420p
-# Layers, back to front; text is ASS_LAYER_CARD.
-L_GROUND, L_GRID, L_TRAIL, L_RING, L_BODY, L_ACC, L_DETAIL, L_PART = 1, 2, 3, 4, 5, 6, 7, 8
+# under.ass layers, then over.ass layers; text is ASS_LAYER_CARD
+U_GROUND, U_GRID, U_TRAIL = 1, 2, 3
+O_PART, O_RING, O_GLOBE_BG, O_GLOBE = 1, 2, 3, 4
 TEXT_LAYER = constants.ASS_LAYER_CARD
-
 Pt = tuple[float, float]
 
 
-# ---------- path helpers ----------
+def ease(u: float) -> float:
+    u = min(1.0, max(0.0, u))
+    return u * u * (3 - 2 * u)
 
 
-def fmt(p: Pt) -> str:
-    return f"{p[0]:.0f} {p[1]:.0f}"
-
-
-def poly(pts: list[Pt]) -> str:
-    return f"m {fmt(pts[0])} l " + " ".join(fmt(p) for p in pts[1:]) + " "
-
-
-def smooth(pts: list[Pt]) -> str:
-    """Closed Catmull-Rom curve through `pts` as cubic beziers."""
-    n, out = len(pts), f"m {fmt(pts[0])} "
-    for i in range(n):
-        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[(i + 1) % n], pts[(i + 2) % n]
-        c1 = (p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)
-        c2 = (p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)
-        out += f"b {fmt(c1)} {fmt(c2)} {fmt(p2)} "
-    return out
-
-
-def circle_pts(cx: float, cy: float, rx: float, ry: float | None = None, n: int = 10) -> list[Pt]:
-    ry = rx if ry is None else ry
-    return [
-        (cx + rx * math.cos(2 * math.pi * k / n), cy + ry * math.sin(2 * math.pi * k / n)) for k in range(n)
-    ]
-
-
-def stroke(pts: list[Pt], w: float) -> str:
-    """An open polyline of width `w` as one quad per segment."""
-    out = ""
-    for (x0, y0), (x1, y1) in zip(pts, pts[1:], strict=False):
-        d = math.hypot(x1 - x0, y1 - y0) or 1.0
-        nx, ny = -(y1 - y0) / d * w / 2, (x1 - x0) / d * w / 2
-        out += poly([(x0 + nx, y0 + ny), (x1 + nx, y1 + ny), (x1 - nx, y1 - ny), (x0 - nx, y0 - ny)])
-    return out
-
-
-def shape(
-    start: float,
-    end: float,
-    layer: int,
-    path: str,
-    fill: str,
-    line: str | None = None,
-    bord: float = 0,
-    alpha: str = "00",
-    tags: str = "",
-) -> str:
-    """A drawing in absolute frame coordinates, clipped to the art area."""
+def shape(start: float, end: float, layer: int, path: str, fill: str, line: str | None = None,
+          bord: float = 0, alpha: str = "00") -> str:
+    """A drawing in absolute frame coordinates, clipped to the art zone."""
     edge = f"\\3c{ass_colour(line)}\\bord{bord:g}" if line else "\\bord0"
-    block = f"{{\\an7\\pos(0,0)\\1c{ass_colour(fill)}\\1a&H{alpha}&{edge}\\shad0{CLIP}{tags}\\p1}}"
+    block = f"{{\\an7\\pos(0,0)\\1c{ass_colour(fill)}\\1a&H{alpha}&{edge}\\shad0{CLIP}\\p1}}"
     return dialogue(start, end, layer, f"{block}{path}{{\\p0}}")
 
 
 def outline(start: float, end: float, layer: int, path: str, rgb: str, px: float) -> str:
-    """Only the outline of `path`: clear fill, `px` border."""
     return shape(start, end, layer, path, PAL["bg"], rgb, px, alpha="FF")
 
 
-def frame_spans(t0: float, t1: float) -> list[tuple[float, float, float]]:
-    """(frame time, event start, event end) for each frame shown in [t0, t1), each event centred on its
+def frame_spans(t0: float, t1: float) -> list[tuple[int, float, float]]:
+    """(frame index, event start, event end) for each frame shown in [t0, t1), each event centred on its
     frame so centisecond rounding never shows a frame twice or skips one."""
     first, last = math.ceil(t0 * FPS - 1e-9), math.ceil(t1 * FPS - 1e-9)
-    return [(k / FPS, max(t0, (k - 0.5) / FPS), min(t1, (k + 0.5) / FPS)) for k in range(first, last)]
-
-
-# ---------- glyphs: local units, origin at the bottom centre, about 100 units tall ----------
-
-Body = tuple[str, list[Pt]]  # ("s" smooth | "p" polygon, points)
-
-
-def _g_rock() -> tuple[list[Body], list[list[Pt]]]:
-    body = [("s", [(-50, 0), (-48, -24), (-28, -44), (2, -50), (30, -42), (48, -22), (50, 0)])]
-    return body, [[(-26, -30), (-8, -37)], [(10, -18), (28, -25)]]
-
-
-def _g_ice_panel() -> tuple[list[Body], list[list[Pt]]]:
-    return [("p", [(-60, 0), (-48, -16), (52, -16), (62, 0)])], [[(-8, -16), (-2, -8), (-10, 0)]]
-
-
-def _g_wave_source() -> tuple[list[Body], list[list[Pt]]]:
-    return [("s", circle_pts(0, -30, 20, 26, 8))], [[(0, -56), (0, -110)], [(-12, -30), (12, -30)]]
-
-
-def _g_person() -> tuple[list[Body], list[list[Pt]]]:
-    body = [("s", circle_pts(0, -90, 12, 12, 8)), ("p", [(-15, -76), (15, -76), (12, -36), (-12, -36)])]
-    limbs = [[(-6, -36), (-11, 0)], [(6, -36), (11, 0)], [(-15, -72), (-26, -46)], [(15, -72), (26, -46)]]
-    return body, limbs
-
-
-def _g_building() -> tuple[list[Body], list[list[Pt]]]:
-    windows = [[(-26, y), (-10, y)] for y in (-76, -56, -36)] + [[(10, y), (26, y)] for y in (-76, -56, -36)]
-    return [("p", [(-42, 0), (-42, -96), (42, -96), (42, 0)])], windows + [
-        [(-8, 0), (-8, -18), (8, -18), (8, 0)]
-    ]
-
-
-def _g_ship() -> tuple[list[Body], list[list[Pt]]]:
-    hull = ("p", [(-64, -20), (64, -20), (48, 4), (-48, 4)])
-    cabin = ("p", [(-24, -20), (-24, -42), (14, -42), (14, -20)])
-    return [hull, cabin], [[(30, -20), (30, -70)], [(30, -70), (-40, -22)], [(-16, -32), (6, -32)]]
-
-
-def _g_drop() -> tuple[list[Body], list[list[Pt]]]:
-    return [("s", [(0, -64), (14, -28), (13, -9), (0, 0), (-13, -9), (-14, -28)])], []
-
-
-def _g_gear() -> tuple[list[Body], list[list[Pt]]]:
-    pts = []
-    for k in range(16):
-        r = 46 if k % 2 == 0 else 36
-        for d in (-0.12, 0.12):
-            a = 2 * math.pi * k / 16 + d
-            pts.append((r * math.cos(a), -48 + r * math.sin(a)))
-    hub = circle_pts(0, -48, 12, 12, 10)
-    return [("p", pts)], [hub + [hub[0]]]
-
-
-def _g_sun() -> tuple[list[Body], list[list[Pt]]]:
-    rays = [
-        [(36 * math.cos(a), -50 + 36 * math.sin(a)), (50 * math.cos(a), -50 + 50 * math.sin(a))]
-        for a in (2 * math.pi * k / 10 for k in range(10))
-    ]
-    return [("s", circle_pts(0, -50, 26, 26, 8))], rays
-
-
-def _g_cloud() -> tuple[list[Body], list[list[Pt]]]:
-    return [
-        ("s", [(-60, 0), (-62, -20), (-38, -34), (-18, -52), (12, -50), (30, -34), (56, -30), (62, 0)])
-    ], []
-
-
-def _g_blob() -> tuple[list[Body], list[list[Pt]]]:
-    return [("s", [(-44, 0), (-50, -30), (-24, -56), (8, -50), (40, -58), (50, -26), (38, 0)])], []
-
-
-def _g_box() -> tuple[list[Body], list[list[Pt]]]:
-    return [("p", [(-40, 0), (-40, -80), (40, -80), (40, 0)])], [[(-40, -62), (40, -62)]]
-
-
-def _g_dot() -> tuple[list[Body], list[list[Pt]]]:
-    return [("s", circle_pts(0, -14, 14, 14, 8))], []
-
-
-GLYPHS: dict[str, Callable[[], tuple[list[Body], list[list[Pt]]]]] = {
-    "rock": _g_rock,
-    "ice_panel": _g_ice_panel,
-    "wave_source": _g_wave_source,
-    "person": _g_person,
-    "building": _g_building,
-    "ship": _g_ship,
-    "drop": _g_drop,
-    "gear": _g_gear,
-    "sun": _g_sun,
-    "cloud": _g_cloud,
-    "blob": _g_blob,
-    "box": _g_box,
-    "dot": _g_dot,
-}
-
-
-def place(pts: list[Pt], x: float, y: float, s: float) -> list[Pt]:
-    return [(x + px * s, y + py * s) for px, py in pts]
-
-
-def glyph_paths(name: str, x: float, y: float, s: float, details: bool) -> tuple[str, str]:
-    """(body path, inner-line path) of glyph `name` with its origin at (x, y), scaled by s/100 units."""
-    bodies, lines = GLYPHS.get(name, _g_blob)()
-    k = s / 100
-    body = "".join((smooth if kind == "s" else poly)(place(pts, x, y, k)) for kind, pts in bodies)
-    inner = "".join(stroke(place(pl, x, y, k), LINE_PX) for pl in lines) if details else ""
-    return body, inner
+    return [(k, max(t0, (k - 0.5) / FPS), min(t1, (k + 0.5) / FPS)) for k in range(first, last)]
 
 
 # ---------- spec ----------
@@ -258,291 +108,710 @@ _TYPES = {"object": dict, "array": list, "string": str, "integer": int, "boolean
 def check_schema(node: object, schema: dict, where: str = "spec") -> None:
     """The writer schema's keywords only: type, enum, properties, required, items, maxItems."""
     kind = _TYPES[schema["type"]]
-    ok = isinstance(node, kind) and not (kind is int and isinstance(node, bool))
-    assert ok, f"{where}: not {schema['type']}"
+    assert isinstance(node, kind) and not (kind is int and isinstance(node, bool)), f"{where}: not {schema['type']}"
     if "enum" in schema:
         assert node in schema["enum"], f"{where}: {node!r} not in {schema['enum']}"
     if isinstance(node, dict):
         props = schema["properties"]
         assert set(node) <= set(props), f"{where}: unknown keys {set(node) - set(props)}"
         assert set(schema.get("required", [])) <= set(node), f"{where}: missing {schema['required']}"
-        for key, value in node.items():
-            check_schema(value, props[key], f"{where}.{key}")
+        for k, value in node.items():
+            check_schema(value, props[k], f"{where}.{k}")
     if isinstance(node, list):
         assert len(node) <= schema.get("maxItems", len(node)), f"{where}: too many items"
         for i, item in enumerate(node):
             check_schema(item, schema["items"], f"{where}[{i}]")
 
 
-SCENE_SCHEMA = SCHEMA["properties"]["scenes"]["items"]
-ENUMS = {k: v["enum"] for k, v in SCENE_SCHEMA["properties"].items() if "enum" in v}
-ACTOR_ENUMS = {
-    k: v["enum"]
-    for k, v in SCENE_SCHEMA["properties"]["actors"]["items"]["properties"].items()
-    if "enum" in v
-}
+SCENE_SCHEMA = SCHEMA["properties"]["scenes"]["items"]["properties"]
+ENUMS = {k: v["enum"] for k, v in SCENE_SCHEMA.items() if "enum" in v}
+BEAT_ENUMS = {k: v["enum"] for k, v in SCENE_SCHEMA["beats"]["items"]["properties"].items() if "enum" in v}
+PLACES = SCENE_SCHEMA["members"]["items"]["properties"]["place"]["enum"]
 
 
-def check_ranges(scene: dict, where: str) -> None:
-    for a in scene["actors"]:
-        assert 1 <= a["count"] <= 60, f"{where}: count {a['count']} outside 1..60"
-    rows, cols, fill = scene.get("grid_rows", 0), scene.get("grid_cols", 0), scene.get("grid_fill", 0)
-    assert (rows > 0) == (cols > 0) == (fill > 0), f"{where}: grid needs rows, cols and fill"
-    assert rows * cols <= 100 and fill <= rows * cols, f"{where}: grid {rows}x{cols} fill {fill}"
-    has = scene["counter_kind"] != "none"
-    assert has == bool(scene.get("counter_value")), f"{where}: counter kind and value disagree"
-
-
-def _words(text: str) -> set[str]:
-    return set(re.findall(r"[a-z0-9']+", text.lower().replace(",", "")))
+def norm(word: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", word.lower())
 
 
 def _numbers(text: str) -> set[str]:
     return set(re.findall(r"\d+(?:\.\d+)?", text.replace(",", "")))
 
 
-def check_cited(scene: dict, cited: str, where: str) -> None:
-    """Counter values, labels and grid fills use only numbers and words the scene cites."""
+def check_scene(scene: dict, cast: set[str], cited: str, last: bool, where: str) -> None:
+    """Ranges, references, cited numbers and words, and no theory in the last scene."""
+    ids = [m["id"] for m in scene["members"]]
+    assert ids and set(ids) <= cast and len(set(ids)) == len(ids), f"{where}: members {ids} vs cast"
+    for m in scene["members"]:
+        assert 1 <= m["count"] <= 60, f"{where}: count {m['count']} outside 1..60"
+    for b in scene["beats"]:
+        assert b["subject"] in ids, f"{where}: beat subject {b['subject']} is not a member"
+    assert not (last and any(b["frame"] == "theory" for b in scene["beats"])), f"{where}: theory in last scene"
+    rows, cols, fill = scene.get("grid_rows", 0), scene.get("grid_cols", 0), scene.get("grid_fill", 0)
+    assert (rows > 0) == (cols > 0) == (fill > 0), f"{where}: grid needs rows, cols and fill"
+    assert rows * cols <= 100 and fill <= rows * cols, f"{where}: grid {rows}x{cols} fill {fill}"
+    assert not rows or len(ids) == 1, f"{where}: a grid scene has one member, its cell icon"
+    assert (scene["counter_kind"] != "none") == bool(scene.get("counter_value")), f"{where}: counter kind/value"
     shown = f"{scene.get('counter_value', '')} {scene.get('counter_label', '')}"
-    numbers = _numbers(shown) | ({str(scene["grid_fill"])} if scene.get("grid_fill") else set())
+    numbers = _numbers(shown) | ({str(fill)} if fill else set())
     assert numbers <= _numbers(cited), f"{where}: uncited numbers {numbers - _numbers(cited)}"
-    words = _words(scene.get("counter_label", ""))
-    assert words <= _words(cited), f"{where}: uncited words {words - _words(cited)}"
+    words = {norm(w) for w in scene.get("counter_label", "").split()}
+    assert words <= {norm(w) for w in cited.split()}, f"{where}: uncited label words"
+    if "locate" in scene:
+        globe.find(scene["locate"]["place"])
 
 
 def load_spec(name: str) -> tuple[dict, Script]:
-    text = (HERE / name).read_text(encoding="utf-8")
-    spec = json.loads(text)
+    spec = json.loads((HERE / name).read_text(encoding="utf-8"))
     check_schema(spec, SCHEMA)
     script = Script.model_validate_json((ROOT / spec["script"]).read_text(encoding="utf-8"))
+    cast = [c["id"] for c in spec["cast"]]
+    assert len(set(cast)) == len(cast), f"{name}: cast ids repeat"
+    for c in spec["cast"]:
+        assert 0 < len(c["prompt"]) <= 120, f"{name}: cast prompt {c['id']} over 120 characters"
     assert len(spec["scenes"]) == len(script.scenes), f"{name}: one spec scene per script scene"
     for i, (s, sc) in enumerate(zip(spec["scenes"], script.scenes, strict=True)):
-        check_ranges(s, f"{name} scene {i + 1}")
         cited = f"{sc.narration} {sc.on_screen_text}" + (f" {script.hook}" if i == 0 else "")
-        check_cited(s, cited, f"{name} scene {i + 1}")
+        check_scene(s, set(cast), cited, i == len(script.scenes) - 1, f"{name} scene {i + 1}")
     return spec, script
 
 
-# ---------- layout and motion ----------
+def word_ranges(script: Script) -> list[tuple[int, int]]:
+    """Word index range per scene: the hook is in scene 1 and the loop line in the last scene."""
+    counts = [len(s.narration.split()) for s in script.scenes]
+    counts[0] += len(script.hook.split())
+    out, lo = [], 0
+    for n in counts:
+        out.append((lo, lo + n))
+        lo += n
+    total = len(script.narration_words())
+    out[-1] = (out[-1][0], total)
+    return out
+
+
+def resolve(words: list[str], lo: int, hi: int, cue: str, where: str) -> int:
+    key = norm(cue)
+    for i in range(lo, hi):
+        if words[i] == key:
+            return i
+    raise AssertionError(f"{where}: cue {cue!r} is not a word of the scene after its previous beat")
+
+
+def cue_times(scene: dict, words: list[str], rng: tuple[int, int], timings: list[WordTiming], where: str) -> dict:
+    """Beat, counter and locate times from their cue words: a beat cue is the first occurrence after
+    the previous beat's word; counter and locate cues the first in the scene."""
+    lo, hi = rng
+    beats, after = [], lo
+    for b in scene["beats"]:
+        i = resolve(words, after, hi, b["cue"], where)
+        beats.append(timings[i].start)
+        after = i + 1
+    out = {"beats": beats}
+    for k in ("counter", "locate"):
+        cue = scene.get(f"{k}_cue") if k == "counter" else scene.get("locate", {}).get("cue")
+        if cue:
+            out[k] = timings[resolve(words, lo, hi, cue, where)].start
+    return out
+
+
+# ---------- members, instances, motion ----------
 
 
 class Inst:
-    """One drawn subject: its resting spot in the side view, size in px and motion phase."""
+    def __init__(self, x: float, y: float, height: float, phase: float) -> None:
+        self.x, self.y, self.height, self.phase = x, y, height, phase
+        self.dir = 1.0 if x < WIDTH / 2 else -1.0
+        self.speed = 0.7 + 0.6 * phase
 
-    def __init__(self, glyph: str, x: float, y: float, size: float, phase: float, angle: float) -> None:
-        self.glyph, self.x, self.y, self.size, self.phase, self.angle = glyph, x, y, size, phase, angle
+
+class Member:
+    """A cast member in one scene: its sprite, instances and beat segments (start, motion, frame)."""
+
+    def __init__(self, spec: dict, sprite: sprites.Sprite) -> None:
+        self.id, self.place, self.accent, self.count = spec["id"], spec["place"], spec["accent"], spec["count"]
+        self.sprite = sprite
+        self.insts: list[Inst] = []
+        self.segs: list[tuple[float, str, str]] = []
+        self.hidden_until = -1.0
+        self.gone_at = math.inf
+        self.fill_at: list[float] = []  # grid: when each instance turns accent
+
+    def seg_at(self, t: float) -> tuple[float, str, str] | None:
+        cur = None
+        for s in self.segs:
+            if s[0] <= t:
+                cur = s
+        return cur
 
 
-def layout(actors: list[dict], rng: random.Random) -> list[list[Inst]]:
-    """Instances per actor: groups that share a zone split its width; many instances form a jittered grid."""
-    zones = [ZONE.get(a["glyph"], "ground") for a in actors]
-    out = []
-    for k, (actor, zone) in enumerate(zip(actors, zones, strict=True)):
-        peers = [i for i, z in enumerate(zones) if z == zone]
-        width = (XR - XL) / len(peers)
-        x0 = XL + peers.index(k) * width
-        y0, y1 = BANDS[zone]
-        n = actor["count"]
-        base = 220 if n == 1 else 150 if n <= 3 else 90
-        size = min(base, 0.8 * math.sqrt(width * max(y1 - y0, 60) / n)) if n > 3 else base
-        cols = max(1, min(n, round(math.sqrt(n * width / max(y1 - y0, 1))))) if y1 > y0 else n
-        rows = math.ceil(n / cols)
-        group = []
-        for i in range(n):
-            r, c = divmod(i, cols)
-            jx = rng.uniform(-0.3, 0.3) if n > 3 else 0.0
-            jy = rng.uniform(-0.3, 0.3) if n > 3 and rows > 1 else 0.0
-            x = x0 + width * (c + 0.5 + jx) / cols
-            y = (
-                y0
-                + (y1 - y0) * ((r + 0.5 + jy) / rows if y1 > y0 else 0)
-                + (size * 0.12 if zone == "surface" else 0)
+def layout(members: list[Member], water: bool, rng: random.Random) -> None:
+    """Instances per member: members sharing a place split the width; one row up to 4, a jittered grid above."""
+    for m in members:
+        peers = [p for p in members if p.place == m.place]
+        span = (X_RANGE[1] - X_RANGE[0]) / len(peers)
+        x0 = X_RANGE[0] + peers.index(m) * span
+        aspect = m.sprite.w / m.sprite.h
+        n = m.count
+        if n <= 4:
+            cell = span / n
+            height = min(PLACE_HEIGHT[m.place], 0.85 * cell / aspect)
+            spots = [(x0 + cell * (k + 0.5), 0.0) for k in range(n)]
+        else:
+            cols = math.ceil(math.sqrt(n * 2.5))
+            rows = math.ceil(n / cols)
+            cell = span / cols
+            height = min(PLACE_HEIGHT[m.place] * 0.5, 0.8 * cell / aspect)
+            spots = [
+                (x0 + cell * (k % cols + 0.5 + rng.uniform(-0.25, 0.25)), (k // cols + 0.5) / rows)
+                for k in range(n)
+            ]
+        for x, depth in spots:
+            y = base_y(m.place, height, water, depth)
+            scale = 0.75 + 0.25 * depth if n > 4 else 1.0
+            m.insts.append(Inst(x, y, height * scale, rng.random()))
+        m.insts.sort(key=lambda i: i.y)
+
+
+def base_y(place: str, height: float, water: bool, depth: float) -> float:
+    """World y of an instance's bottom edge."""
+    if place == "sky":
+        return SKY_Y
+    if place == "horizon":
+        return (WATER_Y if water else HORIZON_Y) + 6
+    if place == "in_water":
+        return WATER_Y + 0.42 * height
+    if place == "on_water":
+        return WATER_Y + 0.12 * height
+    lo, hi = GROUND_BAND
+    return lo + (hi - lo) * depth if depth else hi - 30
+
+
+def slide_dx(m: Member, inst: Inst, t: float) -> float:
+    total = 0.0
+    for k, (ts, motion, _) in enumerate(m.segs):
+        te = m.segs[k + 1][0] if k + 1 < len(m.segs) else math.inf
+        if motion == "slide" and t > ts:
+            total += (min(t, te) - ts) * SLIDE_PX_S * inst.speed * inst.dir
+    return min(X_RANGE[1], max(X_RANGE[0], inst.x + total)) - inst.x
+
+
+class State:
+    """Where an instance is at one moment, in world px; `piece` is the crack piece's (tilt, drop px)."""
+
+    def __init__(self, x: float, y: float, scale: float, rot: float, tone: str, crack: int,
+                 piece: tuple[float, float] | None) -> None:
+        self.x, self.y, self.scale, self.rot, self.tone, self.crack, self.piece = x, y, scale, rot, tone, crack, piece
+
+    def key(self) -> tuple[float, ...]:
+        p = self.piece or (0.0, 0.0)
+        return (self.x, self.y, self.scale * 100, self.rot * 100, p[0] * 100, p[1], self.crack)
+
+
+def state(m: Member, k: int, t: float) -> State | None:
+    """The instance's state at `t`, or None when it is not shown."""
+    inst = m.insts[k]
+    if t < m.hidden_until or t >= m.gone_at:
+        return None
+    seg = m.seg_at(t)
+    dx, dy, scale, rot, crack, piece = slide_dx(m, inst, t), 0.0, 1.0, 0.0, 0, None
+    tone = "accent" if m.accent else "plain"
+    if m.fill_at:
+        tone = "accent" if t >= m.fill_at[k] else "plain"
+    if seg is not None:
+        ts, motion, frame = seg
+        u, ph = t - ts, inst.phase
+        tone = "ghost" if frame == "theory" else tone
+        if motion == "appear":
+            scale = ease(u / APPEAR_S) * (1 + 0.08 * math.sin(math.pi * min(1.0, u / APPEAR_S)))
+        elif motion == "drift":
+            dx += 0.12 * inst.height * math.sin(2 * math.pi * (u / 4 + ph))
+        elif motion == "bob":
+            dy = 6 * math.sin(2 * math.pi * (u / 1.6 + ph))
+            rot = 0.035 * math.sin(2 * math.pi * (u / 2.1 + ph))
+        elif motion == "fall":
+            dy = -(1 - ease(u / 1.0)) * 600
+        elif motion == "rise":
+            dy = (1 - ease(u / 1.2)) * 400
+        elif motion == "pulse":
+            scale = 1 + 0.08 * math.sin(2 * math.pi * (u / 1.2 + ph))
+        elif motion == "shake":
+            dx += SHAKE_PX * math.sin(2 * math.pi * (13 * u + ph))
+            dy = 3 * math.sin(2 * math.pi * (17 * u + ph))
+        elif motion == "sway":
+            rot = 0.1 * math.sin(2 * math.pi * (u / 1.8 + ph))
+        elif motion == "crack":
+            crack = min(sprites.CRACK_STEPS, math.ceil(sprites.CRACK_STEPS * u / CRACK_GROW_S))
+            if u >= CRACK_GROW_S:
+                v = ease((u - CRACK_GROW_S) / CRACK_DROP_S)
+                piece = (CRACK_TILT * v, v * inst.height * 1.1)
+    return State(inst.x + dx, inst.y + dy, scale, rot, tone, crack, piece)
+
+
+def moving(m: Member, t: float, dt: float = 0.3) -> bool:
+    """Whether any instance of `m` changes over [t, t + dt]; spread rings count as motion."""
+    for u in (t, t + dt):
+        seg = m.seg_at(u)
+        if seg is not None and seg[1] == "spread" and state(m, 0, u) is not None:
+            return True
+    for k in range(len(m.insts)):
+        samples = [state(m, k, t + dt * j / 4) for j in range(5)]  # endpoints alone can miss an oscillation
+        for a, b in zip(samples, samples[1:], strict=False):
+            if (a is None) != (b is None):
+                return True
+            if a and b and max(abs(p - q) for p, q in zip(a.key(), b.key(), strict=True)) > MOVE_EPS:
+                return True
+    return False
+
+
+# ---------- camera ----------
+
+
+class Cam:
+    def __init__(self, z: float, cx: float, cy: float) -> None:
+        self.z, self.cx, self.cy = z, cx, cy
+
+    def clamped(self) -> "Cam":
+        z = max(1.0, self.z)
+        cx = min(WIDTH - FOCUS[0] / z, max(FOCUS[0] / z, self.cx))
+        cy = min(HEIGHT - (HEIGHT - FOCUS[1]) / z, max(ART_TOP + (FOCUS[1] - ART_TOP) / z, self.cy))
+        return Cam(z, cx, cy)
+
+    def __call__(self, x: float, y: float) -> Pt:
+        return FOCUS[0] + self.z * (x - self.cx), FOCUS[1] + self.z * (y - self.cy)
+
+    def key(self) -> tuple[float, float, float]:
+        return (round(self.z * 500), round(self.cx), round(self.cy))
+
+
+WIDE = Cam(1.0, *FOCUS)
+
+
+def focus_point(m: Member, t: float, detail: bool) -> Pt:
+    """The first shown instance's centre, or its top third for a detail shot."""
+    for k, inst in enumerate(m.insts):
+        s = state(m, k, t)
+        if s is not None:
+            h = inst.height * s.scale
+            return s.x, s.y - h * (0.7 if detail else 0.5)
+    return FOCUS
+
+
+class Shot:
+    def __init__(self, t0: float, t1: float, kind: str, target: Member | None, auto: bool) -> None:
+        self.t0, self.t1, self.kind, self.target, self.auto = t0, t1, kind, target, auto
+
+
+def shots_for(members: list[Member], beats: list[tuple[float, dict]], a: float, b: float,
+              globe_span: tuple[float, float] | None) -> list[Shot]:
+    """Cuts at the scene start, each beat and the globe; a gap over SHOT_MAX_S gets camera beats on the
+    moving subject (detail, pull_out, follow in turn), or wide and detail when nothing moves."""
+    by_id = {m.id: m for m in members}
+    first = next((m for m in members if m.accent), members[0])
+    marks: list[tuple[float, str, Member | None]] = [(a, "wide", first)]
+    for t, beat in beats:
+        marks.append((t, beat["camera"], by_id[beat["subject"]]))
+    if globe_span:
+        g0, g1 = globe_span
+        before = [mk for mk in marks if mk[0] <= g0]
+        marks = [mk for mk in marks if not g0 <= mk[0] < g1]
+        marks += [(g0, "globe", None)]
+        if g1 < b:
+            last = max(before, key=lambda mk: mk[0])
+            marks.append((g1, last[1], last[2]))
+    marks.sort(key=lambda mk: mk[0])
+    marks = [mk for k, mk in enumerate(marks) if k + 1 == len(marks) or marks[k + 1][0] > mk[0]]
+    out: list[Shot] = []
+    for k, (t0, kind, target) in enumerate(marks):
+        t1 = marks[k + 1][0] if k + 1 < len(marks) else b
+        if t1 <= t0:
+            continue
+        n = max(1, math.ceil((t1 - t0) / SHOT_MAX_S - 1e-9)) if kind != "globe" else 1
+        for j in range(n):
+            s0, s1 = t0 + (t1 - t0) * j / n, t0 + (t1 - t0) * (j + 1) / n
+            if j == 0:
+                out.append(Shot(s0, s1, kind, target, False))
+                continue
+            subject = target if target and moving(target, (s0 + s1) / 2) else next(
+                (m for m in members if moving(m, (s0 + s1) / 2)), None
             )
-            depth = 0.75 + 0.25 * (y - y0) / (y1 - y0) if y1 > y0 else 1.0
-            group.append(Inst(actor["glyph"], x, y, size * depth, rng.random(), rng.uniform(-0.6, 0.6)))
-        out.append(sorted(group, key=lambda g: g.y))
+            prev = out[-1].kind
+            if subject is None:
+                out.append(Shot(s0, s1, "detail" if prev == "wide" else "wide", target or first, True))
+            else:
+                cycle = ["detail", "pull_out", "follow"]
+                nxt = cycle[(cycle.index(prev) + 1) % 3] if prev in cycle else "detail"
+                out.append(Shot(s0, s1, nxt, subject, True))
     return out
 
 
-def offset(motion: str, inst: Inst, t: float, dur: float) -> tuple[float, float, float]:
-    """(dx, dy, scale factor) of an instance `t` s into its scene, in side-view px."""
-    ph, s = inst.phase, inst.size
-    if motion == "drift":
-        return (
-            0.25 * s * math.sin(2 * math.pi * (t / 4 + ph)),
-            0.05 * s * math.sin(2 * math.pi * (t / 2.7 + ph)),
-            1,
-        )
-    if motion == "slide":
-        d = SLIDE_PX_S * (t - dur / 2)
-        return d * math.cos(inst.angle), 0.3 * d * math.sin(inst.angle), 1
-    if motion in ("fall", "rise"):
-        u = (t / 1.6 + ph) % 1
-        height = inst.y - ART[1] - 20
-        return (
-            6 * math.sin(2 * math.pi * (t + ph)),
-            -(1 - u * u) * height if motion == "fall" else -u * height,
-            1,
-        )
-    if motion == "pulse":
-        return 0, 0, 1 + 0.12 * math.sin(2 * math.pi * (t / 1.2 + ph))
-    if motion == "shake":
-        return 5 * math.sin(2 * math.pi * (13 * t + ph)), 3 * math.sin(2 * math.pi * (17 * t + ph)), 1
-    return 0, 0, 1  # still, spread (spread draws rings instead)
+def cameras(shots: list[Shot], crack_moving: "callable") -> dict[int, Cam]:
+    """The camera for every frame of the scene's shots, in frame order (follow is damped)."""
+    out: dict[int, Cam] = {}
+    for sh in shots:
+        damped: Pt | None = None
+        progress = 0.0  # pull_out advances only while a subject moves, so the camera never moves alone
+        for k, _, _ in frame_spans(sh.t0, sh.t1):
+            t = k / FPS
+            m = sh.target
+            if sh.kind in ("wide", "globe") or m is None:
+                cam = WIDE
+            elif sh.kind == "detail":
+                cam = Cam(DETAIL_Z, *focus_point(m, t, True))
+            elif sh.kind == "pull_out":
+                if moving(m, t - 1 / FPS, 1 / FPS):
+                    progress += 1 / FPS
+                e = ease(progress / min(PULL_S, sh.t1 - sh.t0))
+                px, py = focus_point(m, t, True)
+                cam = Cam(DETAIL_Z + (1 - DETAIL_Z) * e, px + (FOCUS[0] - px) * e, py + (FOCUS[1] - py) * e)
+            else:
+                px, py = focus_point(m, t, False)
+                if damped is None:
+                    damped = (px, py)
+                w = 1 - math.exp(-1 / (FPS * FOLLOW_TAU))
+                damped = (damped[0] + (px - damped[0]) * w, damped[1] + (py - damped[1]) * w)
+                cam = Cam(FOLLOW_Z, *damped)
+            if crack_moving(t):
+                cam = Cam(cam.z, cam.cx + 4 * math.sin(t * 71), cam.cy + 3 * math.sin(t * 53))
+            out[k] = cam.clamped()
+    return out
 
 
-def view(shot: str, focus: Pt) -> Callable[[float, float], Pt]:
-    """Side-view point to screen point for a static shot."""
-    if shot == "close":
-        return lambda x, y: (FOCUS[0] + (x - focus[0]) * ZOOM, FOCUS[1] + (y - focus[1]) * ZOOM)
-    if shot == "top":
-        y0, y1 = BANDS["sky"][0], BANDS["ground"][1]
-        return lambda x, y: (x, ART[1] + 40 + (y - y0) / (y1 - y0) * (ART[3] - ART[1] - 80))
-    return lambda x, y: (x, y)
+# ---------- ground, particles (world shapes mapped by the camera) ----------
 
 
-def zoom_of(shot: str) -> float:
-    return ZOOM if shot == "close" else 1.0
-
-
-# ---------- ground ----------
-
-
-def ground_path(ground: str, shot: str, rng: random.Random, tf: Callable[[float, float], Pt]) -> str:
-    """Backdrop lines for one static shot."""
-    w = LINE_PX * zoom_of(shot)
-    if shot == "top":
-        top, bottom = ART[1] + 20, ART[3] - 20
-        if ground == "water":
-            return "".join(
-                stroke([(x, y + 8 * math.sin(x / 40)) for x in range(-20, 1110, 30)], w)
-                for y in range(top, bottom, 70)
-            )
-        if ground in ("flat", "cracked", "ice"):
-            n = {"flat": 40, "cracked": 30, "ice": 18}[ground]
-            out = ""
-            for _ in range(n):
-                x, y = rng.uniform(0, WIDTH), rng.uniform(top, bottom)
-                if ground == "flat":
-                    out += stroke([(x, y), (x + 24, y)], w)
-                else:
-                    pts = [(x, y)]
-                    for _ in range(3):
-                        pts.append((pts[-1][0] + rng.uniform(-70, 70), pts[-1][1] + rng.uniform(-50, 50)))
-                    out += stroke(pts, w)
-            return out
-        return ""
-    if ground == "none":
-        return ""
-    if ground == "sky":
-        return stroke([tf(-200, 900), tf(1280, 900)], w)
+def ground_shapes(ground: str, rng: random.Random) -> list[list[Pt]]:
+    """Backdrop polylines in world px; the ground runs to the bottom edge."""
+    if ground in ("none", "sky"):
+        return []
     if ground == "water":
-        out = stroke([tf(x, HY + 6 * math.sin(x / 35)) for x in range(-200, 1300, 25)], w)
-        for y in (760, 830, 890):
-            x0 = rng.uniform(0, 400)
-            out += stroke([tf(x, y + 5 * math.sin(x / 30)) for x in range(int(x0), int(x0) + 500, 25)], w)
+        out = [[(x, WATER_Y - 40 + 3 * math.sin(x / 50)) for x in range(-60, 1160, 40)]]  # far shore
+        for y in range(WATER_Y + 90, HEIGHT, 110):
+            x0 = rng.uniform(-100, 500)
+            out.append([(x, y + 6 * math.sin(x / 32)) for x in range(int(x0), int(x0) + 700, 25)])
         return out
-    out = stroke([tf(-200, HY), tf(1280, HY)], w)
+    out = [[(-60, HORIZON_Y), (1140, HORIZON_Y)]]
     if ground == "ice":
-        out += stroke([tf(-200, HY + 16), tf(1280, HY + 16)], w)
-        out += "".join(stroke([tf(x, HY), tf(x + 10, HY + 16)], w) for x in range(40, 1080, 140))
-    elif ground == "flat":
-        out += "".join(
-            stroke([tf(x, y), tf(x + 30, y)], w)
-            for x, y in ((rng.uniform(0, 1000), rng.uniform(730, 910)) for _ in range(8))
-        )
-    elif ground == "cracked":
-        for _ in range(16):
-            x, y = rng.uniform(-50, 1100), rng.uniform(HY + 20, 920)
+        out += [[(-60, HORIZON_Y + 18), (1140, HORIZON_Y + 18)]]
+        out += [[(x, HORIZON_Y), (x + 12, HORIZON_Y + 18)] for x in range(40, 1080, 140)]
+    for _ in range(26 if ground == "cracked" else 18):
+        x, y = rng.uniform(-50, 1130), rng.uniform(HORIZON_Y + 30, HEIGHT - 10)
+        if ground == "cracked":
             pts = [(x, y)]
             for _ in range(3):
-                pts.append((pts[-1][0] + rng.uniform(-90, 90), pts[-1][1] + rng.uniform(-10, 16)))
-            out += stroke([tf(*p) for p in pts], w)
+                pts.append((pts[-1][0] + rng.uniform(-110, 110), pts[-1][1] + rng.uniform(-14, 22)))
+            out.append(pts)
+        else:
+            out.append([(x, y), (x + 34, y)])
     return out
 
 
-# ---------- particles (screen space) ----------
-
-PARTICLE_ACCENT = {"splash", "bubbles"}
-PARTICLE_OUTLINE = {"ripples", "bubbles"}  # rings, not discs
-
-
-def particle_maker(kind: str, rng: random.Random, anchor: Pt) -> Callable[[float], str]:
-    """A function from scene time to one path holding every particle of `kind` at that time."""
-    top, bottom = ART[1], ART[3]
+def particle_shapes(kind: str, rng: random.Random, water: bool):  # noqa: ANN201
+    """A function from scene time to (polylines, ellipses) in world px for the scene's particles."""
+    top, bottom = ART_TOP + 20, HEIGHT - 20
     if kind == "wind":
-        ps = [
-            (rng.uniform(0, 1300), rng.uniform(top + 20, bottom - 20), rng.uniform(380, 620))
-            for _ in range(18)
-        ]
-        return lambda t: "".join(
-            stroke([((x + v * t) % 1300 - 110, y), ((x + v * t) % 1300 - 50, y)], 3) for x, y, v in ps
-        )
+        ps = [(rng.uniform(0, 1300), rng.uniform(top, BOX[1]), rng.uniform(380, 620)) for _ in range(18)]
+        return lambda t: ([[((x + v * t) % 1300 - 110, y), ((x + v * t) % 1300 - 40, y)] for x, y, v in ps], [])
     if kind in ("snow", "dust"):
-        fall = 70 if kind == "snow" else -12
-        side = 18 if kind == "snow" else 70
-        r = 5 if kind == "snow" else 3
-        ps = [(rng.uniform(0, WIDTH), rng.uniform(top, bottom), rng.random()) for _ in range(55)]
+        fall, side, r = (70, 18, 5) if kind == "snow" else (-12, 70, 3)
+        ps = [(rng.uniform(0, WIDTH), rng.uniform(top, bottom), rng.random()) for _ in range(60)]
         span = bottom - top
-        return lambda t: "".join(
-            smooth(
-                circle_pts(
-                    (x + side * t + 12 * math.sin(3 * t + 6 * ph)) % WIDTH,
-                    top + (y - top + fall * t) % span,
-                    r,
-                    r,
-                    6,
-                )
-            )
+        return lambda t: ([], [
+            ((x + side * t + 12 * math.sin(3 * t + 6 * ph)) % WIDTH, top + (y - top + fall * t) % span, r, r)
             for x, y, ph in ps
-        )
+        ])
     if kind == "bubbles":
-        ps = [(rng.uniform(XL, XR), rng.random(), rng.uniform(5, 10)) for _ in range(28)]
-        span = bottom - top
-        return lambda t: "".join(
-            smooth(
-                circle_pts(x + 8 * math.sin(4 * t + 9 * ph), bottom - ((ph * span + 90 * t) % span), r, r, 6)
-            )
+        lo = WATER_Y + 20 if water else top
+        ps = [(rng.uniform(*X_RANGE), rng.random(), rng.uniform(5, 10)) for _ in range(30)]
+        return lambda t: ([], [
+            (x + 8 * math.sin(4 * t + 9 * ph), bottom - ((ph * (bottom - lo) + 90 * t) % (bottom - lo)), r, r)
             for x, ph, r in ps
-        )
-    if kind == "splash":
-        ps = [(rng.uniform(-1, 1), rng.uniform(260, 420), rng.random()) for _ in range(36)]
-
-        def splash(t: float) -> str:
-            out = ""
-            for d, v, ph in ps:
-                u = ((t / 1.2) + ph) % 1 * 1.2
-                x, y = anchor[0] + d * 160 * u, anchor[1] - v * u + 0.5 * 900 * u * u
-                if y <= anchor[1] + 10:
-                    out += smooth(circle_pts(x, y, 5, 5, 6))
-            return out
-
-        return splash
+        ])
     if kind == "ripples":
-        spots = [
-            (rng.uniform(XL + 80, XR - 80), rng.uniform(HY + 40, bottom - 40), rng.random()) for _ in range(4)
+        spots = [(rng.uniform(150, 930), WATER_Y + rng.uniform(-6, 6), rng.random()) for _ in range(4)]
+        return lambda t: ([], [
+            (x, y, 20 + 110 * ((t / 2.4 + ph + j / 3) % 1), (20 + 110 * ((t / 2.4 + ph + j / 3) % 1)) * 0.18)
+            for x, y, ph in spots for j in range(3)
+        ])
+    if kind == "splash":
+        return lambda t: ([], splash(t, (WIDTH / 2, WATER_Y), rng=random.Random(7)))
+    return lambda t: ([], [])
+
+
+def splash(u: float, at: Pt, rng: random.Random) -> list[tuple[float, float, float, float]]:
+    out = []
+    for _ in range(30):
+        d, v, ph = rng.uniform(-1, 1), rng.uniform(260, 420), rng.random()
+        w = ((u / 1.2) + ph) % 1 * 1.2
+        x, y = at[0] + d * 170 * w, at[1] - v * w + 450 * w * w
+        if y <= at[1] + 10:
+            out.append((x, y, 5, 5))
+    return out
+
+
+def lines_path(lines: list[list[Pt]], cam: Cam, w: float) -> str:
+    return "".join(stroke([cam(*p) for p in pl], w * cam.z) for pl in lines)
+
+
+def ellipses_path(ells: list[tuple[float, float, float, float]], cam: Cam) -> str:
+    return "".join(smooth(circle_pts(*cam(x, y), rx * cam.z, ry * cam.z, 10)) for x, y, rx, ry in ells)
+
+
+# ---------- one scene ----------
+
+
+class Scene:
+    """Everything one scene needs to draw a frame: members, shots, cameras and timed extras."""
+
+    def __init__(self, spec: dict, text: str, a: float, b: float, times: dict, sprite_of, seed: int) -> None:  # noqa: ANN001
+        self.spec, self.text, self.a, self.b, self.seed = spec, text, a, b, seed
+        self.water = spec["ground"] == "water"
+        rng = random.Random(seed)
+        self.members = [Member(m, sprite_of(m["id"])) for m in spec["members"]]
+        self.grid = spec.get("grid_rows", 0)
+        if self.grid:
+            self._grid_layout(times.get("counter", a + DELAY_S), rng)
+        else:
+            layout(self.members, self.water, rng)
+        by_id = {m.id: m for m in self.members}
+        beats = list(zip(times["beats"], spec["beats"], strict=True))
+        for t, beat in beats:
+            by_id[beat["subject"]].segs.append((t, beat["motion"], beat["frame"]))
+        for m in self.members:
+            if m.segs and (m.segs[0][1] == "appear" or m.segs[0][2] == "theory"):
+                m.hidden_until = m.segs[0][0]
+            theory_at = [s[0] for s in m.segs if s[2] == "theory"]
+            if theory_at:
+                later_fact = [t for t, bt in beats if bt["frame"] == "fact" and t > theory_at[-1]]
+                if later_fact and not any(s[0] >= later_fact[0] and s[2] == "fact" for s in m.segs):
+                    m.gone_at = later_fact[0]
+        self.locate = None
+        span = None
+        if "locate" in spec:
+            g0 = times["locate"]
+            span = (g0, min(b, g0 + globe.GLOBE_S))
+            self.locate = (globe.find(spec["locate"]["place"]), span)
+        self.counter_t = times.get("counter", a + DELAY_S)
+        self.shots = shots_for(self.members, beats, a, b, span)
+        self.cams = cameras(self.shots, self.crack_moving)
+        self.ground = ground_shapes(spec["ground"], random.Random(ENUMS["ground"].index(spec["ground"])))
+        self.particles = particle_shapes(spec["particles"], rng, self.water)
+        self.beat_times = times["beats"]
+
+    def _grid_layout(self, start: float, rng: random.Random) -> None:
+        rows, cols, fill = self.spec["grid_rows"], self.spec["grid_cols"], self.spec["grid_fill"]
+        m = self.members[0]
+        pitch = min((X_RANGE[1] - X_RANGE[0]) / cols, (BOX[1] - BOX[0] - 40) / rows)
+        gx, gy = FOCUS[0] - pitch * cols / 2, (BOX[0] + BOX[1]) / 2 - pitch * rows / 2
+        aspect = m.sprite.w / m.sprite.h
+        height = min(pitch * 0.7, pitch * 0.7 / aspect)
+        self.cells = [(gx + (k % cols) * pitch, gy + (k // cols) * pitch, pitch * 0.9) for k in range(rows * cols)]
+        m.insts = [Inst(x + pitch / 2, y + pitch * 0.85, height, 0.0) for x, y, _ in self.cells]
+        order = rng.sample(range(rows * cols), fill)
+        span = max(0.5, (self.b - start) * 0.7)
+        m.fill_at = [math.inf] * (rows * cols)
+        for i, k in enumerate(order):
+            m.fill_at[k] = start + span * i / fill
+        m.accent = False
+
+    def crack_moving(self, t: float) -> bool:
+        return any(
+            s is not None and s.piece is not None and 0 < s.piece[1] < self.members[i].insts[k].height * 1.09
+            for i, m in enumerate(self.members) for k in range(len(m.insts))
+            for s in [state(m, k, t)]
+        )
+
+    def globe_on(self, t: float) -> bool:
+        return self.locate is not None and self.locate[1][0] <= t < self.locate[1][1]
+
+    def ghost_on(self, t: float) -> bool:
+        return any(state(m, k, t) is not None and state(m, k, t).tone == "ghost"
+                   for m in self.members for k in range(len(m.insts)))
+
+    # ----- numpy sprite layer -----
+
+    def draw_layer(self, layer: np.ndarray, k: int) -> None:
+        t = k / FPS
+        if self.globe_on(t):
+            return
+        cam = self.cams[k]
+        wl = (cam(0, WATER_Y)[1] - ART_TOP) / LAYER_DIV
+        for place in PLACE_ORDER:
+            if place == "on_water" and self.water:
+                r0 = int(wl - LINE_PX * cam.z / 2 / LAYER_DIV)
+                layer[max(0, r0): max(0, r0 + max(1, round(LINE_PX * cam.z / LAYER_DIV)))] = (
+                    *sprites.rgb(PAL["line"]), 255)
+            for m in self.members:
+                if m.place != place:
+                    continue
+                tint = wl if place in ("in_water", "on_water") and self.water else None
+                for i, inst in enumerate(m.insts):
+                    s = state(m, i, t)
+                    if s is not None and s.scale > 0.01:
+                        self._draw_inst(layer, m, inst, s, cam, tint)
+
+    def _draw_inst(self, layer: np.ndarray, m: Member, inst: Inst, s: State, cam: Cam,
+                   tint: float | None) -> None:
+        sp = m.sprite
+        size = inst.height * s.scale / sp.h  # world px per sprite px
+        anchor = np.array([sp.w / 2, sp.h])
+        origin = np.array([s.x, s.y])
+        if s.piece is None:
+            sprites.draw(layer, sp.mips(s.tone, "whole", s.crack), affine(origin, size, s.rot, anchor, cam), tint)
+            return
+        sprites.draw(layer, sp.mips(s.tone, "main", sprites.CRACK_STEPS), affine(origin, size, s.rot, anchor, cam), tint)
+        tilt, drop = s.piece
+        pivot = np.array([sp.pivot_x, sp.h])
+        lin = rot2(s.rot) * size
+        p_origin = origin + lin @ (pivot - anchor) + np.array([0.0, drop])
+        sprites.draw(layer, sp.mips(s.tone, "piece", sprites.CRACK_STEPS), affine(p_origin, size, s.rot + tilt, pivot, cam), tint)
+
+    # ----- ASS -----
+
+    def under_events(self) -> list[str]:
+        evs: list[str] = []
+        runs = camera_runs(self.cams)
+        for k0, k1, cam in runs:
+            t0, t1 = max(self.a, (k0 - 0.5) / FPS), min(self.b, (k1 + 0.5) / FPS)
+            if self.ground and not self.globe_on(k0 / FPS):
+                evs.append(shape(t0, t1, U_GROUND, lines_path(self.ground, cam, LINE_PX), PAL["line"]))
+        if self.grid:
+            frames = "".join(poly([(x, y), (x + c, y), (x + c, y + c), (x, y + c)]) for x, y, c in self.cells)
+            evs.append(outline(self.a, self.b, U_GRID, frames, PAL["line"], 2))
+        for k, t0, t1 in frame_spans(self.a, self.b):
+            t, cam = k / FPS, self.cams[k]
+            if self.globe_on(t):
+                continue
+            for m in self.members:
+                if m.place != "ground":
+                    continue
+                trails = []
+                for i, inst in enumerate(m.insts):
+                    s = state(m, i, t)
+                    if s is not None and abs(s.x - inst.x) > 2 and any(seg[1] == "slide" for seg in m.segs):
+                        y = inst.y - 3
+                        trails.append(stroke([cam(inst.x, y), cam(s.x, y)], max(4.0, inst.height * 0.05) * cam.z))
+                if trails:
+                    evs.append(shape(t0, t1, U_TRAIL, "".join(trails), PAL["accent"] if m.accent else PAL["line"]))
+        return evs
+
+    def over_events(self) -> list[str]:
+        evs: list[str] = []
+        part_rgb = PAL["accent"] if self.spec["particles"] in ("splash", "bubbles") else PAL["line"]
+        for k, t0, t1 in frame_spans(self.a, self.b):
+            t, cam = k / FPS, self.cams[k]
+            u = t - self.a
+            if self.globe_on(t):
+                evs += self._globe_events(t, t0, t1)
+                continue
+            lines, ells = self.particles(u)
+            if self.spec["particles"] in ("wind", "snow", "dust"):
+                cam_p = WIDE  # weather stays on screen
+            else:
+                cam_p = cam
+            if lines:
+                evs.append(shape(t0, t1, O_PART, lines_path(lines, cam_p, LINE_PX), part_rgb))
+            if ells and self.spec["particles"] in ("ripples", "bubbles"):
+                evs.append(outline(t0, t1, O_PART, ellipses_path(ells, cam_p), part_rgb, LINE_PX))
+            elif ells:
+                evs.append(shape(t0, t1, O_PART, ellipses_path(ells, cam_p), part_rgb))
+            rings, drops = self._rings_and_splash(t)
+            if rings:
+                evs.append(outline(t0, t1, O_RING, ellipses_path(rings, cam), PAL["accent"], LINE_PX + 1))
+            if drops:
+                evs.append(shape(t0, t1, O_RING, ellipses_path(drops, cam), PAL["accent"]))
+        evs += self._tag_events()
+        return evs + statement(self.text, self.a, self.b) + self._counter_events()
+
+    def _rings_and_splash(self, t: float) -> tuple[list, list]:
+        rings, drops = [], []
+        for m in self.members:
+            seg = m.seg_at(t)
+            for i, inst in enumerate(m.insts):
+                s = state(m, i, t)
+                if s is None or seg is None:
+                    continue
+                if seg[1] == "spread":
+                    for j in range(3):
+                        r = (0.3 + 1.6 * ((t - seg[0]) / 1.8 + inst.phase + j / 3) % 1) * inst.height
+                        rings.append((s.x, s.y - inst.height * 0.5, r, r))
+                if s.piece is not None and self.water and s.piece[1] > 0:
+                    u = t - seg[0] - CRACK_GROW_S
+                    if u < 1.6:
+                        px = s.x + m.sprite.w * 0.25 * inst.height / m.sprite.h
+                        drops += splash(u, (px, WATER_Y), random.Random(i))
+        return rings, drops
+
+    def _globe_events(self, t: float, t0: float, t1: float) -> list[str]:
+        info, (g0, _) = self.locate
+        p = globe.paths(info, t - g0, FOCUS)
+        evs = [
+            shape(t0, t1, O_GLOBE_BG, poly([(0, ART_TOP), (WIDTH, ART_TOP), (WIDTH, HEIGHT), (0, HEIGHT)]), PAL["bg"]),
+            shape(t0, t1, O_GLOBE, p["disc"], PAL["bg"], PAL["line"], LINE_PX),
+            shape(t0, t1, O_GLOBE, p["land"], PAL["bg"], PAL["line"], 1.5),
         ]
+        for key_, alpha in (("marine", "60"), ("country", p["country_alpha"]), ("state", "00")):
+            if p[key_]:
+                evs.append(shape(t0, t1, O_GLOBE, p[key_], PAL["accent"], PAL["line"], 1.5, alpha))
+        return evs
 
-        def ripples(t: float) -> str:
-            out = ""
-            for x, y, ph in spots:
-                for k in range(3):
-                    u = (t / 2.4 + ph + k / 3) % 1
-                    out += smooth(circle_pts(x, y, 20 + 110 * u, (20 + 110 * u) * 0.3, 12))
-            return out
+    def _tag_events(self) -> list[str]:
+        """THEORY, fixed, while a theory subject is shown."""
+        evs, on = [], None
+        spans = frame_spans(self.a, self.b)
+        for k, t0, _ in spans:
+            shown = self.ghost_on(k / FPS) and not self.globe_on(k / FPS)
+            if shown and on is None:
+                on = t0
+            if not shown and on is not None:
+                evs.append(theory_tag(on, t0))
+                on = None
+        if on is not None:
+            evs.append(theory_tag(on, self.b))
+        return evs
 
-        return ripples
-    return lambda t: ""
+    def _counter_events(self) -> list[str]:
+        if self.spec["counter_kind"] == "none":
+            return []
+        palette = overlays.Palette(PAL["accent"], PAL["line"], PAL["bg"])
+        evs = overlays.count_up_events(self.spec["counter_kind"], self.spec["counter_value"], self.counter_t,
+                                       self.b, pos=COUNTER_POS, font_size=COUNTER_SIZE, palette=palette)
+        label = self.spec.get("counter_label", "")
+        if label:
+            size = diagram._fit([label], COUNTER_LABEL_SIZE, COUNTER_LABEL_W)
+            assert size >= constants.DIAGRAM_LABEL_MIN_PX, f"label too small: {label} at {size}px"
+            x, y = COUNTER_LABEL_POS
+            block = f"{{\\an5\\q2\\pos({x},{y})\\fs{size}\\1c{ass_colour(PAL['line'])}\\bord0\\shad0}}"
+            evs.append(dialogue(self.counter_t, self.b, TEXT_LAYER, block + escape_ass_text(label.upper()), CARD_STYLE))
+        return evs
 
 
-# ---------- scenes ----------
+def rot2(r: float) -> np.ndarray:
+    return np.array([[math.cos(r), -math.sin(r)], [math.sin(r), math.cos(r)]])
 
 
-def segments(a: float, b: float, shot: str) -> list[tuple[float, float, str]]:
-    if b - a > CUT_S:
-        m = (a + b) / 2
-        return [(a, m, shot), (m, b, SECOND_SHOT[shot])]
-    return [(a, b, shot)]
+def affine(origin: np.ndarray, size: float, rot: float, anchor: np.ndarray, cam: Cam) -> np.ndarray:
+    """2x3 map from sprite px to layer px: `anchor` lands on world `origin`, then the camera."""
+    lin = rot2(rot) * size * cam.z / LAYER_DIV
+    sx, sy = cam(*origin)
+    off = np.array([sx, sy - ART_TOP]) / LAYER_DIV - lin @ anchor
+    return np.hstack([lin, off[:, None]])
+
+
+def camera_runs(cams: dict[int, Cam]) -> list[tuple[int, int, Cam]]:
+    """Consecutive frames with the same camera, as (first, last, camera)."""
+    runs: list[tuple[int, int, Cam]] = []
+    for k in sorted(cams):
+        if runs and runs[-1][1] == k - 1 and runs[-1][2].key() == cams[k].key():
+            runs[-1] = (runs[-1][0], k, runs[-1][2])
+        else:
+            runs.append((k, k, cams[k]))
+    return runs
+
+
+def theory_tag(a: float, b: float) -> str:
+    x, y = THEORY_POS
+    block = (f"{{\\an5\\pos({x},{y})\\fs{THEORY_SIZE}\\fsp8\\1c{ass_colour(PAL['ghost'])}"
+             f"\\3c{ass_colour(PAL['ghost'])}\\bord0\\shad0}}")
+    return dialogue(a, b, TEXT_LAYER, block + "THEORY", CARD_STYLE)
 
 
 def statement(text_: str, a: float, b: float) -> list[str]:
@@ -551,144 +820,7 @@ def statement(text_: str, a: float, b: float) -> list[str]:
     evs = diagram.statement_events(text_, a, b)
     joined = "\n".join(evs)
     assert not evs or (old_text in joined and old_acc in joined), "statement colours changed upstream"
-    return [
-        e.replace(old_text, ass_colour(PAL["line"])).replace(old_acc, ass_colour(PAL["accent"])) for e in evs
-    ]
-
-
-def counter_events(scene: dict, a: float, b: float) -> list[str]:
-    if scene["counter_kind"] == "none":
-        return []
-    palette = overlays.Palette(PAL["accent"], PAL["line"], PAL["bg"])
-    evs = overlays.count_up_events(
-        scene["counter_kind"],
-        scene["counter_value"],
-        a + DELAY_S,
-        b,
-        pos=(CX, COUNTER_Y),
-        font_size=COUNTER_SIZE,
-        palette=palette,
-    )
-    label = scene.get("counter_label", "")
-    if label:
-        size = diagram._fit([label], COUNTER_LABEL_SIZE, XR - XL)
-        assert size >= constants.DIAGRAM_LABEL_MIN_PX, f"label too small: {label} at {size}px"
-        block = f"{{\\an5\\q2\\pos({CX:g},{COUNTER_LABEL_Y})\\fs{size}\\1c{ass_colour(PAL['line'])}\\bord0\\shad0}}"
-        evs.append(dialogue(a, b, TEXT_LAYER, block + escape_ass_text(label.upper()), CARD_STYLE))
-    return evs
-
-
-def grid_events(scene: dict, a: float, b: float, rng: random.Random) -> list[str]:
-    """rows x cols cells, each with the first actor's glyph; `fill` cells light up in the accent over time."""
-    rows, cols, fill = scene["grid_rows"], scene["grid_cols"], scene["grid_fill"]
-    glyph = scene["actors"][0]["glyph"] if scene["actors"] else "box"
-    pitch = min((XR - XL) / cols, (ART[3] - ART[1] - 40) / rows)
-    cell = pitch * 0.86
-    gx, gy = CX - pitch * cols / 2, (ART[1] + ART[3]) / 2 - pitch * rows / 2
-    cells = [(gx + (k % cols) * pitch, gy + (k // cols) * pitch) for k in range(rows * cols)]
-    frames = "".join(poly([(x, y), (x + cell, y), (x + cell, y + cell), (x, y + cell)]) for x, y in cells)
-    icons = [glyph_paths(glyph, x + cell / 2, y + cell * 0.82, cell * 0.62, False)[0] for x, y in cells]
-    evs = [
-        outline(a, b, L_GRID, frames, PAL["line"], 2),
-        shape(a, b, L_BODY, "".join(icons), PAL["bg"], PAL["line"], 2),
-    ]
-    order = rng.sample(range(len(cells)), fill)
-    span = max(0.5, (b - a - DELAY_S) * 0.7)
-    for i, k in enumerate(order):
-        t = a + DELAY_S + span * i / max(fill, 1)
-        evs.append(shape(t, b, L_ACC, icons[k], PAL["accent"], PAL["line"], 2, tags="\\fad(80,0)"))
-    return evs
-
-
-def actor_events(scene: dict, a: float, b: float, rng: random.Random) -> list[str]:
-    """Per frame: trails, rings, plain bodies, accent bodies, inner lines and particles, one event each."""
-    groups = layout(scene["actors"], rng)
-    lead = next((k for k, x in enumerate(scene["actors"]) if x["accent"]), 0)
-    first = groups[lead][0] if groups and groups[lead] else None
-    focus = (first.x, first.y - first.size / 2) if first else FOCUS
-    make_particles = particle_maker(scene["particles"], rng, focus)
-    part_rgb = PAL["accent"] if scene["particles"] in PARTICLE_ACCENT else PAL["line"]
-    dur, evs = b - a, []
-    for s0, s1, shot in segments(a, b, scene["shot"]):
-        tf, z = view(shot, focus), zoom_of(shot)
-        ground = ground_path(scene["ground"], shot, random.Random(ENUMS["ground"].index(scene["ground"])), tf)
-        if ground:
-            evs.append(shape(s0, s1, L_GROUND, ground, PAL["line"]))
-        for t, t0, t1 in frame_spans(s0, s1):
-            local = t - a
-            paths = {L_TRAIL: "", L_RING: "", L_BODY: "", L_ACC: "", L_DETAIL: ""}
-            ring_acc = ""
-            for actor, group in zip(scene["actors"], groups, strict=True):
-                motion = actor["motion"]
-                for inst in group:
-                    if shot == "top" and ZONE.get(inst.glyph) == "sky":
-                        continue
-                    dx, dy, k = offset(motion, inst, local, dur)
-                    if shot == "top" and motion == "slide":
-                        dy = dx * math.tan(inst.angle)
-                    x, y = tf(inst.x + dx, inst.y + dy)
-                    size = inst.size * k * z * (0.7 if shot == "top" else 1)
-                    if shot == "top":
-                        body, inner = smooth(circle_pts(x, y, size * 0.45, size * 0.32, 10)), ""
-                    else:
-                        body, inner = glyph_paths(inst.glyph, x, y, size, size >= DETAIL_MIN_PX)
-                    paths[L_ACC if actor["accent"] else L_BODY] += body
-                    paths[L_DETAIL] += inner
-                    if actor["trail"] and motion == "slide":
-                        steps = [
-                            local * j / max(1, int(local * FPS / TRAIL_EVERY))
-                            for j in range(int(local * FPS / TRAIL_EVERY) + 1)
-                        ]
-                        pts = []
-                        for u in steps + [local]:
-                            ddx, ddy, _ = offset(motion, inst, u, dur)
-                            if shot == "top":
-                                ddy = ddx * math.tan(inst.angle)
-                            pts.append(tf(inst.x + ddx, inst.y + ddy))
-                        if len(pts) > 1:
-                            paths[L_TRAIL] += stroke(pts, max(3.0, size * 0.08))
-                    if motion == "spread":
-                        rings = ""
-                        for j in range(3):
-                            u = (local / 1.8 + inst.phase + j / 3) % 1
-                            r = (0.3 + 1.6 * u) * size
-                            rings += smooth(circle_pts(x, y - size * 0.3, r, r, 16))
-                        if actor["accent"]:
-                            ring_acc += rings
-                        else:
-                            paths[L_RING] += rings
-            trail_rgb = (
-                PAL["accent"] if any(x["accent"] and x["trail"] for x in scene["actors"]) else PAL["line"]
-            )
-            if paths[L_TRAIL]:
-                evs.append(shape(t0, t1, L_TRAIL, paths[L_TRAIL], trail_rgb))
-            if paths[L_RING]:
-                evs.append(outline(t0, t1, L_RING, paths[L_RING], PAL["line"], LINE_PX))
-            if ring_acc:
-                evs.append(outline(t0, t1, L_RING, ring_acc, PAL["accent"], LINE_PX + 1))
-            if paths[L_BODY]:
-                evs.append(shape(t0, t1, L_BODY, paths[L_BODY], PAL["bg"], PAL["line"], BODY_BORDER))
-            if paths[L_ACC]:
-                evs.append(shape(t0, t1, L_ACC, paths[L_ACC], PAL["accent"], PAL["line"], BODY_BORDER))
-            if paths[L_DETAIL]:
-                evs.append(shape(t0, t1, L_DETAIL, paths[L_DETAIL], PAL["line"]))
-            dots = make_particles(local)
-            if dots and scene["particles"] in PARTICLE_OUTLINE:
-                layer = L_RING if scene["particles"] == "ripples" else L_PART  # ripples lie under subjects
-                evs.append(outline(t0, t1, layer, dots, part_rgb, LINE_PX))
-            elif dots:
-                evs.append(shape(t0, t1, L_PART, dots, part_rgb))
-    return evs
-
-
-def scene_events(scene: dict, text_: str, a: float, b: float, seed: int) -> list[str]:
-    rng = random.Random(seed)
-    if scene.get("grid_rows"):
-        art = grid_events(scene, a, b, rng)
-        art += actor_events({**scene, "actors": [], "ground": "none"}, a, b, rng)
-    else:
-        art = actor_events(scene, a, b, rng)
-    return art + statement(text_, a, b) + counter_events(scene, a, b)
+    return [e.replace(old_text, ass_colour(PAL["line"])).replace(old_acc, ass_colour(PAL["accent"])) for e in evs]
 
 
 # ---------- checks ----------
@@ -699,82 +831,170 @@ def secs(stamp: str) -> float:
     return int(h) * 3600 + int(m) * 60 + float(s)
 
 
-def check_events(evs: list[str], a: float, b: float, where: str, scene: dict) -> None:
+def check_events(evs: list[str], a: float, b: float, where: str, counter: str | None) -> None:
     for e in evs:
         s, t = (secs(x) for x in e.split(",")[1:3])
         assert a - 1 / FPS <= s <= t <= b + 1 / FPS, f"{where}: event outside {a:.2f}..{b:.2f}: {e[:80]}"
         assert not any(ord(ch) < 0x20 for ch in e), f"{where}: control character: {e[:80]}"
-    if scene["counter_kind"] != "none":
+    if counter:
         shown = [e.split("}", 1)[1] for e in evs if "\\move(" in e and "\\p1" not in e]
         nums = [float(re.sub(r"[^\d.]", "", s.replace(",", "")) or 0) for s in shown]
         assert nums == sorted(nums), f"{where}: counter goes down: {shown}"
-        assert shown and shown[-1] == scene["counter_value"], f"{where}: counter ends on {shown[-1:]}"
+        assert shown and shown[-1] == counter, f"{where}: counter ends on {shown[-1:]}"
 
 
-def build(spec: dict, script: Script, windows: list[tuple[float, float]]) -> str:
-    lines = []
-    for i, (scene, sc, (a, b)) in enumerate(zip(spec["scenes"], script.scenes, windows, strict=True)):
-        evs = scene_events(scene, sc.on_screen_text, a, b, seed=i)
-        check_events(evs, a, b, f"scene {i + 1}", scene)
-        lines += evs
-    return header() + "\n".join(lines) + "\n"
+def check_camera(sc: Scene, where: str) -> None:
+    """No camera move while nothing has moved in the last STILL_LOOKBACK_S; no shot over SHOT_MAX_S."""
+    for sh in sc.shots:
+        assert sh.t1 - sh.t0 <= SHOT_MAX_S + 1e-6, f"{where}: shot {sh.kind} {sh.t1 - sh.t0:.2f}s"
+        if sh.kind in ("pull_out", "follow") and not sh.auto:
+            assert sh.target and moving(sh.target, sh.t0, 0.5), f"{where}: {sh.kind} at {sh.t0:.2f}s on a still subject"
+    keys = sorted(sc.cams)
+    for k0, k1 in zip(keys, keys[1:], strict=False):
+        c0, c1 = sc.cams[k0], sc.cams[k1]
+        if k1 != k0 + 1 or any(abs(sh.t0 * FPS - k1) < 1.0 for sh in sc.shots):
+            continue  # a cut
+        jump = abs(c1.z - c0.z) * 500 + abs(c1.cx - c0.cx) + abs(c1.cy - c0.cy)
+        if jump <= CAM_EPS:
+            continue
+        t = k1 / FPS
+        lb = max(sc.a, t - STILL_LOOKBACK_S)
+        assert any(moving(m, lb, t - lb + 1e-3) for m in sc.members), (
+            f"{where}: camera moves at {t:.2f}s with no subject moving"
+        )
+
+
+# ---------- build ----------
+
+
+def sprite_loader(cast: list[dict], folder: Path | None, keyed: Path | None, report: list) -> callable:  # noqa: ANN001
+    loaded: dict[str, sprites.Sprite] = {}
+    prompts = {c["id"]: c["prompt"] for c in cast}
+
+    def get(cast_id: str) -> sprites.Sprite:
+        if cast_id not in loaded:
+            jpeg = folder / sprite_name(prompts[cast_id]) if folder else None
+            sp, rep = sprites.load(jpeg, cast_id, keyed)
+            loaded[cast_id] = sp
+            report.append(rep)
+        return loaded[cast_id]
+
+    return get
+
+
+def build(spec: dict, script: Script, timings: list[WordTiming], windows: list[tuple[float, float]],
+          sprite_of) -> tuple[list[Scene], str, str, dict]:  # noqa: ANN001
+    words = [norm(w) for w in script.narration_words()]
+    scenes, under, over, info = [], [], [], {"cues": [], "shots": [], "events_under": 0, "events_over": 0}
+    ranges = word_ranges(script)
+    for i, (s, sc, (a, b)) in enumerate(zip(spec["scenes"], script.scenes, windows, strict=True)):
+        where = f"scene {i + 1}"
+        times = cue_times(s, words, ranges[i], timings, where)
+        scene = Scene(s, sc.on_screen_text, a, b, times, sprite_of, seed=i)
+        check_camera(scene, where)
+        u, o = scene.under_events(), scene.over_events()
+        check_events(u + o, a, b, where, s.get("counter_value") if s["counter_kind"] != "none" else None)
+        under += u
+        over += o
+        scenes.append(scene)
+        info["cues"].append([[bt["cue"], round(t, 2)] for bt, t in zip(s["beats"], times["beats"], strict=True)])
+        info["shots"].append([[sh.kind, round(sh.t1 - sh.t0, 2), sh.auto] for sh in scene.shots])
+    info["events_under"], info["events_over"] = len(under), len(over)
+    info["longest_shot_s"] = max(d for sc in info["shots"] for _, d, _ in sc)
+    return scenes, header() + "\n".join(under) + "\n", header() + "\n".join(over) + "\n", info
+
+
+def layer_frames(scenes: list[Scene], n_frames: int, every: int = 1):  # noqa: ANN201
+    """The sprite layer, frame by frame, as premultiplied RGBA bytes."""
+    h, w = (HEIGHT - ART_TOP) // LAYER_DIV, WIDTH // LAYER_DIV
+    for k in range(0, n_frames, every):
+        layer = np.zeros((h, w, 4), np.float32)
+        sc = next((s for s in scenes if k in s.cams), None)
+        if sc is not None:
+            sc.draw_layer(layer, k)
+        yield k, layer
 
 
 def coverage() -> dict:
-    """Every enum value, both trail and accent settings, counts 1 and 60, a grid, every counter format, a
-    cut and a short scene, built and checked, so no path is first reached after the freeze."""
-    glyphs, motions = ACTOR_ENUMS["glyph"], ACTOR_ENUMS["motion"]
-    values = [
-        ("counter", "3,219", "kilometres apart"),
-        ("percent", "95%", "still unexplored"),
-        ("counter", "224 m", "meters"),
-        ("none", "", ""),
-    ]
-    total, t = 0, 0.0
-    for i in range(max(len(glyphs), len(motions), len(ENUMS["particles"]), 14)):
-        actors = [
-            {
-                "glyph": glyphs[(3 * i + j) % len(glyphs)],
-                "motion": motions[(3 * i + j) % len(motions)],
-                "count": (1, 60, 7)[(i + j) % 3],
-                "trail": (i + j) % 2 == 0,
-                "accent": j == i % 3,
-            }
-            for j in range(3)
-        ]
-        kind, value, label = values[i % 4]
-        scene = {
-            "shot": ENUMS["shot"][i % 3],
-            "ground": ENUMS["ground"][i % len(ENUMS["ground"])],
-            "actors": actors,
-            "particles": ENUMS["particles"][i % len(ENUMS["particles"])],
-            "counter_kind": kind,
-            "counter_value": value,
-            "counter_label": label,
-        }
+    """Every place, motion, camera and frame, a crack in water, a grid, each globe kind and each counter
+    format, built and checked with synthetic sprites, so no path is first reached after the freeze."""
+    motions, cams_ = BEAT_ENUMS["motion"], BEAT_ENUMS["camera"]
+    places = [("globe_state", "California"), ("globe_country", "Antarctica"), ("globe_marine", "South Pacific Ocean")]
+    counters = [("counter", "3,219", "kilometres apart"), ("percent", "95%", "still unexplored"),
+                ("counter", "224 m", "meters"), ("none", "", "")]
+    synthetic = {}
+
+    def sprite_of(cast_id: str) -> sprites.Sprite:
+        if cast_id not in synthetic:
+            synthetic[cast_id] = synthetic_sprite(cast_id)
+        return synthetic[cast_id]
+
+    total, t, timed, scenes = 0, 0.0, 0.0, []
+    for i in range(max(len(motions), 12)):
+        members = [{"id": f"m{i}_{j}_{['rock', 'ice', 'ship', 'blob'][(i + j) % 4]}", "place": PLACES[(i + j) % len(PLACES)],
+                    "count": (1, 60, 3, 2)[(i + j) % 4], "accent": j == i % 2} for j in range(3)]
+        beats = [{"cue": "x", "camera": cams_[(i + j) % len(cams_)], "subject": members[j % 3]["id"],
+                  "motion": motions[(i + j) % len(motions)], "frame": "theory" if (i + j) % 4 == 3 else "fact"}
+                 for j in range(4)]
+        kind, value, label = counters[i % 4]
+        scene = {"ground": ENUMS["ground"][i % len(ENUMS["ground"])],
+                 "particles": ENUMS["particles"][i % len(ENUMS["particles"])],
+                 "members": members, "beats": beats, "counter_kind": kind, "counter_value": value,
+                 "counter_label": label}
+        if i == 3:
+            scene["ground"] = "water"
+            beats[1].update(motion="crack", subject=members[1]["id"])
+            members[1]["place"] = "on_water"
         if i % 5 == 4:
-            scene.update(grid_rows=10, grid_cols=10, grid_fill=95)
-        check_ranges(scene, f"coverage {i}")
-        dur = 8.0 if i % 2 == 0 else 2.0
-        evs = scene_events(scene, "Coverage scene text", t, t + dur, seed=i)
-        check_events(evs, t, t + dur, f"coverage {i}", scene)
+            scene.update(grid_rows=10, grid_cols=10, grid_fill=95, members=members[:1])
+            for bt in beats:
+                bt.update(subject=members[0]["id"], frame="fact", camera="wide")
+        for bt in beats:
+            if bt["motion"] == "still" and bt["camera"] in ("pull_out", "follow"):  # the check forbids it
+                bt["camera"] = "detail"
+        dur = 12.0 if i % 2 == 0 else 4.0
+        times = {"beats": [t + dur * (j + 1) / 6 for j in range(4)], "counter": t + 0.5}
+        if i < 3:
+            scene["locate"] = {"place": places[i][1], "cue": "x"}
+            times["locate"] = t + 0.3
+        sc = Scene(scene, "Coverage scene text", t, t + dur, times, sprite_of, seed=i)
+        check_camera(sc, f"coverage {i}")
+        evs = sc.under_events() + sc.over_events()
+        check_events(evs, t, t + dur, f"coverage {i}", value or None)
         total, t = total + len(evs), t + dur
-    return {"scenes": i + 1, "events": total}
+        scenes.append(sc)
+    started = time.perf_counter()
+    n = 0
+    for _, _ in layer_frames(scenes, round(t * FPS), every=7):
+        n += 1
+    timed = (time.perf_counter() - started) / max(n, 1)
+    real = sum(s.real for s in synthetic.values())
+    return {"scenes": len(scenes), "events": total, "layer_ms_per_frame": round(timed * 1000, 1),
+            "synthetic_sprites_keyed": real, "synthetic_fallbacks": len(synthetic) - real}
+
+
+def synthetic_sprite(cast_id: str) -> sprites.Sprite:
+    """A green-key image of a round 1 glyph, with JPEG-like noise, through the real key and checks. Ids
+    containing 'blob' are drawn touching the border, so the key check fails and the fallback runs."""
+    img = sprites.glyph_image(sprites.glyph_for(cast_id))
+    img += np.random.default_rng(len(cast_id)).normal(0, 6, img.shape).astype(np.float32)
+    if "blob" in cast_id:
+        img = img[int(img.shape[0] * 0.6):]
+    alpha, line, checks = sprites.key(np.clip(img, 0, 255))
+    if not checks["ok"]:
+        alpha, line, _ = sprites.key(sprites.glyph_image(sprites.glyph_for("blob")))
+    alpha, line = sprites.crop(alpha, line)
+    return sprites.Sprite(alpha, line, cast_id, checks["ok"])
 
 
 def freeze_report() -> dict:
+    """No freeze.sha means not frozen yet (tuning); one present must show an empty diff of spike/toon/*.py."""
     if not FREEZE_FILE.is_file():
-        return {"sha": None, "diff": None, "ok": False}
+        return {"sha": None, "diff": None, "ok": True, "frozen": False}
     sha = FREEZE_FILE.read_text(encoding="utf-8").strip()
-    diff = subprocess.run(
-        ["git", "diff", "--stat", sha, "--", "spike/toon/*.py"],
-        cwd=ROOT,
-        capture_output=True,
-        text=True,
-        timeout=60,
-        check=True,
-    ).stdout
-    return {"sha": sha, "diff": diff, "ok": diff == ""}
+    diff = subprocess.run(["git", "diff", "--stat", sha, "--", "spike/toon/*.py"], cwd=ROOT,
+                          capture_output=True, text=True, timeout=60, check=True).stdout
+    return {"sha": sha, "diff": diff, "ok": diff == "", "frozen": True}
 
 
 # ---------- voice, captions ----------
@@ -782,20 +1002,13 @@ def freeze_report() -> dict:
 
 def scene_starts(script: Script, timings: list[WordTiming]) -> list[float]:
     """Scene 1 starts at 0 and holds the hook; scene k starts at its first word; the last holds the loop."""
-    counts = [len(script.hook.split()), *(len(s.narration.split()) for s in script.scenes)]
-    starts, first = [0.0], counts[0]
-    for n in counts[1:-1]:
-        first += n
-        starts.append(timings[first].start)
-    return starts
+    return [0.0] + [timings[lo].start for lo, _ in word_ranges(script)[1:]]
 
 
 def voice_for(script: Script, folder: Path, dry: bool) -> tuple[list[WordTiming], float]:
     words = script.narration_words()
     if dry:
-        timings = [
-            WordTiming(word=w, start=i * FAKE_WORD_S, end=(i + 1) * FAKE_WORD_S) for i, w in enumerate(words)
-        ]
+        timings = [WordTiming(word=w, start=i * FAKE_WORD_S, end=(i + 1) * FAKE_WORD_S) for i, w in enumerate(words)]
         return timings, len(words) * FAKE_WORD_S + 0.5
     from pipeline.voice import align, kokoro  # runner only: torch and stable-ts
 
@@ -806,12 +1019,72 @@ def voice_for(script: Script, folder: Path, dry: bool) -> tuple[list[WordTiming]
 
 
 def dark_captions(ass: str) -> str:
-    """build_ass output with a dark fill, no outline and the accent as the word highlight."""
+    """build_ass output with a dark fill on an off-white box (BorderStyle 3: the box is the outline
+    colour, padded by Outline) and the accent as the word highlight."""
     dark = f"&H00{DARK_CAPTION[4:6]}{DARK_CAPTION[2:4]}{DARK_CAPTION[0:2]}"
+    box = f"&H00{PAL['bg'][4:6]}{PAL['bg'][2:4]}{PAL['bg'][0:2]}"
     old_style = f"{WHITE},{WHITE},{BLACK},{BLACK},1,0,0,0,100,100,0,0,1,6,0,5"
-    new_style = f"{dark},{dark},{dark},{BLACK},1,0,0,0,100,100,0,0,1,0,0,5"
+    new_style = f"{dark},{dark},{box},{BLACK},1,0,0,0,100,100,0,0,3,{CAPTION_BOX_PAD},0,5"
     assert ass.count(old_style) == 1, "caption style changed upstream"
     return ass.replace(old_style, new_style).replace(f"{HIGHLIGHT}&", ass_colour(PAL["accent"]))
+
+
+# ---------- FFmpeg ----------
+
+
+def render_args(under: Path, over: Path, captions: Path, voice: Path, out: Path, measured: dict[str, str],
+                n_frames: int) -> list[str]:
+    fonts = f":fontsdir={compose.subtitles_filter_value(ROOT / FONTS_DIR)}"
+
+    def subs(p: Path) -> str:
+        return f"subtitles=filename={compose.subtitles_filter_value(p)}{fonts}"
+
+    lw, lh = WIDTH // LAYER_DIV, (HEIGHT - ART_TOP) // LAYER_DIV
+    scale = f"scale={WIDTH}:{HEIGHT - ART_TOP}," if LAYER_DIV != 1 else ""
+    graph = (f"[0:v]{subs(under)}[u];[1:v]{scale}format=rgba[s];"
+             f"[u][s]overlay=0:{ART_TOP}:alpha=premultiplied:eof_action=pass[o];"
+             f"[o]{subs(over)},{subs(captions)}[v]")
+    loud = f"loudnorm=I={constants.LOUDNESS_LUFS:g}:TP={constants.TRUE_PEAK_DBTP:g}"
+    loud += "".join(f":{k}={v}" for k, v in measured.items()) + ":linear=true"
+    return [
+        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", f"color=c=0x{PAL['bg']}:s={WIDTH}x{HEIGHT}:r={FPS}:d={n_frames / FPS:.4f}",
+        "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{lw}x{lh}", "-r", str(FPS), "-i", "pipe:0",
+        "-i", str(voice),
+        "-filter_complex", graph, "-map", "[v]", "-map", "2:a", "-af", loud,
+        "-frames:v", str(n_frames),
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(FPS),
+        "-c:a", "aac", "-b:a", constants.AUDIO_BITRATE, "-ar", str(constants.AUDIO_SAMPLE_RATE_HZ),
+        str(out),
+    ]
+
+
+def render_ffmpeg(scenes: list[Scene], files: dict[str, Path], out: Path, n_frames: int, log: Path) -> dict:
+    """Loudnorm pass 1, then one FFmpeg call fed the sprite layer on stdin. Returns timing numbers."""
+    measure = subprocess.run(compose.build_measure_args(files["voice"]), capture_output=True, text=True,
+                             encoding="utf-8", errors="replace", timeout=constants.COMPOSE_TIMEOUT_S, check=True)
+    measured = compose.parse_loudnorm_json(measure.stderr)
+    args = render_args(files["under"], files["over"], files["captions"], files["voice"], out, measured, n_frames)
+    started, layer_s = time.perf_counter(), 0.0
+    with log.open("w", encoding="utf-8") as err:
+        proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=err)
+        assert proc.stdin is not None
+        try:
+            for _, layer in layer_frames(scenes, n_frames):
+                t0 = time.perf_counter()
+                data = np.clip(layer, 0, 255).astype(np.uint8).tobytes()
+                layer_s += time.perf_counter() - t0
+                proc.stdin.write(data)
+                if time.perf_counter() - started > constants.COMPOSE_TIMEOUT_S:
+                    raise TimeoutError("sprite layer render over COMPOSE_TIMEOUT_S")
+            proc.stdin.close()
+            code = proc.wait(timeout=constants.COMPOSE_TIMEOUT_S)
+        except BaseException:
+            proc.kill()
+            raise
+    tail = log.read_text(encoding="utf-8", errors="replace")[-1500:]
+    assert code == 0 and out.is_file() and out.stat().st_size > 0, f"ffmpeg exited {code}: {tail}"
+    return {"compose_s": round(time.perf_counter() - started, 2), "layer_convert_s": round(layer_s, 2)}
 
 
 # ---------- evidence (CI only) ----------
@@ -820,26 +1093,8 @@ def dark_captions(ass: str) -> str:
 def grab(video: Path, t: float) -> np.ndarray:
     """The frame at `t` at half size, as an rgb24 array."""
     w, h = WIDTH // 2, HEIGHT // 2
-    args = [
-        "ffmpeg",
-        "-hide_banner",
-        "-nostdin",
-        "-loglevel",
-        "error",
-        "-ss",
-        f"{t:.3f}",
-        "-i",
-        str(video),
-        "-frames:v",
-        "1",
-        "-vf",
-        f"scale={w}:{h}",
-        "-f",
-        "rawvideo",
-        "-pix_fmt",
-        "rgb24",
-        "-",
-    ]
+    args = ["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", str(video),
+            "-frames:v", "1", "-vf", f"scale={w}:{h}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
     out = subprocess.run(args, capture_output=True, timeout=120, check=True).stdout
     assert len(out) == w * h * 3, f"frame at {t}: {len(out)} bytes"
     return np.frombuffer(out, np.uint8).reshape(h, w, 3)
@@ -854,128 +1109,100 @@ def write_png(path: Path, img: np.ndarray) -> None:
         return len(data).to_bytes(4, "big") + body + zlib.crc32(body).to_bytes(4, "big")
 
     ihdr = w.to_bytes(4, "big") + h.to_bytes(4, "big") + bytes([8, 2, 0, 0, 0])
-    path.write_bytes(
-        b"\x89PNG\r\n\x1a\n"
-        + chunk(b"IHDR", ihdr)
-        + chunk(b"IDAT", zlib.compress(raw, 6))
-        + chunk(b"IEND", b"")
-    )
+    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 6))
+                     + chunk(b"IEND", b""))
 
 
-def accent_box(img: np.ndarray) -> tuple[list[int] | None, int]:
-    """Bounding box (half-size px) and count of accent pixels inside the art area only."""
-    top, bottom = ART[1] // 2, ART[3] // 2
-    acc = np.array([int(PAL["accent"][k : k + 2], 16) for k in (0, 2, 4)], np.int32)
-    mask = np.abs(img[top:bottom].astype(np.int32) - acc).sum(axis=2) < ACCENT_TOL
+def fill_box(img: np.ndarray) -> dict:
+    """Non-background bounding box of a half-size frame, in full-size px, inside the art zone."""
+    top = ART_TOP // 2
+    bg = sprites.rgb(PAL["bg"]).astype(np.int32)
+    mask = np.abs(img[top:].astype(np.int32) - bg).sum(axis=2) > 60
     ys, xs = np.nonzero(mask)
     if not len(xs):
-        return None, 0
-    return [int(xs.min()), int(ys.min()) + top, int(xs.max()), int(ys.max()) + top], int(mask.sum())
+        return {"box": None, "width_share": 0.0, "spans_500_1400": False}
+    box = [int(xs.min()) * 2, (int(ys.min()) + top) * 2, int(xs.max()) * 2 + 1, (int(ys.max()) + top) * 2 + 1]
+    return {"box": box, "width_share": round((box[2] - box[0]) / WIDTH, 3),
+            "spans_500_1400": box[1] <= 500 and box[3] >= 1400}
 
 
 def evidence(video: Path, tag: str, windows: list[tuple[float, float]], out: Path) -> list[dict]:
-    """`<tag>_shots.png` (one settled frame per scene), an 8-frame strip per scene, and per scene whether
-    the accent pixels' bounding box moves across the strip."""
-    write_png(
-        out / f"{tag}_shots.png", np.concatenate([grab(video, b - 0.4)[::2, ::2] for _, b in windows], 1)
-    )
+    """`<tag>_shots.png` (one settled frame per scene), an 8-frame strip per scene, fill per settled
+    frame, and the black share of the first and last columns (lessons 2026-12-03)."""
+    settled = [grab(video, b - 0.4) for _, b in windows]
+    write_png(out / f"{tag}_shots.png", np.concatenate([f[::2, ::2] for f in settled], 1))
     report = []
     for i, (a, b) in enumerate(windows):
         gap = min(STRIP_GAP_S, max(0.05, (b - a - 0.4) / STRIP_N))
         frames = [grab(video, a + 0.3 + k * gap) for k in range(STRIP_N)]
         write_png(out / f"{tag}_strip_s{i + 1}.png", np.concatenate([f[::2, ::2] for f in frames], 1))
-        boxes = [accent_box(f) for f in frames]
-        first = boxes[0][0]
-        moved = any(
-            bx is not None
-            and first is not None
-            and max(abs(p - q) for p, q in zip(bx, first, strict=True)) > 2
-            for bx, _ in boxes[1:]
-        )
-        changed = [
-            int(np.count_nonzero(np.any(frames[k] != frames[k - 1], axis=2))) for k in range(1, STRIP_N)
-        ]
-        report.append(
-            {
-                "scene": i + 1,
-                "boxes": [bx for bx, _ in boxes],
-                "accent_px": [n for _, n in boxes],
-                "accent_box_moves": moved,
-                "changed_px_per_step": changed,
-            }
-        )
+        edge = settled[i][:, [0, -1]].astype(np.int32).sum(axis=2) < 60
+        report.append({"scene": i + 1, "fill": fill_box(settled[i]), "edge_black_share": round(float(edge.mean()), 4),
+                       "changed_px_per_step": [int(np.count_nonzero(np.any(frames[k] != frames[k - 1], axis=2)))
+                                               for k in range(1, STRIP_N)]})
     return report
+
+
+def probe(path: Path) -> dict[str, float]:
+    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration:format=duration",
+                          "-of", "json", str(path)], capture_output=True, text=True, timeout=120, check=True).stdout
+    data = json.loads(out)
+    streams = {s["codec_type"]: float(s["duration"]) for s in data["streams"]}
+    return {**streams, "container": float(data["format"]["duration"])}
 
 
 # ---------- run ----------
 
 
-def probe(path: Path) -> dict[str, float]:
-    out = subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration", "-of", "json", str(path)],
-        capture_output=True,
-        text=True,
-        timeout=120,
-        check=True,
-    ).stdout
-    return {s["codec_type"]: float(s["duration"]) for s in json.loads(out)["streams"]}
-
-
-def render_video(tag: str, spec_name: str, captions: str, cache: dict, out: Path, dry: bool) -> dict:
+def render_video(tag: str, spec_name: str, div: int, out: Path, dry: bool, sprite_dir: Path | None,
+                 voices: dict) -> dict:
+    global LAYER_DIV
+    LAYER_DIV = div
     spec, script = load_spec(spec_name)
-    if script.id not in cache:
-        folder = out / script.id
-        folder.mkdir(parents=True, exist_ok=True)
-        timings, voice_s = voice_for(script, folder, dry)
-        starts = scene_starts(script, timings)
-        windows = list(zip(starts, [*starts[1:], voice_s], strict=True))
-        ass = build(spec, script, windows)
-        scenes = folder / "scenes.ass"
-        scenes.write_text(ass, encoding="utf-8")
-        cache[script.id] = {
-            "voice": folder / "voice.wav",
-            "voice_s": voice_s,
-            "windows": windows,
-            "scenes": scenes,
-            "ass": ass,
-            "captions": build_ass(timings),
-        }
-    ctx = cache[script.id]
-    caption_text = ctx["captions"] if captions == "current" else dark_captions(ctx["captions"])
-    caption_file = out / f"captions_{tag}.ass"
-    caption_file.write_text(caption_text, encoding="utf-8")
+    folder = out / script.id
+    folder.mkdir(parents=True, exist_ok=True)
+    if script.id not in voices:
+        voices[script.id] = voice_for(script, folder, dry)
+    timings, voice_s = voices[script.id]
+    starts = scene_starts(script, timings)
+    windows = list(zip(starts, [*starts[1:], voice_s], strict=True))
+    sprite_report: list[dict] = []
+    keyed = None if dry else out / "keyed"
+    sprite_of = sprite_loader(spec["cast"], sprite_dir, keyed, sprite_report)
+    scenes, under, over, info = build(spec, script, timings, windows, sprite_of)
+    n_frames = round(voice_s * FPS)
+    files = {"under": folder / "under.ass", "over": folder / "over.ass", "captions": folder / f"captions_{tag}.ass",
+             "voice": folder / "voice.wav"}
+    files["under"].write_text(under, encoding="utf-8")
+    files["over"].write_text(over, encoding="utf-8")
+    files["captions"].write_text(dark_captions(build_ass(timings)), encoding="utf-8")
     record: dict = {
-        "tag": tag,
-        "script": script.id,
-        "captions": captions,
-        "voice_s": round(ctx["voice_s"], 2),
-        "events": ctx["ass"].count("\nDialogue:"),
-        "scenes_ass_mb": round(len(ctx["ass"].encode()) / 1e6, 2),
-        "spec_chars": len(json.dumps(spec["scenes"], separators=(",", ":"))),
-        "spec_file_chars": len((HERE / spec_name).read_text(encoding="utf-8")),
-        "windows": [[round(a, 2), round(b, 2)] for a, b in ctx["windows"]],
+        "tag": tag, "script": script.id, "layer_div": div, "voice_s": round(voice_s, 2), "frames": n_frames,
+        "events_under": info["events_under"], "events_over": info["events_over"],
+        "under_mb": round(len(under.encode()) / 1e6, 2), "over_mb": round(len(over.encode()) / 1e6, 2),
+        "spec_chars": len(json.dumps({"cast": spec["cast"], "scenes": spec["scenes"]}, separators=(",", ":"))),
+        "windows": [[round(a, 2), round(b, 2)] for a, b in windows],
+        "cues": info["cues"], "shots": info["shots"], "longest_shot_s": info["longest_shot_s"],
+        "sprites": sprite_report,
+        "sprites_real": sum(r["real"] for r in sprite_report),
+        "sprites_fallback": sum(not r["real"] for r in sprite_report),
     }
     if dry:
+        started, n = time.perf_counter(), 0
+        for _, layer in layer_frames(scenes, n_frames, every=10):
+            np.clip(layer, 0, 255).astype(np.uint8).tobytes()
+            n += 1
+        record["dry_layer_ms_per_frame"] = round((time.perf_counter() - started) / n * 1000, 1)
         return record
-    video = out / f"{tag}.mp4"
-    constants.BACKGROUND_COLOR = f"0x{PAL['bg']}"  # compose reads it at call time
-    started = time.perf_counter()
-    compose.compose(
-        ctx["voice"], caption_file, video, ROOT / FONTS_DIR, out / "logs" / f"{tag}.log", scenes=ctx["scenes"]
-    )
-    seconds = round(time.perf_counter() - started, 2)
-    streams = probe(video)
-    record.update(
-        compose_s=seconds,
-        budget_share=round(seconds / RENDER_BUDGET_S, 3),
-        mp4_mb=round(video.stat().st_size / 1e6, 2),
-        video_s=streams.get("video"),
-        audio_s=streams.get("audio"),
-        sync_ok=abs(streams.get("video", 0) - ctx["voice_s"]) <= 2 / FPS
-        and abs(streams.get("audio", 0) - ctx["voice_s"]) <= 2 / FPS,
-    )
+    timing = render_ffmpeg(scenes, files, out / f"{tag}.mp4", n_frames, out / "logs" / f"{tag}.log")
+    streams = probe(out / f"{tag}.mp4")
+    gap = abs(streams["container"] - voice_s)
+    record.update(timing, budget_share=round(timing["compose_s"] / RENDER_BUDGET_S, 3),
+                  mp4_mb=round((out / f"{tag}.mp4").stat().st_size / 1e6, 2), streams=streams,
+                  container_gap_s=round(gap, 3), video_gap_s=round(abs(streams.get("video", 0) - voice_s), 3),
+                  sync_ok=gap <= constants.DURATION_MATCH_TOLERANCE_S)
     try:
-        record["accent_motion"] = evidence(video, tag, ctx["windows"], out)
+        record["evidence"] = evidence(out / f"{tag}.mp4", tag, windows, out)
     except (AssertionError, OSError, subprocess.SubprocessError) as exc:  # keep the cost numbers
         record["evidence_error"] = f"{type(exc).__name__}: {str(exc)[-800:]}"
     return record
@@ -983,38 +1210,30 @@ def render_video(tag: str, spec_name: str, captions: str, cache: dict, out: Path
 
 def main(argv: list[str]) -> int:
     out, dry = Path(argv[0]), "--dry" in argv
+    sprite_dir = Path(argv[argv.index("--sprites") + 1]) if "--sprites" in argv else None
     (out / "logs").mkdir(parents=True, exist_ok=True)
-    assert set(GLYPHS) == set(ACTOR_ENUMS["glyph"]), "every schema glyph has a drawing"
+    paint = sprite_dir / "paint.json" if sprite_dir else None
     summary: dict = {
-        "budget_s": RENDER_BUDGET_S,
-        "voice": constants.VOICE_NAME,
-        "speed": constants.VOICE_SPEED,
-        "dry": dry,
-        "palette": PAL,
-        "freeze": freeze_report(),
-        "coverage": coverage(),
+        "budget_s": RENDER_BUDGET_S, "voice": constants.VOICE_NAME, "speed": constants.VOICE_SPEED, "dry": dry,
+        "palette": PAL, "freeze": freeze_report(), "coverage": coverage(),
+        "paint": json.loads(paint.read_text(encoding="utf-8")) if paint and paint.is_file() else None,
         "videos": [],
     }
-    failed = not summary["freeze"]["ok"]
-    cache: dict = {}
-    for tag, spec_name, captions in VIDEOS:
+    failed, voices = not summary["freeze"]["ok"], {}
+    for tag, spec_name, div in VIDEOS:
+        if not (HERE / spec_name).is_file():
+            summary["videos"].append({"tag": tag, "skipped": f"{spec_name} not written yet"})
+            continue
         try:
-            record = render_video(tag, spec_name, captions, cache, out, dry)
+            record = render_video(tag, spec_name, div, out, dry, sprite_dir, voices)
         except (AssertionError, RuntimeError, OSError, ValueError, subprocess.SubprocessError) as exc:
             failed, record = True, {"tag": tag, "error": f"{type(exc).__name__}: {str(exc)[-1500:]}"}
         summary["videos"].append(record)
         (out / "results.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
-        moves = [s["accent_box_moves"] for s in record.get("accent_motion", [])]
-        print(
-            tag,
-            record.get("events"),
-            record.get("compose_s", "-"),
-            record.get("budget_share", "-"),
-            record.get("sync_ok", "-"),
-            moves or "-",
-            record.get("error", "")[:300],
-            flush=True,
-        )
+        print(tag, record.get("events_under"), record.get("events_over"), record.get("compose_s", "-"),
+              record.get("budget_share", "-"), record.get("sync_ok", "-"), record.get("sprites_real"),
+              record.get("sprites_fallback"), record.get("error", "")[:300], flush=True)
+    (out / "results.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print("freeze", summary["freeze"], "coverage", summary["coverage"], flush=True)
     return 1 if failed else 0
 

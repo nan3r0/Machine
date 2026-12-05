@@ -269,6 +269,7 @@ class Sprite:
         self.alpha, self.line, self.real = alpha, line, real
         self.h, self.w = alpha.shape
         self.crack_path, self.piece = crack_split(alpha, seed)
+        self.pivot_x = float(np.argmax(self.piece[-1]))  # the crack's foot: the piece tilts about it
         self._cache: dict[tuple[str, str, int], list[np.ndarray]] = {}
 
     def mips(self, tone: str, part: str = "whole", crack: int = 0) -> list[np.ndarray]:
@@ -287,7 +288,7 @@ class Sprite:
             while min(chain[-1].shape[:2]) > 16:
                 p = chain[-1][: chain[-1].shape[0] // 2 * 2, : chain[-1].shape[1] // 2 * 2]
                 chain.append(0.25 * (p[0::2, 0::2] + p[1::2, 0::2] + p[0::2, 1::2] + p[1::2, 1::2]))
-            self._cache[k] = chain
+            self._cache[k] = [np.pad(c, ((1, 1), (1, 1), (0, 0))) for c in chain]  # a clear border for sampling
         return self._cache[k]
 
 
@@ -346,29 +347,38 @@ def draw(
     lin = m[:, :2]
     scale = math.sqrt(abs(np.linalg.det(lin)))
     level = min(len(chain) - 1, max(0, int(math.floor(math.log2(1 / scale))) if scale < 1 else 0))
-    img = chain[level]
-    h, w = img.shape[:2]
+    padded = chain[level]
+    h, w = padded.shape[0] - 2, padded.shape[1] - 2
     corners = np.array([[0, 0], [w, 0], [0, h], [w, h]], np.float64) * (2**level)
     pts = corners @ lin.T + m[:, 2]
     x0, y0 = max(0, int(pts[:, 0].min())), max(0, int(pts[:, 1].min()))
     x1, y1 = min(layer.shape[1], int(pts[:, 0].max()) + 2), min(layer.shape[0], int(pts[:, 1].max()) + 2)
     if x0 >= x1 or y0 >= y1:
         return
-    inv = np.linalg.inv(lin) / (2**level)
-    gx = np.arange(x0, x1, dtype=np.float32) + 0.5 - m[0, 2]
-    gy = np.arange(y0, y1, dtype=np.float32) + 0.5 - m[1, 2]
-    u = inv[0, 0] * gx[None, :] + inv[0, 1] * gy[:, None] - 0.5
-    v = inv[1, 0] * gx[None, :] + inv[1, 1] * gy[:, None] - 0.5
-    padded = np.pad(img, ((1, 1), (1, 1), (0, 0)))
-    u, v = np.clip(u + 1, 0, w), np.clip(v + 1, 0, h)
-    iu, iv = u.astype(np.int32), v.astype(np.int32)
-    fu, fv = (u - iu)[..., None], (v - iv)[..., None]
-    src = (
-        padded[iv, iu] * (1 - fu) * (1 - fv)
-        + padded[iv, iu + 1] * fu * (1 - fv)
-        + padded[iv + 1, iu] * (1 - fu) * fv
-        + padded[iv + 1, iu + 1] * fu * fv
-    )
+    inv = (np.linalg.inv(lin) / (2**level)).astype(np.float32)
+    gx = np.arange(x0, x1, dtype=np.float32) + np.float32(0.5 - m[0, 2])
+    gy = np.arange(y0, y1, dtype=np.float32) + np.float32(0.5 - m[1, 2])
+    u = inv[0, 0] * gx[None, :] + (inv[0, 1] * gy + np.float32(0.5))[:, None]  # +1 pad, -0.5 centre
+    v = inv[1, 0] * gx[None, :] + (inv[1, 1] * gy + np.float32(0.5))[:, None]
+    np.clip(u, 0, w, out=u)
+    np.clip(v, 0, h, out=v)
+    if inv[0, 1] == 0 and inv[1, 0] == 0:  # no rotation: separable, rows then columns (most draws)
+        u1, v1 = u[0], v[:, 0]
+        iu, iv = u1.astype(np.int32), v1.astype(np.int32)
+        fu, fv = (u1 - iu)[None, :, None], (v1 - iv)[:, None, None]
+        lo = int(iu.min())
+        iu -= lo
+        cols = padded[:, lo : int(iu.max()) + lo + 2]  # only the columns this draw samples
+        r0, r1 = cols[iv], cols[iv + 1]
+        rows = r0 + (r1 - r0) * fv
+        c0, c1 = rows[:, iu], rows[:, iu + 1]
+        src = c0 + (c1 - c0) * fu
+    else:
+        iu, iv = u.astype(np.int32), v.astype(np.int32)
+        fu, fv = (u - iu)[..., None], (v - iv)[..., None]
+        top = padded[iv, iu] + (padded[iv, iu + 1] - padded[iv, iu]) * fu
+        low = padded[iv + 1, iu] + (padded[iv + 1, iu + 1] - padded[iv + 1, iu]) * fu
+        src = top + (low - top) * fv
     if tint_row is not None and tint_row < y1:
         k = max(0, int(tint_row) - y0)
         below = src[k:]
