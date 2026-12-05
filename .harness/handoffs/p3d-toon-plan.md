@@ -56,6 +56,8 @@ Expected cost: about 8,000 to 15,000 events per 65 s video (3 actor groups, part
 - **A3. A Gemini fill test: yes or no.** Yes means one extra spike job reads `GEMINI_API_KEY` on a spike branch and spends 2 writer requests to fill the spec for a third script blind. That needs a CSO note (a repo secret on a non-main branch). Recommended: no for now; ask again after a "go".
 - **A4. Push permission** for `spike/p3d-toon`, and later `docs/p3d-toon-spike`. Zero Flux, so it may run any day.
 
+**Owner answers (2026-12-05):** A1 yes, G6 reopens for the spike only (D3 stays live until a go). A2 `queue/approved/sample-65s.json`. A3 no Gemini fill test. A4 the owner pushes the branches when asked.
+
 ## Go or no-go (owner, after watching)
 1. Look: does T1 or T1d read as Funcheta-style line art, or as clip art? Which caption style?
 2. Motion: do the subjects move enough (rocks sliding, ice drifting, waves spreading), with no camera zoom?
