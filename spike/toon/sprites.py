@@ -74,7 +74,7 @@ def stroke(pts: list[Pt], w: float) -> str:
     return out
 
 
-# ---------- round 1 glyphs (fallback): local units, origin at the bottom centre, about 100 units tall ----------
+# ---------- round 1 glyphs (fallback): origin at the bottom centre, about 100 units tall ----------
 
 Body = tuple[str, list[Pt]]  # ("s" smooth | "p" polygon, points)
 Glyph = tuple[list[Body], list[list[Pt]]]
@@ -288,7 +288,9 @@ class Sprite:
             while min(chain[-1].shape[:2]) > 16:
                 p = chain[-1][: chain[-1].shape[0] // 2 * 2, : chain[-1].shape[1] // 2 * 2]
                 chain.append(0.25 * (p[0::2, 0::2] + p[1::2, 0::2] + p[0::2, 1::2] + p[1::2, 1::2]))
-            self._cache[k] = [np.pad(c, ((1, 1), (1, 1), (0, 0))) for c in chain]  # a clear border for sampling
+            self._cache[k] = [
+                np.pad(c, ((1, 1), (1, 1), (0, 0))) for c in chain
+            ]  # a clear border for sampling
         return self._cache[k]
 
 
@@ -338,9 +340,7 @@ def load_keyed(keyed_dir: Path, cast_id: str) -> Sprite | None:
 # ---------- drawing into the layer ----------
 
 
-def draw(
-    layer: np.ndarray, chain: list[np.ndarray], m: np.ndarray, tint_row: float | None = None
-) -> None:
+def draw(layer: np.ndarray, chain: list[np.ndarray], m: np.ndarray, tint_row: float | None = None) -> None:
     """Composite a sprite over `layer` (premultiplied RGBA float, 0..255) with the 2x3 affine `m` from
     level-0 sprite px to layer px, bilinear from the mip level nearest a 1:1 to 2:1 minification.
     Pixels at or below layer row `tint_row` get UNDERWATER_MIX of the background mixed in."""

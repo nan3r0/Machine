@@ -44,7 +44,11 @@ FREEZE_FILE = HERE / "freeze.sha"
 FAKE_WORD_S = 0.42
 # tag, spec, sprite layer divisor (1 full size; 2 half size scaled up by FFmpeg, the cost fallback).
 # All with dark captions. P and Ph show the cost and the look of both layer sizes on one voice.
-VIDEOS = [("P", "paint-demo.spec.json", 1), ("Ph", "paint-demo.spec.json", 2), ("B", "sample-65s.spec.json", 1)]
+VIDEOS = [
+    ("P", "paint-demo.spec.json", 1),
+    ("Ph", "paint-demo.spec.json", 2),
+    ("B", "sample-65s.spec.json", 1),
+]
 
 ART_TOP = 450  # the art zone runs from under the statement to the bottom edge
 CLIP = f"\\clip(0,{ART_TOP},{WIDTH},{HEIGHT})"
@@ -81,8 +85,16 @@ def ease(u: float) -> float:
     return u * u * (3 - 2 * u)
 
 
-def shape(start: float, end: float, layer: int, path: str, fill: str, line: str | None = None,
-          bord: float = 0, alpha: str = "00") -> str:
+def shape(
+    start: float,
+    end: float,
+    layer: int,
+    path: str,
+    fill: str,
+    line: str | None = None,
+    bord: float = 0,
+    alpha: str = "00",
+) -> str:
     """A drawing in absolute frame coordinates, clipped to the art zone."""
     edge = f"\\3c{ass_colour(line)}\\bord{bord:g}" if line else "\\bord0"
     block = f"{{\\an7\\pos(0,0)\\1c{ass_colour(fill)}\\1a&H{alpha}&{edge}\\shad0{CLIP}\\p1}}"
@@ -108,7 +120,9 @@ _TYPES = {"object": dict, "array": list, "string": str, "integer": int, "boolean
 def check_schema(node: object, schema: dict, where: str = "spec") -> None:
     """The writer schema's keywords only: type, enum, properties, required, items, maxItems."""
     kind = _TYPES[schema["type"]]
-    assert isinstance(node, kind) and not (kind is int and isinstance(node, bool)), f"{where}: not {schema['type']}"
+    assert isinstance(node, kind) and not (kind is int and isinstance(node, bool)), (
+        f"{where}: not {schema['type']}"
+    )
     if "enum" in schema:
         assert node in schema["enum"], f"{where}: {node!r} not in {schema['enum']}"
     if isinstance(node, dict):
@@ -145,12 +159,16 @@ def check_scene(scene: dict, cast: set[str], cited: str, last: bool, where: str)
         assert 1 <= m["count"] <= 60, f"{where}: count {m['count']} outside 1..60"
     for b in scene["beats"]:
         assert b["subject"] in ids, f"{where}: beat subject {b['subject']} is not a member"
-    assert not (last and any(b["frame"] == "theory" for b in scene["beats"])), f"{where}: theory in last scene"
+    assert not (last and any(b["frame"] == "theory" for b in scene["beats"])), (
+        f"{where}: theory in last scene"
+    )
     rows, cols, fill = scene.get("grid_rows", 0), scene.get("grid_cols", 0), scene.get("grid_fill", 0)
     assert (rows > 0) == (cols > 0) == (fill > 0), f"{where}: grid needs rows, cols and fill"
     assert rows * cols <= 100 and fill <= rows * cols, f"{where}: grid {rows}x{cols} fill {fill}"
     assert not rows or len(ids) == 1, f"{where}: a grid scene has one member, its cell icon"
-    assert (scene["counter_kind"] != "none") == bool(scene.get("counter_value")), f"{where}: counter kind/value"
+    assert (scene["counter_kind"] != "none") == bool(scene.get("counter_value")), (
+        f"{where}: counter kind/value"
+    )
     shown = f"{scene.get('counter_value', '')} {scene.get('counter_label', '')}"
     numbers = _numbers(shown) | ({str(fill)} if fill else set())
     assert numbers <= _numbers(cited), f"{where}: uncited numbers {numbers - _numbers(cited)}"
@@ -196,7 +214,9 @@ def resolve(words: list[str], lo: int, hi: int, cue: str, where: str) -> int:
     raise AssertionError(f"{where}: cue {cue!r} is not a word of the scene after its previous beat")
 
 
-def cue_times(scene: dict, words: list[str], rng: tuple[int, int], timings: list[WordTiming], where: str) -> dict:
+def cue_times(
+    scene: dict, words: list[str], rng: tuple[int, int], timings: list[WordTiming], where: str
+) -> dict:
     """Beat, counter and locate times from their cue words: a beat cue is the first occurrence after
     the previous beat's word; counter and locate cues the first in the scene."""
     lo, hi = rng
@@ -227,7 +247,12 @@ class Member:
     """A cast member in one scene: its sprite, instances and beat segments (start, motion, frame)."""
 
     def __init__(self, spec: dict, sprite: sprites.Sprite) -> None:
-        self.id, self.place, self.accent, self.count = spec["id"], spec["place"], spec["accent"], spec["count"]
+        self.id, self.place, self.accent, self.count = (
+            spec["id"],
+            spec["place"],
+            spec["accent"],
+            spec["count"],
+        )
         self.sprite = sprite
         self.insts: list[Inst] = []
         self.segs: list[tuple[float, str, str]] = []
@@ -244,7 +269,7 @@ class Member:
 
 
 def layout(members: list[Member], water: bool, rng: random.Random) -> None:
-    """Instances per member: members sharing a place split the width; one row up to 4, a jittered grid above."""
+    """Instances per member: members sharing a place split the width; one row up to 4, else a grid."""
     for m in members:
         peers = [p for p in members if p.place == m.place]
         span = (X_RANGE[1] - X_RANGE[0]) / len(peers)
@@ -297,9 +322,25 @@ def slide_dx(m: Member, inst: Inst, t: float) -> float:
 class State:
     """Where an instance is at one moment, in world px; `piece` is the crack piece's (tilt, drop px)."""
 
-    def __init__(self, x: float, y: float, scale: float, rot: float, tone: str, crack: int,
-                 piece: tuple[float, float] | None) -> None:
-        self.x, self.y, self.scale, self.rot, self.tone, self.crack, self.piece = x, y, scale, rot, tone, crack, piece
+    def __init__(
+        self,
+        x: float,
+        y: float,
+        scale: float,
+        rot: float,
+        tone: str,
+        crack: int,
+        piece: tuple[float, float] | None,
+    ) -> None:
+        self.x, self.y, self.scale, self.rot, self.tone, self.crack, self.piece = (
+            x,
+            y,
+            scale,
+            rot,
+            tone,
+            crack,
+            piece,
+        )
 
     def key(self) -> tuple[float, ...]:
         p = self.piece or (0.0, 0.0)
@@ -400,8 +441,13 @@ class Shot:
         self.t0, self.t1, self.kind, self.target, self.auto = t0, t1, kind, target, auto
 
 
-def shots_for(members: list[Member], beats: list[tuple[float, dict]], a: float, b: float,
-              globe_span: tuple[float, float] | None) -> list[Shot]:
+def shots_for(
+    members: list[Member],
+    beats: list[tuple[float, dict]],
+    a: float,
+    b: float,
+    globe_span: tuple[float, float] | None,
+) -> list[Shot]:
     """Cuts at the scene start, each beat and the globe; a gap over SHOT_MAX_S gets camera beats on the
     moving subject (detail, pull_out, follow in turn), or wide and detail when nothing moves."""
     by_id = {m.id: m for m in members}
@@ -411,12 +457,10 @@ def shots_for(members: list[Member], beats: list[tuple[float, dict]], a: float, 
         marks.append((t, beat["camera"], by_id[beat["subject"]]))
     if globe_span:
         g0, g1 = globe_span
-        before = [mk for mk in marks if mk[0] <= g0]
-        marks = [mk for mk in marks if not g0 <= mk[0] < g1]
-        marks += [(g0, "globe", None)]
+        resume = max((mk for mk in marks if mk[0] < g1), key=lambda mk: mk[0])  # a beat under the globe wins
+        marks = [mk for mk in marks if not g0 <= mk[0] < g1] + [(g0, "globe", None)]
         if g1 < b:
-            last = max(before, key=lambda mk: mk[0])
-            marks.append((g1, last[1], last[2]))
+            marks.append((g1, resume[1], resume[2]))
     marks.sort(key=lambda mk: mk[0])
     marks = [mk for k, mk in enumerate(marks) if k + 1 == len(marks) or marks[k + 1][0] > mk[0]]
     out: list[Shot] = []
@@ -430,8 +474,10 @@ def shots_for(members: list[Member], beats: list[tuple[float, dict]], a: float, 
             if j == 0:
                 out.append(Shot(s0, s1, kind, target, False))
                 continue
-            subject = target if target and moving(target, (s0 + s1) / 2) else next(
-                (m for m in members if moving(m, (s0 + s1) / 2)), None
+            subject = (
+                target
+                if target and moving(target, (s0 + s1) / 2)
+                else next((m for m in members if moving(m, (s0 + s1) / 2)), None)
             )
             prev = out[-1].kind
             if subject is None:
@@ -509,28 +555,56 @@ def particle_shapes(kind: str, rng: random.Random, water: bool):  # noqa: ANN201
     top, bottom = ART_TOP + 20, HEIGHT - 20
     if kind == "wind":
         ps = [(rng.uniform(0, 1300), rng.uniform(top, BOX[1]), rng.uniform(380, 620)) for _ in range(18)]
-        return lambda t: ([[((x + v * t) % 1300 - 110, y), ((x + v * t) % 1300 - 40, y)] for x, y, v in ps], [])
+        return lambda t: (
+            [[((x + v * t) % 1300 - 110, y), ((x + v * t) % 1300 - 40, y)] for x, y, v in ps],
+            [],
+        )
     if kind in ("snow", "dust"):
         fall, side, r = (70, 18, 5) if kind == "snow" else (-12, 70, 3)
         ps = [(rng.uniform(0, WIDTH), rng.uniform(top, bottom), rng.random()) for _ in range(60)]
         span = bottom - top
-        return lambda t: ([], [
-            ((x + side * t + 12 * math.sin(3 * t + 6 * ph)) % WIDTH, top + (y - top + fall * t) % span, r, r)
-            for x, y, ph in ps
-        ])
+        return lambda t: (
+            [],
+            [
+                (
+                    (x + side * t + 12 * math.sin(3 * t + 6 * ph)) % WIDTH,
+                    top + (y - top + fall * t) % span,
+                    r,
+                    r,
+                )
+                for x, y, ph in ps
+            ],
+        )
     if kind == "bubbles":
         lo = WATER_Y + 20 if water else top
         ps = [(rng.uniform(*X_RANGE), rng.random(), rng.uniform(5, 10)) for _ in range(30)]
-        return lambda t: ([], [
-            (x + 8 * math.sin(4 * t + 9 * ph), bottom - ((ph * (bottom - lo) + 90 * t) % (bottom - lo)), r, r)
-            for x, ph, r in ps
-        ])
+        return lambda t: (
+            [],
+            [
+                (
+                    x + 8 * math.sin(4 * t + 9 * ph),
+                    bottom - ((ph * (bottom - lo) + 90 * t) % (bottom - lo)),
+                    r,
+                    r,
+                )
+                for x, ph, r in ps
+            ],
+        )
     if kind == "ripples":
         spots = [(rng.uniform(150, 930), WATER_Y + rng.uniform(-6, 6), rng.random()) for _ in range(4)]
-        return lambda t: ([], [
-            (x, y, 20 + 110 * ((t / 2.4 + ph + j / 3) % 1), (20 + 110 * ((t / 2.4 + ph + j / 3) % 1)) * 0.18)
-            for x, y, ph in spots for j in range(3)
-        ])
+        return lambda t: (
+            [],
+            [
+                (
+                    x,
+                    y,
+                    20 + 110 * ((t / 2.4 + ph + j / 3) % 1),
+                    (20 + 110 * ((t / 2.4 + ph + j / 3) % 1)) * 0.18,
+                )
+                for x, y, ph in spots
+                for j in range(3)
+            ],
+        )
     if kind == "splash":
         return lambda t: ([], splash(t, (WIDTH / 2, WATER_Y), rng=random.Random(7)))
     return lambda t: ([], [])
@@ -603,7 +677,9 @@ class Scene:
         gx, gy = FOCUS[0] - pitch * cols / 2, (BOX[0] + BOX[1]) / 2 - pitch * rows / 2
         aspect = m.sprite.w / m.sprite.h
         height = min(pitch * 0.7, pitch * 0.7 / aspect)
-        self.cells = [(gx + (k % cols) * pitch, gy + (k // cols) * pitch, pitch * 0.9) for k in range(rows * cols)]
+        self.cells = [
+            (gx + (k % cols) * pitch, gy + (k // cols) * pitch, pitch * 0.9) for k in range(rows * cols)
+        ]
         m.insts = [Inst(x + pitch / 2, y + pitch * 0.85, height, 0.0) for x, y, _ in self.cells]
         order = rng.sample(range(rows * cols), fill)
         span = max(0.5, (self.b - start) * 0.7)
@@ -615,7 +691,8 @@ class Scene:
     def crack_moving(self, t: float) -> bool:
         return any(
             s is not None and s.piece is not None and 0 < s.piece[1] < self.members[i].insts[k].height * 1.09
-            for i, m in enumerate(self.members) for k in range(len(m.insts))
+            for i, m in enumerate(self.members)
+            for k in range(len(m.insts))
             for s in [state(m, k, t)]
         )
 
@@ -623,8 +700,11 @@ class Scene:
         return self.locate is not None and self.locate[1][0] <= t < self.locate[1][1]
 
     def ghost_on(self, t: float) -> bool:
-        return any(state(m, k, t) is not None and state(m, k, t).tone == "ghost"
-                   for m in self.members for k in range(len(m.insts)))
+        return any(
+            state(m, k, t) is not None and state(m, k, t).tone == "ghost"
+            for m in self.members
+            for k in range(len(m.insts))
+        )
 
     # ----- numpy sprite layer -----
 
@@ -637,8 +717,10 @@ class Scene:
         for place in PLACE_ORDER:
             if place == "on_water" and self.water:
                 r0 = int(wl - LINE_PX * cam.z / 2 / LAYER_DIV)
-                layer[max(0, r0): max(0, r0 + max(1, round(LINE_PX * cam.z / LAYER_DIV)))] = (
-                    *sprites.rgb(PAL["line"]), 255)
+                layer[max(0, r0) : max(0, r0 + max(1, round(LINE_PX * cam.z / LAYER_DIV)))] = (
+                    *sprites.rgb(PAL["line"]),
+                    255,
+                )
             for m in self.members:
                 if m.place != place:
                     continue
@@ -648,21 +730,34 @@ class Scene:
                     if s is not None and s.scale > 0.01:
                         self._draw_inst(layer, m, inst, s, cam, tint)
 
-    def _draw_inst(self, layer: np.ndarray, m: Member, inst: Inst, s: State, cam: Cam,
-                   tint: float | None) -> None:
+    def _draw_inst(
+        self, layer: np.ndarray, m: Member, inst: Inst, s: State, cam: Cam, tint: float | None
+    ) -> None:
         sp = m.sprite
         size = inst.height * s.scale / sp.h  # world px per sprite px
         anchor = np.array([sp.w / 2, sp.h])
         origin = np.array([s.x, s.y])
         if s.piece is None:
-            sprites.draw(layer, sp.mips(s.tone, "whole", s.crack), affine(origin, size, s.rot, anchor, cam), tint)
+            sprites.draw(
+                layer, sp.mips(s.tone, "whole", s.crack), affine(origin, size, s.rot, anchor, cam), tint
+            )
             return
-        sprites.draw(layer, sp.mips(s.tone, "main", sprites.CRACK_STEPS), affine(origin, size, s.rot, anchor, cam), tint)
+        sprites.draw(
+            layer,
+            sp.mips(s.tone, "main", sprites.CRACK_STEPS),
+            affine(origin, size, s.rot, anchor, cam),
+            tint,
+        )
         tilt, drop = s.piece
         pivot = np.array([sp.pivot_x, sp.h])
         lin = rot2(s.rot) * size
         p_origin = origin + lin @ (pivot - anchor) + np.array([0.0, drop])
-        sprites.draw(layer, sp.mips(s.tone, "piece", sprites.CRACK_STEPS), affine(p_origin, size, s.rot + tilt, pivot, cam), tint)
+        sprites.draw(
+            layer,
+            sp.mips(s.tone, "piece", sprites.CRACK_STEPS),
+            affine(p_origin, size, s.rot + tilt, pivot, cam),
+            tint,
+        )
 
     # ----- ASS -----
 
@@ -688,9 +783,13 @@ class Scene:
                     s = state(m, i, t)
                     if s is not None and abs(s.x - inst.x) > 2 and any(seg[1] == "slide" for seg in m.segs):
                         y = inst.y - 3
-                        trails.append(stroke([cam(inst.x, y), cam(s.x, y)], max(4.0, inst.height * 0.05) * cam.z))
+                        trails.append(
+                            stroke([cam(inst.x, y), cam(s.x, y)], max(4.0, inst.height * 0.05) * cam.z)
+                        )
                 if trails:
-                    evs.append(shape(t0, t1, U_TRAIL, "".join(trails), PAL["accent"] if m.accent else PAL["line"]))
+                    evs.append(
+                        shape(t0, t1, U_TRAIL, "".join(trails), PAL["accent"] if m.accent else PAL["line"])
+                    )
         return evs
 
     def over_events(self) -> list[str]:
@@ -744,7 +843,13 @@ class Scene:
         info, (g0, _) = self.locate
         p = globe.paths(info, t - g0, FOCUS)
         evs = [
-            shape(t0, t1, O_GLOBE_BG, poly([(0, ART_TOP), (WIDTH, ART_TOP), (WIDTH, HEIGHT), (0, HEIGHT)]), PAL["bg"]),
+            shape(
+                t0,
+                t1,
+                O_GLOBE_BG,
+                poly([(0, ART_TOP), (WIDTH, ART_TOP), (WIDTH, HEIGHT), (0, HEIGHT)]),
+                PAL["bg"],
+            ),
             shape(t0, t1, O_GLOBE, p["disc"], PAL["bg"], PAL["line"], LINE_PX),
             shape(t0, t1, O_GLOBE, p["land"], PAL["bg"], PAL["line"], 1.5),
         ]
@@ -772,15 +877,26 @@ class Scene:
         if self.spec["counter_kind"] == "none":
             return []
         palette = overlays.Palette(PAL["accent"], PAL["line"], PAL["bg"])
-        evs = overlays.count_up_events(self.spec["counter_kind"], self.spec["counter_value"], self.counter_t,
-                                       self.b, pos=COUNTER_POS, font_size=COUNTER_SIZE, palette=palette)
+        evs = overlays.count_up_events(
+            self.spec["counter_kind"],
+            self.spec["counter_value"],
+            self.counter_t,
+            self.b,
+            pos=COUNTER_POS,
+            font_size=COUNTER_SIZE,
+            palette=palette,
+        )
         label = self.spec.get("counter_label", "")
         if label:
             size = diagram._fit([label], COUNTER_LABEL_SIZE, COUNTER_LABEL_W)
             assert size >= constants.DIAGRAM_LABEL_MIN_PX, f"label too small: {label} at {size}px"
             x, y = COUNTER_LABEL_POS
             block = f"{{\\an5\\q2\\pos({x},{y})\\fs{size}\\1c{ass_colour(PAL['line'])}\\bord0\\shad0}}"
-            evs.append(dialogue(self.counter_t, self.b, TEXT_LAYER, block + escape_ass_text(label.upper()), CARD_STYLE))
+            evs.append(
+                dialogue(
+                    self.counter_t, self.b, TEXT_LAYER, block + escape_ass_text(label.upper()), CARD_STYLE
+                )
+            )
         return evs
 
 
@@ -809,8 +925,10 @@ def camera_runs(cams: dict[int, Cam]) -> list[tuple[int, int, Cam]]:
 
 def theory_tag(a: float, b: float) -> str:
     x, y = THEORY_POS
-    block = (f"{{\\an5\\pos({x},{y})\\fs{THEORY_SIZE}\\fsp8\\1c{ass_colour(PAL['ghost'])}"
-             f"\\3c{ass_colour(PAL['ghost'])}\\bord0\\shad0}}")
+    block = (
+        f"{{\\an5\\pos({x},{y})\\fs{THEORY_SIZE}\\fsp8\\1c{ass_colour(PAL['ghost'])}"
+        f"\\3c{ass_colour(PAL['ghost'])}\\bord0\\shad0}}"
+    )
     return dialogue(a, b, TEXT_LAYER, block + "THEORY", CARD_STYLE)
 
 
@@ -820,7 +938,9 @@ def statement(text_: str, a: float, b: float) -> list[str]:
     evs = diagram.statement_events(text_, a, b)
     joined = "\n".join(evs)
     assert not evs or (old_text in joined and old_acc in joined), "statement colours changed upstream"
-    return [e.replace(old_text, ass_colour(PAL["line"])).replace(old_acc, ass_colour(PAL["accent"])) for e in evs]
+    return [
+        e.replace(old_text, ass_colour(PAL["line"])).replace(old_acc, ass_colour(PAL["accent"])) for e in evs
+    ]
 
 
 # ---------- checks ----------
@@ -848,7 +968,9 @@ def check_camera(sc: Scene, where: str) -> None:
     for sh in sc.shots:
         assert sh.t1 - sh.t0 <= SHOT_MAX_S + 1e-6, f"{where}: shot {sh.kind} {sh.t1 - sh.t0:.2f}s"
         if sh.kind in ("pull_out", "follow") and not sh.auto:
-            assert sh.target and moving(sh.target, sh.t0, 0.5), f"{where}: {sh.kind} at {sh.t0:.2f}s on a still subject"
+            assert sh.target and moving(sh.target, sh.t0, 0.5), (
+                f"{where}: {sh.kind} at {sh.t0:.2f}s on a still subject"
+            )
     keys = sorted(sc.cams)
     for k0, k1 in zip(keys, keys[1:], strict=False):
         c0, c1 = sc.cams[k0], sc.cams[k1]
@@ -882,8 +1004,9 @@ def sprite_loader(cast: list[dict], folder: Path | None, keyed: Path | None, rep
     return get
 
 
-def build(spec: dict, script: Script, timings: list[WordTiming], windows: list[tuple[float, float]],
-          sprite_of) -> tuple[list[Scene], str, str, dict]:  # noqa: ANN001
+def build(
+    spec: dict, script: Script, timings: list[WordTiming], windows: list[tuple[float, float]], sprite_of
+) -> tuple[list[Scene], str, str, dict]:  # noqa: ANN001
     words = [norm(w) for w in script.narration_words()]
     scenes, under, over, info = [], [], [], {"cues": [], "shots": [], "events_under": 0, "events_over": 0}
     ranges = word_ranges(script)
@@ -897,7 +1020,9 @@ def build(spec: dict, script: Script, timings: list[WordTiming], windows: list[t
         under += u
         over += o
         scenes.append(scene)
-        info["cues"].append([[bt["cue"], round(t, 2)] for bt, t in zip(s["beats"], times["beats"], strict=True)])
+        info["cues"].append(
+            [[bt["cue"], round(t, 2)] for bt, t in zip(s["beats"], times["beats"], strict=True)]
+        )
         info["shots"].append([[sh.kind, round(sh.t1 - sh.t0, 2), sh.auto] for sh in scene.shots])
     info["events_under"], info["events_over"] = len(under), len(over)
     info["longest_shot_s"] = max(d for sc in info["shots"] for _, d, _ in sc)
@@ -919,9 +1044,17 @@ def coverage() -> dict:
     """Every place, motion, camera and frame, a crack in water, a grid, each globe kind and each counter
     format, built and checked with synthetic sprites, so no path is first reached after the freeze."""
     motions, cams_ = BEAT_ENUMS["motion"], BEAT_ENUMS["camera"]
-    places = [("globe_state", "California"), ("globe_country", "Antarctica"), ("globe_marine", "South Pacific Ocean")]
-    counters = [("counter", "3,219", "kilometres apart"), ("percent", "95%", "still unexplored"),
-                ("counter", "224 m", "meters"), ("none", "", "")]
+    places = [
+        ("globe_state", "California"),
+        ("globe_country", "Antarctica"),
+        ("globe_marine", "South Pacific Ocean"),
+    ]
+    counters = [
+        ("counter", "3,219", "kilometres apart"),
+        ("percent", "95%", "still unexplored"),
+        ("counter", "224 m", "meters"),
+        ("none", "", ""),
+    ]
     synthetic = {}
 
     def sprite_of(cast_id: str) -> sprites.Sprite:
@@ -931,16 +1064,35 @@ def coverage() -> dict:
 
     total, t, timed, scenes = 0, 0.0, 0.0, []
     for i in range(max(len(motions), 12)):
-        members = [{"id": f"m{i}_{j}_{['rock', 'ice', 'ship', 'blob'][(i + j) % 4]}", "place": PLACES[(i + j) % len(PLACES)],
-                    "count": (1, 60, 3, 2)[(i + j) % 4], "accent": j == i % 2} for j in range(3)]
-        beats = [{"cue": "x", "camera": cams_[(i + j) % len(cams_)], "subject": members[j % 3]["id"],
-                  "motion": motions[(i + j) % len(motions)], "frame": "theory" if (i + j) % 4 == 3 else "fact"}
-                 for j in range(4)]
+        members = [
+            {
+                "id": f"m{i}_{j}_{['rock', 'ice', 'ship', 'blob'][(i + j) % 4]}",
+                "place": PLACES[(i + j) % len(PLACES)],
+                "count": (1, 60, 3, 2)[(i + j) % 4],
+                "accent": j == i % 2,
+            }
+            for j in range(3)
+        ]
+        beats = [
+            {
+                "cue": "x",
+                "camera": cams_[(i + j) % len(cams_)],
+                "subject": members[j % 3]["id"],
+                "motion": motions[(i + j) % len(motions)],
+                "frame": "theory" if (i + j) % 4 == 3 else "fact",
+            }
+            for j in range(4)
+        ]
         kind, value, label = counters[i % 4]
-        scene = {"ground": ENUMS["ground"][i % len(ENUMS["ground"])],
-                 "particles": ENUMS["particles"][i % len(ENUMS["particles"])],
-                 "members": members, "beats": beats, "counter_kind": kind, "counter_value": value,
-                 "counter_label": label}
+        scene = {
+            "ground": ENUMS["ground"][i % len(ENUMS["ground"])],
+            "particles": ENUMS["particles"][i % len(ENUMS["particles"])],
+            "members": members,
+            "beats": beats,
+            "counter_kind": kind,
+            "counter_value": value,
+            "counter_label": label,
+        }
         if i == 3:
             scene["ground"] = "water"
             beats[1].update(motion="crack", subject=members[1]["id"])
@@ -969,8 +1121,13 @@ def coverage() -> dict:
         n += 1
     timed = (time.perf_counter() - started) / max(n, 1)
     real = sum(s.real for s in synthetic.values())
-    return {"scenes": len(scenes), "events": total, "layer_ms_per_frame": round(timed * 1000, 1),
-            "synthetic_sprites_keyed": real, "synthetic_fallbacks": len(synthetic) - real}
+    return {
+        "scenes": len(scenes),
+        "events": total,
+        "layer_ms_per_frame": round(timed * 1000, 1),
+        "synthetic_sprites_keyed": real,
+        "synthetic_fallbacks": len(synthetic) - real,
+    }
 
 
 def synthetic_sprite(cast_id: str) -> sprites.Sprite:
@@ -979,7 +1136,7 @@ def synthetic_sprite(cast_id: str) -> sprites.Sprite:
     img = sprites.glyph_image(sprites.glyph_for(cast_id))
     img += np.random.default_rng(len(cast_id)).normal(0, 6, img.shape).astype(np.float32)
     if "blob" in cast_id:
-        img = img[int(img.shape[0] * 0.6):]
+        img = img[int(img.shape[0] * 0.6) :]
     alpha, line, checks = sprites.key(np.clip(img, 0, 255))
     if not checks["ok"]:
         alpha, line, _ = sprites.key(sprites.glyph_image(sprites.glyph_for("blob")))
@@ -992,8 +1149,14 @@ def freeze_report() -> dict:
     if not FREEZE_FILE.is_file():
         return {"sha": None, "diff": None, "ok": True, "frozen": False}
     sha = FREEZE_FILE.read_text(encoding="utf-8").strip()
-    diff = subprocess.run(["git", "diff", "--stat", sha, "--", "spike/toon/*.py"], cwd=ROOT,
-                          capture_output=True, text=True, timeout=60, check=True).stdout
+    diff = subprocess.run(
+        ["git", "diff", "--stat", sha, "--", "spike/toon/*.py"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=True,
+    ).stdout
     return {"sha": sha, "diff": diff, "ok": diff == "", "frozen": True}
 
 
@@ -1008,7 +1171,9 @@ def scene_starts(script: Script, timings: list[WordTiming]) -> list[float]:
 def voice_for(script: Script, folder: Path, dry: bool) -> tuple[list[WordTiming], float]:
     words = script.narration_words()
     if dry:
-        timings = [WordTiming(word=w, start=i * FAKE_WORD_S, end=(i + 1) * FAKE_WORD_S) for i, w in enumerate(words)]
+        timings = [
+            WordTiming(word=w, start=i * FAKE_WORD_S, end=(i + 1) * FAKE_WORD_S) for i, w in enumerate(words)
+        ]
         return timings, len(words) * FAKE_WORD_S + 0.5
     from pipeline.voice import align, kokoro  # runner only: torch and stable-ts
 
@@ -1032,8 +1197,9 @@ def dark_captions(ass: str) -> str:
 # ---------- FFmpeg ----------
 
 
-def render_args(under: Path, over: Path, captions: Path, voice: Path, out: Path, measured: dict[str, str],
-                n_frames: int) -> list[str]:
+def render_args(
+    under: Path, over: Path, captions: Path, voice: Path, out: Path, measured: dict[str, str], n_frames: int
+) -> list[str]:
     fonts = f":fontsdir={compose.subtitles_filter_value(ROOT / FONTS_DIR)}"
 
     def subs(p: Path) -> str:
@@ -1041,30 +1207,76 @@ def render_args(under: Path, over: Path, captions: Path, voice: Path, out: Path,
 
     lw, lh = WIDTH // LAYER_DIV, (HEIGHT - ART_TOP) // LAYER_DIV
     scale = f"scale={WIDTH}:{HEIGHT - ART_TOP}," if LAYER_DIV != 1 else ""
-    graph = (f"[0:v]{subs(under)}[u];[1:v]{scale}format=rgba[s];"
-             f"[u][s]overlay=0:{ART_TOP}:alpha=premultiplied:eof_action=pass[o];"
-             f"[o]{subs(over)},{subs(captions)}[v]")
+    graph = (
+        f"[0:v]{subs(under)}[u];[1:v]{scale}format=rgba[s];"
+        f"[u][s]overlay=0:{ART_TOP}:alpha=premultiplied:eof_action=pass[o];"
+        f"[o]{subs(over)},{subs(captions)}[v]"
+    )
     loud = f"loudnorm=I={constants.LOUDNESS_LUFS:g}:TP={constants.TRUE_PEAK_DBTP:g}"
     loud += "".join(f":{k}={v}" for k, v in measured.items()) + ":linear=true"
     return [
-        "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
-        "-f", "lavfi", "-i", f"color=c=0x{PAL['bg']}:s={WIDTH}x{HEIGHT}:r={FPS}:d={n_frames / FPS:.4f}",
-        "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{lw}x{lh}", "-r", str(FPS), "-i", "pipe:0",
-        "-i", str(voice),
-        "-filter_complex", graph, "-map", "[v]", "-map", "2:a", "-af", loud,
-        "-frames:v", str(n_frames),
-        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(FPS),
-        "-c:a", "aac", "-b:a", constants.AUDIO_BITRATE, "-ar", str(constants.AUDIO_SAMPLE_RATE_HZ),
+        "ffmpeg",
+        "-hide_banner",
+        "-loglevel",
+        "error",
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        f"color=c=0x{PAL['bg']}:s={WIDTH}x{HEIGHT}:r={FPS}:d={n_frames / FPS:.4f}",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgba",
+        "-s",
+        f"{lw}x{lh}",
+        "-r",
+        str(FPS),
+        "-i",
+        "pipe:0",
+        "-i",
+        str(voice),
+        "-filter_complex",
+        graph,
+        "-map",
+        "[v]",
+        "-map",
+        "2:a",
+        "-af",
+        loud,
+        "-frames:v",
+        str(n_frames),
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-r",
+        str(FPS),
+        "-c:a",
+        "aac",
+        "-b:a",
+        constants.AUDIO_BITRATE,
+        "-ar",
+        str(constants.AUDIO_SAMPLE_RATE_HZ),
         str(out),
     ]
 
 
 def render_ffmpeg(scenes: list[Scene], files: dict[str, Path], out: Path, n_frames: int, log: Path) -> dict:
     """Loudnorm pass 1, then one FFmpeg call fed the sprite layer on stdin. Returns timing numbers."""
-    measure = subprocess.run(compose.build_measure_args(files["voice"]), capture_output=True, text=True,
-                             encoding="utf-8", errors="replace", timeout=constants.COMPOSE_TIMEOUT_S, check=True)
+    measure = subprocess.run(
+        compose.build_measure_args(files["voice"]),
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+        timeout=constants.COMPOSE_TIMEOUT_S,
+        check=True,
+    )
     measured = compose.parse_loudnorm_json(measure.stderr)
-    args = render_args(files["under"], files["over"], files["captions"], files["voice"], out, measured, n_frames)
+    args = render_args(
+        files["under"], files["over"], files["captions"], files["voice"], out, measured, n_frames
+    )
     started, layer_s = time.perf_counter(), 0.0
     with log.open("w", encoding="utf-8") as err:
         proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=err)
@@ -1093,8 +1305,26 @@ def render_ffmpeg(scenes: list[Scene], files: dict[str, Path], out: Path, n_fram
 def grab(video: Path, t: float) -> np.ndarray:
     """The frame at `t` at half size, as an rgb24 array."""
     w, h = WIDTH // 2, HEIGHT // 2
-    args = ["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-ss", f"{t:.3f}", "-i", str(video),
-            "-frames:v", "1", "-vf", f"scale={w}:{h}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+    args = [
+        "ffmpeg",
+        "-hide_banner",
+        "-nostdin",
+        "-loglevel",
+        "error",
+        "-ss",
+        f"{t:.3f}",
+        "-i",
+        str(video),
+        "-frames:v",
+        "1",
+        "-vf",
+        f"scale={w}:{h}",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgb24",
+        "-",
+    ]
     out = subprocess.run(args, capture_output=True, timeout=120, check=True).stdout
     assert len(out) == w * h * 3, f"frame at {t}: {len(out)} bytes"
     return np.frombuffer(out, np.uint8).reshape(h, w, 3)
@@ -1109,8 +1339,12 @@ def write_png(path: Path, img: np.ndarray) -> None:
         return len(data).to_bytes(4, "big") + body + zlib.crc32(body).to_bytes(4, "big")
 
     ihdr = w.to_bytes(4, "big") + h.to_bytes(4, "big") + bytes([8, 2, 0, 0, 0])
-    path.write_bytes(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(raw, 6))
-                     + chunk(b"IEND", b""))
+    path.write_bytes(
+        b"\x89PNG\r\n\x1a\n"
+        + chunk(b"IHDR", ihdr)
+        + chunk(b"IDAT", zlib.compress(raw, 6))
+        + chunk(b"IEND", b"")
+    )
 
 
 def fill_box(img: np.ndarray) -> dict:
@@ -1122,8 +1356,11 @@ def fill_box(img: np.ndarray) -> dict:
     if not len(xs):
         return {"box": None, "width_share": 0.0, "spans_500_1400": False}
     box = [int(xs.min()) * 2, (int(ys.min()) + top) * 2, int(xs.max()) * 2 + 1, (int(ys.max()) + top) * 2 + 1]
-    return {"box": box, "width_share": round((box[2] - box[0]) / WIDTH, 3),
-            "spans_500_1400": box[1] <= 500 and box[3] >= 1400}
+    return {
+        "box": box,
+        "width_share": round((box[2] - box[0]) / WIDTH, 3),
+        "spans_500_1400": box[1] <= 500 and box[3] >= 1400,
+    }
 
 
 def evidence(video: Path, tag: str, windows: list[tuple[float, float]], out: Path) -> list[dict]:
@@ -1137,15 +1374,37 @@ def evidence(video: Path, tag: str, windows: list[tuple[float, float]], out: Pat
         frames = [grab(video, a + 0.3 + k * gap) for k in range(STRIP_N)]
         write_png(out / f"{tag}_strip_s{i + 1}.png", np.concatenate([f[::2, ::2] for f in frames], 1))
         edge = settled[i][:, [0, -1]].astype(np.int32).sum(axis=2) < 60
-        report.append({"scene": i + 1, "fill": fill_box(settled[i]), "edge_black_share": round(float(edge.mean()), 4),
-                       "changed_px_per_step": [int(np.count_nonzero(np.any(frames[k] != frames[k - 1], axis=2)))
-                                               for k in range(1, STRIP_N)]})
+        report.append(
+            {
+                "scene": i + 1,
+                "fill": fill_box(settled[i]),
+                "edge_black_share": round(float(edge.mean()), 4),
+                "changed_px_per_step": [
+                    int(np.count_nonzero(np.any(frames[k] != frames[k - 1], axis=2)))
+                    for k in range(1, STRIP_N)
+                ],
+            }
+        )
     return report
 
 
 def probe(path: Path) -> dict[str, float]:
-    out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration:format=duration",
-                          "-of", "json", str(path)], capture_output=True, text=True, timeout=120, check=True).stdout
+    out = subprocess.run(
+        [
+            "ffprobe",
+            "-v",
+            "error",
+            "-show_entries",
+            "stream=codec_type,duration:format=duration",
+            "-of",
+            "json",
+            str(path),
+        ],
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=True,
+    ).stdout
     data = json.loads(out)
     streams = {s["codec_type"]: float(s["duration"]) for s in data["streams"]}
     return {**streams, "container": float(data["format"]["duration"])}
@@ -1154,8 +1413,9 @@ def probe(path: Path) -> dict[str, float]:
 # ---------- run ----------
 
 
-def render_video(tag: str, spec_name: str, div: int, out: Path, dry: bool, sprite_dir: Path | None,
-                 voices: dict) -> dict:
+def render_video(
+    tag: str, spec_name: str, div: int, out: Path, dry: bool, sprite_dir: Path | None, voices: dict
+) -> dict:
     global LAYER_DIV
     LAYER_DIV = div
     spec, script = load_spec(spec_name)
@@ -1171,18 +1431,32 @@ def render_video(tag: str, spec_name: str, div: int, out: Path, dry: bool, sprit
     sprite_of = sprite_loader(spec["cast"], sprite_dir, keyed, sprite_report)
     scenes, under, over, info = build(spec, script, timings, windows, sprite_of)
     n_frames = round(voice_s * FPS)
-    files = {"under": folder / "under.ass", "over": folder / "over.ass", "captions": folder / f"captions_{tag}.ass",
-             "voice": folder / "voice.wav"}
+    files = {
+        "under": folder / "under.ass",
+        "over": folder / "over.ass",
+        "captions": folder / f"captions_{tag}.ass",
+        "voice": folder / "voice.wav",
+    }
     files["under"].write_text(under, encoding="utf-8")
     files["over"].write_text(over, encoding="utf-8")
     files["captions"].write_text(dark_captions(build_ass(timings)), encoding="utf-8")
     record: dict = {
-        "tag": tag, "script": script.id, "layer_div": div, "voice_s": round(voice_s, 2), "frames": n_frames,
-        "events_under": info["events_under"], "events_over": info["events_over"],
-        "under_mb": round(len(under.encode()) / 1e6, 2), "over_mb": round(len(over.encode()) / 1e6, 2),
-        "spec_chars": len(json.dumps({"cast": spec["cast"], "scenes": spec["scenes"]}, separators=(",", ":"))),
+        "tag": tag,
+        "script": script.id,
+        "layer_div": div,
+        "voice_s": round(voice_s, 2),
+        "frames": n_frames,
+        "events_under": info["events_under"],
+        "events_over": info["events_over"],
+        "under_mb": round(len(under.encode()) / 1e6, 2),
+        "over_mb": round(len(over.encode()) / 1e6, 2),
+        "spec_chars": len(
+            json.dumps({"cast": spec["cast"], "scenes": spec["scenes"]}, separators=(",", ":"))
+        ),
         "windows": [[round(a, 2), round(b, 2)] for a, b in windows],
-        "cues": info["cues"], "shots": info["shots"], "longest_shot_s": info["longest_shot_s"],
+        "cues": info["cues"],
+        "shots": info["shots"],
+        "longest_shot_s": info["longest_shot_s"],
         "sprites": sprite_report,
         "sprites_real": sum(r["real"] for r in sprite_report),
         "sprites_fallback": sum(not r["real"] for r in sprite_report),
@@ -1197,10 +1471,15 @@ def render_video(tag: str, spec_name: str, div: int, out: Path, dry: bool, sprit
     timing = render_ffmpeg(scenes, files, out / f"{tag}.mp4", n_frames, out / "logs" / f"{tag}.log")
     streams = probe(out / f"{tag}.mp4")
     gap = abs(streams["container"] - voice_s)
-    record.update(timing, budget_share=round(timing["compose_s"] / RENDER_BUDGET_S, 3),
-                  mp4_mb=round((out / f"{tag}.mp4").stat().st_size / 1e6, 2), streams=streams,
-                  container_gap_s=round(gap, 3), video_gap_s=round(abs(streams.get("video", 0) - voice_s), 3),
-                  sync_ok=gap <= constants.DURATION_MATCH_TOLERANCE_S)
+    record.update(
+        timing,
+        budget_share=round(timing["compose_s"] / RENDER_BUDGET_S, 3),
+        mp4_mb=round((out / f"{tag}.mp4").stat().st_size / 1e6, 2),
+        streams=streams,
+        container_gap_s=round(gap, 3),
+        video_gap_s=round(abs(streams.get("video", 0) - voice_s), 3),
+        sync_ok=gap <= constants.DURATION_MATCH_TOLERANCE_S,
+    )
     try:
         record["evidence"] = evidence(out / f"{tag}.mp4", tag, windows, out)
     except (AssertionError, OSError, subprocess.SubprocessError) as exc:  # keep the cost numbers
@@ -1214,8 +1493,13 @@ def main(argv: list[str]) -> int:
     (out / "logs").mkdir(parents=True, exist_ok=True)
     paint = sprite_dir / "paint.json" if sprite_dir else None
     summary: dict = {
-        "budget_s": RENDER_BUDGET_S, "voice": constants.VOICE_NAME, "speed": constants.VOICE_SPEED, "dry": dry,
-        "palette": PAL, "freeze": freeze_report(), "coverage": coverage(),
+        "budget_s": RENDER_BUDGET_S,
+        "voice": constants.VOICE_NAME,
+        "speed": constants.VOICE_SPEED,
+        "dry": dry,
+        "palette": PAL,
+        "freeze": freeze_report(),
+        "coverage": coverage(),
         "paint": json.loads(paint.read_text(encoding="utf-8")) if paint and paint.is_file() else None,
         "videos": [],
     }
@@ -1230,9 +1514,18 @@ def main(argv: list[str]) -> int:
             failed, record = True, {"tag": tag, "error": f"{type(exc).__name__}: {str(exc)[-1500:]}"}
         summary["videos"].append(record)
         (out / "results.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
-        print(tag, record.get("events_under"), record.get("events_over"), record.get("compose_s", "-"),
-              record.get("budget_share", "-"), record.get("sync_ok", "-"), record.get("sprites_real"),
-              record.get("sprites_fallback"), record.get("error", "")[:300], flush=True)
+        print(
+            tag,
+            record.get("events_under"),
+            record.get("events_over"),
+            record.get("compose_s", "-"),
+            record.get("budget_share", "-"),
+            record.get("sync_ok", "-"),
+            record.get("sprites_real"),
+            record.get("sprites_fallback"),
+            record.get("error", "")[:300],
+            flush=True,
+        )
     (out / "results.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print("freeze", summary["freeze"], "coverage", summary["coverage"], flush=True)
     return 1 if failed else 0

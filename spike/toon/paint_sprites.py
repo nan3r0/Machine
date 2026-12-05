@@ -70,7 +70,9 @@ def main(argv: list[str]) -> int:
     out = Path(argv[0])
     report = paint(out)
     (out / "paint.json").write_text(json.dumps(report, indent=1), encoding="utf-8")
-    print(json.dumps({k: report[k] for k in ("calls", "neurons", "quota_stop")}), len(report["flags"]), "flags")
+    print(
+        json.dumps({k: report[k] for k in ("calls", "neurons", "quota_stop")}), len(report["flags"]), "flags"
+    )
     return 0
 
 

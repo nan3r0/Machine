@@ -81,7 +81,9 @@ def _path(rings: list[np.ndarray], lon0: float, lat0: float, r: float, centre: t
     out = []
     for ring in rings:
         lon, lat = np.radians(ring[:, 0] - lon0), np.radians(ring[:, 1])
-        front = math.sin(math.radians(lat0)) * np.sin(lat) + math.cos(math.radians(lat0)) * np.cos(lat) * np.cos(lon)
+        front = math.sin(math.radians(lat0)) * np.sin(lat) + math.cos(math.radians(lat0)) * np.cos(
+            lat
+        ) * np.cos(lon)
         if (front < 0).all():
             continue
         xy = project(ring, lon0, lat0, r, *centre)
@@ -132,4 +134,7 @@ def _land(country: str) -> list[np.ndarray]:
 
 
 def _circle(centre: tuple[float, float], r: float, n: int = 64) -> list[tuple[float, float]]:
-    return [(centre[0] + r * math.cos(2 * math.pi * k / n), centre[1] + r * math.sin(2 * math.pi * k / n)) for k in range(n)]
+    return [
+        (centre[0] + r * math.cos(2 * math.pi * k / n), centre[1] + r * math.sin(2 * math.pi * k / n))
+        for k in range(n)
+    ]
