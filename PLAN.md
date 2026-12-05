@@ -101,7 +101,7 @@ flowchart TD
 │                                   │                                           │
 │  [B] DAILY                        ▼                                           │
 │   next script ─► Kokoro TTS ─► stable-ts align ─► .ass captions ──────┐       │
-│              └─► visuals: diagrams / committed Flux paintings ────────┤       │
+│              └─► visuals: diagrams / paintings / b-roll deferred ─────┤       │
 │                                                                       ▼       │
 │                                              FFmpeg render ─► QA gate         │
 │                                                                   │           │

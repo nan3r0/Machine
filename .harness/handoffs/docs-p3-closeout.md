@@ -8,10 +8,10 @@ done (docs only; owner questions below block nothing in this branch)
 
 ## What changed
 - PLAN.md
-  - Section 2 mermaid: Workflow A gains the `paint` job (Cloudflare Flux, `queue/images/id/n.jpg`) before the PR; Workflow B's visuals are libass diagrams (chart, steps) and committed paintings (story, map), b-roll shown as deferred (p3-plan D10). The ASCII line now reads "diagrams / committed Flux paintings", same width.
+  - Section 2 mermaid: Workflow A gains the `paint` job (Cloudflare Flux, `queue/images/id/n.jpg`) before the PR; Workflow B's visuals are libass diagrams (chart, steps) and committed paintings (story, map), b-roll shown as deferred (p3-plan D10). The ASCII line now reads "diagrams / paintings / b-roll deferred", same width.
   - Section 3: AI images row says only story and map scripts are painted, in Workflow A, committed for owner review, and the square painting is centre-cropped to 9:16 (F1, gate G2), replacing the blurred fill. Charts row: libass drawings, no Flux call, no drawing package (p3-plan D3, owner 2026-12-01, G6). Stock motion row marked "Deferred out of Phase 3 (D10)"; its terms are kept for if it returns.
   - Section 6 item 1, section 8 Workflow B step 4, section 10 Copyright row and section 11 Phase 3 Goal column: the template mapping, the render reading committed paintings with no API call, b-roll deferred, paintings under the standing paragraph in `assets/LICENSES.md` (owner, 2026-12-03). The Phase 3 Done-when column is unchanged.
-- PRD.md: line 24 rewritten to the current state (host slice replaced by Phase 3c, M0, M1, M1b and M2 passed, Phase 3 closes once R22.2's M1 evidence is recorded, R13.5 run 47451416305 with 3 of 4 scripts). R18 now names threat model v4.1 (signed off 2026-12-04) instead of v3.1.
+- PRD.md: line 24 rewritten to the current state (host slice replaced by Phase 3c, M0, M1, M1b and M2 passed, Phase 3 closes once R22.2's M1 evidence is recorded; R13.5's first run 47417689664 timed out and the rerun 47451416305 wrote 3 of 4 scripts). R18 now names threat model v4.1 (signed off 2026-12-04) instead of v3.1.
 - architecture.md: new section 1b (Phase 3c visuals: paint job, router, compose, with a flowchart). Section 2 layers table gains the visuals modules, and the "imports only point upward" sentence is replaced by the real edges (compose imports router's `Shot` and `Reveal`; visuals use `render/captions_ass.escape_ass_text`). Section 4 gains four Phase 3c decisions (G4 a, libass diagrams, centre crop and Ken Burns, character retired) and the docs-check bullet lists all its checks (orchestrator open item, the old ":54"). Section 7: the word-count length bullet is removed (the syllable check exists), the bm_lewis fit bullet now gives the am_liam fit (`SPEECH_SYLLABLES_PER_MIN`, `SPEECH_FULL_STOP_PAUSE_S` at 0, largest residual 3.34 s), and "Workflow A stays disabled" now says it is active.
 - spec.md: section 2 gains the Phase 3 layout (`pipeline/visuals/*`, `assets/sets/`, `queue/images/`) and an import rule that matches the code; section 5 gains the Cloudflare secrets and paint job bullet; section 7 says Phase 3 adds no dependency.
 - docs/runbook.md: new section 8, Cloudflare and the paintings: token setup and scope, rotation, the daily quota, a prompt edit not repainting, deleting a painting, removing one already public. Sections 1 to 7 are not renumbered.
@@ -58,7 +58,7 @@ Owner: push `docs/p3-closeout`, open the PR with the body below, answer the owne
 1. B-roll: p3-plan D10 deferred it out of Phase 3. Retire it for good (drop the Pexels and Pixabay rows and nodes from PLAN.md), or keep it as a later phase? Until you say, PLAN.md marks it deferred.
 2. PLAN.md section 11, Phase 3 Done-when "Two videos on similar topics look clearly different": what evidence meets it? Suggested: the M1 renders (sample-65s and paint-demo) and the M1b diagram-demo render, which are different templates on different topics. The line is unchanged until you decide.
 3. R22.2 (M1): please confirm you watched the post-#267 sample-65s and paint-demo mp4s, and give the render.yml run ids (backlog line 88). Phase 3 closes once that is recorded.
-4. R13.5 asks for a PR with `SCRIPTS_PER_BATCH` scripts; run 47451416305 wrote 3 of 4 (blc1 left out, narration too short) and you approved PR #286 as the M2 pass. Does that count as R13.5 met, so Phase 2 can be called closed?
+4. R13.5 asks for a PR with `SCRIPTS_PER_BATCH` scripts; the rerun 47451416305 (after the first run 47417689664 timed out) wrote 3 of 4 (blc1 left out, narration too short) and you approved PR #286 as the M2 pass. Does that count as R13.5 met, so Phase 2 can be called closed?
 
 ## PR body
 Title: Phase 3 close-out docs
@@ -75,6 +75,6 @@ Owner questions (details in `.harness/handoffs/docs-p3-closeout.md`):
 1. Retire b-roll for good, or keep it deferred?
 2. What evidence meets the Phase 3 Done-when line?
 3. Confirm you watched the M1 mp4s and give the run ids (backlog line 88); Phase 3 closes after that.
-4. Does run 47451416305 (3 of 4 scripts) count as R13.5 met?
+4. Does the rerun 47451416305 (3 of 4 scripts) count as R13.5 met?
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
