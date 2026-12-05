@@ -4,7 +4,6 @@
     {"id": "rock", "prompt": "a large weathered desert rock, side view"},
     {"id": "ridge", "prompt": "a low rocky desert mountain ridge, side view, with clear space on both sides"},
     {"id": "ufo", "prompt": "a classic flying saucer UFO, side view, with a short cone of light just under it"},
-    {"id": "creature", "prompt": "a huge mysterious shaggy unknown beast, side view, walking"},
     {"id": "camera", "prompt": "a time-lapse camera on a tripod, side view"}
   ],
   "scenes": [
@@ -24,11 +23,9 @@
                {"cue": "what", "camera": "pull_out", "subject": "rock", "motion": "shake", "frame": "fact"}]},
     {"ground": "cracked", "particles": "wind", "counter_kind": "none",
      "members": [{"id": "rock", "place": "ground", "count": 1, "accent": true},
-                 {"id": "ufo", "place": "sky", "count": 1, "accent": false},
-                 {"id": "creature", "place": "ground", "count": 1, "accent": false}],
+                 {"id": "ufo", "place": "sky", "count": 1, "accent": false}],
      "beats": [{"cue": "explanations", "camera": "wide", "subject": "rock", "motion": "still", "frame": "fact"},
                {"cue": "supernatural", "camera": "wide", "subject": "ufo", "motion": "appear", "frame": "theory"},
-               {"cue": "complex", "camera": "follow", "subject": "creature", "motion": "slide", "frame": "theory"},
                {"cue": "winds", "camera": "wide", "subject": "rock", "motion": "still", "frame": "theory"}]},
     {"ground": "ice", "particles": "wind", "counter_kind": "none",
      "members": [{"id": "camera", "place": "horizon", "count": 1, "accent": false},
