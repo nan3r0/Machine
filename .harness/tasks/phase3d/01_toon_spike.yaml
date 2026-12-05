@@ -1,0 +1,53 @@
+id: p3d-toon-spike
+title: Throwaway runner spike - Funcheta-style line-art animation driven by a per-scene spec of fixed primitives, two full example videos
+depends_on: [p3c-diagram]
+role: architect
+notes: |
+  Plan: .harness/handoffs/p3d-toon-plan.md. Do not start before the owner answers its "Before the
+  spike starts" list (A1 to A4). Throwaway branch `spike/p3d-toon` from fresh origin/main,
+  push-triggered, never merged. No secrets, `contents: read`, zero Flux and zero Gemini calls
+  (unless the owner says yes to A3). FFmpeg, libass, numpy and Kokoro only; no Pillow, cairo or skia.
+  Before writing code, view the owner's reference stills in the main checkout's `out/reference/`
+  (funcheta-2 to 7 and notes.txt; `out/` is gitignored, `git worktree list` prints the main path first).
+  - Start from the diagram spike: `git show a19b0b0f092aafcbd3067468b1df2b1600815e51:<path>` for
+    `spike/diagram/render.py` (D1 palette, D2 caption rewrite, frame-method particles, font advance
+    parser, evidence grabs, results.json) and `.github/workflows/spike_diagram.yml`. Copy them to
+    `spike/toon/` and `spike_toon.yml`. Import pipeline helpers (ass_kit, captions_ass, compose,
+    kokoro, align, diagram.statement_events); never edit pipeline/.
+  - Spec: `spike/toon/spec.schema.json`, shaped as the writer's response schema would be (flat
+    objects, enums and short strings, no anyOf, no coordinates). Primitives and fields in the plan.
+  - Order, and the freeze: build and tune every primitive on script 1 (paint-demo). Commit with a
+    message holding "freeze". Then write script 2's spec (A2) with no change under `spike/toon/*.py`.
+    The run writes `git diff --stat <freeze sha> HEAD -- spike/toon/*.py` into results.json; it must
+    be empty. A primitive found missing for script 2 is reported, not added.
+  - Counters and labels use only numbers and words the script cites (narration or on_screen_text).
+    No derived numbers.
+  - No camera move inside a scene: shots are static and change only by cuts. All motion is the
+    subjects, particles, trails, fills and counters.
+  - Voice am_liam at VOICE_SPEED from constants, current captions as D1 and D2 variants of script 1
+    only; script 2 renders in the D2 look unless the owner picks otherwise.
+  - Record per video in results.json: compose seconds, share of RENDER_BUDGET_S, Dialogue events,
+    mp4 MB, sync within 2 frames, each spec's JSON size in characters, the freeze diff.
+  - Evidence per video: `<tag>.mp4`, `<tag>_shots.png` (one settled frame per scene), and per scene
+    an 8-frame strip 0.25 s apart; a check that the accent-pixel bounding box moves between strip
+    frames in every scene (subject motion, not a camera move) is recorded per scene.
+  - `--dry` mode as in the diagram spike: writes every .ass and runs the checks with fake word
+    timings and no FFmpeg, so the session can check it locally. Never run FFmpeg or torch locally.
+  Throwaway, so no locked tests and no acceptance test (spike precedent, as p3c-diagram-spike). The
+  handoff reaches main alone on `docs/p3d-toon-spike`.
+paths_allowed:
+  - spike/toon/**
+  - .github/workflows/spike_toon.yml
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3d-toon-plan.md
+  - .harness/handoffs/p3c-diagram-spike.md
+  - .harness/handoffs/p3c-replan-animation.md
+  - pipeline/visuals/diagram.py
+  - pipeline/visuals/ass_kit.py
+  - pipeline/render/compose.py
+  - tests/fixtures/scripts/paint-demo.json
+  - queue/approved/sample-65s.json
+  - lessons.md
+max_turns: 50
