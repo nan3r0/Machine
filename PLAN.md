@@ -35,7 +35,7 @@ flowchart TD
     subgraph GH[GitHub · private repo]
         direction TB
 
-        subgraph W1[Workflow A · Weekly script batch · Sun 06:00 UTC]
+        subgraph W1[Workflow A · Script batch · Wed and Sat 06:00 UTC]
             ING[Ingest sources<br/>sources/*.md + RSS / arXiv / news APIs] --> LED[(queue/ scripts<br/>used-fact ledger)]
             LED --> GEN[Gemini API · JSON mode<br/>generate N scripts]
             HOOK[(data/hook_stats.json)] --> GEN
@@ -210,7 +210,7 @@ Two layers, each with a clear job:
 3. **Rotating hook styles**, picked using `hook_stats.json`.
 4. **Distinctive voice** (Kokoro voice and speed chosen per series).
 5. **Human approval of every script** (the PR history is your evidence of oversight).
-6. **Moderate cadence:** start at 3–4/week; raise it only on good retention.
+6. **Cadence:** one video a day, 7 a week (owner decision 2026-12-04), fed by two Workflow A runs of 4 scripts.
 7. Set YouTube's **altered/synthetic content** disclosure when AI imagery looks realistic.
 
 ---
@@ -333,7 +333,7 @@ shorts-pipeline/                  # private GitHub repo
 | 0 · Admin (week 1) | Create the Google Cloud project (OAuth consent screen "In production"), IG Business account linked to a Facebook Page + Meta app with Facebook Login for Business, TikTok dev app with `video.upload` scope requested, Cloudflare account. No payment method anywhere | All keys stored in GitHub Secrets; TikTok scope approved |
 | 1 · Core render | Hand-written script JSON → voice → aligned .ass captions → FFmpeg MP4, **inside GitHub Actions** | A good 65 s video produced as a workflow artifact |
 | 2 · Scripts + fact-check | Workflow A opens a real PR with flagged scripts | 4 scripts per PR, flags readable on mobile |
-| 3 · Visual templates | Diagram (chart, steps) + Flux painting (story, map) templates; b-roll deferred (p3-plan D10) | Two videos on similar topics look clearly different |
+| 3 · Visual templates | Diagram (chart, steps) + Flux painting (story, map) templates; b-roll deferred (p3-plan D10) | Two videos on similar topics look clearly different. Evidence (owner, 2026-12-05): the M1 renders of sample-65s (run 47336044746) and paint-demo (run 47336099195) and the M1b render of diagram-demo (run 47346241028) |
 | 4 · Publishing | Workflow B publishes to YouTube, IG, TikTok inbox; weekly Instagram token refresh | Full loop runs with your PC off |
 | 5 · Analytics loop | Workflow C feeds hook stats | Hook choice shifts based on data |
 | 6 · Scale | Raise cadence, long-form compilations | Retention holds at the higher cadence |

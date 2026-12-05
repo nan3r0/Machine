@@ -306,6 +306,7 @@ Assumed by Claude (owner can overrule):
 - 2026-12-04: Owner approved the rewrite of R22.3 (M2 pass line) after p3c-phase-review F2; R19.3, R21.2 and R22.2 updated to the painted and diagram paths.
 - 2026-12-04: Owner set the cadence to one video a day, 7 a week, matching R18 (p3c-phase-review F1; `SCRIPTS_PER_BATCH` became 4 the same day, see below). This replaces the 2026-12-03 p3c-audit advice to keep 3 to 4 a week until monetisation; the YouTube inauthentic-content risk stays accepted, with painting style rotation and mixed scene types after go-live (backlog).
 - 2026-12-04: Owner chose two Workflow A runs a week, 4 scripts each (Wednesday and Saturday 06:00 UTC, about 3 days ahead of use), to fit the writer's free limit of 20 requests a day; 8 scripts a week against 7 published builds a small buffer. Planned as p4e-batch-split (`.harness/handoffs/p4e-batch-split-plan.md`). Assumed by Claude (owner can overrule): a batch's first script is due 3 days after its run, and each scripts PR is merged or closed before the next run, since a run cannot see an unmerged PR's scripts.
+- 2026-12-05: Owner accepted the M1 and M1b renders as the evidence for PLAN.md section 11's Phase 3 done-when line: sample-65s (run 47336044746), paint-demo (run 47336099195) and diagram-demo (run 47346241028).
 
 ## 8. Open questions
 
