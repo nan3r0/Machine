@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "id": "antikythera-mechanism",
+  "topic": "The Antikythera mechanism",
+  "template": "story",
+  "hook": "Divers pulled a decaying stone from an ancient shipwreck.",
+  "scenes": [
+    {
+      "narration": "In nineteen oh one, divers searched sunken wreckage off the Greek island of Antikythera. The ship had rested on the seabed since sixty BC.",
+      "on_screen_text": "A deep sea discovery",
+      "visual": {
+        "type": "story",
+        "data": {
+          "camera": "push_in",
+          "motion": "bubbles",
+          "image": "Closer to the same examination room table, glowing cross-sectional scans reveal concentric bronze cogwheels buried inside the stone. Eerie blue light and dim shadows across ancient metal edges. Empty open sky filling the upper third of the picture"
+        }
+      },
+      "source_fact_ids": [
+        601,
+        602
+      ]
+    },
+    {
+      "narration": "Among the ruins lay a crusted lump of rock and bronze. Scientists dated its creation between two hundred five and eighty seven BC.",
+      "on_screen_text": "Centuries beneath the sea",
+      "visual": {
+        "type": "story",
+        "data": {
+          "camera": "still",
+          "motion": "dust"
+        }
+      },
+      "source_fact_ids": [
+        603
+      ]
+    },
+    {
+      "narration": "Decades passed in silence. Then, in nineteen fifty one, science historian Derek de Solla Price began to suspect it was not a simple relic.",
+      "on_screen_text": "A forgotten anomaly",
+      "visual": {
+        "type": "story",
+        "data": {
+          "camera": "pan_left",
+          "motion": "dust"
+        }
+      },
+      "source_fact_ids": [
+        604
+      ]
+    },
+    {
+      "narration": "What was hiding inside this calcified rock? Advanced X-ray tomography and deep scanning finally pierced the corroded shell.",
+      "on_screen_text": "Looking deep inside",
+      "visual": {
+        "type": "story",
+        "data": {
+          "camera": "push_in"
+        }
+      },
+      "source_fact_ids": [
+        605
+      ]
+    },
+    {
+      "narration": "Beneath the grime, thirty surviving bronze gears appeared. Scans revealed an original system of thirty five intricately interlocking wheels.",
+      "on_screen_text": "Thirty surviving gears",
+      "visual": {
+        "type": "story",
+        "data": {
+          "camera": "still",
+          "overlay": {
+            "kind": "counter",
+            "label": "Bronze gears visible",
+            "value": "30"
+          }
+        }
+      },
+      "source_fact_ids": [
+        606
+      ]
+    },
+    {
+      "narration": "It was the oldest known analogue computer. Built to model the movements of the heavens, a rear dial even tracked the ancient Olympic Games.",
+      "on_screen_text": "The oldest analogue computer",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Down on the same mechanical artifact, exposed brass teeth and interlocking astronomical dials reflect warm amber lamplight. The atmosphere is quiet, haunting, and scholarly, surrounded by dark shadow.",
+          "camera": "pan_right",
+          "motion": "dust"
+        }
+      },
+      "source_fact_ids": [
+        607,
+        608
+      ]
+    },
+    {
+      "narration": "In 2021, researchers at University College London published a new reconstruction... of the entire mechanism. An ancient puzzle... finally assembled.",
+      "on_screen_text": "Rebuilt after two millennia",
+      "visual": {
+        "type": "story",
+        "data": {
+          "image": "Further down in the same dimly lit archive, a complete bronze reconstruction of the intricate calculating mechanism gleams silently under a solitary overhead light, framed by vast darkness.",
+          "camera": "push_in"
+        }
+      },
+      "source_fact_ids": [
+        609
+      ]
+    }
+  ],
+  "loop_line": "Yet it began when divers pulled a decaying stone from an ancient shipwreck.",
+  "title": "The Mystery of the Antikythera Mechanism",
+  "description": "How a calcified lump from a Roman-era shipwreck turned out to be the world's oldest analogue computer.",
+  "tags": [
+    "antikythera",
+    "archaeology",
+    "ancienthistory",
+    "mystery",
+    "technology"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-12-08"
+}
