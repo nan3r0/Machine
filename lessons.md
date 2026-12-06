@@ -532,3 +532,36 @@ How it was caught: timing the warning lines of the M2 log against GEMINI_TIMEOUT
 Fix: p4e-writer-timeout: the writer sends thinking level low, every HTTP attempt logs its outcome, seconds, request bytes and token counts, and "twice" is said only when both attempts timed out.
 Rule going forward: a client that retries logs every attempt (outcome and elapsed time), not only the final error. Each model's thinking level is chosen on purpose: set it, or note in constants why its default is fine.
 Test added: `tests/script/test_gemini_timing.py`.
+
+### 2026-12-05: M1 visual QA passed paintings that the owner saw as static
+What happened: the M1 renders (runs 47336044746 and 47336099195) passed visual QA, but the owner watched them and found the main painting static; only snow and particles moved.
+Why it happened (root cause, not symptom): the approved plan only ever moved the camera over a still painting (CHAIN_END_ZOOM 1.25 over shots of about 12 s, slowest mid-shot), and visual QA judged golden frames about 10 s apart, so it could not see motion at all. The owner's idea of animation (subjects moving, the camera following them) was never written as an acceptance line.
+How it was caught: the owner watching the mp4s for R22.2.
+Fix: Phase 3 reopened; the Funcheta-style toon spike (p3d-toon-spike) with subjects that move on their spoken word, and strip frames per scene for visual QA.
+Rule going forward: a visual milestone is judged from strip frames close together (motion) and the owner watching the mp4, never from sparse golden frames alone. "Animated" means the subject moves, not only the camera.
+Test added: none yet (spike); the toon spike records accent motion per scene in results.json.
+
+### 2026-12-05: the toon globe lit California late and silently dropped two cuts
+What happened: in toon round 2 (run 47534301097) the globe highlighted California 1.6 s after the word and covered the "Heavy" and "tracks" beats, so the animation lagged the narration with no failing check.
+Why it happened (root cause, not symptom): the locator opened on its cue word and animated to the highlight afterwards, and a beat under the globe lost its cut without an error.
+How it was caught: the owner watching Ph.mp4.
+Fix: round 2b opens the globe early so the place lights on its cue word, and `check_cues` fails the build when any beat or locate misses its word by more than one frame.
+Rule going forward: every timed visual is checked against the aligned word time; anything that cannot be placed is an error, never a silent shift or drop.
+Test added: `check_cues` in `spike/toon/render.py` (dry and real builds).
+
+### 2026-12-05: a Flux-spending spike push ran on a Saturday
+What happened: toon push A ran on Saturday 2026-12-05, the same UTC day weekly-scripts painted (run 47451416305), against the one-Flux-job-a-day rule.
+Why it happened (root cause, not symptom): the rule lives in the orchestrator's messages and the CSO note, not in the workflow; any push to the spike branch runs the paint job.
+How it was caught: the orchestrator checked the UTC date after the push.
+Fix: none needed for this run (6 calls, about 346 neurons, 15 h after the weekly paint). Pushes are now asked for with the allowed day stated first.
+Rule going forward: a Flux-spending push is requested only with its allowed UTC day; a future spike workflow gates its paint job on the weekday.
+Repeated: push A2 (run 47543674706) also ran on Saturday 2026-12-05, a few hours after the late weekly-scripts paint. Asking is not enough; the weekday gate is the real fix.
+Test added: none.
+
+### 2026-12-05: a theory visual showed a beast the narration never mentions
+What happened: in toon round 2c, paint-demo scene 3 showed a ghosted sabretooth on the word "complex", and it dragged a rock's sand groove as if pushed.
+Why it happened (root cause, not symptom): the spec writer turned an abstract word ("ranged from the supernatural to the complex") into an invented subject, and every ground subject with `slide` motion gets a trail.
+How it was caught: the owner watching P.mp4. The orchestrator's strip review had called it a planned beat because the spec listed it.
+Fix: round 2d drops the creature member, beat and cast entry from `paint-demo.spec.json`.
+Rule going forward: a theory beat depicts only a theory the narration names; reviewing a frame checks it against the narration, not only against the spec.
+Test added: none (spike spec; a dry check for this needs a list of named theories the script does not carry).

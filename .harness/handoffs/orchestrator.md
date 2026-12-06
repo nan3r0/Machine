@@ -26,11 +26,13 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-05, 42nd session, replaces all earlier State blocks)
-- Phases 1 and 2 are closed (2026-12-05); Phase 3 is open again. Owner decisions today: Phase 3 done-when evidence is the M1 renders (sample-65s 47336044746, paint-demo 47336099195) and M1b (diagram-demo 47346241028); owner watched both M1 mp4s, approved voice and text, rejected the motion as static (R22.2 not met; motion is working as coded but too subtle: CHAIN_END_ZOOM 1.25 over about 12 s shots, surge slow mid-shot; diagnosis in PRD decisions log); R13.5 reworded to allow flagged drops (Architect ruling) and met by run 47451416305; owner read PR #286 flags on mobile; stock b-roll (Pexels, Pixabay) retired.
-- Draft PR #288 `docs/p3-closeout` holds all of this: Phase 3 close-out docs (backlog rows 58, 71, 85, 87, 88 done), runbook section 8 Cloudflare, P3c-6 closed by the CSO, cadence lines in PLAN.md, R18 names threat model v4.1. Worktree `.claude/worktrees/agent-ac2ca5458df0871f7`. Owner: push, mark ready, merge.
+## State (2026-12-06, 43rd session end, replaces all earlier State blocks)
+- Phases 1 and 2 closed. Phase 3 open: owner rejected the M1 paintings as static (subjects must move). Stock b-roll retired. Owner goal recorded: Phase 6 standalone long-form YouTube videos (10 min or more, one story each), on `docs/longform-goal` (needs push and PR).
+- Toon spike (p3d-toon), owner-led. Round 2c reviewed and accepted; creature dropped in round 2d (`spike/p3d-toon-r2d`, freeze 8816c01, sample-65s spec, no code change). Push B ran Sunday 2026-12-06 (run 47604249894): paint 12 calls, 691 neurons, but the `hydrophone` prompt (sample-65s.spec.json line 5) got a Flux NSFW false positive (HTTP 400) and scene 2 has only that member, so B failed with "no member left". Paint-demo P and Ph passed (budget 0.40). The Flux cache does not persist between pushes, so each push repaints the whole cast. Next: Architect rewords the hydrophone prompt (spec only, freeze holds; e.g. a metal underwater sound sensor tube on a rope, no "microphone") and gives scene 2 a second member so one failed sprite cannot kill B; owner pushes Monday 2026-12-07 UTC or later (never Wed or Sat), about 12 calls and 691 neurons; review B (results.json, `B_shots.png`, strips sample only the first 2 s of a scene); owner go or no-go. Then round 3 look (backlog, PR #297): dark base, glowing orange, depth, 3 palettes; also owed after go: account label (`@dailymysteriesexplained`, claimed on YouTube and TikTok, Instagram not made) and sound design (CC0 library, cue-word effects).
+- Spike conditions (CSO note, PR #290): check spike_toon.yml controls before each Flux push; never merge or PR `spike/p3d-toon`; delete it at the end or roll the Cloudflare token. Plans: `.harness/handoffs/p3d-toon*.md`.
+- weekly-scripts: scripts PR #292 (2 of 4 written) is still open: owner approves its CI run, then merges or closes it before Wednesday 2026-12-09 (owner rule O1); check that Wednesday's run fires (crons run hours late). linear-b repeats facts across scenes, which the flags miss. Go-live still owed: fresh YouTube refresh token for the Daily Mysteries Explained channel (old shorts-uploader grant predates it; owner may revoke it), R17, rulesets, deny rules, re-enable `daily-publish` last.
+- Backlog: solid-background compose overrun (T1d 0.21 s past voice) needs a fix task with a regression test.
 - Owed to the CSO: threat-model.md still lists Pexels and Pixabay rows (lines about 61, 235, 236) as seeded or later work; b-roll is retired, so they can close. Runbook section 8 has four "owner to confirm" Cloudflare menu placeholders.
-- `weekly-scripts` is active (Wednesday and Saturday 06:00 UTC). Owner rule O1: merge or close each scripts PR before the next run. Next: go-live steps (R17, rulesets, deny rules, F8 retention, re-enable `daily-publish` last).
 - Main checkout has an uncommitted reformat of `.harness/config.yaml` (editor reflow, `profile: baseline` unchanged). Owner to keep or discard.
 - I cannot run `gh workflow run` or `git push`; the owner types them as `!cmd` (no space before `!`). When this session sits in a worktree, owner `!gh workflow enable` can be refused by the worktree guard; ExitWorktree (keep) first. Push every local commit BEFORE the owner merges a PR.
 - Session isolation: when this session sits in one worktree, git `-C` into another worktree is refused, and so is an owner `! git -C`. The owner pushes several branches at once from the current worktree: `! git push -u origin <branch> <branch> ...` (all worktrees share one repo). Switch worktrees with EnterWorktree `path` to verify a task.
@@ -40,17 +42,15 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 
 ## Open items
 Owner:
-- Push and merge each branch the orchestrator names. The Cloudflare secrets are already set; check `gh secret list` before asking for any secret. Dispatch `render.yml` for M1 (sample-65s, paint-demo) and M1b (diagram-demo) from the Actions page. Then R17 by hand, then re-enable `daily-publish`.
+- Push and merge each branch the orchestrator names. The Cloudflare secrets are already set; check `gh secret list` before asking for any secret. Then R17, then re-enable `daily-publish`.
 - Approve the Phase 4 audit. Confirm the credit line text ("Narrated with a synthetic voice." after the sources line).
 - Create the reusable harness skill (expand `graph-engineering` or new via `skill-creator` in an owner admin window; `~/.claude/skills` is protected) baking in the rules in HARNESS.md: caveman chat, ponytail code, model per role, rotation, one watcher, one review pass, round cap, phase-end policy, contracts-first locks, read-only reviewers, handoff Docs, Scribe close-out, $0 rule, limit pause, at most 2 parallel sessions.
-- Pin `huggingface_hub` in `requirements-heavy.txt` (outside any task's paths).
 - Decide on `git push` in the global deny list (see State).
-- Uninstall the stray `tests` package in global site-packages (backlog).
 
 Orchestrator:
 - Architect task owed: `test_captions_exact.py` accepts the frame centre or `CAPTION_POS_Y`; narrow it now that p3-compose is merged.
 - lessons.md entries for waves 4 to 7 were not written by the Scribe (its rules forbid it). Write them: p3-charts (plain-string ASS tags), p3-cards (measure real font widths), and the `plan/<id>-tests` branch rule.
 - Clean up stale worktrees under `.claude/worktrees/`. `git worktree remove` fails on path length: retry with `\\?\`.
 - Doc follow-ups not applied: architecture.md line 54 and HARNESS.md section 11 tree comment for `docs_check.py` (add handoff Docs sections, lessons entries, required headings).
-- Known risk: pip-audit ignores two setuptools 81.0.0 advisories and torch PYSEC-2025-194; drop the ignores when torch or torchaudio ships.
+-
 - Non-blocking follow-ups live in `.harness/backlog.md` (the owner picks which become tasks).
