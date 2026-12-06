@@ -565,3 +565,11 @@ How it was caught: the owner watching P.mp4. The orchestrator's strip review had
 Fix: round 2d drops the creature member, beat and cast entry from `paint-demo.spec.json`.
 Rule going forward: a theory beat depicts only a theory the narration names; reviewing a frame checks it against the narration, not only against the spec.
 Test added: none (spike spec; a dry check for this needs a list of named theories the script does not carry).
+
+### 2026-12-06: toon layout fixes were framed as one video's problems
+What happened: the owner's review of toon rounds 3 and 4 (runs 47680699238 and 47687390950) gave layout feedback on sample-65s frames: a caption pill covered the art, then a caption band below clipped the art into a short strip with hard cut edges, underwater subjects floated above the waterline, and counter labels were covered by subjects.
+Why it happened (root cause, not symptom): each fix was made and checked against the frames of the one video under review, and round 4 solved "captions never cover art" by shrinking the art zone, which traded one layout failure for several others.
+How it was caught: the owner watching B.mp4 and PA.mp4.
+Fix: round 5 returns the art to the full frame with plain-text captions over it, draws in-water subjects below the surface, and keeps counter labels clear. The changes live in the shared renderer, so every spec gets them.
+Rule going forward: owner feedback on layout, captions, water or labels is a rule for every video, so it goes into the shared renderer and its checks, never a per-spec patch. The art uses the full 1080x1920 frame; captions sit on top, top and bottom, as plain text without a box; in-water subjects sit below the surface; a counter label is never covered. Check each change against every spec (paint-demo and sample-65s), not just the one that prompted it.
+Test added: the overlap and clipping checks in round 5 (`spike/toon/test_band.py` replaced), run for every spec.
