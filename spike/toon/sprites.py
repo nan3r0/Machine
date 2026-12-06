@@ -356,14 +356,15 @@ def key(img: np.ndarray) -> tuple[np.ndarray, np.ndarray, dict]:
     border = np.ones((h, w), bool)
     border[ring:-ring, ring:-ring] = False
     opaque = alpha > 0.5
-    n = max(int(opaque.sum()), 1)
     line = luma < LINE_LUMA
-    rim = opaque & ~erode(opaque, 2)
+    inner = erode(opaque, 2)
+    rim = opaque & ~inner
     report = {
         "key": "".join(f"{round(float(c)):02X}" for c in k),
         "border_opaque_px": int((opaque & border).sum()),
         "opaque_share": round(float(opaque.mean()), 4),
-        "residue_share": round(float((opaque & (t > RESIDUE_T)).sum() / n), 4),
+        # inside the rim only: JPEG chroma fringe on the rim is not an unkeyed pocket (round 6)
+        "residue_share": round(float((inner & (t > RESIDUE_T)).sum() / max(1, int(inner.sum()))), 4),
         "rim_ink": round(float((line & rim).sum() / max(1, rim.sum())), 4),
     }
     report["ok"] = (

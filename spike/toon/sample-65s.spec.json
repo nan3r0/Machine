@@ -3,7 +3,7 @@
   "palette": "A",
   "cast": [
     {"id": "ship", "prompt": "a small ocean research ship, side view"},
-    {"id": "hydrophone", "prompt": "a metal underwater sound sensor tube hanging on a rope, side view"},
+    {"id": "hydrophone", "prompt": "a short chunky metal underwater sound sensor tube with a ribbed end cap, side view, a third of the image wide, no rope"},
     {"id": "submarine", "prompt": "a military submarine, side view"},
     {"id": "whale", "prompt": "a large whale swimming, side view"},
     {"id": "squid", "prompt": "a giant squid with long tentacles, side view"},

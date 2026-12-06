@@ -54,6 +54,18 @@ def cases() -> dict[str, tuple[np.ndarray, bool]]:
     res["white_card_on_green"] = (res["white_card_on_green"][0], False)
     box = sprites.glyph_image(sprites.glyph_for("camera"))  # an outlined box: a real subject, must pass
     res["box_subject"] = (np.clip(blur(box) + rng.normal(0, 4, box.shape), 0, 255).astype(np.float32), True)
+    key = np.array((20, 235, 30), np.float32)  # glyph_image's key
+    inner = sprites.erode(subject, 12)
+    iy, ix = (np.median(v) for v in np.nonzero(inner))
+    # round 6: a 4:2:0 JPEG decoded with nearest chroma upsampling (FFmpeg in CI) smears the key 1 to 2 px
+    # into every edge; that fringe must pass, while a key-tinted pocket inside the subject must not
+    for name, region, want_ok in (
+        ("edge_fringe", subject & ~sprites.erode(subject, 2), True),
+        ("tinted_pocket", inner & (np.hypot(yy - iy, xx - ix) <= 20), False),
+    ):
+        img = base.copy()
+        img[region] = 0.7 * img[region] + 0.3 * key
+        res[name] = (img, want_ok)
     return res
 
 

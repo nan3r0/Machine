@@ -1,4 +1,5 @@
-"""Round 5 regression: full-frame art under plain text, water, calendar, globe, grid and counter.
+"""Round 5 and 6 regression: full-frame art under plain text, water, calendar, globe, grid, counter, lines
+kept out of the captions, subjects filling the frame, and the sprite key.
 Run: pytest spike/toon/test_overlays.py"""
 
 import re
@@ -10,7 +11,7 @@ import pytest
 from pipeline import constants
 from pipeline.constants import FPS, HEIGHT, WIDTH
 from pipeline.render.captions_ass import build_ass
-from spike.toon import globe, render, sprites
+from spike.toon import globe, key_check, render, sprites
 
 # the CI run of round 4 lost these two sprites to the key check, so the ship became scene 2's hero
 CI_GONE = ("hydrophone", "submarine")
@@ -53,6 +54,20 @@ def test_check_catches_a_caption_on_a_subject() -> None:
     assert raised != captions
     with pytest.raises(AssertionError, match="caption .* covers"):
         render.check_overlays(scenes, under, over, raised, "raised")
+
+
+def test_check_catches_a_line_through_a_caption() -> None:
+    scenes, under, over, captions, _ = built("sample-65s.spec.json")
+    start, end, (_, y0, _, y1) = render.caption_rects(captions)[3]
+    y = (y0 + y1) / 2
+    wave = render.shape(start, end, render.U_GROUND, sprites.stroke([(0, y), (WIDTH, y + 4)], 3), "000000")
+    with pytest.raises(AssertionError, match="line crosses caption"):
+        render.check_overlays(scenes, under + wave + "\n", over, captions, "wave")
+    ring = render.outline(
+        start, end, render.O_RING, sprites.smooth(sprites.circle_pts(540, y, 60)), "000000", 3
+    )
+    with pytest.raises(AssertionError, match="line crosses caption"):
+        render.check_overlays(scenes, under, over + ring + "\n", captions, "ring")
 
 
 def test_check_catches_a_counter_label_on_a_subject_or_the_number() -> None:
@@ -155,4 +170,50 @@ def test_grid_is_large_centred_and_whole_in_every_frame() -> None:
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         assert min(xs) >= 0 and max(xs) <= WIDTH and min(ys) >= 0 and max(ys) <= HEIGHT
         assert abs((min(xs) + max(xs)) / 2 - WIDTH / 2) <= 2
-        assert max(xs) - min(xs) >= 420, f"grid only {max(xs) - min(xs):.0f} px wide"
+        assert max(xs) - min(xs) >= 440, f"grid only {max(xs) - min(xs):.0f} px wide"
+    m, side = sc.members[0], sc.cells[0][2]
+    for inst in m.insts:  # round 6: each droplet fills its cell, not 0.78 of it
+        x0, y0, x1, y1 = render.body_rect(
+            m, inst, render.State(inst.x, inst.y, 1, 0, "plain", 0, None), sc.home
+        )
+        assert max(x1 - x0, y1 - y0) >= 0.85 * side, "droplet small in its cell"
+        assert x1 - x0 <= side and y1 - y0 <= side, "droplet spills out of its cell"
+
+
+@pytest.mark.parametrize(("spec_name", "gone"), CASES)
+def test_subjects_fill_the_space_between_headline_and_captions(spec_name: str, gone: tuple[str, ...]) -> None:
+    """Round 6: no empty lower half. At the home camera the subjects sit centred between the scene's top
+    line and the captions, a clear gap over the captions, and fill the height or the frame width."""
+    scenes = built(spec_name, gone)[0]
+    for i, sc in enumerate(scenes):
+        if sc.grid:
+            continue
+        rects = [  # at rest, and where a slider ends up: its slide room is part of the layout
+            render.body_rect(m, inst, render.State(inst.x + dx, inst.y, 1, 0, "plain", 0, None), sc.home)
+            for m in sc.members
+            for inst in m.insts
+            for dx in (0.0, render.slide_dx(m, sc.b))
+        ]
+        top, bottom = min(r[1] for r in rects), max(r[3] for r in rects)
+        width = max(r[2] for r in rects) - min(r[0] for r in rects)
+        lo, hi = sc.top_line, render.CAPTION_TOP
+        where = f"{spec_name} scene {i + 1}"
+        assert bottom <= hi - 30, f"{where}: subjects end at {bottom:.0f}, on the captions"
+        assert top >= lo, f"{where}: subjects start at {top:.0f}, over the top line"
+        assert abs((top + bottom) / 2 - (lo + hi) / 2) <= 45, f"{where}: off centre {top:.0f}..{bottom:.0f}"
+        fill = (bottom - top) / (hi - lo)
+        assert fill >= 0.7 or width >= 0.75 * WIDTH, f"{where}: fills {fill:.2f} high, {width:.0f} px wide"
+
+
+def test_counter_scene_ship_is_larger() -> None:
+    """The owner's case: the ship alone under "APART" (hydrophones dropped) was 200 px tall in round 5."""
+    sc = built("sample-65s.spec.json", CI_GONE)[0][1]
+    ship = next(m for m in sc.members if m.id == "ship")
+    assert ship.insts[0].height >= 1.3 * 200
+
+
+@pytest.mark.parametrize("name", list(key_check.cases()))
+def test_key_check(name: str) -> None:
+    """Round 6: a JPEG chroma fringe on the edges keys; a tinted pocket, a card or a cut subject do not."""
+    img, want_ok = key_check.cases()[name]
+    assert sprites.key(img)[2]["ok"] == want_ok
