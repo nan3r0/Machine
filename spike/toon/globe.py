@@ -13,7 +13,7 @@ import numpy as np
 WORLD = Path(__file__).parent / "geo" / "world.json"
 GLOBE_S = 3.4
 SPIN_S, COUNTRY_AT, STATE_AT, ZOOM_AT, ZOOM_S = 1.2, 1.25, 1.6, 2.0, 1.2
-R0 = 360  # globe radius before the zoom, px
+R0 = 270  # globe radius before the zoom, px: the disc fits the art zone (round 4)
 VIEW_HALF_PX = 280  # the zoom stops when the place is about this wide either side of its centre
 MAX_ZOOM = 9
 

@@ -10,8 +10,8 @@ to the round 1 glyphs, counted separately.
 
 Layers, back to front, in one FFmpeg call: the D1 background, under.ass (ground, trails, grid cells),
 the numpy sprite layer (straight RGBA on stdin, art zone only), over.ass (particles, rings,
-splash, globe, counter, THEORY tag, statement) and the dark captions on an off-white box. The video is
-bounded to round(voice_s x FPS) frames.
+splash, globe, counter, THEORY tag, statement) and the plain word captions in the caption band
+under the art zone. The video is bounded to round(voice_s x FPS) frames.
 """
 
 import bisect
@@ -31,8 +31,6 @@ from pipeline import constants
 from pipeline.constants import FONTS_DIR, FPS, HEIGHT, RENDER_BUDGET_S, WIDTH
 from pipeline.render import compose
 from pipeline.render.captions_ass import BLACK, HIGHLIGHT, WHITE, build_ass, escape_ass_text
-from pipeline.render.captions_ass import POS_X as CAP_X
-from pipeline.render.captions_ass import POS_Y as CAP_Y
 from pipeline.schema import Script, WordTiming
 from pipeline.visuals import diagram, overlays
 from pipeline.visuals.ass_kit import CARD_STYLE, ass_colour, dialogue, header
@@ -46,30 +44,31 @@ SCHEMA = json.loads((HERE / "spec.schema.json").read_text(encoding="utf-8"))
 FREEZE_FILE = HERE / "freeze.sha"
 FAKE_WORD_S = 0.42
 # tag, spec, sprite layer divisor (1 full size; 2 half size scaled up by FFmpeg, the cost fallback),
-# palette (None: the spec's `palette`, default A). Round 3: paint-demo in the three palettes on one voice
-# and one paint (COMPARE_TAGS side by side), sample-65s in its spec's palette. Ph left: P passed at 0.40.
+# palette (None: the spec's `palette`, default A). Round 4: the owner picked palette A; B and C stay in
+# sprites.PALETTES but are not rendered.
 VIDEOS = [
     ("PA", "paint-demo.spec.json", 1, "A"),
-    ("PB", "paint-demo.spec.json", 1, "B"),
-    ("PC", "paint-demo.spec.json", 1, "C"),
     ("B", "sample-65s.spec.json", 1, None),
 ]
-COMPARE_TAGS = ("PA", "PB", "PC")
 
-ART_TOP = 450  # the art zone runs from under the statement to the bottom edge
-CLIP = f"\\clip(0,{ART_TOP},{WIDTH},{HEIGHT})"
+# round 4: the art zone runs from under the headline to the caption band, which holds no art; captions
+# keep the production position in that band, inside the platform safe zone
+ART_TOP, ART_BOTTOM = 470, constants.CAPTION_BAND_TOP_PX
+LAYER_H = ART_BOTTOM - ART_TOP  # the numpy sprite layer's height at LAYER_DIV 1
+CLIP = f"\\clip(0,{ART_TOP},{WIDTH},{ART_BOTTOM})"
 LAYER_DIV = 1  # set per video from VIDEOS before its build
-FOCUS = (540.0, 810.0)  # where the camera puts its centre; the wide camera is world == screen
-HORIZON_Y, WATER_Y = 740, 780
-GROUND_BAND = (880, 1150)
-SKY_Y = 700  # a 230 px sky sprite stays under the statement
-BOX = (470, 1150)  # focus box: subjects are framed in it
+FOCUS = (540.0, (ART_TOP + ART_BOTTOM) / 2)  # the camera's centre; the wide camera is world == screen
+HORIZON_Y, WATER_Y = 700, 740
+GROUND_BAND = (800, 970)
+SKY_Y = 690  # a sky sprite stays under the headline
+BOX = (490, 1030)  # focus box: subjects are framed in it
 PLACE_ORDER = ["sky", "horizon", "ground", "in_water", "on_water"]
-PLACE_HEIGHT = {"sky": 230, "horizon": 280, "ground": 330, "in_water": 360, "on_water": 200}
+PLACE_HEIGHT = {"sky": 200, "horizon": 230, "ground": 280, "in_water": 300, "on_water": 170}
 X_RANGE = (90.0, 990.0)
 SHOT_MAX_S = 3.5
 DETAIL_Z, FOLLOW_Z, FOLLOW_TAU, PULL_S = 2.4, 1.6, 0.35, 2.0
 APPEAR_S = 0.4
+ENTERS = ("fall", "rise")  # motions that bring a subject in from off frame
 SLIDES = ("slide", "shove")  # every slide goes left to right, so trails run to the left
 SLIDE_ROOM = 0.3  # share of its span a sliding member leaves free on its right, to slide into
 EDGE_PX = 30  # a slider stops with its front edge this far inside the frame
@@ -84,15 +83,16 @@ SHAKE_PX = 5
 MOVE_EPS, CAM_EPS, STILL_LOOKBACK_S = 0.5, 1.0, 0.5
 LINE_PX = 3
 # round 3: the number is the focus of a fact scene, big and centred under the headline; the art of a
-# counter scene (a grid, a hero) starts below COUNTER_CLEAR_Y
-COUNTER_POS, COUNTER_SIZE, DELAY_S = (540, 575), 190, 0.4
-COUNTER_LABEL_POS, COUNTER_LABEL_SIZE, COUNTER_LABEL_W = (540, 685), 48, 820
+# counter scene (a grid, a hero) starts below COUNTER_CLEAR_Y. Round 4: smaller and higher, so the
+# label under it has a clear gap (the number's baseline sits about 0.36 x its size under its centre)
+COUNTER_POS, COUNTER_SIZE, DELAY_S = (540, 560), 170, 0.4
+COUNTER_LABEL_POS, COUNTER_LABEL_SIZE, COUNTER_LABEL_W = (540, 692), 44, 820
 COUNTER_CLEAR_Y = 730
 HERO_SCALE = 1.6  # a scene's only subject, one instance, fills the middle: PLACE_HEIGHT times this
 HERO_TOP = ART_TOP + 40  # highest a hero's top may reach with no counter
 GLOW_BORD, GLOW_BLUR, GLOW_ALPHA = 10, 18, "50"  # PAL["glow"] bloom: halo px, blur, ring alpha
 CAP_LINE = 1.2  # caption line height x font size
-PILL_PAD, PILL_SHADOW_DY, PILL_SHADOW_BLUR, PILL_SHADOW_ALPHA = (34, 14), 8, 10, "A0"
+HEADLINE_SIZE = 76  # round 4: a step over the production DIAGRAM_STATEMENT_FONT_SIZE
 SHADOW_W = 1.3  # a standing subject's shadow width x its foot width
 SHADOW_PLACES = ("horizon", "ground", "on_water")
 THEORY_POS, THEORY_SIZE = (790, 530), 46
@@ -102,6 +102,7 @@ U_GROUND, U_GRID, U_ICE, U_ICE_MOVING, U_TRAIL = 1, 2, 3, 4, 5
 O_PART, O_RING, O_GLOBE_BG, O_GLOBE = 1, 2, 3, 4
 TEXT_LAYER = constants.ASS_LAYER_CARD
 Pt = tuple[float, float]
+Rect = tuple[float, float, float, float]  # x0, y0, x1, y1
 
 
 def ease(u: float) -> float:
@@ -478,7 +479,7 @@ class Cam:
     def clamped(self) -> "Cam":
         z = max(1.0, self.z)
         cx = min(WIDTH - FOCUS[0] / z, max(FOCUS[0] / z, self.cx))
-        cy = min(HEIGHT - (HEIGHT - FOCUS[1]) / z, max(ART_TOP + (FOCUS[1] - ART_TOP) / z, self.cy))
+        cy = min(ART_BOTTOM - (ART_BOTTOM - FOCUS[1]) / z, max(ART_TOP + (FOCUS[1] - ART_TOP) / z, self.cy))
         return Cam(z, cx, cy)
 
     def __call__(self, x: float, y: float) -> Pt:
@@ -592,18 +593,18 @@ def cameras(shots: list[Shot], crack_moving: "callable") -> dict[int, Cam]:
 
 
 def ground_shapes(ground: str, rng: random.Random) -> list[list[Pt]]:
-    """Backdrop polylines in world px; the ground runs to the bottom edge."""
+    """Backdrop polylines in world px; the ground runs to the art zone's bottom edge."""
     if ground in ("none", "sky"):
         return []
     if ground == "water":
         out = [[(x, WATER_Y - 40 + 3 * math.sin(x / 50)) for x in range(-60, 1160, 40)]]  # far shore
-        for y in range(WATER_Y + 90, HEIGHT, 110):
+        for y in range(WATER_Y + 90, ART_BOTTOM, 110):
             x0 = rng.uniform(-100, 500)
             out.append([(x, y + 6 * math.sin(x / 32)) for x in range(int(x0), int(x0) + 700, 25)])
         return out
     out = [[(-60, HORIZON_Y), (1140, HORIZON_Y)]]  # ice is flat ground under the sheet (Scene.ice_events)
     for _ in range(26 if ground == "cracked" else 18):
-        x, y = rng.uniform(-50, 1130), rng.uniform(HORIZON_Y + 30, HEIGHT - 10)
+        x, y = rng.uniform(-50, 1130), rng.uniform(HORIZON_Y + 30, ART_BOTTOM - 10)
         if ground == "cracked":
             pts = [(x, y)]
             for _ in range(3):
@@ -616,7 +617,7 @@ def ground_shapes(ground: str, rng: random.Random) -> list[list[Pt]]:
 
 def particle_shapes(kind: str, rng: random.Random, water: bool):  # noqa: ANN201
     """A function from scene time to (polylines, ellipses) in world px for the scene's particles."""
-    top, bottom = ART_TOP + 20, HEIGHT - 20
+    top, bottom = ART_TOP + 20, ART_BOTTOM - 20
     if kind == "wind":
         ps = [(rng.uniform(0, 1300), rng.uniform(top, BOX[1]), rng.uniform(380, 620)) for _ in range(18)]
         return lambda t: (
@@ -707,7 +708,7 @@ class Ice:
         cuts += list(np.arange(xs[0] - pitch / 2, ICE_X[0], -pitch))
         cuts += list(np.arange(xs[-1] + pitch / 2, ICE_X[1], pitch))
         self.cuts = sorted(float(c) for c in cuts)
-        ys = [HORIZON_Y + (HEIGHT + 20 - HORIZON_Y) * j / 7 for j in range(8)]
+        ys = [HORIZON_Y + (ART_BOTTOM + 20 - HORIZON_Y) * j / 7 for j in range(8)]
         self.cracks = [[(c + rng.uniform(-ICE_JITTER, ICE_JITTER), y) for y in ys] for c in self.cuts]
         edges = [
             [(ICE_X[0], ys[0]), (ICE_X[0], ys[-1])],
@@ -723,7 +724,7 @@ class Ice:
             (
                 p,
                 rng.uniform(max(0, bounds[p]) + 20, min(WIDTH, bounds[p + 1]) - 40),
-                rng.uniform(ys[0] + 40, HEIGHT - 60),
+                rng.uniform(ys[0] + 40, ART_BOTTOM - 60),
             )
             for p in range(len(self.panels))
             for _ in range(2)
@@ -748,8 +749,8 @@ class Ice:
             whole = [
                 (ICE_X[0], HORIZON_Y),
                 (ICE_X[1], HORIZON_Y),
-                (ICE_X[1], HEIGHT + 20),
-                (ICE_X[0], HEIGHT + 20),
+                (ICE_X[1], ART_BOTTOM + 20),
+                (ICE_X[0], ART_BOTTOM + 20),
             ]
             evs.append(shape(t0, t1, U_ICE, path(whole, 0), PAL["ice"], *edge, ICE_ALPHA))
             if u >= 0:
@@ -1025,7 +1026,7 @@ class Scene:
                 t0,
                 t1,
                 O_GLOBE_BG,
-                poly([(0, ART_TOP), (WIDTH, ART_TOP), (WIDTH, HEIGHT), (0, HEIGHT)]),
+                poly([(0, ART_TOP), (WIDTH, ART_TOP), (WIDTH, ART_BOTTOM), (0, ART_BOTTOM)]),
                 PAL["bg"],
             ),
             shape(t0, t1, O_GLOBE, p["disc"], PAL["bg"], PAL["line"], LINE_PX),
@@ -1135,11 +1136,21 @@ def theory_tag(a: float, b: float) -> str:
 
 
 def statement(text_: str, a: float, b: float) -> list[str]:
-    """diagram.statement_events in capitals (a bold headline), recoloured from the D3 palette to PAL."""
+    """diagram.statement_events in capitals (a bold headline) at up to HEADLINE_SIZE, recoloured from the
+    D3 palette to PAL; never cut, and above the art zone."""
     old_text, old_acc = ass_colour(constants.DIAGRAM_TEXT_RGB), ass_colour(constants.DIAGRAM_ACCENT_RGB)
-    evs = diagram.statement_events(text_.upper(), a, b)
+    evs = diagram._statement(
+        text_.upper(),
+        a,
+        b,
+        (HEADLINE_SIZE, constants.DIAGRAM_STATEMENT_MIN_PX),
+        constants.DIAGRAM_STATEMENT_LINES,
+        diagram._STATEMENT_Y,
+    )
     joined = "\n".join(evs)
     assert not evs or (old_text in joined and old_acc in joined), "statement colours changed upstream"
+    assert "..." not in joined, f"headline cut: {text_}"
+    assert all(text_rect(e)[3] <= ART_TOP for e in evs), f"headline runs into the art: {text_}"
     return [
         e.replace(old_text, ass_colour(PAL["line"])).replace(old_acc, ass_colour(PAL["accent"])) for e in evs
     ]
@@ -1204,6 +1215,96 @@ def check_cues(sc: Scene, times: dict, where: str) -> None:
         )
 
 
+def inst_rect(m: Member, inst: Inst, s: State, cam: Cam) -> Rect:
+    """Screen box of an instance at state `s`, with its shadow and its crack piece's drop."""
+    w, h = m.width(inst) * s.scale, inst.height * s.scale
+    c, si = math.cos(s.rot), math.sin(s.rot)
+    pts = [(s.x + dx * c - dy * si, s.y + dx * si + dy * c) for dx in (-w / 2, w / 2) for dy in (-h, 0.0)]
+    pts.append((s.x, s.y + (s.piece[1] if s.piece else 0.0)))
+    if m.place in SHADOW_PLACES:
+        sw = SHADOW_W * m.foot(inst) * s.scale
+        pts.append((s.x, inst.y + sw * sprites.SHADOW_SIZE[1] / sprites.SHADOW_SIZE[0] / 2))
+    xs, ys = zip(*(cam(*p) for p in pts), strict=True)
+    return min(xs), min(ys), max(xs), max(ys)
+
+
+def check_layout(sc: Scene, where: str) -> None:
+    """At every frame, every shown instance as laid out (the wide camera) ends above ART_BOTTOM, so no
+    subject, shadow or grid icon is cut by the caption band. Moves that bring a subject in or take part
+    of it out through the frame edge (a fall, a rise, a crack piece's drop) count where it stands."""
+    for k in sc.cams:
+        t = k / FPS
+        for m in sc.members:
+            seg = m.seg_at(t)
+            entering = seg is not None and seg[1] in ENTERS
+            for i, inst in enumerate(m.insts):
+                s = state(m, i, t)
+                if s is None or s.scale <= 0.01:
+                    continue
+                y = inst.y if entering else s.y
+                laid = State(s.x, y, s.scale, s.rot, s.tone, s.crack, None)
+                bottom = inst_rect(m, inst, laid, WIDE)[3]
+                assert bottom <= ART_BOTTOM, f"{where}: {m.id} ends at y {bottom:.0f} at {t:.2f}s"
+
+
+def text_rect(e: str) -> Rect | None:
+    """Box of a positioned text event: measured width, CAP_LINE x size high, plus its border."""
+    text = e.split(",", 9)[9]
+    pos = re.search(r"\\(?:pos|move)\(([\d.]+),([\d.]+)", text)
+    if "\\p1" in text or pos is None:
+        return None
+    size = int(m.group(1)) if (m := re.search(r"\\fs(\d+)", text)) else constants.CAPTION_FONT_SIZE
+    bord = float(m.group(1)) if (m := re.search(r"\\bord([\d.]+)", text)) else 0.0
+    w = diagram._px(re.sub(r"\{[^}]*\}", "", text), size)
+    x, y, h = float(pos.group(1)), float(pos.group(2)), size * CAP_LINE / 2 + bord
+    return x - w / 2 - bord, y - h, x + w / 2 + bord, y + h
+
+
+def event_rect(e: str) -> Rect:
+    """Where an art event can draw: its clip for a drawing, else its text box."""
+    if "\\p1" in e:
+        m = re.search(r"\\clip\(([\d.]+),([\d.]+),([\d.]+),([\d.]+)\)", e)
+        assert m, f"drawing with no clip: {e[:80]}"
+        return tuple(float(v) for v in m.groups())
+    r = text_rect(e)
+    assert r, f"text with no position: {e[:80]}"
+    return r
+
+
+def overlaps(p: Rect, q: Rect) -> bool:
+    return p[0] < q[2] and q[0] < p[2] and p[1] < q[3] and q[1] < p[3]
+
+
+def check_band(scenes: list[Scene], under: str, over: str, captions: str, where: str) -> None:
+    """No caption box meets any art at any frame: a sprite (through the camera, cut at the sprite layer's
+    edges), a shadow, the ground, a grid, a particle, the globe, the counter, its label or the headline.
+    Captions also stay inside the platform safe zone."""
+    caps = caption_rects(captions)
+    for _, _, c in caps:
+        assert c[3] <= constants.SAFE_BOTTOM_PX, f"{where}: caption below the safe zone: {c}"
+    layer = (0.0, float(ART_TOP), float(WIDTH), float(ART_TOP + LAYER_H))
+    for e in [ln for ln in (under + over).splitlines() if ln.startswith("Dialogue:")]:
+        a, b, r = secs(e.split(",")[1]), secs(e.split(",")[2]), event_rect(e)
+        hit = next((c for ca, cb, c in caps if ca < b and a < cb and overlaps(c, r)), None)
+        assert hit is None, f"{where}: caption {hit} meets art {r} at {a:.2f}s: {e[:80]}"
+    for ca, cb, c in caps:
+        for sc in scenes:
+            for k in (k for k in sc.cams if ca <= k / FPS < cb):
+                t, cam = k / FPS, sc.cams[k]
+                if sc.globe_on(t):
+                    continue
+                for m in sc.members:
+                    for i, inst in enumerate(m.insts):
+                        s = state(m, i, t)
+                        if s is None or s.scale <= 0.01:
+                            continue
+                        x0, y0, x1, y1 = inst_rect(m, inst, s, cam)
+                        drawn = (max(x0, layer[0]), max(y0, layer[1]), min(x1, layer[2]), min(y1, layer[3]))
+                        assert not overlaps(c, drawn), (
+                            f"{where}: caption {c} meets {m.id} {drawn} at {t:.2f}s"
+                        )
+
+
 # ---------- build ----------
 
 
@@ -1259,6 +1360,7 @@ def build(
         scene = Scene(kept, sc.on_screen_text, a, b, kept_times, sprite_of, seed=i)
         check_camera(scene, where)
         check_cues(scene, kept_times, where)
+        check_layout(scene, where)
         u, o = scene.under_events(), scene.over_events()
         check_events(u + o, a, b, where, s.get("counter_value") if s["counter_kind"] != "none" else None)
         under += u
@@ -1283,7 +1385,7 @@ def build(
 
 def layer_frames(scenes: list[Scene], n_frames: int, every: int = 1):  # noqa: ANN201
     """The sprite layer, frame by frame, as premultiplied RGBA bytes."""
-    h, w = (HEIGHT - ART_TOP) // LAYER_DIV, WIDTH // LAYER_DIV
+    h, w = LAYER_H // LAYER_DIV, WIDTH // LAYER_DIV
     for k in range(0, n_frames, every):
         layer = np.zeros((h, w, 4), np.float32)
         sc = next((s for s in scenes if k in s.cams), None)
@@ -1373,6 +1475,7 @@ def coverage() -> dict:
         dropped += len(lost)
         sc = Scene(scene, "Coverage scene text", t, t + dur, times, sprite_of, seed=i)
         check_camera(sc, f"coverage {i}")
+        check_layout(sc, f"coverage {i}")
         if i >= 3:  # the first three scenes' fake globe cues do not line up
             check_cues(sc, times, f"coverage {i}")
         evs = sc.under_events() + sc.over_events()
@@ -1451,50 +1554,33 @@ def voice_for(script: Script, folder: Path, dry: bool) -> tuple[list[WordTiming]
     return timings, kokoro.check_wav(voice)
 
 
-def pill_path(w: float, h: float) -> str:
-    """A pill (stadium) w x h centred on the caption position, as cubic beziers."""
-    x0, x1, y0, y1 = CAP_X - w / 2, CAP_X + w / 2, CAP_Y - h / 2, CAP_Y + h / 2
-    r = h / 2
-    k = 0.5523 * r  # circle quarter as a cubic
-    return (
-        f"m {x0 + r:.0f} {y0:.0f} l {x1 - r:.0f} {y0:.0f} "
-        f"b {x1 - r + k:.0f} {y0:.0f} {x1:.0f} {CAP_Y - k:.0f} {x1:.0f} {CAP_Y:.0f} "
-        f"b {x1:.0f} {CAP_Y + k:.0f} {x1 - r + k:.0f} {y1:.0f} {x1 - r:.0f} {y1:.0f} "
-        f"l {x0 + r:.0f} {y1:.0f} b {x0 + r - k:.0f} {y1:.0f} {x0:.0f} {CAP_Y + k:.0f} {x0:.0f} {CAP_Y:.0f} "
-        f"b {x0:.0f} {CAP_Y - k:.0f} {x0 + r - k:.0f} {y0:.0f} {x0 + r:.0f} {y0:.0f}"
-    )
+def caption_rects(ass: str) -> list[tuple[float, float, Rect]]:
+    """(start, end, box) of each caption event: its measured width, and two lines high when wider than
+    the safe zone (libass wraps it), CAP_LINE x the font size a line, centred on the event's position."""
+    safe = constants.SAFE_RIGHT_PX - constants.SAFE_LEFT_PX
+    out = []
+    for ln in ass.splitlines():
+        if not ln.startswith("Dialogue:"):
+            continue
+        fields = ln.split(",", 9)
+        pos = re.search(r"\\pos\(([\d.]+),([\d.]+)\)", fields[9])
+        assert pos, f"caption with no position: {ln[:80]}"
+        x, y = float(pos.group(1)), float(pos.group(2))
+        width = diagram._px(re.sub(r"\{[^}]*\}", "", fields[9]), constants.CAPTION_FONT_SIZE)
+        w, h = min(width, safe), (1 if width <= safe else 2) * constants.CAPTION_FONT_SIZE * CAP_LINE
+        out.append((secs(fields[1]), secs(fields[2]), (x - w / 2, y - h / 2, x + w / 2, y + h / 2)))
+    return out
 
 
-def pill_captions(ass: str) -> str:
-    """build_ass output as word captions in a pill: PAL text on a PAL pill with a soft shadow, the accent
-    as the word highlight. Each caption event gets its pill (sized from the font's measured widths; a
-    line too wide for the safe zone wraps, so its pill is two lines high) on the layer under it."""
+def band_captions(ass: str) -> str:
+    """build_ass output as plain word captions in the caption band: PAL text with no box, outline or
+    shadow (the band holds no art, so the text sits on the bare background), the accent as the word
+    highlight."""
     text = f"&H00{PAL['text'][4:6]}{PAL['text'][2:4]}{PAL['text'][0:2]}"
     old_style = f"{WHITE},{WHITE},{BLACK},{BLACK},1,0,0,0,100,100,0,0,1,6,0,5"
     new_style = f"{text},{text},{BLACK},{BLACK},1,0,0,0,100,100,0,0,1,0,0,5"
     assert ass.count(old_style) == 1, "caption style changed upstream"
-    ass = ass.replace(old_style, new_style).replace(f"{HIGHLIGHT}&", ass_colour(PAL["accent"]))
-    safe = constants.SAFE_RIGHT_PX - constants.SAFE_LEFT_PX
-    out = []
-    for ln in ass.splitlines():
-        if not ln.startswith("Dialogue: 0,"):
-            out.append(ln)
-            continue
-        _, start, end, style, rest = ln.split(",", 4)
-        shown = re.sub(r"\{[^}]*\}", "", rest.split(",,", 1)[1])
-        width = diagram._px(shown, constants.CAPTION_FONT_SIZE)
-        lines = 1 if width <= safe else 2
-        w = min(width, safe) + 2 * PILL_PAD[0]
-        h = lines * constants.CAPTION_FONT_SIZE * CAP_LINE + 2 * PILL_PAD[1]
-        path, a, b = pill_path(w, h), secs(start), secs(end)
-        for dy, rgb, alpha, blur in (
-            (PILL_SHADOW_DY, PAL["shadow"], PILL_SHADOW_ALPHA, f"\\blur{PILL_SHADOW_BLUR}"),
-            (0, PAL["pill"], "00", ""),
-        ):
-            tags = f"\\an7\\pos(0,{dy})\\1c{ass_colour(rgb)}\\1a&H{alpha}&\\bord0\\shad0{blur}\\p1"
-            out.append(dialogue(a, b, 0, f"{{{tags}}}{path}{{\\p0}}", style))
-        out.append("Dialogue: 1," + ln.split(",", 1)[1])
-    return "\n".join(out) + "\n"
+    return ass.replace(old_style, new_style).replace(f"{HIGHLIGHT}&", ass_colour(PAL["accent"]))
 
 
 # ---------- FFmpeg ----------
@@ -1508,8 +1594,8 @@ def render_args(
     def subs(p: Path) -> str:
         return f"subtitles=filename={compose.subtitles_filter_value(p)}{fonts}"
 
-    lw, lh = WIDTH // LAYER_DIV, (HEIGHT - ART_TOP) // LAYER_DIV
-    scale = f"scale={WIDTH}:{HEIGHT - ART_TOP}," if LAYER_DIV != 1 else ""
+    lw, lh = WIDTH // LAYER_DIV, LAYER_H // LAYER_DIV
+    scale = f"scale={WIDTH}:{LAYER_H}," if LAYER_DIV != 1 else ""
     graph = (
         f"[0:v]{subs(under)}[u];[1:v]{scale}format=rgba[s];"
         f"[u][s]overlay=0:{ART_TOP}:eof_action=pass[o];"
@@ -1665,16 +1751,12 @@ def fill_box(img: np.ndarray) -> dict:
     """Non-background bounding box of a half-size frame, in full-size px, inside the art zone."""
     top = ART_TOP // 2
     bg = sprites.rgb(PAL["bg"]).astype(np.int32)
-    mask = np.abs(img[top:].astype(np.int32) - bg).sum(axis=2) > 60
+    mask = np.abs(img[top : ART_BOTTOM // 2].astype(np.int32) - bg).sum(axis=2) > 60
     ys, xs = np.nonzero(mask)
     if not len(xs):
-        return {"box": None, "width_share": 0.0, "spans_500_1400": False}
+        return {"box": None, "width_share": 0.0}
     box = [int(xs.min()) * 2, (int(ys.min()) + top) * 2, int(xs.max()) * 2 + 1, (int(ys.max()) + top) * 2 + 1]
-    return {
-        "box": box,
-        "width_share": round((box[2] - box[0]) / WIDTH, 3),
-        "spans_500_1400": box[1] <= 500 and box[3] >= 1400,
-    }
+    return {"box": box, "width_share": round((box[2] - box[0]) / WIDTH, 3)}
 
 
 def evidence(video: Path, tag: str, windows: list[tuple[float, float]], out: Path) -> list[dict]:
@@ -1703,23 +1785,6 @@ def evidence(video: Path, tag: str, windows: list[tuple[float, float]], out: Pat
             }
         )
     return report
-
-
-def side_by_side(out: Path, windows: list[list[float]]) -> dict:
-    """COMPARE_TAGS (one voice, one paint) next to each other: `P_palettes.png`, one row per palette of
-    each scene's settled frame, and `P_palettes.mp4`, the three videos in a row at half size."""
-    videos = [out / f"{tag}.mp4" for tag in COMPARE_TAGS]
-    rows = [np.concatenate([grab(v, b - 0.4)[::2, ::2] for _, b in windows], 1) for v in videos]
-    write_png(out / "P_palettes.png", np.concatenate(rows, 0))
-    w, h = WIDTH // 2, HEIGHT // 2
-    scaled = "".join(f"[{i}:v]scale={w}:{h}[v{i}];" for i in range(len(videos)))
-    joined = "".join(f"[v{i}]" for i in range(len(videos))) + f"hstack=inputs={len(videos)}[v]"
-    args = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
-    args += [x for v in videos for x in ("-i", str(v))]
-    args += ["-filter_complex", scaled + joined, "-map", "[v]", "-map", "0:a", "-c:v", "libx264"]
-    args += ["-pix_fmt", "yuv420p", "-c:a", "copy", str(out / "P_palettes.mp4")]
-    subprocess.run(args, capture_output=True, timeout=constants.COMPOSE_TIMEOUT_S, check=True)
-    return {"png": "P_palettes.png", "mp4": "P_palettes.mp4", "tags": list(COMPARE_TAGS)}
 
 
 def probe(path: Path) -> dict[str, float]:
@@ -1784,7 +1849,9 @@ def render_video(
     }
     files["under"].write_text(under, encoding="utf-8")
     files["over"].write_text(over, encoding="utf-8")
-    files["captions"].write_text(pill_captions(build_ass(timings)), encoding="utf-8")
+    captions = band_captions(build_ass(timings))
+    check_band(scenes, under, over, captions, tag)
+    files["captions"].write_text(captions, encoding="utf-8")
     record: dict = {
         "tag": tag,
         "script": script.id,
@@ -1880,12 +1947,6 @@ def main(argv: list[str]) -> int:
             record.get("error", "")[:300],
             flush=True,
         )
-    done = {v["tag"]: v for v in summary["videos"] if "streams" in v}
-    if not dry and all(t in done for t in COMPARE_TAGS):
-        try:
-            summary["compare"] = side_by_side(out, done[COMPARE_TAGS[0]]["windows"])
-        except (AssertionError, OSError, subprocess.SubprocessError) as exc:  # the videos still stand
-            summary["compare"] = {"error": f"{type(exc).__name__}: {str(exc)[-800:]}"}
     (out / "results.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print("freeze", summary["freeze"], "coverage", summary["coverage"], flush=True)
     return 1 if failed else 0

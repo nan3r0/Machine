@@ -1,5 +1,5 @@
-"""Rough local preview of round 3 frames, half size, no FFmpeg: the background, under.ass drawings
-(even-odd fills, 1 px edges), the real sprite layer, over.ass drawings, then the caption pills. Text is
+"""Rough local preview of round 4 frames, half size, no FFmpeg: the background, under.ass drawings
+(even-odd fills, 1 px edges), the real sprite layer, over.ass drawings, then the captions. Text is
 a solid box of its measured size in its colour, to show where it lands; no blur or clip; libass is the
 truth. Fake word timings (render.FAKE_WORD_S), so times are not the CI video's times.
 
@@ -19,7 +19,7 @@ from pipeline.constants import CAPTION_FONT_SIZE
 from pipeline.render.captions_ass import build_ass
 from pipeline.visuals import diagram
 from spike.toon import render, sprites
-from spike.toon.render import ART_TOP, FPS, PAL, secs, write_png
+from spike.toon.render import ART_BOTTOM, ART_TOP, FPS, LAYER_H, PAL, secs, write_png
 
 S = 2  # downscale
 
@@ -89,7 +89,7 @@ def main(argv: list[str]) -> None:
     scenes, under, over, _ = render.build(spec, script, timings, windows, sprite_of, gone)
     u_ev = [ln for ln in under.splitlines() if ln.startswith("Dialogue:")]
     o_ev = [ln for ln in over.splitlines() if ln.startswith("Dialogue:")]
-    captions = render.pill_captions(build_ass(timings))
+    captions = render.band_captions(build_ass(timings))
     c_ev = [ln for ln in captions.splitlines() if ln.startswith("Dialogue:")]
     frames = []
     for t in map(float, args[2:]):
@@ -97,15 +97,14 @@ def main(argv: list[str]) -> None:
         img = np.zeros((1920 // S, 1080 // S, 3), np.float32)
         img[:] = sprites.rgb(PAL["bg"])
         paint(img, u_ev, k / FPS)
-        layer = np.zeros((1920 - ART_TOP, 1080, 4), np.float32)
+        layer = np.zeros((LAYER_H, 1080, 4), np.float32)
         sc = next((s for s in scenes if k in s.cams), None)
         if sc is not None:
             sc.draw_layer(layer, k)
         small = layer[::S, ::S]
-        top = ART_TOP // S
-        img[top:] = small[..., :3] + img[top:] * (1 - small[..., 3:] / 255)
+        top, bottom = ART_TOP // S, ART_BOTTOM // S
+        img[top:bottom] = small[..., :3] + img[top:bottom] * (1 - small[..., 3:] / 255)
         paint(img, o_ev, k / FPS)
-        paint(img, c_ev, k / FPS)
         text_boxes(img, o_ev + c_ev, k / FPS)
         frames.append(np.clip(img, 0, 255).astype(np.uint8))
     write_png(Path(args[1]), np.concatenate(frames, 1))
