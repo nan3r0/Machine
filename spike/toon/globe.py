@@ -13,9 +13,9 @@ import numpy as np
 WORLD = Path(__file__).parent / "geo" / "world.json"
 GLOBE_S = 3.4
 SPIN_S, COUNTRY_AT, STATE_AT, ZOOM_AT, ZOOM_S = 1.2, 1.25, 1.6, 2.0, 1.2
-R0 = 270  # globe radius before the zoom, px: the disc fits the art zone (round 4)
-VIEW_HALF_PX = 280  # the zoom stops when the place is about this wide either side of its centre
-MAX_ZOOM = 9
+R0 = 360  # globe radius before the zoom, px: the disc fills the middle of the frame, inside the safe width
+VIEW_HALF_PX = 380  # the zoom stops when the place is about this wide either side of its centre
+MIN_ZOOM, MAX_ZOOM = 1.5, 9  # a place too big to frame (an ocean) still gets a visible zoom in
 
 
 def highlight_at(info: dict) -> float:
@@ -107,7 +107,7 @@ def paths(info: dict, u: float, centre: tuple[float, float]) -> dict:
     lon, lat, radius = info["target"]
     k = ease(u / SPIN_S)
     lon0, lat0 = lon + 110 * (1 - k), lat * k + 15 * (1 - k)
-    zoom = min(MAX_ZOOM, max(1.0, VIEW_HALF_PX / (R0 * math.sin(math.radians(min(radius, 89))))))
+    zoom = min(MAX_ZOOM, max(MIN_ZOOM, VIEW_HALF_PX / (R0 * math.sin(math.radians(min(radius, 89))))))
     r = R0 * (1 + (zoom - 1) * ease((u - ZOOM_AT) / ZOOM_S))
     land = _land("")
     if info["kind"] == "state" and u >= STATE_AT - 0.5:

@@ -29,7 +29,7 @@
                {"cue": "Bloop", "camera": "wide", "subject": "hydrophone", "motion": "pulse", "frame": "fact"}]},
     {"ground": "water", "particles": "bubbles", "counter_kind": "none",
      "members": [{"id": "submarine", "place": "on_water", "count": 1, "accent": false},
-                 {"id": "whale", "place": "on_water", "count": 1, "accent": false},
+                 {"id": "whale", "place": "in_water", "count": 1, "accent": false},
                  {"id": "squid", "place": "in_water", "count": 1, "accent": false},
                  {"id": "creature", "place": "in_water", "count": 1, "accent": false}],
      "beats": [{"cue": "military", "camera": "wide", "subject": "submarine", "motion": "drift", "frame": "theory"},

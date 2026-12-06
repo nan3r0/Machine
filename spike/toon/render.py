@@ -9,9 +9,9 @@ Kokoro or alignment; it also times the sprite layer on every 10th frame.
 to the round 1 glyphs, counted separately.
 
 Layers, back to front, in one FFmpeg call: the D1 background, under.ass (ground, trails, grid cells),
-the numpy sprite layer (straight RGBA on stdin, art zone only), over.ass (particles, rings,
-splash, globe, counter, THEORY tag, statement) and the plain word captions in the caption band
-under the art zone. The video is bounded to round(voice_s x FPS) frames.
+the numpy sprite layer (straight RGBA on stdin, the whole frame), over.ass (particles, rings,
+splash, globe, calendar, counter, THEORY tag, statement) and the plain outlined word captions over the
+art. The video is bounded to round(voice_s x FPS) frames.
 """
 
 import bisect
@@ -31,6 +31,8 @@ from pipeline import constants
 from pipeline.constants import FONTS_DIR, FPS, HEIGHT, RENDER_BUDGET_S, WIDTH
 from pipeline.render import compose
 from pipeline.render.captions_ass import BLACK, HIGHLIGHT, WHITE, build_ass, escape_ass_text
+from pipeline.render.captions_ass import POS_X as CAP_X
+from pipeline.render.captions_ass import POS_Y as CAP_POS_Y
 from pipeline.schema import Script, WordTiming
 from pipeline.visuals import diagram, overlays
 from pipeline.visuals.ass_kit import CARD_STYLE, ass_colour, dialogue, header
@@ -51,24 +53,31 @@ VIDEOS = [
     ("B", "sample-65s.spec.json", 1, None),
 ]
 
-# round 4: the art zone runs from under the headline to the caption band, which holds no art; captions
-# keep the production position in that band, inside the platform safe zone
-ART_TOP, ART_BOTTOM = 470, constants.CAPTION_BAND_TOP_PX
-LAYER_H = ART_BOTTOM - ART_TOP  # the numpy sprite layer's height at LAYER_DIV 1
-CLIP = f"\\clip(0,{ART_TOP},{WIDTH},{ART_BOTTOM})"
+# round 5: the art (sprite layer, ground, water, particles, camera) fills the whole frame again; the
+# headline and the word captions are plain outlined text on top of it. Top to bottom: the headline (over
+# HEADLINE_BOTTOM), a counter's number and label (over COUNTER_CLEAR_Y), the subjects (their bodies over
+# SUBJECT_BOTTOM in the wide shot, their centres over CAPTION_TOP in every shot), then the captions.
+HEADLINE_BOTTOM = 470
+CAP_LINE = 1.2  # caption line height x font size
+CAP_Y = int(constants.SAFE_BOTTOM_PX - CAP_LINE * constants.CAPTION_FONT_SIZE)  # a two-line caption fits
+CAPTION_TOP = CAP_Y - CAP_LINE * constants.CAPTION_FONT_SIZE
+SUBJECT_BOTTOM = 1200
+CAP_BORD, HEAD_BORD, LABEL_BORD = 4, 5, 3  # outline px in PAL["bg"], for legibility over the art
 LAYER_DIV = 1  # set per video from VIDEOS before its build
-FOCUS = (540.0, (ART_TOP + ART_BOTTOM) / 2)  # the camera's centre; the wide camera is world == screen
-HORIZON_Y, WATER_Y = 700, 740
-GROUND_BAND = (800, 970)
-SKY_Y = 690  # a sky sprite stays under the headline
-BOX = (490, 1030)  # focus box: subjects are framed in it
+FOCUS = (540.0, 810.0)  # the camera's centre; the home camera is world == screen, shifted by Scene.fit
+WORLD_BOTTOM = HEIGHT + 400  # ground, water and ice run this far down, under any camera
+HORIZON_Y, WATER_Y = 740, 780
+IN_WATER_GAP = 40  # an in-water subject's top sits this far under the surface
+GROUND_BAND = (880, 1150)
+SKY_Y = 700  # a sky sprite stays under the headline
+BOX = (470, 1150)  # focus box: subjects are framed in it
 PLACE_ORDER = ["sky", "horizon", "ground", "in_water", "on_water"]
-PLACE_HEIGHT = {"sky": 200, "horizon": 230, "ground": 280, "in_water": 300, "on_water": 170}
+PLACE_HEIGHT = {"sky": 230, "horizon": 280, "ground": 330, "in_water": 340, "on_water": 200}
 X_RANGE = (90.0, 990.0)
 SHOT_MAX_S = 3.5
 DETAIL_Z, FOLLOW_Z, FOLLOW_TAU, PULL_S = 2.4, 1.6, 0.35, 2.0
 APPEAR_S = 0.4
-ENTERS = ("fall", "rise")  # motions that bring a subject in from off frame
+ENTERS = {"fall": 1.0, "rise": 1.2}  # motions that bring a subject in from off frame, and their s
 SLIDES = ("slide", "shove")  # every slide goes left to right, so trails run to the left
 SLIDE_ROOM = 0.3  # share of its span a sliding member leaves free on its right, to slide into
 EDGE_PX = 30  # a slider stops with its front edge this far inside the frame
@@ -83,23 +92,34 @@ SHAKE_PX = 5
 MOVE_EPS, CAM_EPS, STILL_LOOKBACK_S = 0.5, 1.0, 0.5
 LINE_PX = 3
 # round 3: the number is the focus of a fact scene, big and centred under the headline; the art of a
-# counter scene (a grid, a hero) starts below COUNTER_CLEAR_Y. Round 4: smaller and higher, so the
-# label under it has a clear gap (the number's baseline sits about 0.36 x its size under its centre)
+# counter scene (a grid, a hero) starts below COUNTER_CLEAR_Y. Round 5: the label sits clear of the
+# number's box with its halo (check_overlays), and no subject rises behind either
 COUNTER_POS, COUNTER_SIZE, DELAY_S = (540, 560), 170, 0.4
-COUNTER_LABEL_POS, COUNTER_LABEL_SIZE, COUNTER_LABEL_W = (540, 692), 44, 820
-COUNTER_CLEAR_Y = 730
+COUNTER_LABEL_POS, COUNTER_LABEL_SIZE, COUNTER_LABEL_W = (540, 702), 44, 820
+COUNTER_CLEAR_Y = 740
+# where Scene.clear keeps subjects out of, through every camera: the caption zone for their centre boxes,
+# the counter's number and label for their bodies
+CAPTION_ZONE = (constants.SAFE_LEFT_PX, CAPTION_TOP, constants.SAFE_RIGHT_PX, constants.SAFE_BOTTOM_PX)
+COUNTER_ZONE = (0.0, COUNTER_POS[1] - 120, WIDTH, COUNTER_CLEAR_Y)
+FIT_PAD = 40  # Scene.fit keeps the laid-out subjects this far under their top line, for pulse and bob
 HERO_SCALE = 1.6  # a scene's only subject, one instance, fills the middle: PLACE_HEIGHT times this
-HERO_TOP = ART_TOP + 40  # highest a hero's top may reach with no counter
+HERO_TOP = HEADLINE_BOTTOM + 20  # highest a subject's top may reach with no counter
+FRAME_FILL = 0.9  # a zoomed subject fills at most this share of the frame width
 GLOW_BORD, GLOW_BLUR, GLOW_ALPHA = 10, 18, "50"  # PAL["glow"] bloom: halo px, blur, ring alpha
-CAP_LINE = 1.2  # caption line height x font size
 HEADLINE_SIZE = 76  # round 4: a step over the production DIAGRAM_STATEMENT_FONT_SIZE
+# a spoken year: a calendar page under the headline, CAL_PAGES blank pages flipping up over CAL_FLIP_S so
+# the year's page shows on the year's word, held CAL_HOLD_S (until a counter shows, in a counter scene)
+YEAR_RE = re.compile(r"^(1[0-9]|20)\d\d\W*$")
+MONTHS = "january february march april may june july august september october november december".split()
+CAL_POS, CAL_SIZE, CAL_HEAD = (540, 600), (260, 250), 62  # centre, page w x h, header band h
+CAL_YEAR_SIZE, CAL_MONTH_SIZE, CAL_PAGES, CAL_FLIP_S, CAL_HOLD_S = 96, 34, 3, 0.45, 2.2
 SHADOW_W = 1.3  # a standing subject's shadow width x its foot width
 SHADOW_PLACES = ("horizon", "ground", "on_water")
 THEORY_POS, THEORY_SIZE = (790, 530), 46
 STRIP_N, STRIP_GAP_S = 8, 0.25
 # under.ass layers, then over.ass layers; text is ASS_LAYER_CARD
 U_GROUND, U_GRID, U_ICE, U_ICE_MOVING, U_TRAIL = 1, 2, 3, 4, 5
-O_PART, O_RING, O_GLOBE_BG, O_GLOBE = 1, 2, 3, 4
+O_PART, O_RING, O_GLOBE_BG, O_GLOBE, O_CAL, O_CAL_FLIP = 1, 2, 3, 4, 5, 6
 TEXT_LAYER = constants.ASS_LAYER_CARD
 Pt = tuple[float, float]
 Rect = tuple[float, float, float, float]  # x0, y0, x1, y1
@@ -120,9 +140,9 @@ def shape(
     bord: float = 0,
     alpha: str = "00",
 ) -> str:
-    """A drawing in absolute frame coordinates, clipped to the art zone."""
+    """A drawing in absolute frame coordinates; nothing clips it inside the frame."""
     edge = f"\\3c{ass_colour(line)}\\bord{bord:g}" if line else "\\bord0"
-    block = f"{{\\an7\\pos(0,0)\\1c{ass_colour(fill)}\\1a&H{alpha}&{edge}\\shad0{CLIP}\\p1}}"
+    block = f"{{\\an7\\pos(0,0)\\1c{ass_colour(fill)}\\1a&H{alpha}&{edge}\\shad0\\p1}}"
     return dialogue(start, end, layer, f"{block}{path}{{\\p0}}")
 
 
@@ -249,7 +269,8 @@ def cue_times(
     scene: dict, words: list[str], rng: tuple[int, int], timings: list[WordTiming], where: str
 ) -> dict:
     """Beat, counter and locate times from their cue words: a beat cue is the first occurrence after
-    the previous beat's word; counter and locate cues the first in the scene."""
+    the previous beat's word; counter and locate cues the first in the scene. `dates` holds each spoken
+    year (a four-digit word, not "3,219") with the month named in the three words before it, if any."""
     lo, hi = rng
     beats, after = [], lo
     for b in scene["beats"]:
@@ -261,6 +282,15 @@ def cue_times(
         cue = scene.get(f"{k}_cue") if k == "counter" else scene.get("locate", {}).get("cue")
         if cue:
             out[k] = timings[resolve(words, lo, hi, cue, where)].start
+    out["dates"] = [
+        (
+            norm(timings[i].word),
+            next((w for w in words[max(lo, i - 3) : i] if w in MONTHS), ""),
+            timings[i].start,
+        )
+        for i in range(lo, hi)
+        if YEAR_RE.match(timings[i].word)
+    ]
     return out
 
 
@@ -308,30 +338,38 @@ class Member:
         return cur
 
 
-def layout(members: list[Member], water: bool, rng: random.Random, top: float) -> None:
+def layout(members: list[Member], water: bool, rng: random.Random, top: float, size: float = 1.0) -> None:
     """Instances per member: members sharing a place split the width; one row up to 4, else a grid. A
     sliding member keeps the right SLIDE_ROOM of its span free to slide into. A scene's only member with
-    one instance is its hero: up to HERO_SCALE times bigger, its top no higher than `top`."""
+    one instance is its hero: up to HERO_SCALE times bigger, its top no higher than `top`. `size` scales
+    every PLACE_HEIGHT (Scene.fit)."""
     for m in members:
+        m.insts = []
         peers = [p for p in members if p.place == m.place]
         span = (X_RANGE[1] - X_RANGE[0]) / len(peers)
         x0 = X_RANGE[0] + peers.index(m) * span
         span *= 1 - SLIDE_ROOM if m.slides else 1
         aspect = m.sprite.w / m.sprite.h
         n = m.count
+        place_h = PLACE_HEIGHT[m.place] * size
         if n <= 4:
             cell = span / n
-            height = min(PLACE_HEIGHT[m.place], 0.95 * cell / aspect)
+            height = min(place_h, 0.95 * cell / aspect)
             if len(members) == 1 and n == 1:
-                hero = min(PLACE_HEIGHT[m.place] * HERO_SCALE, 0.95 * cell / aspect)
-                fits = [h for h in np.linspace(hero, height, 6) if base_y(m.place, h, water, 0.0) - h >= top]
+                hero = min(place_h * HERO_SCALE, 0.95 * cell / aspect)
+                fits = [
+                    h
+                    for h in np.linspace(hero, height, 6)
+                    if top <= base_y(m.place, h, water, 0.0) - h
+                    and base_y(m.place, h, water, 0.0) <= SUBJECT_BOTTOM
+                ]
                 height = max(height, fits[0]) if fits else height
             spots = [(x0 + cell * (k + 0.5), 0.0) for k in range(n)]
         else:
             cols = math.ceil(math.sqrt(n * 2.5))
             rows = math.ceil(n / cols)
             cell = span / cols
-            height = min(PLACE_HEIGHT[m.place] * 0.5, 0.8 * cell / aspect)
+            height = min(place_h * 0.5, 0.8 * cell / aspect)
             spots = [
                 (x0 + cell * (k % cols + 0.5 + rng.uniform(-0.25, 0.25)), (k // cols + 0.5) / rows)
                 for k in range(n)
@@ -349,8 +387,8 @@ def base_y(place: str, height: float, water: bool, depth: float) -> float:
         return SKY_Y
     if place == "horizon":
         return (WATER_Y if water else HORIZON_Y) + 6
-    if place == "in_water":
-        return WATER_Y + 0.42 * height
+    if place == "in_water":  # all of it under the surface, in the water body
+        return WATER_Y + IN_WATER_GAP + height
     if place == "on_water":
         return WATER_Y + 0.12 * height
     lo, hi = GROUND_BAND
@@ -477,9 +515,11 @@ class Cam:
         self.z, self.cx, self.cy = z, cx, cy
 
     def clamped(self) -> "Cam":
+        """Never wider than the home scale, never past the world's sides or WORLD_BOTTOM. Above the world
+        is empty sky, so the top is free."""
         z = max(1.0, self.z)
         cx = min(WIDTH - FOCUS[0] / z, max(FOCUS[0] / z, self.cx))
-        cy = min(ART_BOTTOM - (ART_BOTTOM - FOCUS[1]) / z, max(ART_TOP + (FOCUS[1] - ART_TOP) / z, self.cy))
+        cy = min(WORLD_BOTTOM - (HEIGHT - FOCUS[1]) / z, self.cy)
         return Cam(z, cx, cy)
 
     def __call__(self, x: float, y: float) -> Pt:
@@ -489,19 +529,30 @@ class Cam:
         return (round(self.z * 500), round(self.cx), round(self.cy))
 
 
-WIDE = Cam(1.0, *FOCUS)
+WIDE = Cam(1.0, *FOCUS)  # world == screen: weather particles stay on screen
 
 
-def focus_point(m: Member, t: float, detail: bool) -> Pt:
-    """The first shown instance's centre, or its top third for a detail shot. A follow on a ground
-    slider leads toward its trail, so the trail stays in frame."""
+def blend(a: Cam, b: Cam, e: float) -> Cam:
+    return Cam(a.z + (b.z - a.z) * e, a.cx + (b.cx - a.cx) * e, a.cy + (b.cy - a.cy) * e)
+
+
+def focus_point(m: Member, t: float, follow: bool) -> tuple[float, float, float, float] | None:
+    """The first shown instance's centre, laid-out height and width. A follow on a ground slider leads
+    toward its trail, so the trail stays in frame."""
     for k, inst in enumerate(m.insts):
         s = state(m, k, t)
         if s is not None:
-            h = inst.height * s.scale
-            lead = TRAIL_LEAD * m.width(inst) if not detail and m.place == "ground" and m.slides else 0.0
-            return s.x - lead, s.y - h * (0.7 if detail else 0.5)
-    return FOCUS
+            w = m.width(inst)
+            lead = TRAIL_LEAD * w if follow and m.place == "ground" and m.slides else 0.0
+            return s.x - lead, s.y - inst.height * s.scale / 2, inst.height, w
+    return None
+
+
+def framed(z: float, px: float, py: float, h: float, w: float, region: tuple[float, float]) -> Cam:
+    """A zoom on (px, py), capped so the subject (h x w at zoom 1) fits the region's height and
+    FRAME_FILL of the frame width, its centre on the region's middle: a zoom crops no more than it must."""
+    z = max(1.0, min(z, (region[1] - region[0]) / h, FRAME_FILL * WIDTH / w))
+    return Cam(z, px, py - ((region[0] + region[1]) / 2 - FOCUS[1]) / z)
 
 
 class Shot:
@@ -557,8 +608,9 @@ def shots_for(
     return out
 
 
-def cameras(shots: list[Shot], crack_moving: "callable") -> dict[int, Cam]:
-    """The camera for every frame of the scene's shots, in frame order (follow is damped)."""
+def cameras(shots: list[Shot], sc: "Scene") -> dict[int, Cam]:
+    """The camera for every frame of the scene's shots, in frame order (follow is damped). A grid scene
+    stays on its home camera: the grid is one picture."""
     out: dict[int, Cam] = {}
     for sh in shots:
         damped: Pt | None = None
@@ -566,26 +618,26 @@ def cameras(shots: list[Shot], crack_moving: "callable") -> dict[int, Cam]:
         for k, _, _ in frame_spans(sh.t0, sh.t1):
             t = k / FPS
             m = sh.target
-            if sh.kind in ("wide", "globe") or m is None:
-                cam = WIDE
+            fp = focus_point(m, t, sh.kind == "follow") if m is not None else None
+            if sh.kind in ("wide", "globe") or fp is None or sc.grid:
+                cam = sc.home
             elif sh.kind == "detail":
-                cam = Cam(DETAIL_Z, *focus_point(m, t, True))
+                cam = framed(DETAIL_Z, *fp, sc.region)
             elif sh.kind == "pull_out":
                 if moving(m, t - 1 / FPS, 1 / FPS):
                     progress += 1 / FPS
-                e = ease(progress / min(PULL_S, sh.t1 - sh.t0))
-                px, py = focus_point(m, t, True)
-                cam = Cam(DETAIL_Z + (1 - DETAIL_Z) * e, px + (FOCUS[0] - px) * e, py + (FOCUS[1] - py) * e)
+                cam = blend(
+                    framed(DETAIL_Z, *fp, sc.region), sc.home, ease(progress / min(PULL_S, sh.t1 - sh.t0))
+                )
             else:
-                px, py = focus_point(m, t, False)
                 if damped is None:
-                    damped = (px, py)
+                    damped = fp[:2]
                 w = 1 - math.exp(-1 / (FPS * FOLLOW_TAU))
-                damped = (damped[0] + (px - damped[0]) * w, damped[1] + (py - damped[1]) * w)
-                cam = Cam(FOLLOW_Z, *damped)
-            if crack_moving(t):
+                damped = (damped[0] + (fp[0] - damped[0]) * w, damped[1] + (fp[1] - damped[1]) * w)
+                cam = framed(FOLLOW_Z, *damped, *fp[2:], sc.region)
+            if sc.crack_moving(t):
                 cam = Cam(cam.z, cam.cx + 4 * math.sin(t * 71), cam.cy + 3 * math.sin(t * 53))
-            out[k] = cam.clamped()
+            out[k] = sc.pull_back(cam, t)
     return out
 
 
@@ -593,18 +645,18 @@ def cameras(shots: list[Shot], crack_moving: "callable") -> dict[int, Cam]:
 
 
 def ground_shapes(ground: str, rng: random.Random) -> list[list[Pt]]:
-    """Backdrop polylines in world px; the ground runs to the art zone's bottom edge."""
+    """Backdrop polylines in world px; waves run to WORLD_BOTTOM, ground marks to the frame bottom."""
     if ground in ("none", "sky"):
         return []
     if ground == "water":
         out = [[(x, WATER_Y - 40 + 3 * math.sin(x / 50)) for x in range(-60, 1160, 40)]]  # far shore
-        for y in range(WATER_Y + 90, ART_BOTTOM, 110):
+        for y in range(WATER_Y + 90, WORLD_BOTTOM, 110):
             x0 = rng.uniform(-100, 500)
             out.append([(x, y + 6 * math.sin(x / 32)) for x in range(int(x0), int(x0) + 700, 25)])
         return out
     out = [[(-60, HORIZON_Y), (1140, HORIZON_Y)]]  # ice is flat ground under the sheet (Scene.ice_events)
     for _ in range(26 if ground == "cracked" else 18):
-        x, y = rng.uniform(-50, 1130), rng.uniform(HORIZON_Y + 30, ART_BOTTOM - 10)
+        x, y = rng.uniform(-50, 1130), rng.uniform(HORIZON_Y + 30, HEIGHT - 10)
         if ground == "cracked":
             pts = [(x, y)]
             for _ in range(3):
@@ -617,7 +669,7 @@ def ground_shapes(ground: str, rng: random.Random) -> list[list[Pt]]:
 
 def particle_shapes(kind: str, rng: random.Random, water: bool):  # noqa: ANN201
     """A function from scene time to (polylines, ellipses) in world px for the scene's particles."""
-    top, bottom = ART_TOP + 20, ART_BOTTOM - 20
+    top, bottom = HEADLINE_BOTTOM + 20, HEIGHT - 20
     if kind == "wind":
         ps = [(rng.uniform(0, 1300), rng.uniform(top, BOX[1]), rng.uniform(380, 620)) for _ in range(18)]
         return lambda t: (
@@ -708,7 +760,7 @@ class Ice:
         cuts += list(np.arange(xs[0] - pitch / 2, ICE_X[0], -pitch))
         cuts += list(np.arange(xs[-1] + pitch / 2, ICE_X[1], pitch))
         self.cuts = sorted(float(c) for c in cuts)
-        ys = [HORIZON_Y + (ART_BOTTOM + 20 - HORIZON_Y) * j / 7 for j in range(8)]
+        ys = [HORIZON_Y + (WORLD_BOTTOM - HORIZON_Y) * j / 7 for j in range(8)]
         self.cracks = [[(c + rng.uniform(-ICE_JITTER, ICE_JITTER), y) for y in ys] for c in self.cuts]
         edges = [
             [(ICE_X[0], ys[0]), (ICE_X[0], ys[-1])],
@@ -724,7 +776,7 @@ class Ice:
             (
                 p,
                 rng.uniform(max(0, bounds[p]) + 20, min(WIDTH, bounds[p + 1]) - 40),
-                rng.uniform(ys[0] + 40, ART_BOTTOM - 60),
+                rng.uniform(ys[0] + 40, HEIGHT - 60),
             )
             for p in range(len(self.panels))
             for _ in range(2)
@@ -749,8 +801,8 @@ class Ice:
             whole = [
                 (ICE_X[0], HORIZON_Y),
                 (ICE_X[1], HORIZON_Y),
-                (ICE_X[1], ART_BOTTOM + 20),
-                (ICE_X[0], ART_BOTTOM + 20),
+                (ICE_X[1], WORLD_BOTTOM),
+                (ICE_X[0], WORLD_BOTTOM),
             ]
             evs.append(shape(t0, t1, U_ICE, path(whole, 0), PAL["ice"], *edge, ICE_ALPHA))
             if u >= 0:
@@ -794,11 +846,15 @@ class Scene:
         for t, beat in beats:
             by_id[beat["subject"]].segs.append((t, beat["motion"], beat["frame"]))
         self.grid = spec.get("grid_rows", 0)
-        self.art_top = COUNTER_CLEAR_Y if spec["counter_kind"] != "none" else HERO_TOP
+        self.counter = spec["counter_kind"] != "none"
+        self.top_line = COUNTER_CLEAR_Y if self.counter else HERO_TOP
+        self.region = (self.top_line + (FIT_PAD if self.counter else 0), SUBJECT_BOTTOM)
+        self.home = WIDE
         if self.grid:
             self._grid_layout(times.get("counter", a + DELAY_S), rng)
         else:
-            layout(self.members, self.water, rng, self.art_top)
+            layout(self.members, self.water, rng, self.region[0])
+            self.home = self.fit(rng)
         for m in self.members:
             set_speed(m, b)
         shoves = [t for t, bt in beats if bt["motion"] == "shove"]
@@ -819,8 +875,9 @@ class Scene:
             span = (g0, min(b, g0 + globe.GLOBE_S))
             self.locate = (info, span)
         self.counter_t = times.get("counter", a + DELAY_S)
+        self.dates = [d for d in times.get("dates", []) if not self.counter or d[2] < self.counter_t]
         self.shots = shots_for(self.members, beats, a, b, span)
-        self.cams = cameras(self.shots, self.crack_moving)
+        self.cams = cameras(self.shots, self)
         self.ground = ground_shapes(spec["ground"], random.Random(ENUMS["ground"].index(spec["ground"])))
         self.particles = particle_shapes(spec["particles"], rng, self.water)
         self.beat_times = times["beats"]
@@ -829,21 +886,62 @@ class Scene:
     def _grid_layout(self, start: float, rng: random.Random) -> None:
         rows, cols, fill = self.spec["grid_rows"], self.spec["grid_cols"], self.spec["grid_fill"]
         m = self.members[0]
-        box = (max(BOX[0], self.art_top), BOX[1])  # under a counter's number and label
-        pitch = min((X_RANGE[1] - X_RANGE[0]) / cols, (box[1] - box[0] - 40) / rows)
-        gx, gy = FOCUS[0] - pitch * cols / 2, (box[0] + box[1]) / 2 - pitch * rows / 2
+        box = (self.top_line, SUBJECT_BOTTOM)  # under a counter's number and label, over the captions
+        pitch = min((X_RANGE[1] - X_RANGE[0]) / cols, (box[1] - box[0] - 10) / rows)
+        c = pitch * 0.9  # a cell's side; the block of cells, gaps between, is centred
+        gx, gy = FOCUS[0] - (pitch * (cols - 1) + c) / 2, (box[0] + box[1] - pitch * (rows - 1) - c) / 2
         aspect = m.sprite.w / m.sprite.h
         height = min(pitch * 0.7, pitch * 0.7 / aspect)
-        self.cells = [
-            (gx + (k % cols) * pitch, gy + (k // cols) * pitch, pitch * 0.9) for k in range(rows * cols)
-        ]
-        m.insts = [Inst(x + pitch / 2, y + pitch * 0.85, height, 0.0) for x, y, _ in self.cells]
+        self.cells = [(gx + (k % cols) * pitch, gy + (k // cols) * pitch, c) for k in range(rows * cols)]
+        m.insts = [Inst(x + c / 2, y + pitch * 0.85, height, 0.0) for x, y, _ in self.cells]
         order = rng.sample(range(rows * cols), fill)
         span = max(0.5, (self.b - start) * 0.7)
         m.fill_at = [math.inf] * (rows * cols)
         for i, k in enumerate(order):
             m.fill_at[k] = start + span * i / fill
         m.accent = False
+
+    def extent(self) -> tuple[float, float]:
+        """Top and bottom of every laid-out instance, at rest, in world px."""
+        rects = [
+            body_rect(m, i, State(i.x, i.y, 1.0, 0.0, "plain", 0, None), WIDE)
+            for m in self.members
+            for i in m.insts
+        ]
+        return min(r[1] for r in rects), max(r[3] for r in rects)
+
+    def fit(self, rng: random.Random) -> Cam:
+        """The home camera: the laid-out subjects, made smaller while taller than the region, shifted
+        to sit inside it (under a counter's label, over the captions)."""
+        lo, hi = self.region
+        size, (top, bottom) = 1.0, self.extent()
+        for _ in range(4):
+            if bottom - top <= hi - lo:
+                break
+            size *= (hi - lo) / (bottom - top)
+            layout(self.members, self.water, rng, lo, size)
+            top, bottom = self.extent()
+        shift = lo - top if top < lo else min(0.0, hi - bottom)
+        return Cam(1.0, FOCUS[0], FOCUS[1] - shift)
+
+    def clear(self, cam: Cam, t: float) -> bool:
+        """Whether, through `cam`, no shown subject's centre box is in the caption zone and, in a counter
+        scene, no subject is behind the number or its label. A subject entering from off frame is free."""
+        for m, inst, s in shown_subjects(self, t):
+            r = body_rect(m, inst, s, cam)
+            if overlaps(centre_box(r), CAPTION_ZONE) or (self.counter and overlaps(r, COUNTER_ZONE)):
+                return False
+        return True
+
+    def pull_back(self, cam: Cam, t: float) -> Cam:
+        """`cam` clamped, eased toward home only as far as `clear` needs."""
+        if self.clear(cam.clamped(), t):
+            return cam.clamped()
+        lo, hi = 0.0, 1.0
+        for _ in range(10):
+            mid = (lo + hi) / 2
+            lo, hi = (lo, mid) if self.clear(blend(cam, self.home, mid).clamped(), t) else (mid, hi)
+        return blend(cam, self.home, hi).clamped()
 
     def crack_moving(self, t: float) -> bool:
         return any(
@@ -870,7 +968,7 @@ class Scene:
         if self.globe_on(t):
             return
         cam = self.cams[k]
-        wl = (cam(0, WATER_Y)[1] - ART_TOP) / LAYER_DIV
+        wl = cam(0, WATER_Y)[1] / LAYER_DIV
         for place in PLACE_ORDER:
             if place == "on_water" and self.water:
                 r0 = int(wl - LINE_PX * cam.z / 2 / LAYER_DIV)
@@ -926,10 +1024,11 @@ class Scene:
 
     def under_events(self) -> list[str]:
         evs: list[str] = []
-        runs = camera_runs(self.cams)
+        # runs split at the globe: a wide shot after it shares the globe's camera (round 4 lost its ground)
+        runs = camera_runs({k: c for k, c in self.cams.items() if not self.globe_on(k / FPS)})
         for k0, k1, cam in runs:
             t0, t1 = max(self.a, (k0 - 0.5) / FPS), min(self.b, (k1 + 0.5) / FPS)
-            if self.ground and not self.globe_on(k0 / FPS):
+            if self.ground:
                 evs.append(shape(t0, t1, U_GROUND, lines_path(self.ground, cam, LINE_PX), PAL["ground"]))
             if self.grid:  # through the camera, so auto detail shots keep the icons in their cells
                 cells = [[(x, y), (x + c, y), (x + c, y + c), (x, y + c)] for x, y, c in self.cells]
@@ -996,8 +1095,59 @@ class Scene:
                 evs.append(outline(t0, t1, O_RING, path, PAL["accent"], LINE_PX + 1))
             if drops:
                 evs.append(shape(t0, t1, O_RING, ellipses_path(drops, cam), PAL["accent"]))
-        evs += self._tag_events()
+        evs += self._tag_events() + self._calendar_events()
         return evs + statement(self.text, self.a, self.b) + self._counter_events()
+
+    def _calendar_events(self) -> list[str]:
+        """Per spoken year (Scene.dates): a calendar page under the headline. CAL_PAGES blank pages flip
+        up off it over CAL_FLIP_S, the last gone on the year's word, when the year (and the month, if
+        spoken) shows on it; held CAL_HOLD_S, never past the scene or into its counter."""
+        evs: list[str] = []
+        (cx, cy), (w, h) = CAL_POS, CAL_SIZE
+        top = cy - h / 2
+
+        def page(t0: float, t1: float, layer: int, ph: float) -> list[str]:
+            def rect(y1: float) -> str:
+                return poly([(cx - w / 2, top), (cx + w / 2, top), (cx + w / 2, y1), (cx - w / 2, y1)])
+
+            body = shape(t0, t1, layer, rect(top + ph), PAL["bg"], PAL["line"], LINE_PX)
+            return [
+                body,
+                shape(t0, t1, layer, rect(top + min(CAL_HEAD, ph)), PAL["accent"], PAL["line"], LINE_PX),
+            ]
+
+        for year, month, t in self.dates:
+            start, end = max(self.a, t - CAL_FLIP_S), min(self.b, t + CAL_HOLD_S)
+            if self.counter:
+                end = min(end, self.counter_t)
+            evs += page(start, end, O_CAL, h)
+            per = (t - start) / CAL_PAGES
+            for k, t0, t1 in frame_spans(start, t):
+                evs += page(t0, t1, O_CAL_FLIP, h * (1 - ease((k / FPS - start) / per % 1)))
+            rings = "".join(smooth(circle_pts(cx + dx * w / 4, top, 9, 9, 10)) for dx in (-1, 1))
+            evs.append(shape(start, end, O_CAL_FLIP + 1, rings, PAL["bg"], PAL["line"], LINE_PX))
+            ink = (f"\\an5\\1c{ass_colour(PAL['line'])}", f"\\an5\\1c{ass_colour(PAL['bg'])}")
+            body_y, head_y = top + (CAL_HEAD + h) / 2, top + CAL_HEAD / 2
+            evs.append(
+                dialogue(
+                    t,
+                    end,
+                    TEXT_LAYER,
+                    f"{{{ink[0]}\\pos({cx},{body_y:g})\\fs{CAL_YEAR_SIZE}\\bord0\\shad0}}{year}",
+                    CARD_STYLE,
+                )
+            )
+            if month:
+                evs.append(
+                    dialogue(
+                        t,
+                        end,
+                        TEXT_LAYER,
+                        f"{{{ink[1]}\\pos({cx},{head_y:g})\\fs{CAL_MONTH_SIZE}\\bord0\\shad0}}{month.upper()}",
+                        CARD_STYLE,
+                    )
+                )
+        return evs
 
     def _rings_and_splash(self, t: float) -> tuple[list, list]:
         rings, drops = [], []
@@ -1026,7 +1176,7 @@ class Scene:
                 t0,
                 t1,
                 O_GLOBE_BG,
-                poly([(0, ART_TOP), (WIDTH, ART_TOP), (WIDTH, ART_BOTTOM), (0, ART_BOTTOM)]),
+                poly([(0, 0), (WIDTH, 0), (WIDTH, HEIGHT), (0, HEIGHT)]),
                 PAL["bg"],
             ),
             shape(t0, t1, O_GLOBE, p["disc"], PAL["bg"], PAL["line"], LINE_PX),
@@ -1077,7 +1227,10 @@ class Scene:
             size = diagram._fit([label], COUNTER_LABEL_SIZE, COUNTER_LABEL_W)
             assert size >= constants.DIAGRAM_LABEL_MIN_PX, f"label too small: {label} at {size}px"
             x, y = COUNTER_LABEL_POS
-            block = f"{{\\an5\\q2\\pos({x},{y})\\fs{size}\\1c{ass_colour(PAL['line'])}\\bord0\\shad0}}"
+            block = (
+                f"{{\\an5\\q2\\pos({x},{y})\\fs{size}\\1c{ass_colour(PAL['line'])}"
+                f"\\3c{ass_colour(PAL['bg'])}\\bord{LABEL_BORD}\\shad0}}"
+            )
             evs.append(
                 dialogue(
                     self.counter_t, self.b, TEXT_LAYER, block + escape_ass_text(label.upper()), CARD_STYLE
@@ -1106,7 +1259,7 @@ def affine(origin: np.ndarray, size: float, rot: float, anchor: np.ndarray, cam:
     """2x3 map from sprite px to layer px: `anchor` lands on world `origin`, then the camera."""
     lin = rot2(rot) * size * cam.z / LAYER_DIV
     sx, sy = cam(*origin)
-    off = np.array([sx, sy - ART_TOP]) / LAYER_DIV - lin @ anchor
+    off = np.array([sx, sy]) / LAYER_DIV - lin @ anchor
     return np.hstack([lin, off[:, None]])
 
 
@@ -1137,7 +1290,7 @@ def theory_tag(a: float, b: float) -> str:
 
 def statement(text_: str, a: float, b: float) -> list[str]:
     """diagram.statement_events in capitals (a bold headline) at up to HEADLINE_SIZE, recoloured from the
-    D3 palette to PAL; never cut, and above the art zone."""
+    D3 palette to PAL, with a thin PAL["bg"] outline over the art; never cut, and over HEADLINE_BOTTOM."""
     old_text, old_acc = ass_colour(constants.DIAGRAM_TEXT_RGB), ass_colour(constants.DIAGRAM_ACCENT_RGB)
     evs = diagram._statement(
         text_.upper(),
@@ -1150,10 +1303,16 @@ def statement(text_: str, a: float, b: float) -> list[str]:
     joined = "\n".join(evs)
     assert not evs or (old_text in joined and old_acc in joined), "statement colours changed upstream"
     assert "..." not in joined, f"headline cut: {text_}"
-    assert all(text_rect(e)[3] <= ART_TOP for e in evs), f"headline runs into the art: {text_}"
-    return [
-        e.replace(old_text, ass_colour(PAL["line"])).replace(old_acc, ass_colour(PAL["accent"])) for e in evs
+    assert joined.count("\\bord0\\shad0") == len(evs), "statement border changed upstream"
+    edge = f"\\3c{ass_colour(PAL['bg'])}\\bord{HEAD_BORD}\\shad0"
+    evs = [
+        e.replace(old_text, ass_colour(PAL["line"]))
+        .replace(old_acc, ass_colour(PAL["accent"]))
+        .replace("\\bord0\\shad0", edge)
+        for e in evs
     ]
+    assert all(r[3] <= HEADLINE_BOTTOM for e in evs for r in text_rects(e)), f"headline too low: {text_}"
+    return evs
 
 
 # ---------- checks ----------
@@ -1215,93 +1374,98 @@ def check_cues(sc: Scene, times: dict, where: str) -> None:
         )
 
 
-def inst_rect(m: Member, inst: Inst, s: State, cam: Cam) -> Rect:
-    """Screen box of an instance at state `s`, with its shadow and its crack piece's drop."""
+def body_rect(m: Member, inst: Inst, s: State, cam: Cam) -> Rect:
+    """Screen box of an instance's sprite at state `s` (turned with it), without shadow or crack piece."""
     w, h = m.width(inst) * s.scale, inst.height * s.scale
     c, si = math.cos(s.rot), math.sin(s.rot)
     pts = [(s.x + dx * c - dy * si, s.y + dx * si + dy * c) for dx in (-w / 2, w / 2) for dy in (-h, 0.0)]
-    pts.append((s.x, s.y + (s.piece[1] if s.piece else 0.0)))
-    if m.place in SHADOW_PLACES:
-        sw = SHADOW_W * m.foot(inst) * s.scale
-        pts.append((s.x, inst.y + sw * sprites.SHADOW_SIZE[1] / sprites.SHADOW_SIZE[0] / 2))
     xs, ys = zip(*(cam(*p) for p in pts), strict=True)
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def check_layout(sc: Scene, where: str) -> None:
-    """At every frame, every shown instance as laid out (the wide camera) ends above ART_BOTTOM, so no
-    subject, shadow or grid icon is cut by the caption band. Moves that bring a subject in or take part
-    of it out through the frame edge (a fall, a rise, a crack piece's drop) count where it stands."""
-    for k in sc.cams:
-        t = k / FPS
-        for m in sc.members:
-            seg = m.seg_at(t)
-            entering = seg is not None and seg[1] in ENTERS
-            for i, inst in enumerate(m.insts):
-                s = state(m, i, t)
-                if s is None or s.scale <= 0.01:
-                    continue
-                y = inst.y if entering else s.y
-                laid = State(s.x, y, s.scale, s.rot, s.tone, s.crack, None)
-                bottom = inst_rect(m, inst, laid, WIDE)[3]
-                assert bottom <= ART_BOTTOM, f"{where}: {m.id} ends at y {bottom:.0f} at {t:.2f}s"
+def centre_box(r: Rect) -> Rect:
+    """The middle half of a box each way: what a caption may never cover."""
+    w, h = (r[2] - r[0]) / 4, (r[3] - r[1]) / 4
+    return r[0] + w, r[1] + h, r[2] - w, r[3] - h
 
 
-def text_rect(e: str) -> Rect | None:
-    """Box of a positioned text event: measured width, CAP_LINE x size high, plus its border."""
+def shown_subjects(sc: Scene, t: float) -> list[tuple[Member, Inst, State]]:
+    """The instances shown at `t`, but not those still entering from off frame (a fall, a rise)."""
+    out = []
+    for m in sc.members:
+        seg = m.seg_at(t)
+        if seg is not None and seg[1] in ENTERS and t - seg[0] < ENTERS[seg[1]]:
+            continue
+        out += [(m, inst, s) for i, inst in enumerate(m.insts) if (s := state(m, i, t)) and s.scale > 0.01]
+    return out
+
+
+def text_of(e: str) -> str:
+    return re.sub(r"\{[^}]*\}", "", e.split(",", 9)[9])
+
+
+def text_rects(e: str) -> list[Rect]:
+    """Boxes of a positioned text event, at both ends of a \\move: measured width, CAP_LINE x size high,
+    plus its border."""
     text = e.split(",", 9)[9]
-    pos = re.search(r"\\(?:pos|move)\(([\d.]+),([\d.]+)", text)
-    if "\\p1" in text or pos is None:
-        return None
     size = int(m.group(1)) if (m := re.search(r"\\fs(\d+)", text)) else constants.CAPTION_FONT_SIZE
     bord = float(m.group(1)) if (m := re.search(r"\\bord([\d.]+)", text)) else 0.0
-    w = diagram._px(re.sub(r"\{[^}]*\}", "", text), size)
-    x, y, h = float(pos.group(1)), float(pos.group(2)), size * CAP_LINE / 2 + bord
-    return x - w / 2 - bord, y - h, x + w / 2 + bord, y + h
-
-
-def event_rect(e: str) -> Rect:
-    """Where an art event can draw: its clip for a drawing, else its text box."""
-    if "\\p1" in e:
-        m = re.search(r"\\clip\(([\d.]+),([\d.]+),([\d.]+),([\d.]+)\)", e)
-        assert m, f"drawing with no clip: {e[:80]}"
-        return tuple(float(v) for v in m.groups())
-    r = text_rect(e)
-    assert r, f"text with no position: {e[:80]}"
-    return r
+    w, h = diagram._px(text_of(e), size) / 2 + bord, size * CAP_LINE / 2 + bord
+    pos = re.search(r"\\pos\(([\d.]+),([\d.]+)", text)
+    move = re.search(r"\\move\(([\d.]+),([\d.]+),([\d.]+),([\d.]+)", text)
+    ends = [pos.groups()] if pos else [move.groups()[:2], move.groups()[2:]] if move else []
+    return [(float(x) - w, float(y) - h, float(x) + w, float(y) + h) for x, y in ends]
 
 
 def overlaps(p: Rect, q: Rect) -> bool:
     return p[0] < q[2] and q[0] < p[2] and p[1] < q[3] and q[1] < p[3]
 
 
-def check_band(scenes: list[Scene], under: str, over: str, captions: str, where: str) -> None:
-    """No caption box meets any art at any frame: a sprite (through the camera, cut at the sprite layer's
-    edges), a shadow, the ground, a grid, a particle, the globe, the counter, its label or the headline.
-    Captions also stay inside the platform safe zone."""
+def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, where: str) -> None:
+    """The text over the art never hides a subject, and nothing cuts the art inside the frame:
+    - no drawing has a clip;
+    - every caption stays in the platform safe zone and, at every frame it shows, covers no shown
+      subject's centre box, through the real camera;
+    - in a counter scene the number never meets its label, and no subject is behind either.
+    Ground, water and particles under the text are fine; a subject entering from off frame is free."""
+    assert "\\clip(" not in under + over, f"{where}: a clip cuts the art inside the frame"
     caps = caption_rects(captions)
     for _, _, c in caps:
         assert c[3] <= constants.SAFE_BOTTOM_PX, f"{where}: caption below the safe zone: {c}"
-    layer = (0.0, float(ART_TOP), float(WIDTH), float(ART_TOP + LAYER_H))
-    for e in [ln for ln in (under + over).splitlines() if ln.startswith("Dialogue:")]:
-        a, b, r = secs(e.split(",")[1]), secs(e.split(",")[2]), event_rect(e)
-        hit = next((c for ca, cb, c in caps if ca < b and a < cb and overlaps(c, r)), None)
-        assert hit is None, f"{where}: caption {hit} meets art {r} at {a:.2f}s: {e[:80]}"
-    for ca, cb, c in caps:
-        for sc in scenes:
-            for k in (k for k in sc.cams if ca <= k / FPS < cb):
-                t, cam = k / FPS, sc.cams[k]
-                if sc.globe_on(t):
-                    continue
-                for m in sc.members:
-                    for i, inst in enumerate(m.insts):
-                        s = state(m, i, t)
-                        if s is None or s.scale <= 0.01:
-                            continue
-                        x0, y0, x1, y1 = inst_rect(m, inst, s, cam)
-                        drawn = (max(x0, layer[0]), max(y0, layer[1]), min(x1, layer[2]), min(y1, layer[3]))
-                        assert not overlaps(c, drawn), (
-                            f"{where}: caption {c} meets {m.id} {drawn} at {t:.2f}s"
+    texts = [e for e in over.splitlines() if e.startswith("Dialogue:") and "\\p1" not in e]
+    for sc in scenes:
+        boxes = [(ca, cb, c, "caption") for ca, cb, c in caps if ca < sc.b and sc.a < cb]
+        if sc.counter:
+            mine = [e for e in texts if sc.a <= secs(e.split(",")[1]) < sc.b]
+            label = sc.spec.get("counter_label", "").upper()
+            labels = [  # the headline can hold the same word, from the scene's start
+                (e, r)
+                for e in mine
+                if label and text_of(e) == label and secs(e.split(",")[1]) >= sc.counter_t - 1 / FPS
+                for r in text_rects(e)
+            ]
+            numbers = [(e, r) for e in mine if "\\move(" in e for r in text_rects(e)]
+            for _, n in numbers:
+                hit = next((r for _, r in labels if overlaps(n, r)), None)
+                assert hit is None, f"{where}: the number {n} meets its label {hit}"
+            boxes += [
+                (secs(e.split(",")[1]), secs(e.split(",")[2]), r, text_of(e)) for e, r in labels + numbers
+            ]
+        for k, cam in sc.cams.items():
+            t = k / FPS
+            live = [(r, name) for a, b, r, name in boxes if a <= t < b]
+            if not live or sc.globe_on(t):
+                continue
+            for m, inst, s in shown_subjects(sc, t):
+                body = body_rect(m, inst, s, cam)
+                for r, name in live:
+                    if name == "caption":
+                        assert not overlaps(centre_box(body), r), (
+                            f"{where}: caption {r} covers {m.id} at {t:.2f}s"
+                        )
+                    else:
+                        assert not overlaps(body, r), (
+                            f"{where}: {name} {r}: {m.id} hides behind it at {t:.2f}s"
                         )
 
 
@@ -1360,7 +1524,6 @@ def build(
         scene = Scene(kept, sc.on_screen_text, a, b, kept_times, sprite_of, seed=i)
         check_camera(scene, where)
         check_cues(scene, kept_times, where)
-        check_layout(scene, where)
         u, o = scene.under_events(), scene.over_events()
         check_events(u + o, a, b, where, s.get("counter_value") if s["counter_kind"] != "none" else None)
         under += u
@@ -1385,7 +1548,7 @@ def build(
 
 def layer_frames(scenes: list[Scene], n_frames: int, every: int = 1):  # noqa: ANN201
     """The sprite layer, frame by frame, as premultiplied RGBA bytes."""
-    h, w = LAYER_H // LAYER_DIV, WIDTH // LAYER_DIV
+    h, w = HEIGHT // LAYER_DIV, WIDTH // LAYER_DIV
     for k in range(0, n_frames, every):
         layer = np.zeros((h, w, 4), np.float32)
         sc = next((s for s in scenes if k in s.cams), None)
@@ -1475,10 +1638,11 @@ def coverage() -> dict:
         dropped += len(lost)
         sc = Scene(scene, "Coverage scene text", t, t + dur, times, sprite_of, seed=i)
         check_camera(sc, f"coverage {i}")
-        check_layout(sc, f"coverage {i}")
         if i >= 3:  # the first three scenes' fake globe cues do not line up
             check_cues(sc, times, f"coverage {i}")
-        evs = sc.under_events() + sc.over_events()
+        under, over = sc.under_events(), sc.over_events()
+        check_overlays([sc], "\n".join(under), "\n".join(over), "", f"coverage {i}")
+        evs = under + over
         check_events(evs, t, t + dur, f"coverage {i}", value or None)
         total, t = total + len(evs), t + dur
         scenes.append(sc)
@@ -1572,15 +1736,18 @@ def caption_rects(ass: str) -> list[tuple[float, float, Rect]]:
     return out
 
 
-def band_captions(ass: str) -> str:
-    """build_ass output as plain word captions in the caption band: PAL text with no box, outline or
-    shadow (the band holds no art, so the text sits on the bare background), the accent as the word
-    highlight."""
-    text = f"&H00{PAL['text'][4:6]}{PAL['text'][2:4]}{PAL['text'][0:2]}"
+def plain_captions(ass: str) -> str:
+    """build_ass output as plain word captions over the art, at CAP_Y (as low as a two-line caption fits
+    the platform safe zone): PAL text with a thin PAL["bg"] outline, no box or shadow, the accent as the
+    word highlight."""
+    text, bg = (f"&H00{PAL[k][4:6]}{PAL[k][2:4]}{PAL[k][0:2]}" for k in ("text", "bg"))
     old_style = f"{WHITE},{WHITE},{BLACK},{BLACK},1,0,0,0,100,100,0,0,1,6,0,5"
-    new_style = f"{text},{text},{BLACK},{BLACK},1,0,0,0,100,100,0,0,1,0,0,5"
+    new_style = f"{text},{text},{bg},{BLACK},1,0,0,0,100,100,0,0,1,{CAP_BORD},0,5"
+    old_pos, new_pos = f"\\pos({CAP_X:g},{CAP_POS_Y:g})", f"\\pos({CAP_X:g},{CAP_Y:g})"
     assert ass.count(old_style) == 1, "caption style changed upstream"
-    return ass.replace(old_style, new_style).replace(f"{HIGHLIGHT}&", ass_colour(PAL["accent"]))
+    assert ass.count(old_pos) == ass.count("Dialogue:"), "caption position changed upstream"
+    ass = ass.replace(old_style, new_style).replace(old_pos, new_pos)
+    return ass.replace(f"{HIGHLIGHT}&", ass_colour(PAL["accent"]))
 
 
 # ---------- FFmpeg ----------
@@ -1594,11 +1761,11 @@ def render_args(
     def subs(p: Path) -> str:
         return f"subtitles=filename={compose.subtitles_filter_value(p)}{fonts}"
 
-    lw, lh = WIDTH // LAYER_DIV, LAYER_H // LAYER_DIV
-    scale = f"scale={WIDTH}:{LAYER_H}," if LAYER_DIV != 1 else ""
+    lw, lh = WIDTH // LAYER_DIV, HEIGHT // LAYER_DIV
+    scale = f"scale={WIDTH}:{HEIGHT}," if LAYER_DIV != 1 else ""
     graph = (
         f"[0:v]{subs(under)}[u];[1:v]{scale}format=rgba[s];"
-        f"[u][s]overlay=0:{ART_TOP}:eof_action=pass[o];"
+        f"[u][s]overlay=0:0:eof_action=pass[o];"
         f"[o]{subs(over)},{subs(captions)}[v]"
     )
     loud = f"loudnorm=I={constants.LOUDNESS_LUFS:g}:TP={constants.TRUE_PEAK_DBTP:g}"
@@ -1748,10 +1915,11 @@ def write_png(path: Path, img: np.ndarray) -> None:
 
 
 def fill_box(img: np.ndarray) -> dict:
-    """Non-background bounding box of a half-size frame, in full-size px, inside the art zone."""
-    top = ART_TOP // 2
+    """Non-background bounding box of a half-size frame, in full-size px, between the headline and the
+    caption zone."""
+    top = HEADLINE_BOTTOM // 2
     bg = sprites.rgb(PAL["bg"]).astype(np.int32)
-    mask = np.abs(img[top : ART_BOTTOM // 2].astype(np.int32) - bg).sum(axis=2) > 60
+    mask = np.abs(img[top : int(CAPTION_TOP) // 2].astype(np.int32) - bg).sum(axis=2) > 60
     ys, xs = np.nonzero(mask)
     if not len(xs):
         return {"box": None, "width_share": 0.0}
@@ -1770,14 +1938,11 @@ def evidence(video: Path, tag: str, windows: list[tuple[float, float]], out: Pat
         frames = [grab(video, a + 0.3 + k * gap) for k in range(STRIP_N)]
         write_png(out / f"{tag}_strip_s{i + 1}.png", np.concatenate([f[::2, ::2] for f in frames], 1))
         edge = settled[i][:, [0, -1]].astype(np.int32).sum(axis=2) < 60
-        above = np.median(settled[i][ART_TOP // 2 - 12 : ART_TOP // 2 - 2, 2:40].reshape(-1, 3), 0)
-        below = np.median(settled[i][ART_TOP // 2 + 2 : ART_TOP // 2 + 12, 2:40].reshape(-1, 3), 0)
         report.append(
             {
                 "scene": i + 1,
                 "fill": fill_box(settled[i]),
                 "edge_black_share": round(float(edge.mean()), 4),
-                "bg_step": [int(x) for x in below - above],  # sprite layer top edge: 0 means no seam
                 "changed_px_per_step": [
                     int(np.count_nonzero(np.any(frames[k] != frames[k - 1], axis=2)))
                     for k in range(1, STRIP_N)
@@ -1849,8 +2014,8 @@ def render_video(
     }
     files["under"].write_text(under, encoding="utf-8")
     files["over"].write_text(over, encoding="utf-8")
-    captions = band_captions(build_ass(timings))
-    check_band(scenes, under, over, captions, tag)
+    captions = plain_captions(build_ass(timings))
+    check_overlays(scenes, under, over, captions, tag)
     files["captions"].write_text(captions, encoding="utf-8")
     record: dict = {
         "tag": tag,
