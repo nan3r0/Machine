@@ -10,7 +10,9 @@ Toon spike round 6, after the owner's review of run 47701762458. Five fixes, eac
 
 ## Status
 Done locally, awaiting the owner's push. Branch `spike/p3d-toon-r6`, made from `spike/p3d-toon-r5` (25df5e9).
-- Code commit, then a second commit that records `freeze.sha` = the code commit, as rounds 3 to 5 did. The owner lifted the freeze for this round.
+- Code commit: 2a93f3f.
+- A second commit records `freeze.sha` = 2a93f3f, as rounds 3 to 5 did. The owner lifted the freeze for this round.
+- The dry run after it exits 0: freeze ok, with an empty diff.
 
 Push command (a fast-forward of `spike/p3d-toon`): `git push origin spike/p3d-toon-r6:spike/p3d-toon`
 
