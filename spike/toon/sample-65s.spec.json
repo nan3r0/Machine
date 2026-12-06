@@ -2,7 +2,7 @@
   "script": "queue/approved/sample-65s.json",
   "cast": [
     {"id": "ship", "prompt": "a small ocean research ship, side view"},
-    {"id": "hydrophone", "prompt": "an underwater hydrophone microphone hanging on a cable, side view"},
+    {"id": "hydrophone", "prompt": "a metal underwater sound sensor tube hanging on a rope, side view"},
     {"id": "submarine", "prompt": "a military submarine, side view"},
     {"id": "whale", "prompt": "a large whale swimming, side view"},
     {"id": "squid", "prompt": "a giant squid with long tentacles, side view"},
@@ -20,7 +20,8 @@
                {"cue": "something", "camera": "detail", "subject": "hydrophone", "motion": "appear", "frame": "fact"}]},
     {"ground": "water", "particles": "none", "counter_kind": "counter",
      "counter_value": "3,219 km", "counter_label": "apart", "counter_cue": "3,219",
-     "members": [{"id": "hydrophone", "place": "in_water", "count": 2, "accent": true}],
+     "members": [{"id": "hydrophone", "place": "in_water", "count": 2, "accent": true},
+                 {"id": "ship", "place": "on_water", "count": 1, "accent": false}],
      "beats": [{"cue": "strange", "camera": "wide", "subject": "hydrophone", "motion": "spread", "frame": "fact"},
                {"cue": "powerful", "camera": "detail", "subject": "hydrophone", "motion": "shake", "frame": "fact"},
                {"cue": "3,219", "camera": "pull_out", "subject": "hydrophone", "motion": "spread", "frame": "fact"},
