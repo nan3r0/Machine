@@ -170,7 +170,7 @@ def test_grid_is_large_centred_and_whole_in_every_frame() -> None:
         xs, ys = [p[0] for p in pts], [p[1] for p in pts]
         assert min(xs) >= 0 and max(xs) <= WIDTH and min(ys) >= 0 and max(ys) <= HEIGHT
         assert abs((min(xs) + max(xs)) / 2 - WIDTH / 2) <= 2
-        assert max(xs) - min(xs) >= 440, f"grid only {max(xs) - min(xs):.0f} px wide"
+        assert max(xs) - min(xs) >= 490, f"grid only {max(xs) - min(xs):.0f} px wide (446 before round 6b)"
     m, side = sc.members[0], sc.cells[0][2]
     for inst in m.insts:  # round 6: each droplet fills its cell, not 0.78 of it
         x0, y0, x1, y1 = render.body_rect(
@@ -178,6 +178,30 @@ def test_grid_is_large_centred_and_whole_in_every_frame() -> None:
         )
         assert max(x1 - x0, y1 - y0) >= 0.85 * side, "droplet small in its cell"
         assert x1 - x0 <= side and y1 - y0 <= side, "droplet spills out of its cell"
+
+
+def test_grid_counter_label_sits_beside_the_number() -> None:
+    """Owner decision (round 6): in a grid scene the label shares the number's row, so the grid gets the
+    label's old row. Other counter scenes keep the label under the number."""
+    scenes, _, over, _, _ = built("sample-65s.spec.json")
+    texts = [e for e in events(over) if "\\p1" not in e]
+    for sc in (s for s in scenes if s.counter):
+        mine = [e for e in texts if sc.counter_t - 1 / FPS <= render.secs(e.split(",")[1]) < sc.b]
+        label = next(e for e in mine if shown_text(e) == sc.spec["counter_label"].upper())
+        (lx0, ly0, lx1, ly1) = render.text_rects(label)[0]
+        numbers = [r for e in mine if "\\move(" in e for r in render.text_rects(e)]
+        if not sc.grid:
+            assert f"\\pos({render.COUNTER_LABEL_POS[0]},{render.COUNTER_LABEL_POS[1]})" in label
+            continue
+        assert constants.SAFE_LEFT_PX <= lx0 and lx1 <= constants.SAFE_RIGHT_PX, "label leaves the safe zone"
+        for n in numbers:
+            assert n[1] < (ly0 + ly1) / 2 < n[3], "label not on the number's row"
+            assert not render.overlaps(n, (lx0, ly0, lx1, ly1)), "label meets the number"
+            assert constants.SAFE_LEFT_PX <= n[0] and n[2] <= constants.SAFE_RIGHT_PX, (
+                "number leaves the safe zone"
+            )
+        top = min(y for _, y, _ in sc.cells)
+        assert max(r[3] for r in [*numbers, (lx0, ly0, lx1, ly1)]) <= top, "the grid runs under the counter"
 
 
 @pytest.mark.parametrize(("spec_name", "gone"), CASES)

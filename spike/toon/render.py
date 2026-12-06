@@ -97,11 +97,13 @@ LINE_PX = 3
 COUNTER_POS, COUNTER_SIZE, DELAY_S = (540, 560), 170, 0.4
 COUNTER_LABEL_POS, COUNTER_LABEL_SIZE, COUNTER_LABEL_W = (540, 702), 44, 820
 COUNTER_CLEAR_Y = 740
+# owner, round 6: in a grid scene the label sits beside the number, ROW_GAP px apart, the pair centred in
+# the safe zone, so the grid starts under the number's box with its halo, GRID_GAP px lower
+ROW_GAP, GRID_GAP = 40, 10
 # where Scene.clear keeps subjects out of, through every camera: the caption zone for their centre boxes,
-# the counter's number and label for their bodies: from the frame top, since the count-up \move takes the
-# number's box above COUNTER_POS[1] - 120 (round 6 found a ship at 426, under that old top)
+# and, in a counter scene, everything from the frame top down to the scene's top line for their bodies
+# (the count-up \move takes the number's box above COUNTER_POS[1] - 120; round 6 found a ship at 426)
 CAPTION_ZONE = (constants.SAFE_LEFT_PX, CAPTION_TOP, constants.SAFE_RIGHT_PX, constants.SAFE_BOTTOM_PX)
-COUNTER_ZONE = (0.0, 0.0, WIDTH, COUNTER_CLEAR_Y)
 # round 6: backdrop lines (waves, ground marks, wind, ripples, bubbles, rings) stop across the frame in the
 # screen band that holds every caption, LINE_CLEAR px either side; the check allows LINE_ALLOW px
 LINE_CLEAR, LINE_ALLOW = 10, 4
@@ -118,6 +120,9 @@ HERO_SCALE = 1.6  # a scene's only subject, one instance, fills the middle: PLAC
 HERO_TOP = HEADLINE_BOTTOM + 20  # highest a subject's top may reach with no counter
 FRAME_FILL = 0.9  # a zoomed subject fills at most this share of the frame width
 GLOW_BORD, GLOW_BLUR, GLOW_ALPHA = 10, 18, "50"  # PAL["glow"] bloom: halo px, blur, ring alpha
+NUMBER_BORD = max(GLOW_BORD, constants.OVERLAY_HALO_BLUR)  # the number's halo, either palette
+NUMBER_HALF_H = COUNTER_SIZE * CAP_LINE / 2 + NUMBER_BORD
+GRID_COUNTER_CLEAR_Y = COUNTER_POS[1] + NUMBER_HALF_H + GRID_GAP
 HEADLINE_SIZE = 76  # round 4: a step over the production DIAGRAM_STATEMENT_FONT_SIZE
 # a spoken year: a calendar page under the headline, CAL_PAGES blank pages flipping up over CAL_FLIP_S so
 # the year's page shows on the year's word, held CAL_HOLD_S (until a counter shows, in a counter scene)
@@ -891,7 +896,7 @@ class Scene:
             by_id[beat["subject"]].segs.append((t, beat["motion"], beat["frame"]))
         self.grid = spec.get("grid_rows", 0)
         self.counter = spec["counter_kind"] != "none"
-        self.top_line = COUNTER_CLEAR_Y if self.counter else HERO_TOP
+        self.top_line = (GRID_COUNTER_CLEAR_Y if self.grid else COUNTER_CLEAR_Y) if self.counter else HERO_TOP
         self.region = (self.top_line + (FIT_PAD if self.counter else 0), FIT_BOTTOM)
         self.home = WIDE
         if self.grid:
@@ -978,7 +983,9 @@ class Scene:
         scene, no subject is behind the number or its label. A subject entering from off frame is free."""
         for m, inst, s in shown_subjects(self, t):
             r = body_rect(m, inst, s, cam)
-            if overlaps(centre_box(r), CAPTION_ZONE) or (self.counter and overlaps(r, COUNTER_ZONE)):
+            if overlaps(centre_box(r), CAPTION_ZONE) or (
+                self.counter and overlaps(r, (0.0, 0.0, WIDTH, self.top_line))
+            ):
                 return False
         return True
 
@@ -1258,12 +1265,18 @@ class Scene:
         if self.spec["counter_kind"] == "none":
             return []
         palette = overlays.Palette(PAL["accent"], PAL["line"], PAL["glow"] or PAL["bg"])
+        label = self.spec.get("counter_label", "").upper()
+        num_pos, (label_pos, label_size) = COUNTER_POS, (COUNTER_LABEL_POS, COUNTER_LABEL_SIZE)
+        if self.grid and label:
+            num_pos, label_pos, label_size = self._counter_row(label)
+        else:
+            label_size = diagram._fit([label], COUNTER_LABEL_SIZE, COUNTER_LABEL_W) if label else 0
         evs = overlays.count_up_events(
             self.spec["counter_kind"],
             self.spec["counter_value"],
             self.counter_t,
             self.b,
-            pos=COUNTER_POS,
+            pos=num_pos,
             font_size=COUNTER_SIZE,
             palette=palette,
         )
@@ -1274,21 +1287,28 @@ class Scene:
             assert all(halo in e for e in evs), "counter halo changed upstream"
             bloom = f"\\bord{GLOW_BORD}\\blur{GLOW_BLUR}"
             evs = [e.replace(halo, bloom) for e in evs]
-        label = self.spec.get("counter_label", "")
         if label:
-            size = diagram._fit([label], COUNTER_LABEL_SIZE, COUNTER_LABEL_W)
-            assert size >= constants.DIAGRAM_LABEL_MIN_PX, f"label too small: {label} at {size}px"
-            x, y = COUNTER_LABEL_POS
+            assert label_size >= constants.DIAGRAM_LABEL_MIN_PX, f"label too small: {label} at {label_size}px"
+            x, y = label_pos
             block = (
-                f"{{\\an5\\q2\\pos({x},{y})\\fs{size}\\1c{ass_colour(PAL['line'])}"
+                f"{{\\an5\\q2\\pos({x:g},{y:g})\\fs{label_size}\\1c{ass_colour(PAL['line'])}"
                 f"\\3c{ass_colour(PAL['bg'])}\\bord{LABEL_BORD}\\shad0}}"
             )
             evs.append(
-                dialogue(
-                    self.counter_t, self.b, TEXT_LAYER, block + escape_ass_text(label.upper()), CARD_STYLE
-                )
+                dialogue(self.counter_t, self.b, TEXT_LAYER, block + escape_ass_text(label), CARD_STYLE)
             )
         return evs
+
+    def _counter_row(self, label: str) -> tuple[tuple[float, float], tuple[float, float], int]:
+        """A grid scene's number and label side by side on the number's row, ROW_GAP apart, the pair
+        centred in the safe zone: (number position, label position, label size)."""
+        left, right = constants.SAFE_LEFT_PX, constants.SAFE_RIGHT_PX
+        num_w = diagram._px(self.spec["counter_value"], COUNTER_SIZE) + 2 * NUMBER_BORD
+        size = diagram._fit([label], COUNTER_LABEL_SIZE, right - left - num_w - ROW_GAP - 2 * LABEL_BORD)
+        label_w = diagram._px(label, size) + 2 * LABEL_BORD
+        x0 = (left + right - num_w - ROW_GAP - label_w) / 2
+        y = COUNTER_POS[1]
+        return (x0 + num_w / 2, y), (x0 + num_w + ROW_GAP + label_w / 2, y), size
 
 
 def trail(m: Member, i: int, t: float, cam: Cam) -> str:
