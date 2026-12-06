@@ -31,6 +31,8 @@ from pipeline import constants
 from pipeline.constants import FONTS_DIR, FPS, HEIGHT, RENDER_BUDGET_S, WIDTH
 from pipeline.render import compose
 from pipeline.render.captions_ass import BLACK, HIGHLIGHT, WHITE, build_ass, escape_ass_text
+from pipeline.render.captions_ass import POS_X as CAP_X
+from pipeline.render.captions_ass import POS_Y as CAP_Y
 from pipeline.schema import Script, WordTiming
 from pipeline.visuals import diagram, overlays
 from pipeline.visuals.ass_kit import CARD_STYLE, ass_colour, dialogue, header
@@ -43,13 +45,16 @@ ROOT = HERE.parent.parent
 SCHEMA = json.loads((HERE / "spec.schema.json").read_text(encoding="utf-8"))
 FREEZE_FILE = HERE / "freeze.sha"
 FAKE_WORD_S = 0.42
-# tag, spec, sprite layer divisor (1 full size; 2 half size scaled up by FFmpeg, the cost fallback).
-# All with dark captions. P and Ph show the cost and the look of both layer sizes on one voice.
+# tag, spec, sprite layer divisor (1 full size; 2 half size scaled up by FFmpeg, the cost fallback),
+# palette (None: the spec's `palette`, default A). Round 3: paint-demo in the three palettes on one voice
+# and one paint (COMPARE_TAGS side by side), sample-65s in its spec's palette. Ph left: P passed at 0.40.
 VIDEOS = [
-    ("P", "paint-demo.spec.json", 1),
-    ("Ph", "paint-demo.spec.json", 2),
-    ("B", "sample-65s.spec.json", 1),
+    ("PA", "paint-demo.spec.json", 1, "A"),
+    ("PB", "paint-demo.spec.json", 1, "B"),
+    ("PC", "paint-demo.spec.json", 1, "C"),
+    ("B", "sample-65s.spec.json", 1, None),
 ]
+COMPARE_TAGS = ("PA", "PB", "PC")
 
 ART_TOP = 450  # the art zone runs from under the statement to the bottom edge
 CLIP = f"\\clip(0,{ART_TOP},{WIDTH},{HEIGHT})"
@@ -69,19 +74,28 @@ SLIDES = ("slide", "shove")  # every slide goes left to right, so trails run to 
 SLIDE_ROOM = 0.3  # share of its span a sliding member leaves free on its right, to slide into
 EDGE_PX = 30  # a slider stops with its front edge this far inside the frame
 TRAIL_W, TRAIL_TAPER, TRAIL_LEAD = 0.14, 0.5, 0.25  # x height; tail width share; follow lead x width
-TRAIL_RGB = "C9BBA0"  # a sand groove with line edges: a solid dark band merged with the rock's outline
 CRACK_GROW_S, CRACK_DROP_S, CRACK_TILT = 0.8, 1.4, 0.45
-# ice ground: a cool pale sheet (whitish vanishes on the D1 background), panel edges, glints
-ICE_RGB, ICE_GLINT, ICE_ALPHA = "C9DDE6", "FFFFFF", "60"
+# trails are PAL["trail"], a groove with line edges (a solid dark band merged with the rock's outline);
+# ice is a translucent PAL["ice"] sheet (whitish vanishes on the D1 background), panel edges, glints
+ICE_GLINT, ICE_ALPHA = "FFFFFF", "60"
 ICE_X = (-200.0, WIDTH + 200.0)
 ICE_PANEL_MIN, ICE_JITTER, ICE_COLLAR = 180.0, 18.0, 0.07  # collar height x instance height
 SHAKE_PX = 5
 MOVE_EPS, CAM_EPS, STILL_LOOKBACK_S = 0.5, 1.0, 0.5
 LINE_PX = 3
-COUNTER_POS, COUNTER_SIZE, DELAY_S = (270, 540), 84, 0.4
-COUNTER_LABEL_POS, COUNTER_LABEL_SIZE, COUNTER_LABEL_W = (270, 612), 40, 440
+# round 3: the number is the focus of a fact scene, big and centred under the headline; the art of a
+# counter scene (a grid, a hero) starts below COUNTER_CLEAR_Y
+COUNTER_POS, COUNTER_SIZE, DELAY_S = (540, 575), 190, 0.4
+COUNTER_LABEL_POS, COUNTER_LABEL_SIZE, COUNTER_LABEL_W = (540, 685), 48, 820
+COUNTER_CLEAR_Y = 730
+HERO_SCALE = 1.6  # a scene's only subject, one instance, fills the middle: PLACE_HEIGHT times this
+HERO_TOP = ART_TOP + 40  # highest a hero's top may reach with no counter
+GLOW_BORD, GLOW_BLUR, GLOW_ALPHA = 10, 18, "50"  # PAL["glow"] bloom: halo px, blur, ring alpha
+CAP_LINE = 1.2  # caption line height x font size
+PILL_PAD, PILL_SHADOW_DY, PILL_SHADOW_BLUR, PILL_SHADOW_ALPHA = (34, 14), 8, 10, "A0"
+SHADOW_W = 1.3  # a standing subject's shadow width x its foot width
+SHADOW_PLACES = ("horizon", "ground", "on_water")
 THEORY_POS, THEORY_SIZE = (790, 530), 46
-DARK_CAPTION, CAPTION_BOX_PAD = "1A1A1A", 12
 STRIP_N, STRIP_GAP_S = 8, 0.25
 # under.ass layers, then over.ass layers; text is ASS_LAYER_CARD
 U_GROUND, U_GRID, U_ICE, U_ICE_MOVING, U_TRAIL = 1, 2, 3, 4, 5
@@ -293,9 +307,10 @@ class Member:
         return cur
 
 
-def layout(members: list[Member], water: bool, rng: random.Random) -> None:
+def layout(members: list[Member], water: bool, rng: random.Random, top: float) -> None:
     """Instances per member: members sharing a place split the width; one row up to 4, else a grid. A
-    sliding member keeps the right SLIDE_ROOM of its span free to slide into."""
+    sliding member keeps the right SLIDE_ROOM of its span free to slide into. A scene's only member with
+    one instance is its hero: up to HERO_SCALE times bigger, its top no higher than `top`."""
     for m in members:
         peers = [p for p in members if p.place == m.place]
         span = (X_RANGE[1] - X_RANGE[0]) / len(peers)
@@ -306,6 +321,10 @@ def layout(members: list[Member], water: bool, rng: random.Random) -> None:
         if n <= 4:
             cell = span / n
             height = min(PLACE_HEIGHT[m.place], 0.95 * cell / aspect)
+            if len(members) == 1 and n == 1:
+                hero = min(PLACE_HEIGHT[m.place] * HERO_SCALE, 0.95 * cell / aspect)
+                fits = [h for h in np.linspace(hero, height, 6) if base_y(m.place, h, water, 0.0) - h >= top]
+                height = max(height, fits[0]) if fits else height
             spots = [(x0 + cell * (k + 0.5), 0.0) for k in range(n)]
         else:
             cols = math.ceil(math.sqrt(n * 2.5))
@@ -732,7 +751,7 @@ class Ice:
                 (ICE_X[1], HEIGHT + 20),
                 (ICE_X[0], HEIGHT + 20),
             ]
-            evs.append(shape(t0, t1, U_ICE, path(whole, 0), ICE_RGB, *edge, ICE_ALPHA))
+            evs.append(shape(t0, t1, U_ICE, path(whole, 0), PAL["ice"], *edge, ICE_ALPHA))
             if u >= 0:
                 n = max(2, math.ceil(len(self.cracks[0]) * u / CRACK_GROW_S)) if self.cracks else 0
                 lines = [[cam(*p) for p in c[:n]] for c in self.cracks]
@@ -749,7 +768,7 @@ class Ice:
             for layer, moved in ((U_ICE, False), (U_ICE_MOVING, True)):
                 pth = "".join(path(pn, dxs[p]) for p, pn in enumerate(self.panels) if (dxs[p] != 0) == moved)
                 if pth:
-                    evs.append(shape(t0, t1, layer, pth, ICE_RGB, *edge, ICE_ALPHA))
+                    evs.append(shape(t0, t1, layer, pth, PAL["ice"], *edge, ICE_ALPHA))
         glints = [
             stroke([cam(x + dxs[p], y), cam(x + dxs[p] + 22, y - 12)], 3 * cam.z) for p, x, y in self.glints
         ]
@@ -774,10 +793,11 @@ class Scene:
         for t, beat in beats:
             by_id[beat["subject"]].segs.append((t, beat["motion"], beat["frame"]))
         self.grid = spec.get("grid_rows", 0)
+        self.art_top = COUNTER_CLEAR_Y if spec["counter_kind"] != "none" else HERO_TOP
         if self.grid:
             self._grid_layout(times.get("counter", a + DELAY_S), rng)
         else:
-            layout(self.members, self.water, rng)
+            layout(self.members, self.water, rng, self.art_top)
         for m in self.members:
             set_speed(m, b)
         shoves = [t for t, bt in beats if bt["motion"] == "shove"]
@@ -803,12 +823,14 @@ class Scene:
         self.ground = ground_shapes(spec["ground"], random.Random(ENUMS["ground"].index(spec["ground"])))
         self.particles = particle_shapes(spec["particles"], rng, self.water)
         self.beat_times = times["beats"]
+        self.shadow = sprites.shadow_chain()
 
     def _grid_layout(self, start: float, rng: random.Random) -> None:
         rows, cols, fill = self.spec["grid_rows"], self.spec["grid_cols"], self.spec["grid_fill"]
         m = self.members[0]
-        pitch = min((X_RANGE[1] - X_RANGE[0]) / cols, (BOX[1] - BOX[0] - 40) / rows)
-        gx, gy = FOCUS[0] - pitch * cols / 2, (BOX[0] + BOX[1]) / 2 - pitch * rows / 2
+        box = (max(BOX[0], self.art_top), BOX[1])  # under a counter's number and label
+        pitch = min((X_RANGE[1] - X_RANGE[0]) / cols, (box[1] - box[0] - 40) / rows)
+        gx, gy = FOCUS[0] - pitch * cols / 2, (box[0] + box[1]) / 2 - pitch * rows / 2
         aspect = m.sprite.w / m.sprite.h
         height = min(pitch * 0.7, pitch * 0.7 / aspect)
         self.cells = [
@@ -855,13 +877,26 @@ class Scene:
                     *sprites.rgb(PAL["line"]),
                     255,
                 )
-            for m in self.members:
-                if m.place != place:
-                    continue
-                for i, inst in enumerate(m.insts):
-                    s = state(m, i, t)
-                    if s is not None and s.scale > 0.01:
-                        self._draw_inst(layer, m, inst, s, cam)
+            shown = [
+                (m, inst, s)
+                for m in self.members
+                if m.place == place
+                for i, inst in enumerate(m.insts)
+                if (s := state(m, i, t)) is not None and s.scale > 0.01
+            ]
+            if place in SHADOW_PLACES and not self.grid:
+                for m, inst, s in shown:
+                    self._draw_shadow(layer, m, inst, s, cam)
+            for m, inst, s in shown:
+                self._draw_inst(layer, m, inst, s, cam)
+
+    def _draw_shadow(self, layer: np.ndarray, m: Member, inst: Inst, s: State, cam: Cam) -> None:
+        """A soft ellipse on the ground line under a standing subject (not a theory ghost), for depth."""
+        if s.tone == "ghost":
+            return
+        size = SHADOW_W * m.foot(inst) * s.scale / sprites.SHADOW_SIZE[0]
+        anchor = np.array(sprites.SHADOW_SIZE, np.float64) / 2
+        sprites.draw(layer, self.shadow, affine(np.array([s.x, inst.y]), size, 0.0, anchor, cam))
 
     def _draw_inst(self, layer: np.ndarray, m: Member, inst: Inst, s: State, cam: Cam) -> None:
         sp = m.sprite
@@ -894,10 +929,11 @@ class Scene:
         for k0, k1, cam in runs:
             t0, t1 = max(self.a, (k0 - 0.5) / FPS), min(self.b, (k1 + 0.5) / FPS)
             if self.ground and not self.globe_on(k0 / FPS):
-                evs.append(shape(t0, t1, U_GROUND, lines_path(self.ground, cam, LINE_PX), PAL["line"]))
-        if self.grid:
-            frames = "".join(poly([(x, y), (x + c, y), (x + c, y + c), (x, y + c)]) for x, y, c in self.cells)
-            evs.append(outline(self.a, self.b, U_GRID, frames, PAL["line"], 2))
+                evs.append(shape(t0, t1, U_GROUND, lines_path(self.ground, cam, LINE_PX), PAL["ground"]))
+            if self.grid:  # through the camera, so auto detail shots keep the icons in their cells
+                cells = [[(x, y), (x + c, y), (x + c, y + c), (x, y + c)] for x, y, c in self.cells]
+                frames = "".join(poly([cam(*q) for q in pts]) for pts in cells)
+                evs.append(outline(t0, t1, U_GRID, frames, PAL["ground"], 2))
         for k, t0, t1 in frame_spans(self.a, self.b):
             t, cam = k / FPS, self.cams[k]
             if self.globe_on(t):
@@ -909,7 +945,9 @@ class Scene:
                 tone = next((s.tone for i in range(len(m.insts)) if (s := state(m, i, t))), "plain")
                 if any(trails):
                     edge = PAL["ghost" if tone == "ghost" else "line"]
-                    evs.append(shape(t0, t1, U_TRAIL, "".join(trails), TRAIL_RGB, edge, LINE_PX / 2 * cam.z))
+                    evs.append(
+                        shape(t0, t1, U_TRAIL, "".join(trails), PAL["trail"], edge, LINE_PX / 2 * cam.z)
+                    )
         return evs
 
     def collar_events(self, t: float, t0: float, t1: float, cam: Cam) -> list[str]:
@@ -922,7 +960,7 @@ class Scene:
                     rx, ry = 0.6 * m.foot(inst) * s.scale, ICE_COLLAR * inst.height * s.scale
                     lenses += smooth(circle_pts(*cam(s.x, s.y - 0.4 * ry), rx * cam.z, ry * cam.z, 12))
         return (
-            [shape(t0, t1, O_PART, lenses, ICE_RGB, PAL["line"], LINE_PX / 2 * cam.z, ICE_ALPHA)]
+            [shape(t0, t1, O_PART, lenses, PAL["ice"], PAL["line"], LINE_PX / 2 * cam.z, ICE_ALPHA)]
             if lenses
             else []
         )
@@ -951,7 +989,10 @@ class Scene:
                 evs.append(shape(t0, t1, O_PART, ellipses_path(ells, cam_p), part_rgb))
             rings, drops = self._rings_and_splash(t)
             if rings:
-                evs.append(outline(t0, t1, O_RING, ellipses_path(rings, cam), PAL["accent"], LINE_PX + 1))
+                path = ellipses_path(rings, cam)
+                if PAL["glow"]:
+                    evs.append(glow(outline(t0, t1, O_RING, path, PAL["glow"], GLOW_BORD)))
+                evs.append(outline(t0, t1, O_RING, path, PAL["accent"], LINE_PX + 1))
             if drops:
                 evs.append(shape(t0, t1, O_RING, ellipses_path(drops, cam), PAL["accent"]))
         evs += self._tag_events()
@@ -1013,7 +1054,7 @@ class Scene:
     def _counter_events(self) -> list[str]:
         if self.spec["counter_kind"] == "none":
             return []
-        palette = overlays.Palette(PAL["accent"], PAL["line"], PAL["bg"])
+        palette = overlays.Palette(PAL["accent"], PAL["line"], PAL["glow"] or PAL["bg"])
         evs = overlays.count_up_events(
             self.spec["counter_kind"],
             self.spec["counter_value"],
@@ -1023,6 +1064,13 @@ class Scene:
             font_size=COUNTER_SIZE,
             palette=palette,
         )
+        # a softer halo in the darker glow colour: the number glows. Not half clear: the fade's \alpha
+        # sets every alpha, so a \3a here would be overridden
+        if PAL["glow"]:
+            halo = f"\\bord{constants.OVERLAY_HALO_BLUR}\\blur{constants.OVERLAY_HALO_BLUR}"
+            assert all(halo in e for e in evs), "counter halo changed upstream"
+            bloom = f"\\bord{GLOW_BORD}\\blur{GLOW_BLUR}"
+            evs = [e.replace(halo, bloom) for e in evs]
         label = self.spec.get("counter_label", "")
         if label:
             size = diagram._fit([label], COUNTER_LABEL_SIZE, COUNTER_LABEL_W)
@@ -1072,6 +1120,11 @@ def camera_runs(cams: dict[int, Cam]) -> list[tuple[int, int, Cam]]:
     return runs
 
 
+def glow(event: str) -> str:
+    """A drawing event blurred and half clear: under its sharp twin it is the accent's bloom."""
+    return event.replace("\\shad0", f"\\shad0\\blur{GLOW_BLUR}\\3a&H{GLOW_ALPHA}&", 1)
+
+
 def theory_tag(a: float, b: float) -> str:
     x, y = THEORY_POS
     block = (
@@ -1082,9 +1135,9 @@ def theory_tag(a: float, b: float) -> str:
 
 
 def statement(text_: str, a: float, b: float) -> list[str]:
-    """diagram.statement_events, recoloured from the D3 palette to D1."""
+    """diagram.statement_events in capitals (a bold headline), recoloured from the D3 palette to PAL."""
     old_text, old_acc = ass_colour(constants.DIAGRAM_TEXT_RGB), ass_colour(constants.DIAGRAM_ACCENT_RGB)
-    evs = diagram.statement_events(text_, a, b)
+    evs = diagram.statement_events(text_.upper(), a, b)
     joined = "\n".join(evs)
     assert not evs or (old_text in joined and old_acc in joined), "statement colours changed upstream"
     return [
@@ -1398,15 +1451,50 @@ def voice_for(script: Script, folder: Path, dry: bool) -> tuple[list[WordTiming]
     return timings, kokoro.check_wav(voice)
 
 
-def dark_captions(ass: str) -> str:
-    """build_ass output with a dark fill on an off-white box (BorderStyle 3: the box is the outline
-    colour, padded by Outline) and the accent as the word highlight."""
-    dark = f"&H00{DARK_CAPTION[4:6]}{DARK_CAPTION[2:4]}{DARK_CAPTION[0:2]}"
-    box = f"&H00{PAL['bg'][4:6]}{PAL['bg'][2:4]}{PAL['bg'][0:2]}"
+def pill_path(w: float, h: float) -> str:
+    """A pill (stadium) w x h centred on the caption position, as cubic beziers."""
+    x0, x1, y0, y1 = CAP_X - w / 2, CAP_X + w / 2, CAP_Y - h / 2, CAP_Y + h / 2
+    r = h / 2
+    k = 0.5523 * r  # circle quarter as a cubic
+    return (
+        f"m {x0 + r:.0f} {y0:.0f} l {x1 - r:.0f} {y0:.0f} "
+        f"b {x1 - r + k:.0f} {y0:.0f} {x1:.0f} {CAP_Y - k:.0f} {x1:.0f} {CAP_Y:.0f} "
+        f"b {x1:.0f} {CAP_Y + k:.0f} {x1 - r + k:.0f} {y1:.0f} {x1 - r:.0f} {y1:.0f} "
+        f"l {x0 + r:.0f} {y1:.0f} b {x0 + r - k:.0f} {y1:.0f} {x0:.0f} {CAP_Y + k:.0f} {x0:.0f} {CAP_Y:.0f} "
+        f"b {x0:.0f} {CAP_Y - k:.0f} {x0 + r - k:.0f} {y0:.0f} {x0 + r:.0f} {y0:.0f}"
+    )
+
+
+def pill_captions(ass: str) -> str:
+    """build_ass output as word captions in a pill: PAL text on a PAL pill with a soft shadow, the accent
+    as the word highlight. Each caption event gets its pill (sized from the font's measured widths; a
+    line too wide for the safe zone wraps, so its pill is two lines high) on the layer under it."""
+    text = f"&H00{PAL['text'][4:6]}{PAL['text'][2:4]}{PAL['text'][0:2]}"
     old_style = f"{WHITE},{WHITE},{BLACK},{BLACK},1,0,0,0,100,100,0,0,1,6,0,5"
-    new_style = f"{dark},{dark},{box},{BLACK},1,0,0,0,100,100,0,0,3,{CAPTION_BOX_PAD},0,5"
+    new_style = f"{text},{text},{BLACK},{BLACK},1,0,0,0,100,100,0,0,1,0,0,5"
     assert ass.count(old_style) == 1, "caption style changed upstream"
-    return ass.replace(old_style, new_style).replace(f"{HIGHLIGHT}&", ass_colour(PAL["accent"]))
+    ass = ass.replace(old_style, new_style).replace(f"{HIGHLIGHT}&", ass_colour(PAL["accent"]))
+    safe = constants.SAFE_RIGHT_PX - constants.SAFE_LEFT_PX
+    out = []
+    for ln in ass.splitlines():
+        if not ln.startswith("Dialogue: 0,"):
+            out.append(ln)
+            continue
+        _, start, end, style, rest = ln.split(",", 4)
+        shown = re.sub(r"\{[^}]*\}", "", rest.split(",,", 1)[1])
+        width = diagram._px(shown, constants.CAPTION_FONT_SIZE)
+        lines = 1 if width <= safe else 2
+        w = min(width, safe) + 2 * PILL_PAD[0]
+        h = lines * constants.CAPTION_FONT_SIZE * CAP_LINE + 2 * PILL_PAD[1]
+        path, a, b = pill_path(w, h), secs(start), secs(end)
+        for dy, rgb, alpha, blur in (
+            (PILL_SHADOW_DY, PAL["shadow"], PILL_SHADOW_ALPHA, f"\\blur{PILL_SHADOW_BLUR}"),
+            (0, PAL["pill"], "00", ""),
+        ):
+            tags = f"\\an7\\pos(0,{dy})\\1c{ass_colour(rgb)}\\1a&H{alpha}&\\bord0\\shad0{blur}\\p1"
+            out.append(dialogue(a, b, 0, f"{{{tags}}}{path}{{\\p0}}", style))
+        out.append("Dialogue: 1," + ln.split(",", 1)[1])
+    return "\n".join(out) + "\n"
 
 
 # ---------- FFmpeg ----------
@@ -1617,6 +1705,23 @@ def evidence(video: Path, tag: str, windows: list[tuple[float, float]], out: Pat
     return report
 
 
+def side_by_side(out: Path, windows: list[list[float]]) -> dict:
+    """COMPARE_TAGS (one voice, one paint) next to each other: `P_palettes.png`, one row per palette of
+    each scene's settled frame, and `P_palettes.mp4`, the three videos in a row at half size."""
+    videos = [out / f"{tag}.mp4" for tag in COMPARE_TAGS]
+    rows = [np.concatenate([grab(v, b - 0.4)[::2, ::2] for _, b in windows], 1) for v in videos]
+    write_png(out / "P_palettes.png", np.concatenate(rows, 0))
+    w, h = WIDTH // 2, HEIGHT // 2
+    scaled = "".join(f"[{i}:v]scale={w}:{h}[v{i}];" for i in range(len(videos)))
+    joined = "".join(f"[v{i}]" for i in range(len(videos))) + f"hstack=inputs={len(videos)}[v]"
+    args = ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y"]
+    args += [x for v in videos for x in ("-i", str(v))]
+    args += ["-filter_complex", scaled + joined, "-map", "[v]", "-map", "0:a", "-c:v", "libx264"]
+    args += ["-pix_fmt", "yuv420p", "-c:a", "copy", str(out / "P_palettes.mp4")]
+    subprocess.run(args, capture_output=True, timeout=constants.COMPOSE_TIMEOUT_S, check=True)
+    return {"png": "P_palettes.png", "mp4": "P_palettes.mp4", "tags": list(COMPARE_TAGS)}
+
+
 def probe(path: Path) -> dict[str, float]:
     out = subprocess.run(
         [
@@ -1643,11 +1748,20 @@ def probe(path: Path) -> dict[str, float]:
 
 
 def render_video(
-    tag: str, spec_name: str, div: int, out: Path, dry: bool, sprite_dir: Path | None, voices: dict
+    tag: str,
+    spec_name: str,
+    div: int,
+    palette: str | None,
+    out: Path,
+    dry: bool,
+    sprite_dir: Path | None,
+    voices: dict,
 ) -> dict:
     global LAYER_DIV
     LAYER_DIV = div
     spec, script = load_spec(spec_name)
+    palette = palette or spec.get("palette", "A")
+    sprites.use_palette(palette)  # before any sprite is built: sprites cache their colours
     folder = out / script.id
     folder.mkdir(parents=True, exist_ok=True)
     if script.id not in voices:
@@ -1670,10 +1784,11 @@ def render_video(
     }
     files["under"].write_text(under, encoding="utf-8")
     files["over"].write_text(over, encoding="utf-8")
-    files["captions"].write_text(dark_captions(build_ass(timings)), encoding="utf-8")
+    files["captions"].write_text(pill_captions(build_ass(timings)), encoding="utf-8")
     record: dict = {
         "tag": tag,
         "script": script.id,
+        "palette": palette,
         "layer_div": div,
         "voice_s": round(voice_s, 2),
         "frames": n_frames,
@@ -1696,10 +1811,15 @@ def render_video(
     }
     if dry:
         started, n = time.perf_counter(), 0
+        ink = sprites.rgb(PAL["line"])
+        inked = False  # the sprites' line colour is the palette's: no colour left over from another
         for _, layer in layer_frames(scenes, n_frames, every=10):
             straight_bytes(layer)
             n += 1
+            solid = layer[layer[..., 3] > 254.5]
+            inked = inked or bool((np.abs(solid[:, :3] - ink).max(axis=1) < 2).any())
         record["dry_layer_ms_per_frame"] = round((time.perf_counter() - started) / n * 1000, 1)
+        assert inked, f"{tag}: no sprite line in palette {palette}'s line colour {PAL['line']}"
         return record
     timing = render_ffmpeg(scenes, files, out / f"{tag}.mp4", n_frames, out / "logs" / f"{tag}.log")
     streams = probe(out / f"{tag}.mp4")
@@ -1730,19 +1850,18 @@ def main(argv: list[str]) -> int:
         "voice": constants.VOICE_NAME,
         "speed": constants.VOICE_SPEED,
         "dry": dry,
-        "palette": PAL,
         "freeze": freeze_report(),
         "coverage": coverage(),
         "paint": json.loads(paint.read_text(encoding="utf-8")) if paint and paint.is_file() else None,
         "videos": [],
     }
     failed, voices = not summary["freeze"]["ok"], {}
-    for tag, spec_name, div in VIDEOS:
+    for tag, spec_name, div, palette in VIDEOS:
         if not (HERE / spec_name).is_file():
             summary["videos"].append({"tag": tag, "skipped": f"{spec_name} not written yet"})
             continue
         try:
-            record = render_video(tag, spec_name, div, out, dry, sprite_dir, voices)
+            record = render_video(tag, spec_name, div, palette, out, dry, sprite_dir, voices)
         except (AssertionError, RuntimeError, OSError, ValueError, subprocess.SubprocessError) as exc:
             failed, record = True, {"tag": tag, "error": f"{type(exc).__name__}: {str(exc)[-1500:]}"}
         summary["videos"].append(record)
@@ -1761,6 +1880,12 @@ def main(argv: list[str]) -> int:
             record.get("error", "")[:300],
             flush=True,
         )
+    done = {v["tag"]: v for v in summary["videos"] if "streams" in v}
+    if not dry and all(t in done for t in COMPARE_TAGS):
+        try:
+            summary["compare"] = side_by_side(out, done[COMPARE_TAGS[0]]["windows"])
+        except (AssertionError, OSError, subprocess.SubprocessError) as exc:  # the videos still stand
+            summary["compare"] = {"error": f"{type(exc).__name__}: {str(exc)[-800:]}"}
     (out / "results.json").write_text(json.dumps(summary, indent=1), encoding="utf-8")
     print("freeze", summary["freeze"], "coverage", summary["coverage"], flush=True)
     return 1 if failed else 0

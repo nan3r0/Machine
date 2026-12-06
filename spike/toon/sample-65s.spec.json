@@ -1,5 +1,6 @@
 {
   "script": "queue/approved/sample-65s.json",
+  "palette": "B",
   "cast": [
     {"id": "ship", "prompt": "a small ocean research ship, side view"},
     {"id": "hydrophone", "prompt": "a metal underwater sound sensor tube hanging on a rope, side view"},
@@ -8,7 +9,7 @@
     {"id": "squid", "prompt": "a giant squid with long tentacles, side view"},
     {"id": "creature", "prompt": "a mysterious unknown deep sea creature, side view"},
     {"id": "iceberg", "prompt": "a tall jagged iceberg floating, side view"},
-    {"id": "wave", "prompt": "a single curling ocean wave, side view"}
+    {"id": "droplet", "prompt": "a single large round water droplet with a thick outline and a small shine, front view"}
   ],
   "scenes": [
     {"ground": "water", "particles": "ripples", "counter_kind": "none",
@@ -54,8 +55,8 @@
     {"ground": "none", "particles": "none", "counter_kind": "percent",
      "counter_value": "95%", "counter_label": "still unexplored", "counter_cue": "95",
      "grid_rows": 10, "grid_cols": 10, "grid_fill": 95,
-     "members": [{"id": "wave", "place": "ground", "count": 1, "accent": false}],
-     "beats": [{"cue": "ice", "camera": "wide", "subject": "wave", "motion": "still", "frame": "fact"},
-               {"cue": "95", "camera": "wide", "subject": "wave", "motion": "pulse", "frame": "fact"}]}
+     "members": [{"id": "droplet", "place": "ground", "count": 1, "accent": false}],
+     "beats": [{"cue": "ice", "camera": "wide", "subject": "droplet", "motion": "still", "frame": "fact"},
+               {"cue": "95", "camera": "wide", "subject": "droplet", "motion": "pulse", "frame": "fact"}]}
   ]
 }

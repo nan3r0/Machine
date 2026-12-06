@@ -3,6 +3,7 @@
   "type": "object",
   "properties": {
     "script": {"type": "string"},
+    "palette": {"type": "string", "enum": ["A", "B", "C"]},
     "cast": {
       "type": "array",
       "maxItems": 8,

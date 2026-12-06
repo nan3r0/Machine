@@ -17,7 +17,56 @@ import numpy as np
 
 from pipeline.visuals import flux_cf
 
-PAL = {"bg": "F4F1EA", "line": "1A1A1A", "accent": "E8501E", "ghost": "8A8A8A"}  # D1, plus the theory grey
+# Round 3 looks. A is D1 (cream and orange); B is dark with a glowing orange; C is light with a cool
+# accent. Sprites are keyed to an alpha and a line mask, so `line` recolours their ink and `fill` their
+# white. `ground` draws the floor and grid frames (dimmed on B so the subject leads); `glow` is a darker
+# accent behind the big number and rings, empty for none; `shadow` is the soft ellipse under a subject.
+PALETTES = {
+    "A": {
+        "bg": "F4F1EA",
+        "line": "1A1A1A",
+        "accent": "E8501E",
+        "ghost": "8A8A8A",
+        "fill": "F4F1EA",
+        "ground": "1A1A1A",
+        "trail": "C9BBA0",
+        "ice": "C9DDE6",
+        "pill": "FFFFFF",
+        "text": "1A1A1A",
+        "glow": "",
+        "shadow": "6B5E4A",
+    },
+    "B": {  # bg channel sum stays over 60, so evidence's black-edge check does not fire on it
+        "bg": "1A1D24",
+        "line": "F2EDE4",
+        "accent": "FF7A1A",
+        "ghost": "7D838F",
+        "fill": "262A33",
+        "ground": "5E6573",
+        "trail": "2E323B",
+        "ice": "3E5563",
+        "pill": "2B303A",
+        "text": "F2EDE4",
+        "glow": "A8460E",
+        "shadow": "000000",
+    },
+    "C": {
+        "bg": "EEF2F6",
+        "line": "1B2430",
+        "accent": "1F6FE5",
+        "ghost": "8C95A3",
+        "fill": "FFFFFF",
+        "ground": "1B2430",
+        "trail": "C5CED9",
+        "ice": "CFE3F2",
+        "pill": "FFFFFF",
+        "text": "1B2430",
+        "glow": "",
+        "shadow": "5A6B80",
+    },
+}
+PAL = dict(PALETTES["A"])  # the palette in use; changed in place, since render and preview import it
+SHADOW_ALPHA, SHADOW_SIZE = 0.45, (128, 32)  # peak opacity; blob px (a 4:1 ellipse)
 STEP_MAX = 24  # neighbour colour step (max over channels) the background grows across from the edge
 KEY_CHROMA = 30  # a key colour with max - min channel above this is coloured, so it is also keyed globally
 T_CLEAR, T_SOLID = (
@@ -32,7 +81,9 @@ LINE_LUMA = 110  # posterise: darker is line, lighter is fill
 RING = 0.02  # border ring checked clear, as a share of the side
 OPAQUE_SHARE = (0.03, 0.75)
 RESIDUE_MAX = 0.01
-RIM_INK_MIN = 0.3  # ink share of the opaque outer 2 px: line art is outlined, a card left unkeyed is not
+# ink share of the opaque outer 2 px: line art is outlined, a card left unkeyed is not (0.0). Push B's
+# thin-lined submarine read 0.306 on a Pillow decode and missed CI's keyed/, so 0.3 had no margin.
+RIM_INK_MIN = 0.2
 GHOST_ALPHA = 0.6
 CRACK_STEPS = 8
 CROP_PAD = 4
@@ -43,6 +94,12 @@ Pt = tuple[float, float]
 
 def rgb(hex6: str) -> np.ndarray:
     return np.array([int(hex6[k : k + 2], 16) for k in (0, 2, 4)], np.float32)
+
+
+def use_palette(name: str) -> None:
+    """Switch PAL to PALETTES[name] in place. Sprites built before the switch keep their cached colours."""
+    PAL.clear()
+    PAL.update(PALETTES[name])
 
 
 # ---------- path helpers (ASS drawings and glyphs) ----------
@@ -352,20 +409,33 @@ class Sprite:
             line = self.line.copy()
             if crack:
                 line |= self.crack_path[min(crack, CRACK_STEPS) - 1]
-            fill = PAL["accent"] if tone == "accent" else PAL["bg"]
+            fill = PAL["accent"] if tone == "accent" else PAL["fill"]
             colour = np.where(line[..., None], rgb(PAL["ghost" if tone == "ghost" else "line"]), rgb(fill))
             a = self.alpha * (GHOST_ALPHA if tone == "ghost" else 1.0)
             if part != "whole":
                 a = a * (self.piece if part == "piece" else ~self.piece)
-            level = np.concatenate([colour * a[..., None], 255 * a[..., None]], axis=2).astype(np.float32)
-            chain = [level]
-            while min(chain[-1].shape[:2]) > 16:
-                p = chain[-1][: chain[-1].shape[0] // 2 * 2, : chain[-1].shape[1] // 2 * 2]
-                chain.append(0.25 * (p[0::2, 0::2] + p[1::2, 0::2] + p[0::2, 1::2] + p[1::2, 1::2]))
-            self._cache[k] = [
-                np.pad(c, ((1, 1), (1, 1), (0, 0))) for c in chain
-            ]  # a clear border for sampling
+            self._cache[k] = mip_chain(colour, a)
         return self._cache[k]
+
+
+def mip_chain(colour: np.ndarray, a: np.ndarray) -> list[np.ndarray]:
+    """Premultiplied RGBA (0..255) of `colour` at alpha `a`, halved down to 16 px, each level padded with
+    a clear border for sampling."""
+    chain = [np.concatenate([colour * a[..., None], 255 * a[..., None]], axis=2).astype(np.float32)]
+    while min(chain[-1].shape[:2]) > 16:
+        p = chain[-1][: chain[-1].shape[0] // 2 * 2, : chain[-1].shape[1] // 2 * 2]
+        chain.append(0.25 * (p[0::2, 0::2] + p[1::2, 0::2] + p[0::2, 1::2] + p[1::2, 1::2]))
+    return [np.pad(c, ((1, 1), (1, 1), (0, 0))) for c in chain]
+
+
+def shadow_chain() -> list[np.ndarray]:
+    """A soft ellipse in PAL's shadow colour, SHADOW_SIZE px, opaque SHADOW_ALPHA at its centre."""
+    w, h = SHADOW_SIZE
+    x = (np.arange(w, dtype=np.float32) + 0.5) / w * 2 - 1
+    y = (np.arange(h, dtype=np.float32) + 0.5) / h * 2 - 1
+    r2 = x[None, :] ** 2 + y[:, None] ** 2
+    a = SHADOW_ALPHA * np.clip(1 - r2, 0, 1) ** 2
+    return mip_chain(np.broadcast_to(rgb(PAL["shadow"]), (h, w, 3)), a)
 
 
 def crack_split(alpha: np.ndarray, seed: str) -> tuple[list[np.ndarray], np.ndarray]:
