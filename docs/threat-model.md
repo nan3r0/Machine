@@ -160,7 +160,7 @@ Unchanged from version 2: key only in a header with redacted errors, redirects r
 
 ### 4.8 Workflow B: publish path and YouTube API (boundaries 8 and 9)
 
-Unchanged from version 3.1 (references as of 3.1). The paintings reach the video through the `render` job's own `main` checkout; see P3c-5 in 4.12 for what the ledger does not bind.
+Unchanged from version 3.1 (references as of 3.1). The paintings reach the video through the `render` job's own `main` checkout; see P3c-5 in 4.12 for what the ledger does not bind. The sent description ends with a hashtag line (P1-3) built by `pipeline/script/hashtags.py` from the tags: `#` plus runs of Unicode letters, marks and numbers only, so the no-URL and no-angle-bracket rule still holds.
 
 ### 4.9 The `ledger` branch (boundary 10)
 
