@@ -183,7 +183,7 @@ Slow, dark and mysterious, to build suspense. Slower speech means fewer words, n
 - Short sentences, with a deliberate beat (a full stop) before each reveal. Pauses come from full stops and commas, not ellipses or dashes.
 - Factual and advertiser-friendly: eerie, never graphic or sensational, no exaggeration and no claim the sources do not support.
 - The voice (deep male `am_liam`, owner gate G1b 2026-12-01) speaks at 0.75x speed (`VOICE_SPEED`), about 148 wpm (measured), so a 65 s script is about 160 words.
-- Kokoro paces by syllables, not words. A script is accepted only if its predicted length, syllables at about 254 a minute, lies inside 62–90 s. The word range is a size cap on top: short-word scripts need more words, long-word ones fewer.
+- Kokoro paces by syllables, not words, and runs sentences together on its own, so the voice adds a short silence after each sentence and a longer one after a question or exclamation (owner, 2026-12-07). A script is accepted only if its predicted length, syllables at about 254 a minute plus those pauses, lies inside 62–90 s. The word range is a size cap on top: short-word scripts need more words, long-word ones fewer.
 
 ---
 

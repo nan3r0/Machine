@@ -1,0 +1,36 @@
+id: p3e-pause-audition
+title: Throwaway runner spike - the Bloop narration with three pause variants, plus measured lengths
+depends_on: [p3e-pauses]
+role: architect
+notes: |
+  .harness/handoffs/p3e-pauses-plan.md, "Tasks". Throwaway branch `spike/p3e-pauses` from the
+  p3e-pauses PR branch once its Gate 1 is green, so it can run before that PR merges (never merged
+  back, files under spike/), push-triggered like
+  p3c-voice-samples. The owner pushes it. $0: public repo, Kokoro on the runner, no new dependency.
+  - Variants (sentence pause, question pause) in seconds: A (0.25, 0.45), B (0.35, 0.6) (the locked
+    starting values), C (0.45, 0.75). Each goes through the production
+    kokoro.synthesize(..., sentence_pause_s=..., question_pause_s=...).
+  - For the owner's ear: one mp3 per variant of the full sample-65s narration (the Bloop), and one
+    per variant of an approved script with questions (clever-hans or face-on-mars), so the
+    question pause is heard too. Artifact `pause-variants`, nothing committed.
+  - Numbers, results.json in the same artifact, per variant and per text (all of queue/approved
+    plus tests/fixtures/scripts/demo-data.json): wav seconds, syllables, sentence and question
+    pauses, predicted_seconds, and the longest silence by the QA rule (silencedetect at
+    SILENCE_NOISE_DB). The gap after a sentence is the inserted pause plus Kokoro's own edges; report
+    the median edge too.
+  - Flag any text whose wav is over TIKTOK_SECONDS[1] or whose longest silence reaches
+    MAX_SILENCE_S at any variant.
+  Owner gate P1: the owner picks a variant (or other values) by ear. Delete the branch afterwards.
+paths_allowed:
+  - spike/**
+  - .github/workflows/spike_pauses.yml
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3e-pauses-plan.md
+  - .harness/handoffs/p3c-voice-samples.md
+  - .harness/tasks/phase3c/00_voice_samples.yaml
+  - pipeline/voice/kokoro.py
+  - pipeline/constants.py
+  - lessons.md
+max_turns: 40

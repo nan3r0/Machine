@@ -1,11 +1,15 @@
-"""Predicted spoken length (task p3c-syllables, p3c-plan.md "Syllable check", lessons.md 2026-11-27).
+"""Predicted spoken length (tasks p3c-syllables and p3e-pauses, p3c-plan.md "Syllable check",
+p3e-pauses-plan.md, lessons.md 2026-11-27).
 
-Kokoro paces by syllables and full-stop pauses, not words, so validate predicts the seconds of
-`script.narration_text()` as syllables / SPEECH_SYLLABLES_PER_MIN * 60 + full stops *
-SPEECH_FULL_STOP_PAUSE_S and rejects a script outside TIKTOK_SECONDS. The word range stays as a
-size cap. The rate and pause were fitted in the p3c-voice-liam spike (am_liam at 0.75, pause locked
-at 0 s) with exactly the counting rules below, so these tests lock those rules and nothing more
-(no silent-e rule).
+Kokoro paces by syllables, not words, and the voice inserts a pause after each sentence but the
+last (tests/voice/test_kokoro_pauses.py). So validate predicts the seconds of
+`script.narration_text()` as syllables / SPEECH_SYLLABLES_PER_MIN * 60 plus the pauses of
+`sentence_pauses(text, SPEECH_SENTENCE_PAUSE_S, SPEECH_QUESTION_PAUSE_S)` (rules in
+tests/script/test_sentence_pauses.py), the same pauses the voice inserts, and rejects a script
+outside TIKTOK_SECONDS. The word
+range stays as a size cap. The rate was fitted in the p3c-voice-liam spike (am_liam at 0.75) with
+exactly the counting rules below, so these tests lock those rules and nothing more (no silent-e
+rule).
 
 Public functions in pipeline/script/validate.py, each on any text:
 - `spell_numbers(text) -> str`: every `\\d+(?:,\\d{3})*(?:\\.\\d+)?` spelled as Kokoro reads it, the
@@ -16,8 +20,7 @@ Public functions in pipeline/script/validate.py, each on any text:
   each digit. Tens and units join with a hyphen ("ninety-seven").
 - `syllables(text) -> int`: after spell_numbers, each whitespace word that contains a letter
   counts its lowercased `[aeiouy]+` groups, at least 1.
-- `full_stops(text) -> int`: matches of `[.!?]+(?!\\d)` ("..." counts once, "3.5" none).
-- `predicted_seconds(text) -> float`: the formula above.
+- `predicted_seconds(text) -> float`: the formula above. `full_stops` is gone: nothing uses it.
 `problems(script)` reports a script whose predicted seconds lie outside TIKTOK_SECONDS with a
 message that starts "narration" and contains "seconds".
 """
@@ -36,7 +39,8 @@ SAMPLE = ROOT / "queue" / "approved" / "sample-65s.json"
 DEMO = ROOT / "tests" / "fixtures" / "scripts" / "demo-data.json"
 LOW_S, HIGH_S = constants.TIKTOK_SECONDS
 PER_SYLLABLE_S = 60 / constants.SPEECH_SYLLABLES_PER_MIN
-PAUSE_S = constants.SPEECH_FULL_STOP_PAUSE_S
+PAUSE_S = constants.SPEECH_SENTENCE_PAUSE_S
+QUESTION_S = constants.SPEECH_QUESTION_PAUSE_S
 MARGIN_S = 0.5  # boundary cases sit this far from a bound, so float rounding cannot flip them
 # The short-word text the Phase 2 tests used. It passes the word rule, but the spike's short-word
 # text (175 words) spoke in only 46.62 s, so this one (180 words, 249 syllables, about 59 s
@@ -54,8 +58,8 @@ def length_problems(script: Script) -> list[str]:
 
 
 def script_of(words: int, syllables: int) -> Script:
-    """`words` words and `syllables` syllables under the locked rules, two full stops (hook
-    "Listen." and loop line "Gone.", 2 syllables each) and none in the scenes. The body mixes
+    """`words` words and `syllables` syllables under the locked rules, two sentence ends (hook
+    "Listen." and loop line "Gone.", 2 syllables each, so one pause) and none in the scenes. The body mixes
     "over" (2 syllables) and "word" (1), short enough to stay under NARRATION_MAX_CHARS."""
     body = words - 2
     twos = syllables - 4 - body
@@ -72,7 +76,7 @@ def script_of(words: int, syllables: int) -> Script:
 def syllables_for(seconds: float) -> int:
     """Syllables of a script_of() script whose predicted seconds are closest to `seconds` (one
     syllable is about 0.24 s, well inside MARGIN_S)."""
-    return round((seconds - 2 * PAUSE_S) / PER_SYLLABLE_S)
+    return round((seconds - PAUSE_S) / PER_SYLLABLE_S)
 
 
 # --- spelling numbers ----------------------------------------------------------------------------
@@ -107,7 +111,7 @@ def test_text_around_numbers_is_kept() -> None:
     assert validate.spell_numbers("No numbers here...") == "No numbers here..."
 
 
-# --- syllables and full stops --------------------------------------------------------------------
+# --- syllables -----------------------------------------------------------------------------------
 
 @pytest.mark.parametrize(("text", "count"), [
     ("the", 1),
@@ -129,33 +133,32 @@ def test_syllables_count_vowel_groups_after_spelling(text: str, count: int) -> N
     assert validate.syllables(text) == count
 
 
-@pytest.mark.parametrize(("text", "count"), [
-    ("It ended.", 1),
-    ("Wait... and then?", 2),
-    ("Really?! Yes.", 2),
-    ("about 3.5 million.", 1),
-    ("the U.S. Navy", 2),
-    ("no stop at all", 0),
-    ("", 0),
-])
-def test_full_stops(text: str, count: int) -> None:
-    assert validate.full_stops(text) == count
-
-
 def test_the_spike_texts_count_as_the_fit_counted_them() -> None:
-    """p3c-voice-samples counted these with the same rules; the fitted rate holds only for them."""
-    for path, words, syllables, stops in ((SAMPLE, 167, 315, 31), (DEMO, 181, 292, 21)):
+    """p3c-voice-samples counted these with the same rules; the fitted rate holds only for them.
+    Neither has a question, so every pause is the sentence pause."""
+    for path, words, syllables, sentences in ((SAMPLE, 167, 315, 31), (DEMO, 181, 292, 21)):
         text = narration(path)
         assert len(text.split()) == words, path.name
         assert validate.syllables(text) == syllables, path.name
-        assert validate.full_stops(text) == stops, path.name
+        pauses = [pause for _, pause in validate.sentence_pauses(text, PAUSE_S, QUESTION_S)]
+        assert pauses == [PAUSE_S] * (sentences - 1) + [0.0], path.name
 
 
 def test_predicted_seconds_formula() -> None:
     text = narration(SAMPLE)
-    assert validate.predicted_seconds(text) == pytest.approx(315 * PER_SYLLABLE_S + 31 * PAUSE_S)
-    assert validate.predicted_seconds("Listen.") == pytest.approx(2 * PER_SYLLABLE_S + PAUSE_S)
+    assert validate.predicted_seconds(text) == pytest.approx(315 * PER_SYLLABLE_S + 30 * PAUSE_S)
     assert validate.predicted_seconds("") == 0
+
+
+@pytest.mark.parametrize(("text", "syllables", "pauses"), [
+    ("Listen.", 2, 0.0),  # no pause after the last sentence
+    ("What was it? Nobody knew. Gone.", 9, QUESTION_S + PAUSE_S),
+    ("Really?! Yes. Wait... and then", 6, QUESTION_S + 2 * PAUSE_S),
+    ("about 3.5 million.", 8, 0.0),
+])
+def test_predicted_seconds_count_the_inserted_pauses(text: str, syllables: int, pauses: float) -> None:
+    assert validate.syllables(text) == syllables
+    assert validate.predicted_seconds(text) == pytest.approx(syllables * PER_SYLLABLE_S + pauses)
 
 
 # --- the length rule -----------------------------------------------------------------------------
@@ -202,7 +205,7 @@ def test_acceptance() -> None:
     """The spike's counts hold, a good script passes, and a short-word script that the word rule
     passes is rejected for its predicted seconds (the demo-data miss of lessons.md 2026-11-27)."""
     sample = narration(SAMPLE)
-    assert validate.syllables(sample) == 315 and validate.full_stops(sample) == 31
+    assert validate.syllables(sample) == 315
     assert validate.problems(make_script()) == []
     short = make_script(scenes=[scene(SHORT_WORDS, [101 + i]) for i in range(8)])
     low, high = constants.TIKTOK_WORDS

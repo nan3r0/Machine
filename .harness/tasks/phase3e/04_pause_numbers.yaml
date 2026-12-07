@@ -1,0 +1,37 @@
+id: p3e-pause-numbers
+title: Lock the owner's pause pick and re-fit the speech rate, word and syllable sizes with pauses
+depends_on: [p3e-pause-audition]
+role: test_author
+notes: |
+  Starts only after owner gate P1 (.harness/handoffs/p3e-pauses-plan.md). Numbers come from
+  p3e-pause-audition's results.json for the picked variant, the way p3c-contracts-voice-liam used
+  p3c-voice-liam.
+  - constants.py: SPEECH_SENTENCE_PAUSE_S and SPEECH_QUESTION_PAUSE_S to the pick. Re-fit
+    SPEECH_SYLLABLES_PER_MIN as the least-squares rate, no intercept, of (wav seconds minus the
+    inserted pauses) = syllables / rate over the measured texts; record the largest residual.
+    SPEECH_WPM from the measured wav seconds; TIKTOK_WORDS, TARGET_WORDS, TIKTOK_SYLLABLES and
+    TARGET_SYLLABLES from those, rounded inwards as now. Remove SPEECH_FULL_STOP_PAUSE_S (p3e-pauses
+    dropped its last use). 62 to 90 s and the 65 s target stay (owner decision P2 in the plan).
+  - tests/test_speech_rate.py: KOKORO_EDGE_S becomes the measured edge; update every locked test
+    that names the old numbers (grep tests/ for SPEECH_WPM, TIKTOK_WORDS, TARGET_WORDS, SYLLAB).
+  - Main stays green: every approved script must still validate. If one falls outside the new
+    TIKTOK_WORDS or 62 to 90 s, stop and tell the owner; do not edit an approved script here.
+  - PLAN.md section 4 (words, rate), spec.md (predicted length and format rows), PRD.md log.
+  Full suite without LOOM_TASK.
+paths_allowed:
+  - pipeline/constants.py
+  - tests/**
+  - .harness/tasks/phase3e/**
+  - PLAN.md
+  - PRD.md
+  - spec.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3e-pauses-plan.md
+  - .harness/handoffs/p3e-pause-audition.md
+  - .harness/tasks/phase3c/05b_contracts_voice_liam.yaml
+  - tests/test_speech_rate.py
+  - tests/script/test_validate_length.py
+  - lessons.md
+max_turns: 30
