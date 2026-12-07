@@ -20,7 +20,7 @@ CAP_SHARE = 0.6  # an ocean's highlight holds this share of its area (ocean_cap)
 # round 9: a flat cap read as a stamped disc, so the highlight is nested caps, faintest outside. Round 10:
 # three caps read as a bullseye, so MARINE_RINGS evenly spaced caps each add a little (ASS fill alpha
 # MARINE_ALPHA, about 0.1 opacity, about 0.64 where all overlap), each blurred by the gap to the next
-MARINE_RINGS, MARINE_ALPHA = 10, "E6"
+MARINE_RINGS, MARINE_ALPHA, MARINE_SOFT = 10, "E6", 2.5
 SHORE_DEG = (
     12  # round 10: an ocean's zoom stops with this much of the globe in view past its cap, so a coast shows
 )
@@ -195,8 +195,8 @@ def paths(info: dict, u: float, centre: tuple[float, float], r0: float = R0) -> 
             (_path([_cap(lon, lat, radius * (j + 1) / MARINE_RINGS)], lon0, lat0, r, centre), MARINE_ALPHA)
             for j in range(MARINE_RINGS)
         ]
-        # 1.2: the gap on screen, rounded to whole px, plus a margin so no step's edge stays sharp
-        out["marine_blur"] = math.ceil(1.2 * r * math.sin(math.radians(radius)) / MARINE_RINGS)
+        # MARINE_SOFT gaps on screen: one gap still showed faint steps in a libass frame
+        out["marine_blur"] = math.ceil(MARINE_SOFT * r * math.sin(math.radians(radius)) / MARINE_RINGS)
     return out
 
 
