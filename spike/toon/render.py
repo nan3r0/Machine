@@ -2509,6 +2509,7 @@ def render_video(
         "windows": [[round(a, 2), round(b, 2)] for a, b in windows],
         "cues": info["cues"],
         "dropped": info["dropped"],
+        "calendars": info["calendars"],
         "trail_px": info["trail_px"],
         "shots": info["shots"],
         "longest_shot_s": info["longest_shot_s"],
