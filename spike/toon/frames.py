@@ -36,7 +36,11 @@ def main(argv: list[str]) -> int:
     timings, voice_s = render.voice_for(script, out, True)
     starts = render.scene_starts(script, timings)
     windows = list(zip(starts, [*starts[1:], voice_s], strict=True))
-    sprite_of = render.sprite_loader(spec["cast"], None, keyed, [])
+    glyphs = render.sprite_loader(spec["cast"], None, None, [])
+
+    def sprite_of(cast_id: str) -> sprites.Sprite:  # as preview.py: the CI-keyed sprite, else its glyph
+        return sprites.load_keyed(keyed, cast_id) or glyphs(cast_id)
+
     scenes, under, over, _ = render.build(spec, script, timings, windows, sprite_of, set())
     files = {"under": out / "under.ass", "over": out / "over.ass", "captions": out / "captions.ass"}
     files["under"].write_text(under, encoding="utf-8")

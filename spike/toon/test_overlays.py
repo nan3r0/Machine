@@ -984,9 +984,10 @@ def home_box(sc: render.Scene, m: render.Member, k: int, ts: list[float]) -> ren
 def test_detail_shots_zoom_in_on_a_whole_subject(spec_name: str, gone: tuple, shapes: tuple) -> None:
     """Owner, round 9: the safe frame cut most detail zooms to about 1.0, and M1 was already too static.
     Every detail shot holds at least DETAIL_FLOOR zoom in every frame, its subject (the first instance
-    shown at the cut) shown in each. The one lower floor is geometry: a subject that with its trail
-    already fills most of the safe width or the subject zone at home holds the zoom that fills it. A grid
-    scene stays on its home camera (the grid is one picture)."""
+    shown at the cut) shown in each. Lower floors are geometry: a subject that with its trail already
+    fills most of the safe width or the subject zone at home holds the zoom that fills it, and a shot
+    framed clear of a calendar that had no other room (Scene.keep_out) may stay wide. A grid scene stays
+    on its home camera (the grid is one picture)."""
     scenes = built(spec_name, gone, shapes)[0]
     short, seen = [], 0
     for i, sc in enumerate(scenes):
@@ -1008,6 +1009,8 @@ def test_detail_shots_zoom_in_on_a_whole_subject(spec_name: str, gone: tuple, sh
                 (render.X_RANGE[1] - render.X_RANGE[0]) / (x1 - x0), (sc.region[1] - sc.region[0]) / (y1 - y0)
             )
             floor = min(DETAIL_FLOOR, fill)
+            if any(a < sh.t1 and sh.t0 < b for a, b, _ in sc.keep_out):
+                floor = 1.0  # a calendar shown in the shot needs the room the zoom would fill
             low = min(c.z for _, c in fr)
             if low < floor - 0.02:
                 short.append(f"{where}: {m.id} zoom {low:.2f}, floor {floor:.2f}")

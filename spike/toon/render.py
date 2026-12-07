@@ -753,7 +753,8 @@ def shot_cams(sh: Shot, sc: "Scene", k_i: int, ks: list[int], z: float) -> dict[
     """Round 10: the cameras of a detail, pull_out or follow shot on instance `k_i` of its target, at most
     zoom `z`, framing the instance with its trail (round 9 cut the trail): a detail holds one camera on
     the instance's whole path; a pull_out starts on it and eases home while it moves; a follow tracks it
-    (damped), shifted so it stays inside X_RANGE."""
+    (damped), shifted so it stays inside X_RANGE, and widens as its trail grows (a fixed zoom fitted to
+    the trail at the shot's end held PA 2's follow at 1.05)."""
     m = sh.target
     boxes = {k: subject_box(m, k_i, k / FPS) for k in ks}
     seen = [b for b in boxes.values() if b]
@@ -762,26 +763,27 @@ def shot_cams(sh: Shot, sc: "Scene", k_i: int, ks: list[int], z: float) -> dict[
     if sh.kind == "detail":
         whole = union(seen)
         return dict.fromkeys(ks, aimed(fit_z(z, [whole], sc.region), whole, sc.region))
-    z = fit_z(z, seen, sc.region)
+    zs = fit_z(z, seen, sc.region)
     out: dict[int, Cam] = {}
     progress, damped, box = 0.0, None, seen[0]
     w = 1 - math.exp(-1 / (FPS * FOLLOW_TAU))
     for k in ks:
         box = boxes[k] or box
-        aim = aimed(z, box, sc.region)
         if sh.kind == "pull_out":  # advances only while the subject moves, so the camera never moves alone
             if moving(m, (k - 1) / FPS, 1 / FPS):
                 progress += 1 / FPS
-            out[k] = blend(aim, sc.home, ease(progress / min(PULL_S, sh.t1 - sh.t0)))
+            out[k] = blend(aimed(zs, box, sc.region), sc.home, ease(progress / min(PULL_S, sh.t1 - sh.t0)))
             continue
+        aim = aimed(fit_z(z, [box], sc.region), box, sc.region)
         damped = (
-            (aim.cx, aim.cy)
+            (aim.z, aim.cx, aim.cy)
             if damped is None
-            else (damped[0] + (aim.cx - damped[0]) * w, damped[1] + (aim.cy - damped[1]) * w)
+            else tuple(d + (a - d) * w for d, a in zip(damped, (aim.z, aim.cx, aim.cy), strict=True))
         )
-        half = (X_RANGE[1] - X_RANGE[0]) / 2 / z
-        cx = min(max(damped[0], box[2] - half), box[0] + half)
-        out[k] = Cam(z, cx, damped[1])
+        zk = min(damped[0], aim.z)  # never past what the trail allows now
+        half = (X_RANGE[1] - X_RANGE[0]) / 2 / zk
+        cx = min(max(damped[1], box[2] - half), box[0] + half)
+        out[k] = Cam(zk, cx, damped[2])
     return out
 
 
@@ -1215,8 +1217,13 @@ class Scene:
             self.globe_view = (FOCUS[0], (top + CAPTION_BAND[0]) / 2, r0)
         self.dates = [d for d in times.get("dates", []) if not self.counter or d[2] < self.counter_t]
         self.shots = shots_for(self.members, beats, a, b, span)
+        self.keep_out: list[
+            tuple[float, float, Rect]
+        ] = []  # round 10: calendar boxes close-ups keep clear of
         self.cams = cameras(self.shots, self)
         self.calendars = [self._place_calendar(*d) for d in self.dates]
+        if any(c["rect"] is None for c in self.calendars):
+            self._make_room()
         self.ground = ground_shapes(spec["ground"], random.Random(ENUMS["ground"].index(spec["ground"])))
         self.particles = particle_shapes(spec["particles"], rng, self.water)
         self.beat_times = times["beats"]
@@ -1288,7 +1295,7 @@ class Scene:
             all(in_safe_x(p) for p in parts + groove)
             and not overlaps(centre_box(r), CAPTION_ZONE)
             and not (self.counter and overlaps(r, (0.0, 0.0, WIDTH, self.top_line)))
-            and not any(overlaps(p, h) for p in parts for h in self.head_rects + tag)
+            and not any(overlaps(p, h) for p in parts for h in self.head_rects + tag + self.keep_at(t))
         )
 
     def leave_out(self, sh: Shot, cams: dict[int, Cam], k_i: int) -> bool:
@@ -1510,14 +1517,31 @@ class Scene:
     def _calendar_events(self) -> list[str]:
         return [e for c in self.calendars if c["rect"] for e in calendar_events(c)]
 
+    def keep_at(self, t: float) -> list[Rect]:
+        return [r for a, b, r in self.keep_out if a <= t < b]
+
+    def _make_room(self) -> None:
+        """Round 10: a close-up during a spoken date can fill the frame and leave its calendar no room. Such
+        a calendar is placed as at the home camera, every shot is framed again to keep clear of it while it
+        shows, and the calendars are placed again."""
+        for m in self.members:
+            for inst in m.insts:
+                inst.off.clear()
+        self.cams = dict.fromkeys(self.cams, self.home)
+        for c in self.calendars:
+            if c["rect"] is None:
+                home = self._place_calendar(c["year"], c["month"], c["t"])
+                if home["rect"]:
+                    self.keep_out.append((home["start"], home["end"], pad(home["rect"], CAL_GAP)))
+        self.cams = cameras(self.shots, self)
+        self.calendars = [self._place_calendar(*d) for d in self.dates]
+
     def _place_calendar(self, year: str, month: str, t: float) -> dict:
         """A spoken date's flip calendar: its pages' reveal times (flip_times), when it shows (never past
         the scene, into its counter or over the globe) and its box, the first free one at the largest
         scale in CAL_SCALES, top down, right then left (rect None: no room, no calendar)."""
         reveals = flip_times(self.a, t)
         end = min(self.b, t + CAL_HOLD_S, self.counter_t if self.counter else math.inf)
-        # round 10: it goes at the cut to a close-up, which fills the frame (B 1's ship left 1997 no room)
-        end = min([end] + [sh.t0 for sh in self.shots if sh.t0 > t and sh.kind not in ("wide", "globe")])
         if self.locate:
             end = min(end, self.locate[1][0]) if reveals[0] < self.locate[1][0] else end
         out = {"year": year, "month": month, "t": t, "reveals": reveals, "start": reveals[0], "end": end}
