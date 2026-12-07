@@ -183,7 +183,8 @@ def capped_painted(n: int, src: SourceFile) -> Script:
 def test_real_body_at_every_cap_fits() -> None:
     """Every flag a script can now carry: a narration flag on each scene, one per overlay, a hook,
     a loop line and a fewer-paintings flag, each of REASON_MAX_CHARS."""
-    written = [(capped_painted(n, src), src) for n in range(1, 8) for src in [capped_source(n)]]
+    written = [(capped_painted(n, src), src) for n in range(1, c.SCRIPTS_PER_BATCH + 1)
+               for src in [capped_source(n)]]
     reason = "r" * c.REASON_MAX_CHARS
     flags = [Flag(script_id=s.id, scene=i, reason=reason) for s, _ in written for i in range(c.SCENES_MAX)]
     flags += [Flag(script_id=s.id, scene=i, reason=reason)

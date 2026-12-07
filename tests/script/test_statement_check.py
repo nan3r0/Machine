@@ -25,7 +25,7 @@ Contract:
 - PR body: in a DIAGRAM_TEMPLATES script, each scene with a non-blank on_screen_text has a line
   starting "Text: " in its scene block, the text in a code span that model text cannot escape.
   No such line for a blank statement or in a painted script.
-- The body at every cap (7 diagram scripts, labels, values and statements summing to
+- The body at every cap (SCRIPTS_PER_BATCH diagram scripts, labels, values and statements summing to
   DIAGRAM_TEXT_MAX_CHARS, every flag) stays under PR_BODY_MAX_CHARS.
 """
 
@@ -229,7 +229,8 @@ def capped_diagram_with_statements(n: int) -> Script:
 
 
 def test_real_body_at_every_cap_fits() -> None:
-    written = [(capped_diagram_with_statements(n), capped_source(n)) for n in range(1, 8)]
+    written = [(capped_diagram_with_statements(n), capped_source(n))
+               for n in range(1, c.SCRIPTS_PER_BATCH + 1)]
     reason = "r" * c.REASON_MAX_CHARS
     flags = [Flag(script_id=s.id, scene=i, reason=reason) for s, _ in written for i in range(c.SCENES_MAX)]
     flags += [Flag(script_id=s.id, scene=None, reason=f"{label}: {reason}")

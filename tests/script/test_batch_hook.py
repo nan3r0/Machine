@@ -100,7 +100,8 @@ def test_hook_flag_is_clipped_like_any_flag(tmp_path: Path, monkeypatch: pytest.
 def test_body_with_hook_and_loop_flags_still_fits() -> None:
     """test_batch.py sizes the body for SCENES_MAX scene flags plus one script flag per script; a
     script can now also carry a hook and a loop line flag, so two script flags each."""
-    written = [(capped_script(n, src), src) for n in range(1, 8) for src in [capped_source(n)]]
+    written = [(capped_script(n, src), src) for n in range(1, constants.SCRIPTS_PER_BATCH + 1)
+               for src in [capped_source(n)]]
     reason = "r" * constants.REASON_MAX_CHARS
     flags = [Flag(script_id=s.id, scene=i, reason=reason)
              for s, _ in written for i in range(constants.SCENES_MAX)]

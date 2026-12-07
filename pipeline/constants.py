@@ -327,6 +327,11 @@ YOUTUBE_PAID_PRODUCT_PLACEMENT = False
 YOUTUBE_CREDIT_LINE = ("Sources: Wikipedia (CC BY-SA 4.0) or public records. "
                        "Narrated with a synthetic voice.")
 YOUTUBE_CREDIT_SEPARATOR = "\n\n"
+# Owner decision 2026-12-07: visible hashtags. The line goes after the credit line, after another
+# YOUTUBE_CREDIT_SEPARATOR, and is HASHTAG_FIXED plus hashtags made from the first script tags. A
+# video with more than 60 hashtags has all of them ignored (YouTube Help 6390658, read 2026-12-07).
+HASHTAG_FIXED = "#Shorts"
+HASHTAGS_FROM_TAGS = 3
 YOUTUBE_DESCRIPTION_MAX_BYTES = 5000  # YouTube's limit, in UTF-8 bytes
 YOUTUBE_CONNECT_TIMEOUT_S = 60  # token refresh and the upload init request
 YOUTUBE_UPLOAD_TIMEOUT_S = 900  # the PUT of up to MAX_FILE_BYTES on a runner
