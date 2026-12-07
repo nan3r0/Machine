@@ -605,3 +605,11 @@ How it was caught: the orchestrator's frame-by-frame crop of the flip at 30 fps.
 Fix: owed in the next round.
 Rule going forward: any animated overlay is reviewed frame by frame across its motion in the CI mp4, not only at its landing frame.
 Test added: none yet; the fix round owes one.
+
+### 2026-12-07: toon rounds were built blind, so each look defect cost a full push
+What happened: rounds 8 and 9 each shipped defects that the round's own handoff had listed as unverified (a blinking calendar flip, a banded highlight, zooms lost to the safe-frame fix).
+Why it happened (root cause, not symptom): the Architect could not render a frame locally (no FFmpeg by rule), and its tests checked the layout plan, not pixels or wanted qualities such as camera motion. The first real render was the CI run after the owner's push.
+How it was caught: the owner asked why so many mistakes; the orchestrator traced every round 8 and 9 defect to the handoffs' unverified lists.
+Fix: the owner approved local FFmpeg for spike previews (CLAUDE.md, Commands). Each round renders and looks at preview frames of what it changed before handing back.
+Rule going forward: a visual change is not handed back until its own frames were rendered and looked at; anything still unseen is listed. Every wanted quality (camera motion, smooth fades, nothing cut, text never covered) gets a test, so a fix for one cannot silently break another.
+Test added: round 10's minimum detail-zoom test (`spike/toon/test_overlays.py`), pending.
