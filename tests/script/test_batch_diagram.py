@@ -13,7 +13,7 @@ Contract:
   clipped to REASON_MAX_CHARS, so the PR body stays bounded (one Flag per scene would not fit).
 - No flag for a diagram script without diagrams: it falls back to the flat sets (re-plan "Routing").
 - PR body: each scene shows its diagram kind and every item's label and value as code spans.
-- The body at every cap, 7 diagram scripts with every flag, stays under PR_BODY_MAX_CHARS.
+- The body at every cap, SCRIPTS_PER_BATCH diagram scripts with every flag, stays under PR_BODY_MAX_CHARS.
 """
 
 import json
@@ -145,7 +145,7 @@ def capped_diagram(n: int) -> Script:
 def test_real_body_at_every_cap_fits() -> None:
     """Every flag a diagram script can carry: a narration flag on each scene, a hook, a loop line
     and the one diagram flag, each of REASON_MAX_CHARS."""
-    written = [(capped_diagram(n), capped_source(n)) for n in range(1, 8)]
+    written = [(capped_diagram(n), capped_source(n)) for n in range(1, c.SCRIPTS_PER_BATCH + 1)]
     reason = "r" * c.REASON_MAX_CHARS
     flags = [Flag(script_id=s.id, scene=i, reason=reason) for s, _ in written for i in range(c.SCENES_MAX)]
     flags += [Flag(script_id=s.id, scene=None, reason=f"{label}: {reason}")

@@ -74,10 +74,11 @@ def test_init_body_declares_no_paid_placement(monkeypatch: pytest.MonkeyPatch, m
     assert isinstance(init.data, bytes)
     body = json.loads(init.data)
     expected = script()
+    # The description's hashtag line is pinned in test_youtube_hashtags.py.
+    description = body["snippet"].pop("description")
+    assert description.startswith(f"{expected.description}\n\n{constants.YOUTUBE_CREDIT_LINE}")
     assert body == {
-        "snippet": {"title": expected.title,
-                    "description": f"{expected.description}\n\n{constants.YOUTUBE_CREDIT_LINE}",
-                    "tags": expected.tags, "categoryId": "27"},
+        "snippet": {"title": expected.title, "tags": expected.tags, "categoryId": "27"},
         "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False,
                    "containsSyntheticMedia": True},
         "paidProductPlacementDetails": {"hasPaidProductPlacement": False},
