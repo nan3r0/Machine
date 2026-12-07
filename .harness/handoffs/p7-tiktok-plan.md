@@ -221,7 +221,7 @@ So the earliest automatic **draft** is late December 2026 at best. **Public auto
 
 ## 7. Open questions for the owner
 
-- **Q1. Is the one-tap inbox route worth building?** Against the manual YouTube Studio download it saves about a minute a day. It adds a secret-writing PAT and depends on a sandbox app TikTok may not tolerate for daily use. Default: run S0, then decide.
+- **Q1. Is the one-tap inbox route worth building?** Against the manual YouTube Studio download it saves about a minute a day. It adds a secret-writing PAT and depends on a sandbox app TikTok may not tolerate for daily use. Default: run S0, then decide. **Owner decision 2026-12-07: inbox drafts, gated on S0; post by hand until then and if S0 fails.** Schedulers were researched and set aside: Buffer Free plus API posts publicly with no tap but needs a TikTok Business account, which third-party guides say rules out Creator Rewards (unverified against TikTok's own page); Zernio free shares a daily cap across all its customers and its AI-label field is unconfirmed. Revisit Buffer if TikTok's own docs confirm that Business accounts can join Creator Rewards, or if the owner drops the income goal.
 - **Q2. Token storage:** Option R (recommended), E or C (section 3). The CSO rules, you approve.
 - **Q3. Where should the TikTok caption appear?** The run summary (default), the approval PR body too, or both.
 - **Q4. Does the credit line (O3) go on TikTok captions?** Default: follow the Auditor.
