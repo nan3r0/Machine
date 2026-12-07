@@ -581,3 +581,27 @@ How it was caught: the owner watching the mp4s and sending screenshots.
 Fix: round 8 adds rules and checks for each of these elements and moves the calendar into free side space.
 Rule going forward: (1) every on-screen element, including overlays and effects, gets a placement rule and a check when it is added: it sits in free space, never on art, never cuts the lines around it; (2) review frames taken at each element's own cue time (calendar, globe, pulse, ripple), not only the first 2 s of a scene; (3) a thick or dark effect line is a defect, so effect lines are thin and fade; (4) a label never repeats a word the headline shows; (5) collect all of the owner's notes for a video and fix them in one round, then check the whole list against every spec before reporting. A review reports what was looked at and what was not (still frames only, not motion).
 Test added: the placement and overlap checks in rounds 5 to 8 (`spike/toon/test_overlays.py`).
+
+### 2026-12-07: the toon globe drew Natural Earth's artificial ocean edges as hard lines
+What happened: the South Pacific highlight had a flat straight top and sat near 53 S, away from the ocean's real middle.
+Why it happened (root cause, not symptom): Natural Earth marine polygons are bounded by artificial straight segments (the equator, 60.5 S, the 180 meridian). Filled and outlined as a shape, those segments project as long straight chords, and a vertex mean of them is not the ocean's centre.
+How it was caught: the owner's screenshot of round 7.
+Fix: round 8 lights an ocean as a cap round its area-weighted middle, with no border, drawn under the land.
+Rule going forward: never fill or outline a Natural Earth marine polygon as a shape; derive a highlight from its area instead. Polar rings drop their 180-meridian and pole points.
+Test added: `test_globe_ocean_highlight_has_no_straight_cut_edge` in `spike/toon/test_overlays.py`.
+
+### 2026-12-07: a static cut box showed its line gap before its text appeared
+What happened: the paint-demo scene 5 ground lines had a gap for the counter label from the start of the scene, seconds before the label showed.
+Why it happened (root cause, not symptom): the label's cut box was computed once per scene and applied to every frame.
+How it was caught: the owner's screenshot of round 7.
+Fix: round 8 cuts lines only while the label shows (`Scene.cuts_at`).
+Rule going forward: a cut box lives exactly as long as the text it protects.
+Test added: none for the timing; `test_lines_stay_out_of_the_headline_and_counter_labels` covers placement only. Owed with the next round.
+
+### 2026-12-07: the toon calendar flip passed every check but strobes blank pages
+What happened: in run 47745773251 each calendar page shows its text for about one frame and is blank for the next one or two, so the flip blinks instead of turning.
+Why it happened (root cause, not symptom): the checks assert step order and landing time from the event plan, not what each rendered frame shows, and the motion was never viewed frame by frame before the push.
+How it was caught: the orchestrator's frame-by-frame crop of the flip at 30 fps.
+Fix: owed in the next round.
+Rule going forward: any animated overlay is reviewed frame by frame across its motion in the CI mp4, not only at its landing frame.
+Test added: none yet; the fix round owes one.
