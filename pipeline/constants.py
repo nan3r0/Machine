@@ -30,6 +30,10 @@ VOICE_NAME = "am_liam"  # deep male voice (owner gate G1b, 2026-12-01)
 VOICE_SPEED = 0.75  # slow, dark delivery for suspense (owner gate G1b, 2026-12-01)
 # A wav whose peak amplitude (full scale = 1.0) stays below this counts as silent.
 VOICE_MIN_PEAK = 0.01
+# A sentence pause is cut into Kokoro's audio at the sentence-end token's timestamp, moved to the
+# quietest sample within this many seconds of it, so the cut lands in the gap and does not click.
+# kokoro 0.9.4 timestamps run about 3 frames (75 ms) early (pipeline.py join_timestamps).
+VOICE_CUT_SNAP_S = 0.05
 
 # Alignment (stable-ts). openai-whisper verifies the checksum of its own model downloads.
 ALIGN_MODEL_NAME = "small.en"
@@ -54,6 +58,9 @@ SPEECH_FULL_STOP_PAUSE_S = 0.0
 # ear (p3e-pause-audition); predicted_seconds adds them to the syllable time.
 SPEECH_SENTENCE_PAUSE_S = 0.35
 SPEECH_QUESTION_PAUSE_S = 0.6
+# A long narration's voiced length must lie within this fraction of predicted_seconds. The
+# no-pause fit's largest residual was 3.34 s on sample-65s (4.5 %).
+SPEECH_LENGTH_TOLERANCE = 0.1
 
 # Format (PLAN.md section 4): every video is over a minute. (min, max) seconds, words and syllables.
 # TIKTOK_WORDS is TIKTOK_SECONDS at SPEECH_WPM, rounded inwards: 62 s * 148 / 60 = 152.9 -> 153,

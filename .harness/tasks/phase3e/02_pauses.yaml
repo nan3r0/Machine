@@ -10,9 +10,16 @@ notes: |
     sentence_pauses(text, SPEECH_SENTENCE_PAUSE_S, SPEECH_QUESTION_PAUSE_S) gives. Delete
     full_stops and the SPEECH_FULL_STOP_PAUSE_S import: nothing uses them any more.
   - kokoro.py: synthesize() gains keyword arguments sentence_pause_s and question_pause_s (defaults
-    the two constants, like speed). KModel and KPipeline are built once; each sentence of
-    sentence_pauses() is its own pipeline call; after each sentence but the last, append
-    round(pause * VOICE_SAMPLE_RATE) zero samples. Chunks of one sentence stay back to back.
+    the two constants, like speed). REVISED 2026-12-07 (plan section "Revision", p3e-pauses-fix):
+    KModel and KPipeline are built once and called ONCE with the whole narration, as before; one
+    call per sentence made Kokoro pick slow style rows (pack[len(ps)-1]) and spoke 1.6x slower.
+    The pauses of sentence_pauses() are spliced into that audio: each goes after the last token
+    (Result.tokens, misaki MToken .text and .end_ts) whose text ends at or before the sentence end,
+    found with str.find walking forward (a token not found is skipped). After a Result's last
+    token, the pause follows that Result; otherwise the cut is the quietest sample within
+    VOICE_CUT_SNAP_S of round(end_ts * VOICE_SAMPLE_RATE). No sample dropped or repeated. Text
+    with no pause must not need tokens (older voice test fakes have none). Rules in the docstring
+    of tests/voice/test_kokoro_pauses.py. Mark the snap with a `ponytail:` comment.
     Update the docstring (it says "called with the text"). kokoro.py importing validate.py is a new
     adapter-to-domain edge: name it in the handoff Docs section for architecture.md section 2.
   - Every existing voice and validate test keeps passing (tests/voice/test_kokoro*.py,
@@ -20,9 +27,11 @@ notes: |
   Heavy tests (the real-voice pause, the existing Kokoro acceptance) run in CI only: hand off as
   partial, "awaiting CI", until a PR run is green. Captions and scene timing come from alignment on
   the final wav, so render_one needs no change. validate.py is a security-review path.
+  New heavy test test_real_voice_length_matches_the_length_model ties sample-65s's voiced length
+  to predicted_seconds within SPEECH_LENGTH_TOLERANCE.
   Known risk: the heavy render tests (tests/test_render_one.py, test_render_one_visuals.py) render
   sample-65s and assert its length is at most TIKTOK_SECONDS[1]. It spoke in 71.22 s; 30 pauses add
-  10.5 s, so Kokoro's own edge silence has about 0.28 s a sentence of room. If that test fails on
+  10.5 s, so about 81.7 s is expected with one call (122.05 s with per-sentence calls). If that test fails on
   length alone, it is a contract value, not a code bug: write CONTRACT_CHANGE.md with the measured
   voice.wav seconds and stop.
 paths_allowed:

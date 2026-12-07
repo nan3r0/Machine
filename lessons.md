@@ -621,3 +621,11 @@ How it was caught: the owner ran /context and asked.
 Fix: the state was written and the session rotated at 77%.
 Rule going forward: an orchestrator not started with `-Task orchestrator` checks its context before every agent launch and after every frame review, and rotates at 50% even mid-conversation. Frame reviews send at most two contact sheets per round to the orchestrator's own context; wider frame checks go to a subagent.
 Test added: none (process rule).
+
+### 2026-12-07: voicing each sentence as its own Kokoro call slowed the speech 1.6x
+What happened: p3e-pauses voiced each sentence with its own KPipeline call to insert pauses. CI (run 47913100048) showed sample-65s at 122.05 s against 71.22 s before, and align_sample at 11.90 s against 6.49 s expected.
+Why it happened (root cause, not symptom): kokoro 0.9.4 picks the style vector by the call's phoneme count (`pack[len(ps)-1]`, pipeline.py:232), and that style drives the duration predictor (model.py:108). A whole-narration call uses rows near 510; a short sentence uses rows of 30 to 100, which speak slower for am_liam. The plan assumed a small fixed edge silence per call and never read the library code.
+How it was caught: the heavy length tests in the PR's CI run; the orchestrator saw the slowdown was a ratio, not a fixed cost per call.
+Fix: p3e-pauses-fix. One call with the whole narration, with the pauses spliced in at the sentence-end token timestamps.
+Rule going forward: before changing how text is fed to the voice model (split, batch, chunk), read the library's inference path for anything that depends on input length. Keep the call shape the speech rate constants were measured on, or re-measure them.
+Test added: `tests/voice/test_kokoro_pauses.py::test_real_voice_length_matches_the_length_model` (heavy) and `test_the_whole_narration_is_one_call_with_one_model`.
