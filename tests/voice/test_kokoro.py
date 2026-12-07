@@ -84,7 +84,8 @@ def test_acceptance(tmp_path: Path, cache_dir: Path) -> None:
         assert wav.getnchannels() == 1
         assert wav.getframerate() == constants.VOICE_SAMPLE_RATE
     duration = kokoro.check_wav(out)
-    expected = expected_seconds(TEXT)
+    # align_sample.txt has a "?" and a "." with speech after them (p3e-pauses).
+    expected = expected_seconds(TEXT) + constants.SPEECH_QUESTION_PAUSE_S + constants.SPEECH_SENTENCE_PAUSE_S
     assert abs(duration - expected) <= expected * constants.SPEECH_RATE_TOLERANCE
     repo_folder = "models--" + constants.VOICE_REPO_ID.replace("/", "--")
     snapshot = cache_dir / repo_folder / "snapshots" / constants.VOICE_REPO_REVISION
