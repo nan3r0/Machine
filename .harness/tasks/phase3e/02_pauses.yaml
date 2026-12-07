@@ -1,0 +1,44 @@
+id: p3e-pauses
+title: Voice each sentence on its own and insert the sentence pauses; the length model counts them
+depends_on: [p3e-pauses-contracts]
+role: implementer
+notes: |
+  .harness/handoffs/p3e-pauses-plan.md. Two files, one rule:
+  - validate.py: add `sentence_pauses(text, sentence_s, question_s)` (rules in the docstring of
+    tests/script/test_sentence_pauses.py, standard library only). predicted_seconds becomes
+    syllables / SPEECH_SYLLABLES_PER_MIN * 60 plus the sum of the pauses
+    sentence_pauses(text, SPEECH_SENTENCE_PAUSE_S, SPEECH_QUESTION_PAUSE_S) gives. Delete
+    full_stops and the SPEECH_FULL_STOP_PAUSE_S import: nothing uses them any more.
+  - kokoro.py: synthesize() gains keyword arguments sentence_pause_s and question_pause_s (defaults
+    the two constants, like speed). KModel and KPipeline are built once; each sentence of
+    sentence_pauses() is its own pipeline call; after each sentence but the last, append
+    round(pause * VOICE_SAMPLE_RATE) zero samples. Chunks of one sentence stay back to back.
+    Update the docstring (it says "called with the text"). kokoro.py importing validate.py is a new
+    adapter-to-domain edge: name it in the handoff Docs section for architecture.md section 2.
+  - Every existing voice and validate test keeps passing (tests/voice/test_kokoro*.py,
+    tests/test_queue_scripts.py, tests/script/*).
+  Heavy tests (the real-voice pause, the existing Kokoro acceptance) run in CI only: hand off as
+  partial, "awaiting CI", until a PR run is green. Captions and scene timing come from alignment on
+  the final wav, so render_one needs no change. validate.py is a security-review path.
+  Known risk: the heavy render tests (tests/test_render_one.py, test_render_one_visuals.py) render
+  sample-65s and assert its length is at most TIKTOK_SECONDS[1]. It spoke in 71.22 s; 30 pauses add
+  10.5 s, so Kokoro's own edge silence has about 0.28 s a sentence of room. If that test fails on
+  length alone, it is a contract value, not a code bug: write CONTRACT_CHANGE.md with the measured
+  voice.wav seconds and stop.
+paths_allowed:
+  - pipeline/script/validate.py
+  - pipeline/voice/kokoro.py
+tests:
+  - tests/script/test_sentence_pauses.py
+  - tests/script/test_validate_length.py
+  - tests/voice/test_kokoro_pauses.py
+acceptance: tests/voice/test_kokoro_pauses.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3e-pauses-plan.md
+  - pipeline/voice/kokoro.py
+  - pipeline/script/validate.py
+  - tests/script/test_sentence_pauses.py
+  - tests/voice/test_kokoro_pauses.py
+  - tests/script/test_validate_length.py
+  - lessons.md
+max_turns: 30

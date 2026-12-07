@@ -1,0 +1,32 @@
+id: p3e-pauses-contracts
+title: Lock the sentence pauses - constants, the shared sentence rule and the length model tests
+depends_on: []
+role: test_author
+notes: |
+  .harness/handoffs/p3e-pauses-plan.md. Owner-approved change (2026-12-07): the narration runs
+  sentences together, so the voice inserts silence after each sentence end.
+  - constants.py: SPEECH_SENTENCE_PAUSE_S 0.35 and SPEECH_QUESTION_PAUSE_S 0.6 (starting values),
+    TIKTOK_SYLLABLES and TARGET_SYLLABLES re-sized with the pause term. SPEECH_FULL_STOP_PAUSE_S
+    stays until p3e-pauses drops its import; p3e-pause-numbers removes it.
+  - New locked tests tests/script/test_sentence_pauses.py and tests/voice/test_kokoro_pauses.py;
+    tests/script/test_validate_length.py moves to the new model (owned by p3e-pauses from now on,
+    so main stays green until it lands); tests/test_speech_rate.py follows the new sizes.
+  - tests/** and pipeline/constants.py are already in .harness/locks.yaml.
+  - PLAN.md section 4, spec.md (predicted length and format rows) and the PRD.md decision log
+    describe the pause term.
+paths_allowed:
+  - pipeline/constants.py
+  - tests/**
+  - .harness/tasks/phase3e/**
+  - .harness/handoffs/p3e-pauses-plan.md
+  - PLAN.md
+  - PRD.md
+  - spec.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3e-pauses-plan.md
+  - pipeline/voice/kokoro.py
+  - pipeline/script/validate.py
+  - lessons.md
+max_turns: 30
