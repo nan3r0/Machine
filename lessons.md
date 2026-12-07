@@ -613,3 +613,11 @@ How it was caught: the owner asked why so many mistakes; the orchestrator traced
 Fix: the owner approved local FFmpeg for spike previews (CLAUDE.md, Commands). Each round renders and looks at preview frames of what it changed before handing back.
 Rule going forward: a visual change is not handed back until its own frames were rendered and looked at; anything still unseen is listed. Every wanted quality (camera motion, smooth fades, nothing cut, text never covered) gets a test, so a fix for one cannot silently break another.
 Test added: round 10's minimum detail-zoom test (`spike/toon/test_overlays.py`), pending.
+
+### 2026-12-07: the orchestrator ran to 77% context without rotating
+What happened: the 45th and 46th orchestrator session reviewed three toon rounds, walked the owner through YouTube and TikTok setup, and reached 77% context before rotating; the rule is about 50%.
+Why it happened (root cause, not symptom): this session ran as a background job, not from `open_task_window.ps1 -Task orchestrator`, so the context_guard Stop hook never guarded it. The manual fallback (run /context at every close-out and before each launch) was not followed. Frame contact sheets and owner screenshots are large images, so context grew fast.
+How it was caught: the owner ran /context and asked.
+Fix: the state was written and the session rotated at 77%.
+Rule going forward: an orchestrator not started with `-Task orchestrator` checks its context before every agent launch and after every frame review, and rotates at 50% even mid-conversation. Frame reviews send at most two contact sheets per round to the orchestrator's own context; wider frame checks go to a subagent.
+Test added: none (process rule).
