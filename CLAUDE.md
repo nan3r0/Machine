@@ -23,7 +23,7 @@ Pipeline Phases 1 and 2 closed (Phase 2 on 2026-12-05); Phase 3 open: the owner 
 
 ## Commands
 
-- Gate 1: CI runs `make check` (adds the docs check, bandit, semgrep, gitleaks, pip-audit, actionlint). Locally: `ruff check .`, `mypy --strict pipeline/`, `pytest --cov=pipeline`, `python tests/docs_check.py`. Tests marked `heavy` run in CI only; never install ffmpeg or torch locally to run them. A skipped heavy test is not a pass: hand off as `partial`, "awaiting CI", until CI is green (CI starts from a PR, a draft is enough).
+- Gate 1: CI runs `make check` (adds the docs check, bandit, semgrep, gitleaks, pip-audit, actionlint). Locally: `ruff check .`, `mypy --strict pipeline/`, `pytest --cov=pipeline`, `python tests/docs_check.py`. Tests marked `heavy` run in CI only; never run them locally, and never install torch locally. Exception (owner, 2026-12-07): FFmpeg 9.1 with libass is installed locally for toon spike preview frames only (`spike/toon/`), so a round sees its own frames before a push; production heavy tests stay CI only. A skipped heavy test is not a pass: hand off as `partial`, "awaiting CI", until CI is green (CI starts from a PR, a draft is enough).
 - Harness tests: `pytest .harness/tests`
 - Log an attempt: `python .harness/log_outcome.py <task-id> --attempt N --result <result>`
 
