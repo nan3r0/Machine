@@ -6,6 +6,7 @@ import re
 from functools import cache
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from pipeline import constants
@@ -15,17 +16,38 @@ from spike.toon import globe, key_check, render, sprites
 
 # the CI run of round 4 lost these two sprites to the key check, so the ship became scene 2's hero
 CI_GONE = ("hydrophone", "submarine")
-CASES = [("paint-demo.spec.json", ()), ("sample-65s.spec.json", ()), ("sample-65s.spec.json", CI_GONE)]
+# round 7: the round 1 glyphs are far off the real sprites' shapes (the glyph iceberg is 7 wide per unit
+# of height, the keyed one 1.6), so these ids get blobs of the keyed sprites' width per unit of height
+REAL_ASPECT = (("iceberg", 1.6), ("hydrophone", 1.26), ("ship", 2.5))
+CASES = [
+    ("paint-demo.spec.json", (), ()),
+    ("sample-65s.spec.json", (), ()),
+    ("sample-65s.spec.json", CI_GONE, ()),
+    ("sample-65s.spec.json", (), REAL_ASPECT),
+]
+
+
+def blob(cast_id: str, aspect: float) -> sprites.Sprite:
+    h = 300
+    w = round(h * aspect)
+    yy, xx = np.mgrid[0:h, 0:w]
+    inside = ((xx + 0.5 - w / 2) / (w / 2)) ** 2 + ((yy + 0.5 - h / 2) / (h / 2)) ** 2 <= 1
+    return sprites.Sprite(inside.astype(np.float32), inside & ~sprites.erode(inside, 4), cast_id, True)
 
 
 @cache
-def built(spec_name: str, gone: tuple[str, ...] = ()) -> tuple:
+def built(spec_name: str, gone: tuple[str, ...] = (), shapes: tuple = ()) -> tuple:
     spec, script = render.load_spec(spec_name)
     sprites.use_palette(spec.get("palette", "A"))
     timings, voice_s = render.voice_for(script, Path("."), True)
     starts = render.scene_starts(script, timings)
     windows = list(zip(starts, [*starts[1:], voice_s], strict=True))
-    sprite_of = render.sprite_loader(spec["cast"], None, None, [])
+    glyphs = render.sprite_loader(spec["cast"], None, None, [])
+    blobs = {cast_id: blob(cast_id, aspect) for cast_id, aspect in shapes}
+
+    def sprite_of(cast_id: str) -> sprites.Sprite:
+        return blobs.get(cast_id) or glyphs(cast_id)
+
     scenes, under, over, _ = render.build(spec, script, timings, windows, sprite_of, set(gone))
     return scenes, under, over, render.plain_captions(build_ass(timings)), timings
 
@@ -42,9 +64,9 @@ def spoken_at(timings: list, word: str) -> float:
     return next(t.start for t in timings if render.norm(t.word) == render.norm(word))
 
 
-@pytest.mark.parametrize(("spec_name", "gone"), CASES)
-def test_text_never_hides_a_subject(spec_name: str, gone: tuple[str, ...]) -> None:
-    scenes, under, over, captions, _ = built(spec_name, gone)
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_text_never_hides_a_subject(spec_name: str, gone: tuple[str, ...], shapes: tuple) -> None:
+    scenes, under, over, captions, _ = built(spec_name, gone, shapes)
     render.check_overlays(scenes, under, over, captions, spec_name)
 
 
@@ -204,11 +226,15 @@ def test_grid_counter_label_sits_beside_the_number() -> None:
         assert max(r[3] for r in [*numbers, (lx0, ly0, lx1, ly1)]) <= top, "the grid runs under the counter"
 
 
-@pytest.mark.parametrize(("spec_name", "gone"), CASES)
-def test_subjects_fill_the_space_between_headline_and_captions(spec_name: str, gone: tuple[str, ...]) -> None:
+# not the REAL_ASPECT case: a lone iceberg 1.6 wide per unit of height stops at FIT_SIZE_MAX, 0.53 of the
+# height and 640 px wide, as it was in round 6's render; the owner did not ask for it larger
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES[:3])
+def test_subjects_fill_the_space_between_headline_and_captions(
+    spec_name: str, gone: tuple[str, ...], shapes: tuple
+) -> None:
     """Round 6: no empty lower half. At the home camera the subjects sit centred between the scene's top
     line and the captions, a clear gap over the captions, and fill the height or the frame width."""
-    scenes = built(spec_name, gone)[0]
+    scenes = built(spec_name, gone, shapes)[0]
     for i, sc in enumerate(scenes):
         if sc.grid:
             continue
@@ -241,3 +267,174 @@ def test_key_check(name: str) -> None:
     """Round 6: a JPEG chroma fringe on the edges keys; a tinted pocket, a card or a cut subject do not."""
     img, want_ok = key_check.cases()[name]
     assert sprites.key(img)[2]["ok"] == want_ok
+
+
+# ---------- round 7: headline, oversized subjects, moving edges, lines through labels ----------
+
+
+def headline_rects(sc: render.Scene) -> list[render.Rect]:
+    return [r for e in render.statement(sc.text, sc.a, sc.b) for r in render.text_rects(e)]
+
+
+def label_boxes(sc: render.Scene, over: str) -> list[tuple[float, float, render.Rect, str]]:
+    label = sc.spec.get("counter_label", "").upper()
+    return [
+        (sc.counter_t, sc.b, r, "label")
+        for e in events(over)
+        if label and shown_text(e) == label and sc.counter_t - 1 / FPS <= render.secs(e.split(",")[1]) < sc.b
+        for r in render.text_rects(e)
+    ]
+
+
+def frames(sc: render.Scene):  # noqa: ANN201
+    """(t, camera, shot) for every frame the scene draws its subjects (not under the globe)."""
+    for k, cam in sorted(sc.cams.items()):
+        t = k / FPS
+        if not sc.globe_on(t):
+            yield t, cam, sc.shot_at(k)
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_subjects_never_meet_the_headline(spec_name: str, gone: tuple[str, ...], shapes: tuple) -> None:
+    """Owner, round 7: B scenes 1, 4 and 5 zoomed on the hydrophone and pushed the ship up under the
+    headline. The subject zone starts under the real headline box, and no subject (crack piece included)
+    meets that box in any frame, through every camera."""
+    scenes = built(spec_name, gone, shapes)[0]
+    for i, sc in enumerate(scenes):
+        head = headline_rects(sc)
+        where = f"{spec_name} scene {i + 1}"
+        assert sc.region[0] >= max(r[3] for r in head) + 20, f"{where}: zone starts on the headline"
+        for t, cam, _ in frames(sc):
+            for m, inst, s in render.shown_subjects(sc, t):
+                for body in render.silhouette(m, inst, s, cam):
+                    hit = next((r for r in head if render.overlaps(body, r)), None)
+                    assert hit is None, f"{where}: {m.id} {body} meets the headline {hit} at {t:.2f}s"
+
+
+def test_check_catches_a_subject_behind_the_headline() -> None:
+    scenes, under, over, captions, _ = built("sample-65s.spec.json")
+    sc = scenes[0]
+    line = render.statement(sc.text, sc.a, sc.b)[0]
+    _, _, s = render.shown_subjects(sc, sc.a + 0.5)[0]
+    m, inst = render.shown_subjects(sc, sc.a + 0.5)[0][:2]
+    x0, y0, x1, y1 = render.body_rect(m, inst, s, sc.cams[round((sc.a + 0.5) * FPS)])
+    moved = re.sub(r"\\pos\(([\d.]+),[\d.]+\)", rf"\\pos({(x0 + x1) / 2:.0f},{(y0 + y1) / 2:.0f})", line)
+    assert line in over and moved != line
+    with pytest.raises(AssertionError, match="headline .* hides behind"):
+        render.check_overlays(scenes, under, over.replace(line, moved), captions, "moved")
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_lines_stay_out_of_the_headline_and_counter_labels(
+    spec_name: str, gone: tuple[str, ...], shapes: tuple
+) -> None:
+    """Owner, round 7: in paint-demo the wind and ground lines cut through 'ROCKS MOVING AT ONCE' and
+    'STRONG WINDS?'. Backdrop lines (and the waterline) stop at the headline and label boxes too."""
+    scenes, under, over, _, _ = built(spec_name, gone, shapes)
+    boxes = [(sc.a, sc.b, r, "headline") for sc in scenes for r in headline_rects(sc)]
+    boxes += [b for sc in scenes if sc.counter for b in label_boxes(sc, over)]
+    assert any(name == "label" for *_, name in boxes)
+    render.check_lines(scenes, under, over, boxes, spec_name)
+
+
+def test_check_catches_a_line_through_the_headline() -> None:
+    scenes, under, over, captions, _ = built("paint-demo.spec.json")
+    sc = scenes[1]
+    _, y0, _, y1 = headline_rects(sc)[0]
+    y = (y0 + y1) / 2
+    wave = render.shape(sc.a, sc.b, render.U_GROUND, sprites.stroke([(0, y), (WIDTH, y + 4)], 3), "000000")
+    with pytest.raises(AssertionError, match="line crosses headline"):
+        render.check_overlays(scenes, under + wave + "\n", over, captions, "wave")
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_group_subjects_are_capped_and_side_by_side(
+    spec_name: str, gone: tuple[str, ...], shapes: tuple
+) -> None:
+    """Owner, round 7: in B scenes 1 and 4 the hydrophone (one big cylinder) dominated the frame, stacked
+    under the ship. In a scene of two or more cast ids no subject is laid out, or framed by the camera it
+    is the target of, over SUBJECT_MAX_H x SUBJECT_MAX_W px; two ids stand side by side, not stacked."""
+    scenes = built(spec_name, gone, shapes)[0]
+    assert render.SUBJECT_MAX_H <= 0.35 * (render.FIT_BOTTOM - render.HEADLINE_BOTTOM)
+    assert render.SUBJECT_MAX_W <= 0.65 * WIDTH
+    for i, sc in enumerate(scenes):
+        if len(sc.members) < 2:
+            continue
+        where = f"{spec_name} scene {i + 1}"
+        for m in sc.members:
+            for inst in m.insts:
+                assert inst.height <= render.SUBJECT_MAX_H + 0.5, f"{where}: {m.id} {inst.height:.0f} px tall"
+                assert m.width(inst) <= render.SUBJECT_MAX_W + 0.5, (
+                    f"{where}: {m.id} {m.width(inst):.0f} wide"
+                )
+        for t, cam, sh in frames(sc):
+            if sh.target is None or cam.z <= 1.0:
+                continue
+            for k, inst in enumerate(sh.target.insts):
+                if render.state(sh.target, k, t) is None:
+                    continue
+                assert inst.height * cam.z <= render.SUBJECT_MAX_H + 1, (
+                    f"{where}: zoom on {sh.target.id} at {t:.2f}s"
+                )
+                assert sh.target.width(inst) * cam.z <= render.SUBJECT_MAX_W + 1, f"{where}: {t:.2f}s"
+        if len(sc.members) == 2:
+            spans = []
+            for m in sc.members:
+                rects = [
+                    render.body_rect(
+                        m, inst, render.State(inst.x + dx, inst.y, 1, 0, "plain", 0, None), sc.home
+                    )
+                    for inst in m.insts
+                    for dx in (0.0, render.slide_dx(m, sc.b))
+                ]
+                spans.append((min(r[0] for r in rects), max(r[2] for r in rects)))
+            (a0, a1), (b0, b1) = sorted(spans)
+            assert a1 <= b0, f"{where}: {sc.members[0].id} and {sc.members[1].id} stack ({spans})"
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_moving_subjects_clear_the_captions_whole_in_wide_shots(
+    spec_name: str, gone: tuple[str, ...], shapes: tuple
+) -> None:
+    """Owner, round 7: B scene 6's ice shard (the crack piece) fell onto the caption 'No'. In a wide shot a
+    subject that can move during its beat keeps its whole silhouette, crack piece included, off every
+    caption shown with it."""
+    scenes, _, _, captions, _ = built(spec_name, gone, shapes)
+    caps = render.caption_rects(captions)
+    for i, sc in enumerate(scenes):
+        for t, cam, sh in frames(sc):
+            live = [c for a, b, c in caps if a <= t < b]
+            if sh.kind != "wide" or not live:
+                continue
+            for m, inst, s in render.shown_subjects(sc, t):
+                if not render.can_move(m, t):
+                    continue
+                for body in render.silhouette(m, inst, s, cam):
+                    hit = next((c for c in live if render.overlaps(body, c)), None)
+                    assert hit is None, (
+                        f"{spec_name} scene {i + 1}: {m.id} {body} on caption {hit} at {t:.2f}s"
+                    )
+
+
+def test_check_catches_a_caption_on_a_moving_edge() -> None:
+    """A caption on the bottom edge of a moving subject in a wide shot fails, though it misses the centre."""
+    scenes, under, over, captions, _ = built("sample-65s.spec.json", (), REAL_ASPECT)
+    sc = next(s for s in scenes if any(m.id == "iceberg" for m in s.members))
+    ice = next(m for m in sc.members if m.id == "iceberg")
+    t, cam = next(
+        (t, cam)
+        for t, cam, sh in frames(sc)
+        if sh.kind == "wide" and render.can_move(ice, t) and render.state(ice, 0, t) is not None
+    )
+    x0, y0, x1, y1 = render.body_rect(ice, ice.insts[0], render.state(ice, 0, t), cam)
+    line = next(e for e in events(captions))
+    head, rest = line.split(",", 3)[0], line.split(",", 3)[3]
+    stamp = [f"0:{int(v // 60):02d}:{v % 60:05.2f}" for v in (t - 0.1, t + 0.1)]
+    half = constants.CAPTION_FONT_SIZE * render.CAP_LINE / 2
+    rest = re.sub(r"\\pos\(([\d.]+),[\d.]+\)", rf"\\pos({(x0 + x1) / 2:.0f},{y1 + half - 10:.0f})", rest)
+    one = "\n".join(ln for ln in captions.splitlines() if not ln.startswith("Dialogue:"))
+    one += f"\n{head},{stamp[0]},{stamp[1]},{rest}\n"
+    cap = render.caption_rects(one)[0][2]
+    assert not render.overlaps(render.centre_box((x0, y0, x1, y1)), cap)
+    with pytest.raises(AssertionError, match="caption .* covers iceberg"):
+        render.check_overlays(scenes, under, over, one, "edge")

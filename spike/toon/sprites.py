@@ -396,6 +396,7 @@ class Sprite:
         self.h, self.w = alpha.shape
         self.crack_path, self.piece = crack_split(alpha, seed)
         self.pivot_x = float(np.argmax(self.piece[-1]))  # the crack's foot: the piece tilts about it
+        self.piece_x0 = float(np.argmax(self.piece.any(axis=0)))  # the piece's left edge
         foot = np.nonzero((alpha[int(self.h * (1 - FOOT_ROWS)) :] > 0.5).any(axis=0))[0]
         # where it touches the ground: a rounded base is narrower than the crop box
         self.foot_w = float(foot.max() - foot.min() + 1) if len(foot) else float(self.w)
