@@ -161,7 +161,8 @@ THEORY_POS, THEORY_SIZE = (790, 530), 46
 STRIP_N, STRIP_GAP_S = 8, 0.25
 # under.ass layers, then over.ass layers; text is ASS_LAYER_CARD
 U_GROUND, U_GRID, U_ICE, U_ICE_MOVING, U_ICE_LINE, U_TRAIL, U_RING = 1, 2, 3, 4, 5, 6, 7
-O_PART, O_RING, O_GLOBE_BG, O_GLOBE, O_CAL, O_CAL_TEXT, O_CAL_FLIP = 1, 2, 3, 4, 5, 6, 7
+O_PART, O_RING, O_GLOBE_BG, O_GLOBE, O_GLOBE_MASK = 1, 2, 3, 4, 5
+O_CAL, O_CAL_TEXT, O_CAL_FLIP, O_CAL_FLIP_TEXT, O_CAL_RINGS = 6, 7, 8, 9, 10
 TEXT_LAYER = constants.ASS_LAYER_CARD
 Pt = tuple[float, float]
 Rect = tuple[float, float, float, float]  # x0, y0, x1, y1
@@ -940,10 +941,14 @@ def calendar_steps(year: str, month: str, n: int) -> list[tuple[str, str]]:
 
 def calendar_events(c: dict) -> list[str]:
     """A placed calendar (Scene._place_calendar): the page, a page per step with its year (and month, in
-    the header band), and on each step the next page falling over the last in the step's second half."""
+    the header band), and in each step's second half that page lifting off its hinge (round 9: with its
+    own date on it, over the next page's), so every frame shows one whole date. It lifts only as far as
+    still covers the next date: round 8's blank falling page strobed."""
     x0, top, x1, bottom = c["rect"]
     scale, w, h, cx = c["scale"], x1 - x0, bottom - top, (x0 + x1) / 2
     head = CAL_HEAD * scale
+    year_y = top + (head + h) / 2
+    lifted = year_y - top + CAL_YEAR_SIZE * scale * CAP_LINE / 2 + LINE_PX
 
     def page(t0: float, t1: float, layer: int, ph: float) -> list[str]:
         def rect(y1: float) -> str:
@@ -954,23 +959,35 @@ def calendar_events(c: dict) -> list[str]:
             shape(t0, t1, layer, rect(top + min(head, ph)), PAL["accent"], PAL["line"], LINE_PX),
         ]
 
-    def text(t0: float, t1: float, y: float, size: float, rgb: str, s: str) -> str:
-        block = f"{{\\an5\\1c{ass_colour(rgb)}\\pos({cx:g},{y:g})\\fs{round(size)}\\bord0\\shad0}}"
-        return dialogue(t0, t1, O_CAL_TEXT, block + s, CARD_STYLE)
+    def date(t0: float, t1: float, layer: int, year: str, month: str) -> list[str]:
+        def text(y: float, size: float, rgb: str, s: str) -> str:
+            block = f"{{\\an5\\1c{ass_colour(rgb)}\\pos({cx:g},{y:g})\\fs{round(size)}\\bord0\\shad0}}"
+            return dialogue(t0, t1, layer, block + s, CARD_STYLE)
+
+        evs = [text(year_y, CAL_YEAR_SIZE * scale, PAL["line"], year)]
+        if month:
+            evs.append(text(top + head / 2, CAL_MONTH_SIZE * scale, PAL["bg"], month.upper()))
+        return evs
 
     reveals = c["reveals"]
+    lifts = [a + (b - a) / 2 for a, b in zip(reveals, reveals[1:], strict=False)]
     evs = page(c["start"], c["end"], O_CAL, h)
     for j, (year, month) in enumerate(calendar_steps(c["year"], c["month"], len(reveals) - 1)):
-        r0, r1 = reveals[j], reveals[j + 1] if j + 1 < len(reveals) else c["end"]
-        evs.append(text(r0, r1, top + (head + h) / 2, CAL_YEAR_SIZE * scale, PAL["line"], year))
-        if month:
-            evs.append(text(r0, r1, top + head / 2, CAL_MONTH_SIZE * scale, PAL["bg"], month.upper()))
-        if j:
-            fall = reveals[j - 1] + (r0 - reveals[j - 1]) / 2
-            for k, t0, t1 in frame_spans(fall, r0):
-                evs += page(t0, t1, O_CAL_FLIP, h * min(1.0, ((k + 1) / FPS - fall) / (r0 - fall)))
+        evs += date(
+            lifts[j - 1] if j else c["start"],
+            lifts[j] if j < len(lifts) else c["end"],
+            O_CAL_TEXT,
+            year,
+            month,
+        )
+        if j < len(lifts):  # this page lifts over the next one, its date on it
+            lift, gone = lifts[j], reveals[j + 1]
+            evs += date(lift, gone, O_CAL_FLIP_TEXT, year, month)
+            for k, t0, t1 in frame_spans(lift, gone):
+                u = min(1.0, ((k + 1) / FPS - lift) / (gone - lift))
+                evs += page(t0, t1, O_CAL_FLIP, h - (h - lifted) * u)
     holes = "".join(smooth(circle_pts(cx + dx * w / 4, top, 9 * scale, 9 * scale, 10)) for dx in (-1, 1))
-    evs.append(shape(c["start"], c["end"], O_CAL_FLIP + 1, holes, PAL["bg"], PAL["line"], LINE_PX))
+    evs.append(shape(c["start"], c["end"], O_CAL_RINGS, holes, PAL["bg"], PAL["line"], LINE_PX))
     return evs
 
 
@@ -1931,18 +1948,63 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
                         assert not any(overlaps(p, r) for p in parts), (
                             f"{where}: {name} {r}: {m.id} hides behind it at {t:.2f}s"
                         )
+    drawn = [e for e in over.splitlines() if e.startswith("Dialogue:")]
     for sc in scenes:
-        check_calendars(sc, where)
+        check_calendars(sc, drawn, where)
     check_lines(scenes, under, over, line_boxes, where)
 
 
-def check_calendars(sc: Scene, where: str) -> None:
+def path_box(e: str) -> Rect:
+    """The box of a drawing event's points."""
+    nums = [float(v) for v in re.findall(r"-?[\d.]+", e.split("\\p1}", 1)[1].split("{")[0])]
+    return min(nums[0::2]), min(nums[1::2]), max(nums[0::2]), max(nums[1::2])
+
+
+def holds(outer: Rect, r: Rect) -> bool:
+    return outer[0] <= r[0] and outer[1] <= r[1] and r[2] <= outer[2] and r[3] <= outer[3]
+
+
+def calendar_texts(c: dict, cal: list[str], t: float, where: str) -> list[str]:
+    """The texts calendar `c` shows at `t`, read from its drawn events `cal`: those no page on a higher
+    layer meets (text boxes trimmed by LINE_ALLOW). A text half covered fails: half a date is no date."""
+    live = [e for e in cal if secs(e.split(",")[1]) <= t < secs(e.split(",")[2])]
+    pages = [(int(e.split(",")[0].split()[1]), path_box(e)) for e in live if "\\p1}" in e]
+    shown = []
+    for e in (e for e in live if "\\p1}" not in e):
+        layer, r = int(e.split(",")[0].split()[1]), pad(text_rects(e)[0], -LINE_ALLOW)
+        above = [p for up, p in pages if up > layer and overlaps(p, r)]
+        assert all(holds(p, r) for p in above), (
+            f"{where}: calendar {c['year']} half covers {text_of(e)} at {t:.2f}s"
+        )
+        if not above:
+            shown.append(text_of(e))
+    return shown
+
+
+def check_calendars(sc: Scene, over: list[str], where: str) -> None:
     """Round 8: a calendar meets no subject silhouette and no line-cut box in any frame it shows, and
-    never shows over the globe."""
+    never shows over the globe. Round 9: every frame it shows, read from its drawn layers, shows one
+    whole date (round 8's falling page blanked it)."""
     for c in (c for c in sc.calendars if c["rect"]):
         r = c["rect"]
+        cal = [
+            e
+            for e in over
+            if O_CAL <= int(e.split(",")[0].split()[1]) <= O_CAL_RINGS
+            and secs(e.split(",")[1]) < c["end"]
+            and c["start"] < secs(e.split(",")[2])
+        ]
         for k, _, _ in frame_spans(c["start"], c["end"]):
             t = k / FPS
+            texts = calendar_texts(c, cal, t, where)
+            years = [x for x in texts if YEAR_RE.match(x)]
+            months = [x for x in texts if x.lower() in MONTHS]
+            ok = (
+                len(years) == 1
+                and len(months) == (1 if c["month"] else 0)
+                and len(texts) == len(years + months)
+            )
+            assert ok, f"{where}: calendar {c['year']} shows {texts} at {t:.2f}s"
             assert not sc.globe_on(t), f"{where}: calendar {c['year']} over the globe at {t:.2f}s"
             for m, inst, s in shown_subjects(sc, t):
                 hit = any(overlaps(p, r) for p in silhouette(m, inst, s, sc.cams[k]))

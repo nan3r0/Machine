@@ -3,6 +3,7 @@ kept out of the captions, subjects filling the frame, and the sprite key.
 Run: pytest spike/toon/test_overlays.py"""
 
 import copy
+import math
 import re
 from functools import cache
 from pathlib import Path
@@ -170,49 +171,106 @@ SPOKEN_DATES = {"sample-65s.spec.json": (("1997", ""),), "paint-demo.spec.json":
 SPOKEN_DATES["sample-65s.spec.json"] += (("2005", ""),)
 
 
-def calendar_pages(over: str, cue: float) -> list[tuple[float, str]]:
-    """(start, text) of the calendar's page texts that start in the 1.5 s up to `cue`, in time order."""
-    return sorted(
-        (render.secs(e.split(",")[1]), shown_text(e))
-        for e in events(over)
-        if e.startswith(f"Dialogue: {render.O_CAL_TEXT},")
-        and cue - 1.5 <= render.secs(e.split(",")[1]) <= cue
-    )
+def path_box(e: str) -> render.Rect:
+    nums = [float(v) for v in re.findall(r"-?[\d.]+", e.split("\\p1}", 1)[1].split("{")[0])]
+    return min(nums[0::2]), min(nums[1::2]), max(nums[0::2]), max(nums[1::2])
+
+
+def inside_box(r: render.Rect, box: render.Rect) -> bool:
+    return box[0] <= r[0] and box[1] <= r[1] and r[2] <= box[2] and r[3] <= box[3]
+
+
+def calendar_frames(over: str, c: dict) -> list[tuple[float, tuple[str, ...]]]:
+    """What calendar `c` shows in each frame it is on, read from the drawn events: (time, the texts no
+    drawing on a higher layer meets). Round 9: a text half covered by a page above it fails, since half a
+    date is not a date. Text boxes are trimmed by LINE_ALLOW (their line height pads them)."""
+    region = render.pad(c["rect"], 20)
+    mine = []
+    for e in events(over):
+        s, t = render.secs(e.split(",")[1]), render.secs(e.split(",")[2])
+        if t <= c["start"] or s >= c["end"]:
+            continue
+        layer = int(e.split(",")[0].split()[1])
+        if "\\p1}" in e:
+            if inside_box(path_box(e), region):
+                mine.append((s, t, layer, "", path_box(e)))
+        elif "\\pos(" in e and inside_box(render.text_rects(e)[0], region):
+            mine.append((s, t, layer, shown_text(e), render.pad(render.text_rects(e)[0], -render.LINE_ALLOW)))
+    out = []
+    for k, _, _ in render.frame_spans(c["start"], c["end"]):
+        t = k / FPS
+        live = [x for x in mine if x[0] <= t < x[1]]
+        shown = []
+        for _, _, layer, text, r in (x for x in live if x[3]):
+            above = [b for _, _, up, kind, b in live if not kind and up > layer and render.overlaps(b, r)]
+            assert all(inside_box(r, b) for b in above), f"{c['year']}: {text} half covered at {t:.2f}s"
+            if not above:
+                shown.append(text)
+        out.append((t, tuple(shown)))
+    return out
+
+
+def shown_date(texts: tuple[str, ...], month: str) -> tuple[str, str]:
+    """The one date a frame shows: one year, and with a month, one month."""
+    years = [x for x in texts if re.fullmatch(r"\d{4}", x)]
+    months = [x for x in texts if x.lower() in render.MONTHS]
+    assert len(years) == 1 and len(months) == (1 if month else 0), f"shows {texts}"
+    return years[0], months[0] if months else ""
 
 
 @pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
 def test_calendar_counts_up_to_each_spoken_date(spec_name: str, gone: tuple, shapes: tuple) -> None:
     """Owner, round 8: the calendar flips through the years like a flip calendar, from 6 to 10 years
     before (months, for a month and year), and lands on the spoken date on its word, then holds. Only
-    spoken dates, never a counter's number."""
+    spoken dates, never a counter's number. Round 9: read from what each frame shows."""
     scenes, _, over, _, timings = built(spec_name, gone, shapes)
     placed = {(c["year"], c["month"]) for sc in scenes for c in sc.calendars if c["rect"]}
     assert placed == set(SPOKEN_DATES[spec_name]), f"calendars {placed}"
     for year, month in SPOKEN_DATES[spec_name]:
         cue = spoken_at(timings, year)
-        pages = calendar_pages(over, cue)
-        years = [p for _, p in pages if re.fullmatch(r"\d{4}", p)]
-        months = [p for _, p in pages if not re.fullmatch(r"\d{4}", p)]
-        assert years and years[-1] == year, f"{year}: lands on {years[-1:]}"
-        land = max(s for s, p in pages if p == year)
+        c = next(c for sc in scenes for c in sc.calendars if c["rect"] and c["year"] == year)
+        shown = [(t, shown_date(texts, month)) for t, texts in calendar_frames(over, c)]
+        pages = [(t, d) for j, (t, d) in enumerate(shown) if not j or d != shown[j - 1][1]]
+        land = next(t for t, d in pages if d == (year, month.upper()))
         assert abs(land - cue) <= 1 / FPS, f"{year}: lands at {land:.2f}s, word at {cue:.2f}s"
-        steps = months if month else years
-        assert 7 <= len(steps) <= 11, f"{year}: {len(steps)} pages"
-        assert steps[-1] == (month.upper() if month else year)
+        assert shown[-1][1] == (year, month.upper()), f"{year}: ends on {shown[-1][1]}"
+        assert 7 <= len(pages) <= 11, f"{year}: {len(pages)} pages"
         if month:
-            order = [render.MONTHS.index(m.lower()) for m in months]
-            assert all((b - a) % 12 == 1 for a, b in zip(order, order[1:], strict=False)), months
+            order = [int(y) * 12 + render.MONTHS.index(m.lower()) for _, (y, m) in pages]
         else:
-            assert [int(y) for y in years] == list(range(int(year) - len(years) + 1, int(year) + 1))
-        starts = sorted({s for s, _ in pages})
+            order = [int(y) for _, (y, _) in pages]
+        assert order == list(range(order[-1] - len(order) + 1, order[-1] + 1)), f"{year}: {pages}"
+        starts = [t for t, _ in pages]
         assert max(b - a for a, b in zip(starts, starts[1:], strict=False)) <= 4 / FPS + 1e-6, "flips slowly"
-        flips = [
-            e
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_calendar_shows_a_readable_date_in_every_frame(spec_name: str, gone: tuple, shapes: tuple) -> None:
+    """Orchestrator, round 8 (run 47745773251): each page's text showed for one frame, then the falling
+    page left it blank for one or two (1995, blank, 1996, blank). In every frame of the flip one whole
+    date shows: the outgoing page's on the falling page, the incoming page's under it, never half of
+    either; and the page does move."""
+    scenes, _, over, _, _ = built(spec_name, gone, shapes)
+    for c in (c for sc in scenes for c in sc.calendars if c["rect"]):
+        frames_ = calendar_frames(over, c)
+        for t, texts in frames_:
+            assert shown_date(texts, c["month"]), f"{c['year']} at {t:.2f}s"
+        flips = {
+            render.secs(e.split(",")[1])
             for e in events(over)
             if e.startswith(f"Dialogue: {render.O_CAL_FLIP},")
-            and cue - 1.5 <= render.secs(e.split(",")[1]) < cue
-        ]
-        assert len(flips) >= 6, f"{year}: the page does not flip"
+            and c["start"] <= render.secs(e.split(",")[1]) < c["t"]
+        }
+        assert len(flips) >= 6, f"{c['year']}: the page does not flip"
+
+
+def test_check_catches_a_blank_calendar_frame() -> None:
+    scenes, under, over, captions, _ = built("sample-65s.spec.json")
+    blank = "\n".join(
+        ln for ln in over.splitlines() if not ln.startswith(f"Dialogue: {render.O_CAL_FLIP_TEXT},")
+    )
+    with pytest.raises(AssertionError, match="calendar .* shows"):
+        render.check_overlays(scenes, under, blank, captions, "blank")
 
 
 @pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
@@ -721,3 +779,172 @@ def test_rings_are_thin_fading_spaced_and_whole(spec_name: str, gone: tuple, sha
             fades = {e.split("\\1a&H")[1][:2] for e in layer_events(under, render.U_RING, sc.a, sc.b)}
             assert len(fades) >= 2, f"{where}: the rings do not fade"
     assert seen or spec_name == "paint-demo.spec.json"
+
+
+# ---------- round 9: globe clear of the text, ocean fade, counter number, safe frame, cut timing ----------
+
+
+def subpaths(e: str) -> list[np.ndarray]:
+    path = e.split("\\p1}", 1)[1].split("{")[0]
+    return [
+        np.array([float(v) for v in re.findall(r"-?[\d.]+", s)]).reshape(-1, 2) for s in path.split("m ")[1:]
+    ]
+
+
+def globe_extent(live: list[str]) -> render.Rect:
+    """The box the globe can show in, read from one frame's drawings: everything on O_GLOBE, trimmed to the
+    hole of any drawing above it that covers the whole frame (a mask), the hole's border included."""
+    boxes = [path_box(e) for e in live if e.startswith(f"Dialogue: {render.O_GLOBE},")]
+    x0, y0 = min(b[0] for b in boxes) - 2, min(b[1] for b in boxes) - 2
+    x1, y1 = max(b[2] for b in boxes) + 2, max(b[3] for b in boxes) + 2
+    for e in live:
+        if int(e.split(",")[0].split()[1]) <= render.O_GLOBE:
+            continue
+        outer, *holes = subpaths(e)
+        covers = outer[:, 0].min() <= 0 and outer[:, 1].min() <= 0
+        covers = covers and outer[:, 0].max() >= WIDTH and outer[:, 1].max() >= HEIGHT
+        if holes and covers:
+            bord = float(re.search(r"\\bord([\d.]+)", e).group(1))
+            pts = np.concatenate(holes)
+            x0, y0 = max(x0, pts[:, 0].min() - bord), max(y0, pts[:, 1].min() - bord)
+            x1, y1 = min(x1, pts[:, 0].max() + bord), min(y1, pts[:, 1].max() + bord)
+    return x0, y0, x1, y1
+
+
+def globe_drawings(over: str, sc: render.Scene) -> dict[int, list[str]]:
+    """Each globe frame's drawings over the globe's background, below the calendar and text."""
+    out: dict[int, list[str]] = {}
+    for e in events(over):
+        layer = int(e.split(",")[0].split()[1])
+        if "\\p1}" not in e or not render.O_GLOBE <= layer < render.O_CAL:
+            continue
+        s, t = render.secs(e.split(",")[1]), render.secs(e.split(",")[2])
+        for k in range(math.ceil(s * FPS - 1e-9), math.ceil(t * FPS - 1e-9)):
+            if sc.globe_on(k / FPS):
+                out.setdefault(k, []).append(e)
+    return out
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_globe_stays_clear_of_the_headline_and_captions(spec_name: str, gone: tuple, shapes: tuple) -> None:
+    """Orchestrator, round 8 (run 47745773251): the zoom drew coastlines and fills over '1997: THE SOUTHERN
+    PACIFIC' and 'RACETRACK PLAYA'. In every globe frame, at every zoom step, the globe shows only clear
+    of the headline and every caption shown with it; and it still zooms in on its place."""
+    scenes, _, over, captions, _ = built(spec_name, gone, shapes)
+    caps = render.caption_rects(captions)
+    globes = [sc for sc in scenes if sc.locate]
+    assert globes
+    for sc in globes:
+        drawn = globe_drawings(over, sc)
+        assert len(drawn) >= globe.GLOBE_S * FPS - 2
+        for k, live in sorted(drawn.items()):
+            box, t = globe_extent(live), k / FPS
+            texts = headline_rects(sc) + [c for a, b, c in caps if a <= t < b]
+            hit = next((r for r in texts if render.overlaps(box, r)), None)
+            assert hit is None, f"{spec_name}: the globe {box} meets text {hit} at {t:.2f}s"
+        land = [path_box(e) for e in drawn[min(drawn)] + drawn[max(drawn)] if "\\bord1.5" in e]
+        assert land[-1][2] - land[-1][0] >= 1.3 * (land[0][2] - land[0][0]), "the globe does not zoom in"
+
+
+def test_check_catches_a_globe_over_the_headline() -> None:
+    scenes, under, over, captions, _ = built("sample-65s.spec.json")
+    bare = "\n".join(ln for ln in over.splitlines() if not ln.startswith(f"Dialogue: {render.O_GLOBE_MASK},"))
+    with pytest.raises(AssertionError, match="globe"):
+        render.check_overlays(scenes, under, bare, captions, "bare")
+
+
+def test_ocean_highlight_fades_out_toward_its_edge() -> None:
+    """Orchestrator, round 8: the South Pacific's highlight read as a flat stamped disc. It is strongest
+    at the ocean's middle and fades to almost clear at its edge, with soft (blurred) edges, so it reads
+    as the ocean's area, not a pasted circle."""
+    scenes, _, over, _, _ = built("sample-65s.spec.json")
+    drawn = globe_drawings(over, scenes[0])
+    for k in (min(drawn) + round(globe.ZOOM_AT * FPS), max(drawn)):
+        lit = [e for e in drawn[k] if e.startswith(f"Dialogue: {render.O_GLOBE},") and "\\bord0" in e]
+        assert lit and all("\\blur" in e for e in lit), f"no soft highlight at frame {k}"
+        rings = [subpaths(e) for e in lit]
+        alphas = [1 - int(re.search(r"\\1a&H(..)&", e).group(1), 16) / 255 for e in lit]
+        outer = max((r for rs in rings for r in rs), key=lambda r: np.ptp(r[:, 0]))
+        cx, cy, rad = outer[:, 0].mean(), outer[:, 1].mean(), np.ptp(outer[:, 0]) / 2
+
+        def opacity(x: float, y: float, rings: list = rings, alphas: list = alphas) -> float:
+            clear = 1.0
+            for rs, a in zip(rings, alphas, strict=True):
+                if globe._inside(np.array([x]), np.array([y]), rs)[0]:
+                    clear *= 1 - a
+            return 1 - clear
+
+        edge = [(cx + 0.9 * rad * math.cos(v), cy + 0.9 * rad * math.sin(v)) for v in np.linspace(0, 6, 8)]
+        middle = opacity(cx, cy)
+        assert middle >= 0.45, f"the middle is faint: {middle:.2f}"
+        assert max(opacity(x, y) for x, y in edge) <= 0.5 * middle, "the highlight does not fade out"
+
+
+def number_boxes(sc: render.Scene, over: str) -> list[tuple[float, float, render.Rect, str]]:
+    return [
+        (sc.counter_t, sc.b, r, "number")
+        for e in events(over)
+        if "\\move(" in e and "\\p1" not in e and sc.a <= render.secs(e.split(",")[1]) < sc.b
+        for r in render.text_rects(e)
+    ]
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_lines_stay_out_of_the_counter_number(spec_name: str, gone: tuple, shapes: tuple) -> None:
+    """Orchestrator, round 8: in paint-demo scene 6 the ice panel lines crossed '224 m'. Backdrop lines stop
+    at the counter's number while it shows, as at its label."""
+    scenes, under, over, _, _ = built(spec_name, gone, shapes)
+    boxes = [b for sc in scenes if sc.counter for b in number_boxes(sc, over)]
+    assert boxes
+    render.check_lines(scenes, under, over, boxes, spec_name)
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_counter_cuts_apply_only_while_the_counter_shows(spec_name: str, gone: tuple, shapes: tuple) -> None:
+    """Round 8, owed: a static label cut box showed its line gap seconds before the label. A counter's
+    cut boxes (label and number) are in Scene.cuts_at only from when the counter shows."""
+    scenes, _, over, _, _ = built(spec_name, gone, shapes)
+    seen = 0
+    for sc in (s for s in scenes if s.counter):
+        texts = [r for _, _, r, _ in label_boxes(sc, over) + number_boxes(sc, over)]
+        for t in (sc.a, sc.counter_t - 2 / FPS):
+            if t >= sc.a:  # the headline's cut may meet the number's box; it never holds it
+                hit = any(inside_box(r, c) for c in sc.cuts_at(t) for r in texts)
+                assert not hit, f"{spec_name}: a counter cut at {t:.2f}s"
+        for r in texts:
+            assert any(inside_box(r, c) for c in sc.cuts_at(sc.counter_t + 1 / FPS)), f"no cut at {r}"
+            seen += 1
+    assert seen
+
+
+def trail_boxes(under: str, sc: render.Scene) -> list[tuple[float, render.Rect]]:
+    return [
+        (render.secs(e.split(",")[1]), (p[:, 0].min(), p[:, 1].min(), p[:, 0].max(), p[:, 1].max()))
+        for e in layer_events(under, render.U_TRAIL, sc.a, sc.b)
+        for p in subpaths(e)
+    ]
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_subjects_and_trails_stay_inside_the_safe_frame(spec_name: str, gone: tuple, shapes: tuple) -> None:
+    """Orchestrator, round 8: in paint-demo scene 6 the right edge cut the second rock, and in scene 5 the
+    rock rows' trails ran off the right edge. Through every camera each shown subject and each trail sits
+    inside the safe x range, X_RANGE."""
+    scenes, under, _, _, _ = built(spec_name, gone, shapes)
+    lo, hi = render.X_RANGE[0] - 1, render.X_RANGE[1] + 1
+    for i, sc in enumerate(scenes):
+        where = f"{spec_name} scene {i + 1}"
+        for t, cam, _ in frames(sc):
+            for m, inst, s in render.shown_subjects(sc, t):
+                for body in render.silhouette(m, inst, s, cam):
+                    assert lo <= body[0] and body[2] <= hi, f"{where}: {m.id} {body} at {t:.2f}s"
+        for t, box in trail_boxes(under, sc):
+            assert lo <= box[0] and box[2] <= hi, f"{where}: a trail {box} at {t:.2f}s"
+
+
+def test_check_catches_a_subject_cut_by_the_frame_edge() -> None:
+    scenes, under, over, captions, _ = built("paint-demo.spec.json")
+    sc = copy.copy(scenes[5])
+    sc.cams = {k: render.Cam(c.z, c.cx - 300, c.cy) for k, c in sc.cams.items()}
+    with pytest.raises(AssertionError, match="safe frame"):
+        render.check_overlays([*scenes[:5], sc], under, over, captions, "panned")
