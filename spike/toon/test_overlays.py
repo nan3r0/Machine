@@ -337,6 +337,19 @@ def test_lines_stay_out_of_the_headline_and_counter_labels(
     render.check_lines(scenes, under, over, boxes, spec_name)
 
 
+def test_ice_edges_are_cut_lines_not_outlines() -> None:
+    """Round 7: the ice sheet's border redrew the horizon through PA scene 6's label. Its fills have no
+    border; edges, cracks and glints are lines on U_ICE_LINE, which check_lines reads."""
+    _, under, _, _, _ = built("paint-demo.spec.json")
+    ice = [
+        e
+        for e in events(under)
+        if e.startswith((f"Dialogue: {render.U_ICE},", f"Dialogue: {render.U_ICE_MOVING},"))
+    ]
+    assert ice and all("\\bord0" in e for e in ice), "an ice fill draws its own border"
+    assert any(e.startswith(f"Dialogue: {render.U_ICE_LINE},") for e in events(under))
+
+
 def test_check_catches_a_line_through_the_headline() -> None:
     scenes, under, over, captions, _ = built("paint-demo.spec.json")
     sc = scenes[1]

@@ -143,7 +143,7 @@ SHADOW_PLACES = ("horizon", "ground", "on_water")
 THEORY_POS, THEORY_SIZE = (790, 530), 46
 STRIP_N, STRIP_GAP_S = 8, 0.25
 # under.ass layers, then over.ass layers; text is ASS_LAYER_CARD
-U_GROUND, U_GRID, U_ICE, U_ICE_MOVING, U_TRAIL = 1, 2, 3, 4, 5
+U_GROUND, U_GRID, U_ICE, U_ICE_MOVING, U_ICE_LINE, U_TRAIL = 1, 2, 3, 4, 5, 6
 O_PART, O_RING, O_GLOBE_BG, O_GLOBE, O_CAL, O_CAL_FLIP = 1, 2, 3, 4, 5, 6
 TEXT_LAYER = constants.ASS_LAYER_CARD
 Pt = tuple[float, float]
@@ -886,16 +886,20 @@ class Ice:
     def dx(self, p: int, t: float) -> float:
         return max((slide_dx(m, t) for m in self.carriers[p]), default=0.0)
 
-    def events(self, t: float, t0: float, t1: float, cam: Cam) -> list[str]:
-        """The sheet whole, then its cracks growing, then its panels; glints ride on their panel."""
+    def events(self, t: float, t0: float, t1: float, cam: Cam, cuts: list[Rect]) -> list[str]:
+        """The sheet whole, then its cracks growing, then its panels; glints ride on their panel. Round 7:
+        the sheet and panels are fills with no border; their edges, the cracks and the glints are lines
+        on U_ICE_LINE, cut at `cuts` like every backdrop line."""
         u = -math.inf if self.crack_t is None else t - self.crack_t
         dxs = [self.dx(p, t) if u >= 0 else 0.0 for p in range(len(self.panels))]
-        edge = (PAL["line"], LINE_PX / 2 * cam.z)
 
-        def path(pts: list[Pt], dx: float) -> str:
-            return poly([cam(x + dx, y) for x, y in pts])
+        def moved(pts: list[Pt], dx: float) -> list[Pt]:
+            return [(x + dx, y) for x, y in pts]
 
-        evs = []
+        def lines(pls: list[list[Pt]], w: float) -> str:
+            return "".join(stroke(pl, w) for pl in screen_lines(pls, cam, cuts))
+
+        evs, edges = [], []
         if u < CRACK_GROW_S:
             whole = [
                 (ICE_X[0], HORIZON_Y),
@@ -903,29 +907,29 @@ class Ice:
                 (ICE_X[1], WORLD_BOTTOM),
                 (ICE_X[0], WORLD_BOTTOM),
             ]
-            evs.append(shape(t0, t1, U_ICE, path(whole, 0), PAL["ice"], *edge, ICE_ALPHA))
+            evs.append(shape(t0, t1, U_ICE, poly([cam(*p) for p in whole]), PAL["ice"], alpha=ICE_ALPHA))
+            edges.append(whole + whole[:1])
             if u >= 0:
                 n = max(2, math.ceil(len(self.cracks[0]) * u / CRACK_GROW_S)) if self.cracks else 0
-                lines = [[cam(*p) for p in c[:n]] for c in self.cracks]
-                evs.append(
-                    shape(
-                        t0,
-                        t1,
-                        U_ICE_MOVING,
-                        "".join(stroke(ln, LINE_PX * cam.z) for ln in lines),
-                        PAL["line"],
-                    )
-                )
+                cracks = lines([c[:n] for c in self.cracks], LINE_PX * cam.z)
+                if cracks:
+                    evs.append(shape(t0, t1, U_ICE_LINE, cracks, PAL["line"]))
         else:
-            for layer, moved in ((U_ICE, False), (U_ICE_MOVING, True)):
-                pth = "".join(path(pn, dxs[p]) for p, pn in enumerate(self.panels) if (dxs[p] != 0) == moved)
+            for layer, slid in ((U_ICE, False), (U_ICE_MOVING, True)):
+                pth = "".join(
+                    poly([cam(*q) for q in moved(pn, dxs[p])])
+                    for p, pn in enumerate(self.panels)
+                    if (dxs[p] != 0) == slid
+                )
                 if pth:
-                    evs.append(shape(t0, t1, layer, pth, PAL["ice"], *edge, ICE_ALPHA))
-        glints = [
-            stroke([cam(x + dxs[p], y), cam(x + dxs[p] + 22, y - 12)], 3 * cam.z) for p, x, y in self.glints
-        ]
+                    evs.append(shape(t0, t1, layer, pth, PAL["ice"], alpha=ICE_ALPHA))
+            edges += [moved(pn + pn[:1], dxs[p]) for p, pn in enumerate(self.panels)]
+        outline = lines(edges, LINE_PX * cam.z)
+        if outline:
+            evs.append(shape(t0, t1, U_ICE_LINE, outline, PAL["line"]))
+        glints = lines([[(x + dxs[p], y), (x + dxs[p] + 22, y - 12)] for p, x, y in self.glints], 3 * cam.z)
         if glints:
-            evs.append(shape(t0, t1, U_ICE_MOVING, "".join(glints), ICE_GLINT))
+            evs.append(shape(t0, t1, U_ICE_LINE, glints, ICE_GLINT))
         return evs
 
 
@@ -1183,7 +1187,7 @@ class Scene:
             if self.globe_on(t):
                 continue
             if self.ice:
-                evs += self.ice.events(t, t0, t1, cam)
+                evs += self.ice.events(t, t0, t1, cam, self.cuts)
             for m in self.members:
                 trails = [trail(m, i, t, cam) for i in range(len(m.insts))] if m.place == "ground" else []
                 tone = next((s.tone for i in range(len(m.insts)) if (s := state(m, i, t))), "plain")
@@ -1626,9 +1630,9 @@ def crosses(polys: list[np.ndarray], r: Rect) -> bool:
 def check_lines(scenes: list[Scene], under: str, over: str, boxes: list, where: str) -> None:
     """No backdrop line (waves, ground marks, wind, outlined ripples, bubbles and rings, the water's surface
     row in the sprite layer) crosses a text box shown at the same time, LINE_ALLOW px allowed. `boxes` is
-    (start, end, box, name): the captions, headlines and counter labels. Filled dots (snow, dust, splash),
-    ice and subjects are not lines."""
-    lines = [(e, (U_GROUND,)) for e in under.splitlines()] + [
+    (start, end, box, name): the captions, headlines and counter labels. The ice's edges, cracks and glints
+    are lines (U_ICE_LINE); filled dots (snow, dust, splash), the ice fill and subjects are not."""
+    lines = [(e, (U_GROUND, U_ICE_LINE)) for e in under.splitlines()] + [
         (e, (O_PART, O_RING)) for e in over.splitlines()
     ]
     for e, layers in lines:
