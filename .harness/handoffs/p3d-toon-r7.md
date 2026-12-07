@@ -9,8 +9,8 @@ Toon spike round 7, after the owner's review of run 47713565767. Four fixes, eac
 
 ## Status
 Done locally, awaiting the owner's push. Branch `spike/p3d-toon-r7`, made from `spike/p3d-toon-r6` (91c8674).
-- Code commit: 368b3ee.
-- A second commit records `freeze.sha` = 368b3ee together with this handoff. The dry run after it exits 0, freeze ok.
+- Code commits: 368b3ee (items 1 to 4), then 89f4d78 (ice edges as cut lines, found in a check after the first commit).
+- 0168a9f recorded `freeze.sha` = 368b3ee. A final commit records `freeze.sha` = 89f4d78 with this handoff. The dry run after it exits 0, freeze ok.
 
 Push command (a fast-forward of `spike/p3d-toon`): `git push origin spike/p3d-toon-r7:spike/p3d-toon`
 
@@ -41,12 +41,17 @@ All changes are in `spike/toon/` (render.py, sprites.py, test_overlays.py).
   - Each scene's `cuts` holds the caption band (full width, as in round 6) plus the headline boxes and the counter label box, each padded by `LINE_CLEAR`.
   - Every ground line, wind streak and outlined ring goes through it. The boxes are static for the whole scene, so no gap flashes when the label appears.
   - `check_lines` now takes named boxes and checks captions, headlines and labels.
+  - Ice (89f4d78): the sheet's border redrew the horizon through PA scene 6's label ("TRAVELED AS FAR AS"), and cracks and glints crossed the headline in PA scene 4's zooms. `check_lines` never read those layers, so the first commit's checks missed it.
+    - The ice fills now have no border.
+    - Their edges, the cracks and the glints are stroked lines on a new layer `U_ICE_LINE` (5; `U_TRAIL` moves to 6), cut at the same boxes.
+    - `check_lines` reads that layer. This also ends round 6's known risk of panel edges running through the captions.
 - **Tests** (`test_overlays.py`, 49 cases):
   - A fourth case, `REAL_ASPECT`, gives the iceberg, hydrophone and ship blobs with the keyed sprites' width per unit of height. The glyph iceberg is 7:1, so the shard bug could not show with glyphs.
-  - New tests, each failing before the code change:
+  - New tests (the ice one came with 89f4d78):
     - no subject meets the headline in any frame, and the zone starts at least 20 px under it;
     - the check catches a headline over a subject;
     - lines stay out of the headline and label boxes;
+    - ice fills have no border, and the ice lines sit on `U_ICE_LINE`;
     - the check catches a line through a headline;
     - subjects in two-id scenes stay within the cap, zoom included, and stand side by side;
     - moving subjects keep their whole silhouette off the captions in wide shots;
@@ -89,12 +94,20 @@ All changes are in `spike/toon/` (render.py, sprites.py, test_overlays.py).
 - None else.
 
 ## Evidence
-- `pytest spike/toon/test_overlays.py`: 49 passed. Before the code change, 20 failed: every new test plus the fill test on the new `REAL_ASPECT` case.
+- `pytest spike/toon/test_overlays.py`: 50 passed.
+  - Before the code change, 20 failed. Most of those failures were `AttributeError` on the new names, so each fix was also mutated back out on the final code, one at a time:
+    - headline clause removed from `clear`: 3 headline cases fail;
+    - drop limit removed: the `REAL_ASPECT` moving-silhouette case fails;
+    - cuts reduced to the caption band: 2 line cases fail;
+    - layout cap removed: 3 cap cases fail.
+- Ice lines against the headline and label boxes (paint-demo, check tolerance): 0 crossings. Before 89f4d78, the border and crack strokes crossed them (308 hits on the fill layers).
+- Round 6's fill rule with the keyed sprites: every non-grid scene passes, except B scene 6 (the lone iceberg, 0.53 high and 638 wide, as in round 6).
+  - PA 1: 0.65 high, 951 wide. PA 4: 0.71, 956. B 1, 4 and 5: about 0.6 high and 844 wide.
 - `ruff check` and `ruff format --check` on render.py, sprites.py and test_overlays.py: clean.
 - `build` plus `check_overlays` with the r6 keyed sprites (`keyed/` from run 47713565767): both specs pass.
 - Dry run `python -m spike.toon.render out/dry-r7 --dry`:
-  - PA and B pass every check; coverage: 13 scenes, 8,509 events, 35.7 ms per frame;
-  - before the freeze commit only the freeze diff failed. Rerun after it: see Status.
+  - PA and B pass every check; coverage: 13 scenes;
+  - before each freeze commit only the freeze diff failed. After the final one it exits 0 with freeze ok.
 - Previews viewed with keyed sprites:
   - B at 3, 5.5, 16, 24, 32, 37 and 50 s;
   - PA at 3, 6, 18, 27, 36, 50 and 58 s.
