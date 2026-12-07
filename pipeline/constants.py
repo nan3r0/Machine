@@ -39,40 +39,38 @@ VOICE_CUT_SNAP_S = 0.05
 ALIGN_MODEL_NAME = "small.en"
 
 # Speech rate (PLAN.md section 4)
-# Measured at VOICE_SPEED 0.75 in the p3c-voice-liam spike, through the production synthesize():
-# am_liam spoke sample-65s (167 words) in 71.22 s and demo-data (181 words) in 69.92 s, 348 words
-# in 141.14 s, about 148 wpm. Re-measure if VOICE_SPEED or VOICE_NAME changes.
-SPEECH_WPM = 148
+# Silence after each sentence end that more speech follows, because Kokoro alone can run sentences
+# together; a sentence ending in "?" or "!" gets the longer one, the last sentence none. Owner's
+# pick by ear, pair A (gate P1, 2026-12-07, p3e-pause-audition). The voice tops Kokoro's own gap at
+# a sentence end up to the pause and never adds the two (p3e-pauses-plan.md, revision P1).
+SPEECH_SENTENCE_PAUSE_S = 0.25
+SPEECH_QUESTION_PAUSE_S = 0.45
+# Measured at VOICE_SPEED 0.75 with pair A (spike run 47934021942: the six approved scripts and
+# demo-data, 1165 words). Each length is Kokoro's own audio plus max(0, pause - Kokoro's gap) per
+# sentence end, 500.88 s in all, so 139.6 wpm. Re-measure if the voice, speed or pauses change.
+SPEECH_WPM = 140
 # Voice duration must lie within this fraction of the word count's expected duration at SPEECH_WPM.
 SPEECH_RATE_TOLERANCE = 0.4
-# Kokoro paces by syllables, not words (lessons.md 2026-11-27). The two-term fit over the spike's
-# four texts for am_liam at 0.75 gave a full-stop pause of -0.149 s, so the pause is locked at 0
-# and the rate is the least-squares fit, no intercept, of seconds = syllables / rate alone; largest
-# residual 3.34 s (sample-65s). The fit only holds for the counting rules locked in
-# tests/script/test_validate_length.py.
-SPEECH_SYLLABLES_PER_MIN = 253.5
-SPEECH_FULL_STOP_PAUSE_S = 0.0
-# Silence the voice inserts after each sentence end that more speech follows, because Kokoro alone
-# runs sentences together (owner, 2026-12-07; p3e-pauses-plan.md). A sentence ending in "?" or "!"
-# gets the longer one; nothing follows the last sentence. Starting values until the owner picks by
-# ear (p3e-pause-audition); predicted_seconds adds them to the syllable time.
-SPEECH_SENTENCE_PAUSE_S = 0.35
-SPEECH_QUESTION_PAUSE_S = 0.6
-# A long narration's voiced length must lie within this fraction of predicted_seconds. The
-# no-pause fit's largest residual was 3.34 s on sample-65s (4.5 %).
+# Kokoro paces by syllables, not words (lessons.md 2026-11-27). Least-squares fit, no intercept, of
+# the same seven lengths = syllables / rate. Kokoro already leaves 0.2 to 0.54 s (median per text)
+# at a sentence end, so pair A adds only 0 to 2.4 s a script and the rate absorbs it: counting the
+# full pauses instead over-predicted the 30-pause sample-65s by 6.8 %. The fit only holds for the
+# counting rules locked in tests/script/test_validate_length.py.
+SPEECH_SYLLABLES_PER_MIN = 246.0
+# A long narration's voiced length must lie within this fraction of predicted_seconds. The fit's
+# largest residual is 3.2 s on sample-65s (4.2 %).
 SPEECH_LENGTH_TOLERANCE = 0.1
 
 # Format (PLAN.md section 4): every video is over a minute. (min, max) seconds, words and syllables.
-# TIKTOK_WORDS is TIKTOK_SECONDS at SPEECH_WPM, rounded inwards: 62 s * 148 / 60 = 152.9 -> 153,
-# 90 s * 148 / 60 = 222.0 -> 222. It is a size cap; the length decision is the predicted seconds.
+# TIKTOK_WORDS is TIKTOK_SECONDS at SPEECH_WPM, rounded inwards: 62 s * 140 / 60 = 144.7 -> 145,
+# 90 s * 140 / 60 = 210. It is a size cap; the length decision is the predicted seconds.
 TIKTOK_SECONDS = (62.0, 90.0)  # PLAN.md section 4: target about 65 s, accepted 62 to 90 s
-TIKTOK_WORDS = (153, 222)
-TARGET_WORDS = 160  # the 65 s target at SPEECH_WPM: 65 s * 148 / 60 = 160.3 -> 160
-# A size guide for the writer: TIKTOK_SECONDS and 65 s at k = 60 / 253.5 + 50 * 0.35 / 607
-# = 0.2655 s a syllable (the spike's two real scripts have 607 syllables and 50 sentence pauses,
-# none after a question), rounded inwards.
-TIKTOK_SYLLABLES = (234, 338)
-TARGET_SYLLABLES = 245
+TIKTOK_WORDS = (145, 210)
+TARGET_WORDS = 152  # the 65 s target at SPEECH_WPM: 65 s * 140 / 60 = 151.7 -> 152
+# A size guide for the writer: TIKTOK_SECONDS and 65 s at 60 / 246 = 0.2439 s a syllable, rounded
+# inwards.
+TIKTOK_SYLLABLES = (255, 369)
+TARGET_SYLLABLES = 266
 
 # QA
 MAX_SILENCE_S = 1.5
@@ -288,7 +286,7 @@ TAG_MAX_CHARS = 30
 TAGS_TOTAL_MAX_CHARS = 500
 # Size caps that keep a SCRIPTS_PER_BATCH-script PR body under PR_BODY_MAX_CHARS (arithmetic in
 # tests/script/test_batch.py). TIKTOK_WORDS[1] words fit NARRATION_MAX_CHARS at up to
-# 6.8 characters a word, space included.
+# 7.1 characters a word, space included.
 SCENES_MAX = 10
 NARRATION_MAX_CHARS = 1500  # narration_text(): hook, scenes and loop line
 FACTS_PER_SOURCE_MAX = 10

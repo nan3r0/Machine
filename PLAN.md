@@ -172,18 +172,18 @@ Evergreen, and every "solved" claim can be checked against a source, which suits
 
 Every video, on every platform, runs over a minute (owner rule, 2026-11-16). 65 s is a target, not a requirement; QA accepts 62 to 90 s.
 
-| Format | Length | Words (~148 wpm at 0.75x voice speed) | Structure |
+| Format | Length | Words (~140 wpm at 0.75x voice speed, pauses included) | Structure |
 |---|---|---|---|
-| 65 s (default, all platforms) | Target ~65 s; accepted 62–90 s | Target ~160; 153–222 as a size cap (the length is judged by predicted seconds) | 2–3 s hook → escalating facts → **mandatory** "curiosity reset" at ~25–30 s → loop ending |
+| 65 s (default, all platforms) | Target ~65 s; accepted 62–90 s | Target ~152; 145–210 as a size cap (the length is judged by predicted seconds) | 2–3 s hook → escalating facts → **mandatory** "curiosity reset" at ~25–30 s → loop ending |
 
 ### Tone (owner decision, 2026-11-16)
 
 Slow, dark and mysterious, to build suspense. Slower speech means fewer words, not a longer video. Rules for the script generator:
 - Build suspense by withholding the answer. The hook poses the mystery inside the first 2–3 s and does not give the solution away.
-- Short sentences, with a deliberate beat (a full stop) before each reveal. The narration is voiced in one Kokoro call; a pause of `SPEECH_SENTENCE_PAUSE_S` is spliced after each sentence (`SPEECH_QUESTION_PAUSE_S` after `?` or `!`). Commas get no inserted pause; "Wait..." ends a sentence and gets one.
+- Short sentences, with a deliberate beat (a full stop) before each reveal. The narration is voiced in one Kokoro call; after each sentence the gap is made at least `SPEECH_SENTENCE_PAUSE_S` (`SPEECH_QUESTION_PAUSE_S` after `?` or `!`), topping up the gap Kokoro already left, never adding to it. Commas get no inserted pause; "Wait..." ends a sentence and gets one.
 - Factual and advertiser-friendly: eerie, never graphic or sensational, no exaggeration and no claim the sources do not support.
-- The voice (deep male `am_liam`, owner gate G1b 2026-12-01) speaks at 0.75x speed (`VOICE_SPEED`), about 148 wpm (measured), so a 65 s script is about 160 words.
-- Kokoro paces by syllables, not words, and runs sentences together on its own, so the voice adds a short silence after each sentence and a longer one after a question or exclamation (owner, 2026-12-07). A script is accepted only if its predicted length, syllables at about 254 a minute plus those pauses, lies inside 62–90 s. The word range is a size cap on top: short-word scripts need more words, long-word ones fewer.
+- The voice (deep male `am_liam`, owner gate G1b 2026-12-01) speaks at 0.75x speed (`VOICE_SPEED`), about 140 wpm with the pauses (measured), so a 65 s script is about 152 words.
+- Kokoro paces by syllables, not words, and runs sentences together on its own, so the voice makes sure of a short silence after each sentence (0.25 s) and a longer one after a question or exclamation (0.45 s; owner, 2026-12-07). A script is accepted only if its predicted length, syllables at 246 a minute (a rate measured with the pauses in), lies inside 62–90 s. The word range is a size cap on top: short-word scripts need more words, long-word ones fewer.
 
 ---
 
