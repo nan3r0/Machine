@@ -80,32 +80,46 @@ This section replaces Fix step 2 and the last two Known risks above.
 
 **Owner gates.** P2 is unchanged because the speech rate does not change. P1 (the audition) still picks the pause pair.
 
-## Revision 2026-12-07 (P1): owner's pick, insert only what is missing
+## Revision 2026-12-07 (P1): owner's pick, the pause in full, the gap capped
 
 **Owner decisions (2026-12-07).**
 - Gate P1: pause pair A. `SPEECH_SENTENCE_PAUSE_S = 0.25`, `SPEECH_QUESTION_PAUSE_S = 0.45`.
-- Silence fix approved: at each cut, measure the silence Kokoro already left there (contiguous near-silent samples on both sides of the cut, below `SILENCE_NOISE_DB`, the floor render QA uses) and insert `max(0, pause - existing)`. The gap after a sentence becomes the larger of the pause and Kokoro's own gap, never the sum.
-- Loop-line task approved for the backlog, not this change: `.harness/backlog.md`, proposed id p4f-loop-line.
+- Gap rule, second decision of the day: insert the full pause as in the audition (what the owner heard), but cap the whole gap at each cut. `inserted = max(0, min(pause, GAP_CAP_S - existing))`, so `gap = min(existing + pause, max(existing, GAP_CAP_S))`. `existing` is the run of contiguous near-silent samples on both sides of the cut (below `SILENCE_NOISE_DB`, the floor render QA uses), on all Results joined, so a Result's quiet tail and the next one's quiet head count as one gap. This replaces the first decision, "insert only what is missing", which the owner dropped because it would have erased most of what was heard in A.
+- Loop-line check (backlog p4f-loop-line): new scripts only, in the writer and the batch validation of new batches; never applied to scripts already in `queue/approved/`.
+- The heavy length and silence test voices the seven audition texts by name, not the whole queue: accepted.
 
-**What the audition showed (run 47934021942, `out/spike-pauses/results.json`).** Kokoro is not silent at a sentence end after all. Its own gap (`edge_s`: the silence run around a cut minus the pause) has a median of 0.2 to 0.54 s per text, and is about 1.03 to 1.09 s where Kokoro splits its output into Results. At A, blood-falls' longest silence was 1.54 s (a question at a Result boundary: 1.09 s plus 0.45 s), which reaches `MAX_SILENCE_S`. With the fix the worst gap is the 1.09 s Kokoro leaves on its own.
+**What the audition showed (run 47934021942, `out/spike-pauses/results.json`).** Kokoro leaves silence of its own at a sentence end (`edge_s`: the silence run around a cut minus the pause). Inside a Result it was at most 0.70 s (median 0.2 to 0.54 s per text). At the 13 cuts where Kokoro splits its output into Results it was 0.99 to 1.09 s, with nothing in between. At A, blood-falls' longest silence was 1.54 s (a question at a Result boundary: 1.09 s plus 0.45 s), which reaches `MAX_SILENCE_S`.
 
-**Length model: no pause term.** validate.py cannot know Kokoro's gaps, so the choice was between two fits over the seven audition texts. Each length is simulated as Kokoro's own audio (wav minus the inserted A pauses; the same for A, B and C to 0.01 s) plus `max(0, pause - edge_s)` per pause:
+**`GAP_CAP_S = 1.2`.** The largest gap inside a Result plus the question pause is 0.70 + 0.45 = 1.15 s, so a cap of 1.2 s leaves every ordinary cut exactly as the owner heard it and trims only the 13 Result-boundary cuts (of 135), by 1.61 s across 528.5 s of audio. Each of those becomes 1.2 s instead of 1.24 to 1.54 s. It sits 0.3 s under `MAX_SILENCE_S`. Caps of 1.0 and 1.1 trim the same 13 cuts more deeply; 1.3 trims only 6 but leaves 0.2 s of margin. What differs from the audition: only those 13 gaps, each at most 0.34 s shorter, so no re-listen is needed for the pause pick.
 
-| Model | Rate | Largest error |
+**Length model.** Each length is simulated as Kokoro's own audio (wav minus the inserted A pauses, the same for A, B and C to 0.01 s) plus `max(0, min(pause, 1.2 - edge_s))` per pause. Since the cap trims so little, `predicted_seconds` keeps its form, syllables at the rate plus every pause, and `validate.py` does not change. The rate is the least-squares fit, no intercept, of (length minus every pause) = syllables / rate: 249.63, locked as 249.6.
+
+| Text | Predicted s | Simulated s | Error |
+|---|---|---|---|
+| antikythera-mechanism | 80.89 | 83.62 | -3.4 % |
+| blood-falls | 67.16 | 69.36 | -3.3 % |
+| clever-hans | 72.97 | 72.77 | +0.3 % |
+| face-on-mars | 75.33 | 73.66 | +2.2 % |
+| linear-b | 73.45 | 75.78 | -3.2 % |
+| sample-65s | 83.22 | 78.52 | +5.6 % (worst, 4.7 s) |
+| demo-data | 75.19 | 74.78 | +0.5 % |
+
+All inside `SPEECH_LENGTH_TOLERANCE` (0.1). The worst case is Kokoro's own pace on sample-65s (it was +3.3 s already without pauses), not the pauses. These lengths are simulated from the spike's measured gaps, not voiced with the cap: `test_real_voice_fits_the_length_model_and_the_silence_limit` checks them in CI on the seven texts.
+
+**Numbers** (1165 words, 2052 syllables, 129 sentence and 6 question pauses, 528.51 s):
+
+| Constant | Before | Now |
 |---|---|---|
-| syllables / rate plus every pause (as now) | 264.5 | +6.8 % on sample-65s (30 pauses), -4.2 % on the 14-pause texts |
-| syllables / rate, no pause term | 246.0 | +3.2 s, 4.2 % (sample-65s) |
+| `SPEECH_SENTENCE_PAUSE_S` / `SPEECH_QUESTION_PAUSE_S` | 0.35 / 0.6 | 0.25 / 0.45 |
+| `GAP_CAP_S` | none | 1.2 |
+| `SPEECH_WPM` | 148 | 132 (132.3) |
+| `TIKTOK_WORDS`, `TARGET_WORDS` | (153, 222), 160 | (137, 198), 143 |
+| `SPEECH_SYLLABLES_PER_MIN` | 253.5 | 249.6 |
+| `TIKTOK_SYLLABLES`, `TARGET_SYLLABLES` | (234, 338), 245 | (241, 349), 253 (0.2574 s a syllable: 60 / 249.6 plus 34.95 s of pauses over 2052 syllables) |
+| `SPEECH_FULL_STOP_PAUSE_S` | 0.0 | removed |
 
-Pair A adds only 0 to 2.4 s a script once Kokoro's gap counts, so a term of 0.25 s a sentence over-predicts the texts with many sentences, and over-prediction is the risky direction near the 62 s floor. So `predicted_seconds = syllables / SPEECH_SYLLABLES_PER_MIN * 60`, with the rate fitted on lengths that include the pauses. The lengths are simulated from the spike's measured gaps, not voiced with the fix: `test_real_voice_fits_the_length_model_and_the_silence_limit` checks them in CI on the seven measured texts, within `SPEECH_LENGTH_TOLERANCE` (0.1).
-
-**Numbers** (1165 words, 2052 syllables, 500.88 s over the six approved scripts and demo-data):
-- `SPEECH_WPM` 140 (139.6). `TIKTOK_WORDS` (145, 210), `TARGET_WORDS` 152.
-- `SPEECH_SYLLABLES_PER_MIN` 246.0 (245.95). `TIKTOK_SYLLABLES` (255, 369), `TARGET_SYLLABLES` 266.
-- `SPEECH_FULL_STOP_PAUSE_S` removed. No new constant: the gap fix uses `SILENCE_NOISE_DB`.
-- Approved scripts: 155 to 174 words, 64.4 to 77.6 s predicted, all inside the new limits.
+The approved scripts have 155 to 174 words and predict 67.2 to 83.2 s, all inside the new limits.
 
 **Tasks.**
 - p3e-pause-numbers (test_author, branch `plan/p3e-pause-numbers`): constants, locked tests, docs.
-- p3e-pause-gap (implementer, new, `05_pause_gap.yaml`): `kokoro.py` measures and tops up, `validate.py` drops the pause term. It now owns `tests/voice/test_kokoro_pauses.py` and `tests/script/test_validate_length.py`, so those files skip on main until it is done. Acceptance: `test_kokoro_gap_across_results_counts_toward_the_pause`, the Result-boundary case behind the 1.54 s flag.
-
-**Risk for the owner.** The owner picked A by ear with the pause added on top of Kokoro's gap (a typical gap of 0.45 to 0.8 s). With the fix most sentence ends keep Kokoro's own gap and get little or nothing added, so the voice will sound tighter than what was heard. If it sounds rushed, the next step is a larger pair, not going back to adding.
+- p3e-pause-gap (implementer, new, `05_pause_gap.yaml`): `kokoro.py` only, measuring the gap and capping it. It owns `tests/voice/test_kokoro_pauses.py`, so that file skips on main until it is done. Acceptance: `test_kokoro_gap_across_results_counts_toward_the_cap`, the Result-boundary case behind the 1.54 s flag. `tests/script/test_validate_length.py` stays as on main.

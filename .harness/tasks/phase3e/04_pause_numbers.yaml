@@ -3,22 +3,23 @@ title: Lock the owner's pause pick and re-fit the speech rate, word and syllable
 depends_on: [p3e-pause-audition]
 role: test_author
 notes: |
-  Owner gate P1 decided 2026-12-07: pair A (0.25 s, 0.45 s), and the voice inserts only what
-  Kokoro's own gap lacks (.harness/handoffs/p3e-pauses-plan.md, "Revision 2026-12-07 (P1)").
-  Numbers come from p3e-pause-audition's results.json (run 47934021942) for pair A, with each
-  length simulated as Kokoro's own audio plus max(0, pause - edge_s) per pause.
-  - constants.py: the pair; SPEECH_SYLLABLES_PER_MIN 246.0, the least-squares rate, no intercept,
-    of those lengths = syllables / rate (largest residual 3.2 s, sample-65s); SPEECH_WPM 140;
-    TIKTOK_WORDS (145, 210), TARGET_WORDS 152, TIKTOK_SYLLABLES (255, 369), TARGET_SYLLABLES 266,
-    rounded inwards as before. SPEECH_FULL_STOP_PAUSE_S removed. 62 to 90 s and the 65 s target
-    stay (owner decision P2).
-  - Locked tests: tests/test_speech_rate.py (sizes from the rate alone, pause or Kokoro gap under
-    the silence limit), tests/script/test_validate_length.py (no pause term),
-    tests/voice/test_kokoro_pauses.py (gap rule, heavy length and silence check on the seven
-    measured texts), tests/voice/test_kokoro.py (heavy acceptance drops the pause addition).
-    test_validate_length.py and test_kokoro_pauses.py move to p3e-pause-gap, which builds the code.
-  - Every approved script still validates with the new sizes (145 to 210 words, 62 to 90 s):
-    155 to 174 words, 64.4 to 77.6 s predicted.
+  Owner gate P1 decided 2026-12-07: pair A (0.25 s, 0.45 s), inserted in full as heard, with the
+  whole gap at a cut capped at GAP_CAP_S (.harness/handoffs/p3e-pauses-plan.md, "Revision
+  2026-12-07 (P1)"). Numbers come from p3e-pause-audition's results.json (run 47934021942) for
+  pair A, with each length simulated as Kokoro's own audio plus
+  max(0, min(pause, GAP_CAP_S - edge_s)) per pause.
+  - constants.py: the pair; GAP_CAP_S 1.2; SPEECH_SYLLABLES_PER_MIN 249.6, the least-squares rate,
+    no intercept, of (those lengths minus every pause) = syllables / rate (largest error 4.7 s,
+    5.6 %, sample-65s); SPEECH_WPM 132; TIKTOK_WORDS (137, 198), TARGET_WORDS 143,
+    TIKTOK_SYLLABLES (241, 349), TARGET_SYLLABLES 253, rounded inwards as before.
+    SPEECH_FULL_STOP_PAUSE_S removed. 62 to 90 s and the 65 s target stay (owner decision P2).
+  - Locked tests: tests/test_speech_rate.py (sizes with the pause term, pauses below the cap and
+    the cap below the silence limit), tests/voice/test_kokoro_pauses.py (cap rule, heavy length
+    and silence check on the seven measured texts, owner-accepted), tests/voice/test_kokoro.py
+    (heavy acceptance drops the pause addition). test_kokoro_pauses.py moves to p3e-pause-gap,
+    which builds the code. validate.py and its tests do not change.
+  - Every approved script still validates with the new sizes (137 to 198 words, 62 to 90 s):
+    155 to 174 words, 67.2 to 83.2 s predicted.
   - PLAN.md section 4, spec.md (rate, predicted length, format, word target), PRD.md R12.1 and log.
   Full suite without LOOM_TASK.
 paths_allowed:

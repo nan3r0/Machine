@@ -87,10 +87,10 @@ def test_a_fact_no_scene_cites_does_not_back_the_hook(tmp_path: Path,
 
 def test_hook_flag_is_clipped_like_any_flag(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     dirs, fake = setup(tmp_path, monkeypatch, count=1)
-    # Twelve unknown names: a reason of about 146 characters, far over REASON_MAX_CHARS, while the
-    # script stays inside TIKTOK_WORDS and its predicted seconds inside TIKTOK_SECONDS.
+    # Sixteen unknown names: a reason far over REASON_MAX_CHARS, while the script stays inside
+    # TIKTOK_WORDS and its predicted seconds inside TIKTOK_SECONDS.
     with_answer(fake, hook="Names like Schwartz Bratt Knight Strand Brecht Pritchard Blackwell Thornton "
-                           "Fitzgerald Kingsford Crawford Strickland.")
+                           "Fitzgerald Kingsford Crawford Strickland Whitlock Hartford Langford Stockwell.")
     assert run(dirs) == 0
     [line] = flag_lines(dirs.body(), slug(1))
     reason = line.split("`", 1)[1].strip("` ")

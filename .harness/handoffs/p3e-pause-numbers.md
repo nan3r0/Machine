@@ -1,45 +1,44 @@
 # Handoff: p3e-pause-numbers (Architect, test_author)
 
 ## Goal
-Lock the owner's P1 pick (pair A) and the "insert only what is missing" rule as contracts, re-fit the speech rate and the word and syllable sizes from the audition, and plan the code change. Plan: `.harness/handoffs/p3e-pauses-plan.md`, "Revision 2026-12-07 (P1)".
+Lock the owner's P1 pick (pair A) and the gap cap as contracts, re-fit the speech rate and the word and syllable sizes from the audition, and plan the code change. Plan: `.harness/handoffs/p3e-pauses-plan.md`, "Revision 2026-12-07 (P1)".
 
 ## Status
 done (contracts). The code is task p3e-pause-gap, not started.
 
 ## What changed
-- `pipeline/constants.py`: `SPEECH_SENTENCE_PAUSE_S` 0.25, `SPEECH_QUESTION_PAUSE_S` 0.45, `SPEECH_WPM` 140, `SPEECH_SYLLABLES_PER_MIN` 246.0, `TIKTOK_WORDS` (145, 210), `TARGET_WORDS` 152, `TIKTOK_SYLLABLES` (255, 369), `TARGET_SYLLABLES` 266; `SPEECH_FULL_STOP_PAUSE_S` removed; comments give the derivation. The `NARRATION_MAX_CHARS` comment now says 7.1 characters a word (1500 / 210).
-- `tests/test_speech_rate.py`: syllable sizes from the rate alone; `KOKORO_EDGE_S` is the measured worst gap (1.09 s) and the silence test is `max(question pause, edge) < MAX_SILENCE_S`.
-- `tests/script/test_validate_length.py`: `predicted_seconds` is syllables at the rate with no pause term.
-- `tests/voice/test_kokoro_pauses.py`: the gap rule in the docstring; the fake can give a token Kokoro's own near-silence before or after it, and its quiet sample is now 0.02 (above the floor, so it never counts as silence). New tests: a gap inside a Result, longer or shorter than the pause; a gap across a Result boundary (tail plus head), the acceptance test; quiet sound above the floor does not count. The heavy length test now runs on the seven measured texts (the six approved scripts by name, plus demo-data) and also asserts the longest silence is under `MAX_SILENCE_S`.
+- `pipeline/constants.py`: `SPEECH_SENTENCE_PAUSE_S` 0.25, `SPEECH_QUESTION_PAUSE_S` 0.45, new `GAP_CAP_S` 1.2, `SPEECH_WPM` 132, `SPEECH_SYLLABLES_PER_MIN` 249.6, `TIKTOK_WORDS` (137, 198), `TARGET_WORDS` 143, `TIKTOK_SYLLABLES` (241, 349), `TARGET_SYLLABLES` 253; `SPEECH_FULL_STOP_PAUSE_S` removed; comments give the derivation. The `NARRATION_MAX_CHARS` comment says 7.5 characters a word (1500 / 198).
+- `tests/test_speech_rate.py`: syllable sizes with the pause term over the seven audition texts; pauses below the cap, Kokoro's worst own gap (1.09 s) below the cap, the cap below `MAX_SILENCE_S`.
+- `tests/voice/test_kokoro_pauses.py`: the cap rule in the docstring. The fake can give a token Kokoro's own near-silence before or after it, and its quiet sample is now 0.02 (above the floor). New tests: a gap inside a Result (short keeps the full pause, long is cut back to the cap, one over the cap gets no zeros); tail plus head across a Result boundary count as one gap (acceptance); quiet sound above the floor does not count. The heavy test voices the seven audition texts and checks length and longest silence.
 - `tests/voice/test_kokoro.py`: the heavy acceptance no longer adds the pauses (the word rate holds them).
-- `tests/script/test_batch_hook.py`: the clipped-flag hook has 12 names instead of 16. With the new rate and the old pause term (main before p3e-pause-gap lands) that script predicted 90.6 s; now 88.6 s, and its reason is still about 146 characters, over `REASON_MAX_CHARS`.
-- Tasks: `04_pause_numbers.yaml` updated; new `05_pause_gap.yaml` (implementer: `kokoro.py`, `validate.py`; owns the two changed test files).
-- Docs: PLAN.md section 4, spec.md rows, PRD.md R12.1 and a log entry, backlog (loop-line row, the full-stop row closed), plan revision, and the audition handoff brought to main with status done.
+- Tasks: `04_pause_numbers.yaml` updated; new `05_pause_gap.yaml` (implementer, `kokoro.py` only; owns `test_kokoro_pauses.py`).
+- Docs: PLAN.md section 4, spec.md rows, PRD.md log entry, backlog (loop-line row p4f-loop-line, new batches only; the full-stop row closed), plan revision, and the audition handoff brought to main with status done.
 
 ## Decisions made
-- No pause term in the length model. The fit with every pause counted gives a 6.8 % error on sample-65s (30 pauses) because Kokoro's gap swallows most of a 0.25 s pause; the syllables-only fit's largest error is 3.2 s (4.2 %). Table in the plan revision.
-- No new constant: the gap is measured at the `SILENCE_NOISE_DB` floor, as the owner asked.
-- The heavy voice check names the seven measured texts instead of globbing `queue/approved/`: the queue grows about 8 scripts a week and CI's check job (45 min timeout) runs heavy tests on every PR and every `scripts/**` push, so a glob would slow every run and could turn a weekly batch PR red. One synthesis per text serves both the length and the silence assertions.
+- First version of this branch (44b30b8) used "insert only what is missing" with no pause term. The owner replaced it the same day with the full pause and a cap; this commit supersedes it. `test_validate_length.py` and `test_batch_hook.py` are back to main's versions: the length formula keeps its pause term, and the 16-name hook fixture predicts 89.3 s, under 90 s, in the window before p3e-pause-gap lands.
+- `GAP_CAP_S` 1.2: the largest in-Result gap plus the question pause is 1.15 s, so the cap only touches the 13 Result-boundary cuts (of 135). Details in the plan revision.
+- The heavy voice check names the seven audition texts (owner accepted): `queue/approved/` grows each week and CI runs heavy tests on every PR and `scripts/**` push.
 
 ## Tried and abandoned
-none.
+- No pause term with "insert only what is missing" (rate 246.0, worst error 4.2 %): dropped by the owner, it would have erased most of the audible pause.
 
 ## Known risks
-- The fitted lengths are simulated (Kokoro's audio plus `max(0, pause - edge_s)`), not voiced with the fix. The heavy test is the first real check; a fail on a number alone comes back as CONTRACT_CHANGE.md.
-- The owner heard A with the pause added on top of Kokoro's gap. With the fix the voice will sound tighter (plan revision, "Risk for the owner").
+- The lengths behind the fit are simulated (Kokoro's audio plus the capped pauses), not voiced with the cap. The heavy test is the first real check; a fail on a number alone comes back as CONTRACT_CHANGE.md.
+- Worst predicted error is 5.6 % (sample-65s, Kokoro's own pace), inside the 10 % tolerance.
 - New scripts from later batches are not voiced by the heavy test; render QA's silence check still catches a long silence at render time.
 
 ## Next step
 1. Owner: review and merge this branch.
-2. Orchestrator: launch p3e-pause-gap; Gate 2 plus security review (validate.py); CI must run the heavy tests.
-3. After that, the go-live render.yml run.
+2. Orchestrator: launch p3e-pause-gap; Gate 2; CI must run the heavy tests.
+3. Then the go-live render.yml run.
 
 ## Docs
-- Done here: PLAN.md section 4, spec.md (speech rate, predicted length, 65 s format, voice length check, word target), PRD.md (R12.1, log), `.harness/backlog.md`.
-- At close-out: CLAUDE.md Status (P1 decided: pair A, gap fix; p3e-pause-gap next). architecture.md section 7 if it names the pause numbers (not checked here, outside paths_allowed).
+- Done here: PLAN.md section 4, spec.md (speech rate, predicted length, 65 s format, voice length check, word target), PRD.md log, `.harness/backlog.md`.
+- At close-out: CLAUDE.md Status (P1 decided: pair A with a 1.2 s gap cap; p3e-pause-gap next).
 
 ## Evidence
-- Without `LOOM_TASK`: `pytest -q`, 2334 passed, 189 skipped (main stays green).
-- `LOOM_TASK=p3e-pause-gap` on current code: 7 failures, all new-model cases (4 gap tests, 3 no-pause formula tests).
-- With a throwaway implementation (joined audio, both-side quiet run, top-up; syllables-only predicted_seconds), discarded: `LOOM_TASK=p3e-pause-gap pytest -q`, 2395 passed, 128 skipped.
+- Without `LOOM_TASK`: `pytest -q`, 2380 passed, 145 skipped (main stays green).
+- `LOOM_TASK=p3e-pause-gap` on current code: 3 failures, all capped-gap cases (long gap inside a Result, gap over the cap, tail plus head over the cap).
+- With a throwaway implementation (joined audio, both-side quiet run, capped insert), discarded: `LOOM_TASK=p3e-pause-gap pytest -q`, 2396 passed, 129 skipped.
+- ruff on the changed files, `mypy --strict pipeline/`, `tests/docs_check.py`, `pytest .harness/tests`: see the commit's run.
 - Numbers computed from `out/spike-pauses/results.json` (pair A) with the repo's `syllables()` and `narration_words()`.
