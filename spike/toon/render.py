@@ -109,9 +109,16 @@ CAPTION_ZONE = (constants.SAFE_LEFT_PX, CAPTION_TOP, constants.SAFE_RIGHT_PX, co
 LINE_CLEAR, LINE_ALLOW = 10, 4
 CAPTION_BAND = (CAPTION_TOP - LINE_CLEAR, constants.SAFE_BOTTOM_PX + LINE_CLEAR)
 CAPTION_CUT = (-math.inf, CAPTION_BAND[0], math.inf, CAPTION_BAND[1])
-# round 7: the lines stop at the headline's and a counter label's boxes too, LINE_CLEAR px around them,
-# for the whole scene (a gap that came and went with the label would flash)
+# round 7: the lines stop at the headline's and a counter label's boxes too, LINE_CLEAR px around them;
+# round 8: at the label's only from when it shows (Scene.cuts_at)
 RING_PTS = 24  # an outlined ellipse as a closed polyline of this many points
+# round 8: an expanding ring (ripples, a spread) is a RING_W px line under the sprites, RING_N to a source
+# evenly spaced, fading through RING_FADES (ASS alpha) as it grows; it grows only as far as the room its
+# source has (frame edges, text boxes, half the way to the next source, RING_GAP px short), so a ring is
+# never cut and rings never stack. Ripples: RIPPLE_N spots on the water, RIPPLE_RX world px at most
+RING_W, RING_N, RING_GAP, RING_FADES = 2, 3, 12, ("20", "60", "A0")
+RIPPLE_N, RIPPLE_RX, RIPPLE_RY, RIPPLE_S = 3, 130.0, 0.18, 2.4
+SPREAD_R, SPREAD_S = 1.9, 1.8  # a spread ring's largest radius x the subject's height; cycle s
 FIT_PAD = 40  # Scene.fit keeps the laid-out subjects this far under their top line, for pulse and bob
 # round 6: Scene.fit grows or shrinks the layout (PLACE_HEIGHT x FIT_SIZE_MIN to FIT_SIZE_MAX; a smaller
 # subject is too small to see move) to FIT_FILL of the region's height and centres it there; the region
@@ -127,7 +134,7 @@ HEAD_GAP = 30  # round 7: with no counter, the subject zone starts this far unde
 SUBJECT_MAX_H = 0.3 * (FIT_BOTTOM - HEADLINE_BOTTOM)
 SUBJECT_MAX_W = 0.6 * (X_RANGE[1] - X_RANGE[0])
 FRAME_FILL = 0.9  # a zoomed subject fills at most this share of the frame width
-GLOW_BORD, GLOW_BLUR, GLOW_ALPHA = 10, 18, "50"  # PAL["glow"] bloom: halo px, blur, ring alpha
+GLOW_BORD, GLOW_BLUR = 10, 18  # PAL["glow"] bloom behind the number: halo px, blur
 NUMBER_BORD = max(GLOW_BORD, constants.OVERLAY_HALO_BLUR)  # the number's halo, either palette
 NUMBER_HALF_H = COUNTER_SIZE * CAP_LINE / 2 + NUMBER_BORD
 GRID_COUNTER_CLEAR_Y = COUNTER_POS[1] + NUMBER_HALF_H + GRID_GAP
@@ -143,7 +150,7 @@ SHADOW_PLACES = ("horizon", "ground", "on_water")
 THEORY_POS, THEORY_SIZE = (790, 530), 46
 STRIP_N, STRIP_GAP_S = 8, 0.25
 # under.ass layers, then over.ass layers; text is ASS_LAYER_CARD
-U_GROUND, U_GRID, U_ICE, U_ICE_MOVING, U_ICE_LINE, U_TRAIL = 1, 2, 3, 4, 5, 6
+U_GROUND, U_GRID, U_ICE, U_ICE_MOVING, U_ICE_LINE, U_TRAIL, U_RING = 1, 2, 3, 4, 5, 6, 7
 O_PART, O_RING, O_GLOBE_BG, O_GLOBE, O_CAL, O_CAL_FLIP = 1, 2, 3, 4, 5, 6
 TEXT_LAYER = constants.ASS_LAYER_CARD
 Pt = tuple[float, float]
@@ -759,21 +766,6 @@ def particle_shapes(kind: str, rng: random.Random, water: bool):  # noqa: ANN201
                 for x, ph, r in ps
             ],
         )
-    if kind == "ripples":
-        spots = [(rng.uniform(150, 930), WATER_Y + rng.uniform(-6, 6), rng.random()) for _ in range(4)]
-        return lambda t: (
-            [],
-            [
-                (
-                    x,
-                    y,
-                    20 + 110 * ((t / 2.4 + ph + j / 3) % 1),
-                    (20 + 110 * ((t / 2.4 + ph + j / 3) % 1)) * 0.18,
-                )
-                for x, y, ph in spots
-                for j in range(3)
-            ],
-        )
     if kind == "splash":
         return lambda t: ([], splash(t, (WIDTH / 2, WATER_Y), rng=random.Random(7)))
     return lambda t: ([], [])
@@ -839,6 +831,52 @@ def rings_path(ells: list[tuple[float, float, float, float]], cam: Cam, w: float
     """Outlined ellipses as closed polylines `w` px wide, cut like every backdrop line."""
     rings = [circle_pts(x, y, rx, ry, RING_PTS) for x, y, rx, ry in ells]
     return "".join(stroke(pl, w) for pl in screen_lines([r + r[:1] for r in rings], cam, cuts))
+
+
+def ring_room(c: Pt, ratio: float, boxes: list[Rect]) -> float:
+    """The largest x radius an ellipse (y radius `ratio` x it) at screen point `c` may have and stay in the
+    frame and off every box, RING_GAP px short."""
+    cx, cy = c
+    room = min(cx, WIDTH - cx, cy / ratio, (HEIGHT - cy) / ratio)
+    for r in boxes:
+        gx, gy = max(r[0] - cx, cx - r[2], 0.0), max(r[1] - cy, cy - r[3], 0.0)
+        room = min(room, max(gx, gy / ratio))
+    return room - RING_GAP - RING_W
+
+
+def fading_rings(
+    sources: list[tuple[Pt, float, float, float]], ratio: float, boxes: list[Rect]
+) -> list[tuple[float, float, float, float, int]]:
+    """RING_N evenly spaced rings per source (screen centre, wanted largest x radius, inner x radius, cycle
+    progress), each growing from the inner radius to the source's room and fading as it grows:
+    (cx, cy, rx, ry, index into RING_FADES)."""
+    out = []
+    for c, most, inner, u in sources:
+        room = min(most, ring_room(c, ratio, boxes))
+        for d, _, _, _ in sources:
+            if d != c:
+                room = min(room, max(abs(d[0] - c[0]), abs(d[1] - c[1]) / ratio) / 2 - RING_W)
+        if room <= inner:
+            continue
+        for j in range(RING_N):
+            v = (u + j / RING_N) % 1
+            rx = inner + (room - inner) * v
+            out.append((c[0], c[1], rx, rx * ratio, min(len(RING_FADES) - 1, int(v * len(RING_FADES)))))
+    return out
+
+
+def ring_events(rings: list[tuple[float, float, float, float, int]], t0: float, t1: float, rgb: str) -> list[str]:
+    """One under-layer event per fade step: the rings as closed RING_W px polylines."""
+    evs = []
+    for f, alpha in enumerate(RING_FADES):
+        path = "".join(
+            stroke((pts := circle_pts(cx, cy, rx, ry, RING_PTS)) + pts[:1], RING_W)
+            for cx, cy, rx, ry, fade in rings
+            if fade == f
+        )
+        if path:
+            evs.append(shape(t0, t1, U_RING, path, rgb, alpha=alpha))
+    return evs
 
 
 def ellipses_path(ells: list[tuple[float, float, float, float]], cam: Cam) -> str:
@@ -956,10 +994,8 @@ class Scene:
         self.counter_evs = self._counter_events()
         self.head_rects = [r for e in self.headline for r in text_rects(e)]
         labels = [r for e in self.counter_evs if self.label and text_of(e) == self.label for r in text_rects(e)]
-        self.cuts = [CAPTION_CUT] + [
-            (r[0] - LINE_CLEAR, r[1] - LINE_CLEAR, r[2] + LINE_CLEAR, r[3] + LINE_CLEAR)
-            for r in self.head_rects + labels
-        ]
+        self.cuts = [CAPTION_CUT] + [pad(r, LINE_CLEAR) for r in self.head_rects]
+        self.label_cuts = [pad(r, LINE_CLEAR) for r in labels]
         self.top_line = (
             (GRID_COUNTER_CLEAR_Y if self.grid else COUNTER_CLEAR_Y)
             if self.counter
@@ -1052,7 +1088,7 @@ class Scene:
         piece included) meets the headline and, in a counter scene, none is behind the number or its
         label; and the waterline runs through no box the lines stop at. A subject entering from off frame
         is free."""
-        if self.water and any(r[1] < cam(0, WATER_Y)[1] < r[3] for r in self.cuts):
+        if self.water and any(r[1] < cam(0, WATER_Y)[1] < r[3] for r in self.cuts_at(t)):
             return False
         for m, inst, s in shown_subjects(self, t):
             r = body_rect(m, inst, s, cam)
@@ -1172,13 +1208,16 @@ class Scene:
     def under_events(self) -> list[str]:
         evs: list[str] = []
         # runs split at the globe: a wide shot after it shares the globe's camera (round 4 lost its ground)
-        runs = camera_runs({k: c for k, c in self.cams.items() if not self.globe_on(k / FPS)})
+        label_k = math.ceil((self.counter_t - 1 / FPS) * FPS - 1e-9)  # cuts_at changes here: a new run
+        shown = {k: c for k, c in self.cams.items() if not self.globe_on(k / FPS)}
+        runs = camera_runs({k: c for k, c in shown.items() if k < label_k}) + camera_runs(
+            {k: c for k, c in shown.items() if k >= label_k}
+        )
         for k0, k1, cam in runs:
             t0, t1 = max(self.a, (k0 - 0.5) / FPS), min(self.b, (k1 + 0.5) / FPS)
             if self.ground:
-                evs.append(
-                    shape(t0, t1, U_GROUND, lines_path(self.ground, cam, LINE_PX, self.cuts), PAL["ground"])
-                )
+                path = lines_path(self.ground, cam, LINE_PX, self.cuts_at(k0 / FPS))
+                evs.append(shape(t0, t1, U_GROUND, path, PAL["ground"]))
             if self.grid:  # through the camera, so auto detail shots keep the icons in their cells
                 cells = [[(x, y), (x + c, y), (x + c, y + c), (x, y + c)] for x, y, c in self.cells]
                 frames = "".join(poly([cam(*q) for q in pts]) for pts in cells)
@@ -1188,7 +1227,9 @@ class Scene:
             if self.globe_on(t):
                 continue
             if self.ice:
-                evs += self.ice.events(t, t0, t1, cam, self.cuts)
+                evs += self.ice.events(t, t0, t1, cam, self.cuts_at(t))
+            for rings, rgb in ((self._ripples(k), PAL["line"]), (self._spreads(k), PAL["accent"])):
+                evs += ring_events(rings, t0, t1, rgb)
             for m in self.members:
                 trails = [trail(m, i, t, cam) for i in range(len(m.insts))] if m.place == "ground" else []
                 tone = next((s.tone for i in range(len(m.insts)) if (s := state(m, i, t))), "plain")
@@ -1230,21 +1271,17 @@ class Scene:
                 cam_p = WIDE  # weather stays on screen
             else:
                 cam_p = cam
-            path = lines_path(lines, cam_p, LINE_PX, self.cuts)
+            cuts = self.cuts_at(t)
+            path = lines_path(lines, cam_p, LINE_PX, cuts)
             if path:
                 evs.append(shape(t0, t1, O_PART, path, part_rgb))
-            if ells and self.spec["particles"] in ("ripples", "bubbles"):
-                path = rings_path(ells, cam_p, 2 * LINE_PX, self.cuts)
+            if ells and self.spec["particles"] == "bubbles":
+                path = rings_path(ells, cam_p, 2 * LINE_PX, cuts)
                 if path:
                     evs.append(shape(t0, t1, O_PART, path, part_rgb))
             elif ells:
                 evs.append(shape(t0, t1, O_PART, ellipses_path(ells, cam_p), part_rgb))
-            rings, drops = self._rings_and_splash(t)
-            path = rings_path(rings, cam, 2 * (LINE_PX + 1), self.cuts)
-            if path:
-                if PAL["glow"]:
-                    evs.append(glow(shape(t0, t1, O_RING, path, PAL["glow"], PAL["glow"], GLOW_BORD)))
-                evs.append(shape(t0, t1, O_RING, path, PAL["accent"]))
+            drops = self._splash(t)
             if drops:
                 evs.append(shape(t0, t1, O_RING, ellipses_path(drops, cam), PAL["accent"]))
         evs += self._tag_events() + self._calendar_events()
@@ -1301,24 +1338,55 @@ class Scene:
                 )
         return evs
 
-    def _rings_and_splash(self, t: float) -> tuple[list, list]:
-        rings, drops = [], []
+    def _splash(self, t: float) -> list:
+        drops = []
         for m in self.members:
             seg = m.seg_at(t)
             for i, inst in enumerate(m.insts):
                 s = state(m, i, t)
-                if s is None or seg is None:
-                    continue
-                if seg[1] == "spread":
-                    for j in range(3):
-                        r = (0.3 + 1.6 * ((t - seg[0]) / 1.8 + inst.phase + j / 3) % 1) * inst.height
-                        rings.append((s.x, s.y - inst.height * 0.5, r, r))
-                if s.piece is not None and self.water and s.piece[1] > 0:
+                if s is not None and seg is not None and s.piece is not None and self.water and s.piece[1] > 0:
                     u = t - seg[0] - CRACK_GROW_S
                     if u < 1.6:
                         px = s.x + m.sprite.w * 0.25 * inst.height / m.sprite.h
                         drops += splash(u, (px, WATER_Y), random.Random(i))
-        return rings, drops
+        return drops
+
+    def cuts_at(self, t: float) -> list[Rect]:
+        """The boxes backdrop lines stop at, at `t`: the captions and headline all scene, the counter's label
+        from when it shows (round 8: before it, its gap showed with nothing in it)."""
+        return self.cuts + (self.label_cuts if t >= self.counter_t - 1 / FPS else [])
+
+    def rings_at(self, k: int) -> list[tuple[float, float, float, float, int]]:
+        """Frame `k`'s expanding rings in screen px (fading_rings): ripples on the water, and a spread
+        around each instance of its member."""
+        return self._ripples(k) + self._spreads(k)
+
+    def _ripples(self, k: int) -> list[tuple[float, float, float, float, int]]:
+        t, cam = k / FPS, self.cams[k]
+        if self.globe_on(t) or self.spec["particles"] != "ripples":
+            return []
+        full = X_RANGE[1] - X_RANGE[0]
+        spots = [X_RANGE[0] + full * (j + 0.5) / RIPPLE_N for j in range(RIPPLE_N)]
+        u = (t - self.a) / RIPPLE_S
+        src = [(cam(x, WATER_Y), RIPPLE_RX * cam.z, 0.1 * RIPPLE_RX * cam.z, u + j / 7) for j, x in enumerate(spots)]
+        return fading_rings(src, RIPPLE_RY, self.cuts_at(t))
+
+    def _spreads(self, k: int) -> list[tuple[float, float, float, float, int]]:
+        t, cam = k / FPS, self.cams[k]
+        if self.globe_on(t):
+            return []
+        src = []
+        for m in self.members:
+            seg = m.seg_at(t)
+            if seg is None or seg[1] != "spread":
+                continue
+            for i, inst in enumerate(m.insts):
+                if (s := state(m, i, t)) is not None:
+                    r = body_rect(m, inst, s, cam)
+                    inner = max(r[2] - r[0], r[3] - r[1]) / 4  # rings start behind the body
+                    c = ((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
+                    src.append((c, SPREAD_R * inst.height * cam.z, inner, (t - seg[0]) / SPREAD_S + inst.phase))
+        return fading_rings(src, 1.0, self.cuts_at(t))
 
     def _globe_events(self, t: float, t0: float, t1: float) -> list[str]:
         info, (g0, _) = self.locate
@@ -1437,11 +1505,6 @@ def camera_runs(cams: dict[int, Cam]) -> list[tuple[int, int, Cam]]:
         else:
             runs.append((k, k, cams[k]))
     return runs
-
-
-def glow(event: str) -> str:
-    """A drawing event blurred and half clear: under its sharp twin it is the accent's bloom."""
-    return event.replace("\\shad0", f"\\shad0\\blur{GLOW_BLUR}\\3a&H{GLOW_ALPHA}&", 1)
 
 
 def theory_tag(a: float, b: float) -> str:
@@ -1613,6 +1676,10 @@ def text_rects(e: str) -> list[Rect]:
     return [(float(x) - w, float(y) - h, float(x) + w, float(y) + h) for x, y in ends]
 
 
+def pad(r: Rect, px: float) -> Rect:
+    return r[0] - px, r[1] - px, r[2] + px, r[3] + px
+
+
 def overlaps(p: Rect, q: Rect) -> bool:
     return p[0] < q[2] and q[0] < p[2] and p[1] < q[3] and q[1] < p[3]
 
@@ -1641,7 +1708,7 @@ def check_lines(scenes: list[Scene], under: str, over: str, boxes: list, where: 
     row in the sprite layer) crosses a text box shown at the same time, LINE_ALLOW px allowed. `boxes` is
     (start, end, box, name): the captions, headlines and counter labels. The ice's edges, cracks and glints
     are lines (U_ICE_LINE); filled dots (snow, dust, splash), the ice fill and subjects are not."""
-    lines = [(e, (U_GROUND, U_ICE_LINE)) for e in under.splitlines()] + [
+    lines = [(e, (U_GROUND, U_ICE_LINE, U_RING)) for e in under.splitlines()] + [
         (e, (O_PART, O_RING)) for e in over.splitlines()
     ]
     for e, layers in lines:

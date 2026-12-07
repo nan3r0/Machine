@@ -469,5 +469,44 @@ def test_counter_label_never_repeats_the_headline() -> None:
             assert sc.label == ("" if repeated else words), f"{spec_name}: label {sc.label!r}"
             assert repeated or words in shown, f"{spec_name}: {words} not shown"
     assert built("sample-65s.spec.json")[0][1].label == ""  # APART
+
+
+def layer_events(ass: str, layer: int, a: float, b: float) -> list[str]:
+    return [e for e in events(ass) if e.startswith(f"Dialogue: {layer},") and a <= render.secs(e.split(",")[1]) < b]
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_rings_are_thin_fading_spaced_and_whole(spec_name: str, gone: tuple[str, ...], shapes: tuple) -> None:
+    """Owner, round 8: the ripples by the ship were thick black overlapping ellipses like ink blobs, and the
+    hydrophones' spread rings thick orange arcs cut off by the frame, over the subjects. Every expanding
+    ring is now thin, under the sprites, fades as it grows, stays whole inside the frame and off the
+    text boxes, and rings of different sources never overlap."""
+    scenes, under, over, _, _ = built(spec_name, gone, shapes)
+    assert render.RING_W < render.LINE_PX
+    seen = 0
+    for i, sc in enumerate(scenes):
+        where = f"{spec_name} scene {i + 1}"
+        for k in sorted(sc.cams)[::3]:
+            rings = sc.rings_at(k)
+            seen += len(rings)
+            groups: dict[tuple[float, float], list] = {}
+            for cx, cy, rx, ry, fade in rings:
+                box = (cx - rx - render.RING_W, cy - ry - render.RING_W, cx + rx + render.RING_W, cy + ry + render.RING_W)
+                assert 0 <= box[0] and box[2] <= WIDTH and 0 <= box[1] and box[3] <= HEIGHT, f"{where}: {box}"
+                hit = next((c for c in sc.cuts_at(k / FPS) if render.overlaps(box, c)), None)
+                assert hit is None, f"{where}: ring {box} meets {hit} at {k / FPS:.2f}s"
+                groups.setdefault((cx, cy), []).append((rx, ry, fade))
+            for rs in groups.values():
+                fades = [f for _, _, f in sorted(rs)]
+                assert fades == sorted(fades), f"{where}: a larger ring is less faded"
+            outer = [(c, max(rx for rx, _, _ in rs), max(ry for _, ry, _ in rs)) for c, rs in groups.items()]
+            for j, (c, rx, ry) in enumerate(outer):
+                for d, sx, sy in outer[j + 1 :]:
+                    assert abs(c[0] - d[0]) >= rx + sx or abs(c[1] - d[1]) >= ry + sy, f"{where}: rings overlap"
+        if sc.spec["particles"] == "ripples" or any(s[1] == "spread" for m in sc.members for s in m.segs):
+            assert layer_events(under, render.U_RING, sc.a, sc.b), f"{where}: no rings under the sprites"
+            assert not layer_events(over, render.O_RING, sc.a, sc.b), f"{where}: rings over the sprites"
+            assert len({e.split("\\1a&H")[1][:2] for e in layer_events(under, render.U_RING, sc.a, sc.b)}) >= 2
+    assert seen or spec_name == "paint-demo.spec.json"
     paint = built("paint-demo.spec.json")[0]
     assert paint[1].label == "" and paint[4].label == "ROCKS MOVING AT ONCE"  # UP TO is dropped
