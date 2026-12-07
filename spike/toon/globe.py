@@ -16,6 +16,7 @@ SPIN_S, COUNTRY_AT, STATE_AT, ZOOM_AT, ZOOM_S = 1.2, 1.25, 1.6, 2.0, 1.2
 R0 = 360  # globe radius before the zoom, px: the disc fills the middle of the frame, inside the safe width
 VIEW_HALF_PX = 380  # the zoom stops when the place is about this wide either side of its centre
 MIN_ZOOM, MAX_ZOOM = 1.5, 9  # a place too big to frame (an ocean) still gets a visible zoom in
+CAP_SHARE = 0.6  # an ocean's highlight holds this share of its area (ocean_cap)
 
 
 def highlight_at(info: dict) -> float:
@@ -56,9 +57,54 @@ def _unit(lonlat: np.ndarray) -> np.ndarray:
     return np.stack([np.cos(lat) * np.cos(lon), np.cos(lat) * np.sin(lon), np.sin(lat)], 1)
 
 
+def _inside(lon: np.ndarray, lat: np.ndarray, rings: list[np.ndarray]) -> np.ndarray:
+    """Whether each lon/lat point is inside any ring (even-odd ray casting in lon/lat)."""
+    out = np.zeros(lon.shape, bool)
+    for ring in rings:
+        hit = np.zeros(lon.shape, bool)
+        for (x0, y0), (x1, y1) in zip(ring, np.roll(ring, -1, axis=0), strict=True):
+            if y0 == y1:
+                continue
+            crosses = (y0 > lat) != (y1 > lat)
+            hit ^= crosses & (lon < x0 + (lat - y0) * (x1 - x0) / (y1 - y0))
+        out |= hit
+    return out
+
+
+@cache
+def ocean_cap(name: str) -> tuple[float, float, float]:
+    """(lon, lat, angular radius) of a soft cap for a marine area: its area-weighted middle, and the
+    radius that holds CAP_SHARE of its area. Natural Earth bounds an ocean by straight lines (the
+    equator, 60.5 S, the 180 seam), so the round 8 highlight is this cap, the land drawn over it."""
+    marine = next(m for m in world()["marine"] if m["name"] == name)
+    lon, lat = np.meshgrid(np.arange(-179.5, 180, 1.0), np.arange(-89.5, 90, 1.0))
+    keep = _inside(lon, lat, _arrays(marine))
+    pts = np.stack([lon[keep], lat[keep]], 1)
+    v, w = _unit(pts), np.cos(np.radians(pts[:, 1]))
+    c = (v * w[:, None]).sum(0)
+    c /= np.linalg.norm(c)
+    dist = np.degrees(np.arccos(np.clip(v @ c, -1, 1)))
+    order = np.argsort(dist)
+    rho = float(dist[order][np.searchsorted(np.cumsum(w[order]), CAP_SHARE * w.sum())])
+    return math.degrees(math.atan2(c[1], c[0])), math.degrees(math.asin(c[2])), rho
+
+
+def _cap(lon0: float, lat0: float, rho: float, n: int = 120) -> np.ndarray:
+    """A small circle `rho` degrees round (lon0, lat0), as lon/lat points."""
+    p, d = math.radians(lat0), math.radians(rho)
+    az = np.linspace(0, 2 * math.pi, n, endpoint=False)
+    lat = np.arcsin(math.sin(p) * math.cos(d) + math.cos(p) * math.sin(d) * np.cos(az))
+    lon = math.radians(lon0) + np.arctan2(
+        np.sin(az) * math.sin(d) * math.cos(p), math.cos(d) - math.sin(p) * np.sin(lat)
+    )
+    return np.degrees(np.stack([lon, lat], 1))
+
+
 def target(info: dict) -> tuple[float, float, float]:
-    """(lon, lat, angular radius in degrees) of the place's points."""
-    feature = info.get("state") or info.get("country") or info["marine"]
+    """(lon, lat, angular radius in degrees) of the place's points; a marine area's cap (ocean_cap)."""
+    if info["kind"] == "marine":
+        return ocean_cap(info["marine"]["name"])
+    feature = info.get("state") or info.get("country")
     pts = np.concatenate(_arrays(feature))
     v = _unit(pts)
     c = v.mean(0)
@@ -125,7 +171,7 @@ def paths(info: dict, u: float, centre: tuple[float, float]) -> dict:
     if info["kind"] == "state" and u >= STATE_AT:
         out["state"] = _path(_arrays(info["state"]), lon0, lat0, r, centre)
     if info["kind"] == "marine" and u >= COUNTRY_AT:
-        out["marine"] = _path(_arrays(info["marine"]), lon0, lat0, r, centre)
+        out["marine"] = _path([_cap(lon, lat, radius)], lon0, lat0, r, centre)
     return out
 
 

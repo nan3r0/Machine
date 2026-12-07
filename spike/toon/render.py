@@ -1400,9 +1400,11 @@ class Scene:
                 PAL["bg"],
             ),
             shape(t0, t1, O_GLOBE, p["disc"], PAL["bg"], PAL["line"], LINE_PX),
-            shape(t0, t1, O_GLOBE, p["land"], PAL["bg"], PAL["line"], 1.5),
         ]
-        for key_, alpha in (("marine", "60"), ("country", p["country_alpha"]), ("state", "00")):
+        if p["marine"]:  # round 8: under the land, which shapes its coasts; no border, so no hard edge
+            evs.append(shape(t0, t1, O_GLOBE, p["marine"], PAL["accent"], alpha="60"))
+        evs.append(shape(t0, t1, O_GLOBE, p["land"], PAL["bg"], PAL["line"], 1.5))
+        for key_, alpha in (("country", p["country_alpha"]), ("state", "00")):
             if p[key_]:
                 evs.append(shape(t0, t1, O_GLOBE, p[key_], PAL["accent"], PAL["line"], 1.5, alpha))
         return evs

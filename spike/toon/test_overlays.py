@@ -471,6 +471,43 @@ def test_counter_label_never_repeats_the_headline() -> None:
     assert built("sample-65s.spec.json")[0][1].label == ""  # APART
 
 
+def straight_runs(path: str) -> list[float]:
+    """Lengths of the straight runs (direction within 3 degrees) along every subpath of a drawing."""
+    runs = []
+    for sub in path.split("m ")[1:]:
+        nums = [float(v) for v in re.findall(r"-?[\d.]+", sub)]
+        pts = np.array(nums).reshape(-1, 2)
+        pts = np.vstack([pts, pts[:1]])
+        seg = np.diff(pts, axis=0)
+        seg = seg[np.hypot(*seg.T) > 0.5]
+        ang, length, run = np.degrees(np.arctan2(seg[:, 1], seg[:, 0])), np.hypot(*seg.T), 0.0
+        for j in range(len(seg)):
+            turn = abs((ang[j] - ang[j - 1] + 180) % 360 - 180) if j else 0.0
+            run = run + length[j] if turn <= 3 else length[j]
+            runs.append(run)
+    return runs
+
+
+def test_globe_ocean_highlight_has_no_straight_cut_edge() -> None:
+    """Owner, round 8: the South Pacific lit up as a flat-topped blob with a hard straight edge. Natural
+    Earth bounds an ocean with straight lines (the equator, 60.5 S, the 180 meridian seam). The highlight
+    is a soft cap round the ocean's middle, the land drawn over it, with no border and no straight run."""
+    info = globe.find("South Pacific Ocean")
+    lon, lat, _ = info["target"]
+    assert -170 <= lon <= -100 and -45 <= lat <= -15, f"centred on {lon:.0f}, {lat:.0f}"
+    for u in (globe.COUNTRY_AT, globe.ZOOM_AT, globe.GLOBE_S):
+        path = globe.paths(info, u, render.FOCUS)["marine"]
+        assert path, f"no highlight at {u}"
+        assert max(straight_runs(path)) <= 60, f"a straight edge {max(straight_runs(path)):.0f} px at {u}"
+    _, _, over, _, _ = built("sample-65s.spec.json")
+    lit = [e for e in events(over) if e.startswith(f"Dialogue: {render.O_GLOBE},") and "\\1a&H60&" in e]
+    assert lit and all("\\bord0" in e for e in lit), "the ocean highlight has a border"
+    stamp = lit[0].split(",")[1]
+    frame = [e for e in events(over) if e.startswith(f"Dialogue: {render.O_GLOBE},{stamp},")]
+    land = next(i for i, e in enumerate(frame) if "\\bord1.5" in e)
+    assert frame.index(lit[0]) < land, "the land is not drawn over the ocean highlight"
+
+
 def layer_events(ass: str, layer: int, a: float, b: float) -> list[str]:
     return [e for e in events(ass) if e.startswith(f"Dialogue: {layer},") and a <= render.secs(e.split(",")[1]) < b]
 
