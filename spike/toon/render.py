@@ -1105,11 +1105,15 @@ class Scene:
         self.label = counter_label(spec, self.headline)
         self.counter_evs = self._counter_events()
         self.head_rects = [r for e in self.headline for r in text_rects(e)]
-        labels = [
+        boxes = [
             r for e in self.counter_evs if self.label and text_of(e) == self.label for r in text_rects(e)
         ]
+        # round 9: the number too (PA 6's ice lines crossed '224 m'), one box over its count-up's path
+        numbers = [r for e in self.counter_evs if "\\move(" in e for r in text_rects(e)]
+        if numbers:
+            boxes.append(tuple(f(r[j] for r in numbers) for j, f in enumerate((min, min, max, max))))
         self.cuts = [CAPTION_CUT] + [pad(r, LINE_CLEAR) for r in self.head_rects]
-        self.label_cuts = [pad(r, LINE_CLEAR) for r in labels]
+        self.counter_cuts = [pad(r, LINE_CLEAR) for r in boxes]
         self.top_line = (
             (GRID_COUNTER_CLEAR_Y if self.grid else COUNTER_CLEAR_Y)
             if self.counter
@@ -1461,9 +1465,9 @@ class Scene:
 
     def cuts_at(self, t: float) -> list[Rect]:
         """The boxes backdrop lines stop at, at `t`: the captions and headline all scene, the counter's label
-        from when it shows (round 8: before it, its gap showed with nothing in it)."""
+        and number from when they show (round 8: before it, its gap showed with nothing in it)."""
         tag = [pad(self.tag_rect, LINE_CLEAR)] if self.tag_on(t) else []
-        return self.cuts + (self.label_cuts if t >= self.counter_t - 1 / FPS else []) + tag
+        return self.cuts + (self.counter_cuts if t >= self.counter_t - 1 / FPS else []) + tag
 
     def tag_on(self, t: float) -> bool:
         """Whether THEORY shows at `t` (_tag_events)."""
@@ -1885,7 +1889,7 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
       during its beat (its whole silhouette, crack piece included);
     - no subject meets the headline, in any frame;
     - in a counter scene the number never meets its label, and no subject is behind either;
-    - no backdrop line crosses a caption, a headline, a counter label or THEORY (check_lines);
+    - no backdrop line crosses a caption, a headline, a counter's label or number, or THEORY (check_lines);
     - a calendar sits in free space (check_calendars).
     Ground, water and filled particles under the text are fine; a subject entering from off frame is free."""
     assert "\\clip(" not in under + over, f"{where}: a clip cuts the art inside the frame"
@@ -1928,7 +1932,11 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
             boxes += [
                 (secs(e.split(",")[1]), secs(e.split(",")[2]), r, text_of(e)) for e, r in labels + numbers
             ]
-            line_boxes += [(secs(e.split(",")[1]), secs(e.split(",")[2]), r, "label") for e, r in labels]
+            line_boxes += [
+                (secs(e.split(",")[1]), secs(e.split(",")[2]), r, name)
+                for name, found in (("label", labels), ("number", numbers))
+                for e, r in found
+            ]
         for k, cam in sc.cams.items():
             t = k / FPS
             live = [(r, name) for a, b, r, name in boxes if a <= t < b]
