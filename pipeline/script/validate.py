@@ -60,7 +60,8 @@ _VALUE_FORMATS = {
     "percent": re.compile(r"[0-9]{1,3}%"),
 }
 _NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
-_SENTENCE_END = re.compile(r"[.!?]+[\"')”’]*(?=\s|$)")
+# The lookbehind starts a match only at the head of a punctuation run, so a long run stays linear.
+_SENTENCE_END = re.compile(r"(?<![.!?])[.!?]+[\"')”’]*(?=\s|$)")
 _VOWELS = re.compile(r"[aeiouy]+")
 _ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
          "fifteen sixteen seventeen eighteen nineteen").split()

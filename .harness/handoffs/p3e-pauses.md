@@ -10,7 +10,7 @@ partial: awaiting CI. All non-heavy tests pass locally; the heavy tests (`test_r
 
 ## What changed (and why)
 
-- `pipeline/script/validate.py`: new `sentence_pauses(text, sentence_s, question_s)`. A regex finds sentence ends (a run of `.!?`, then closing quotes or brackets, then whitespace or the end), so "3.5" never splits. `predicted_seconds` is now syllables at `SPEECH_SYLLABLES_PER_MIN` plus the sum of those pauses at `SPEECH_SENTENCE_PAUSE_S` and `SPEECH_QUESTION_PAUSE_S`. `full_stops`, `_FULL_STOP` and the `SPEECH_FULL_STOP_PAUSE_S` import are gone (nothing used them).
+- `pipeline/script/validate.py`: new `sentence_pauses(text, sentence_s, question_s)`. A regex finds sentence ends (a run of `.!?`, then closing quotes or brackets, then whitespace or the end), so "3.5" never splits. A `(?<![.!?])` lookbehind keeps it linear on a long run of dots (the narration cap is reported, not enforced, before the length is predicted). `predicted_seconds` is now syllables at `SPEECH_SYLLABLES_PER_MIN` plus the sum of those pauses at `SPEECH_SENTENCE_PAUSE_S` and `SPEECH_QUESTION_PAUSE_S`. `full_stops`, `_FULL_STOP` and the `SPEECH_FULL_STOP_PAUSE_S` import are gone (nothing used them).
 - `pipeline/voice/kokoro.py`: `synthesize()` takes keyword arguments `sentence_pause_s` and `question_pause_s` (defaults are the two constants). It builds KModel and KPipeline once, calls the pipeline once per sentence and appends `round(pause * VOICE_SAMPLE_RATE)` zero samples after each sentence but the last. A sentence's chunks stay back to back. Docstring updated.
 
 ## Decisions made
@@ -36,6 +36,7 @@ Owner pushes `task/p3e-pauses` and opens a PR so CI runs the heavy tests. Then G
 
 - architecture.md section 2: name the new adapter-to-domain edge, `pipeline/voice/kokoro.py` imports `pipeline/script/validate.py` (`sentence_pauses`) so the voice and the length model share one sentence rule.
 - architecture.md line 175 (Phase 3c length check): say the prediction now adds the inserted sentence pauses (`SPEECH_SENTENCE_PAUSE_S`, `SPEECH_QUESTION_PAUSE_S`) instead of `SPEECH_FULL_STOP_PAUSE_S`.
+- PLAN.md line 183 ("Pauses come from full stops and commas, not ellipses or dashes"): now false. Any sentence end gets a pause, including "Wait..." before a space (0.35 s), `?` and `!` get the longer 0.6 s, and commas get no inserted pause. Reword at close-out. The writer prompt has no ellipsis rule (grep of `pipeline/` found none). PRD.md line 294 is a dated decision and stays.
 - `pipeline/constants.py`: drop the unused `SPEECH_FULL_STOP_PAUSE_S` at close-out (contract owner), unless kept on purpose.
 - None of these are inside paths_allowed; all apply at close-out.
 
