@@ -366,10 +366,12 @@ def test_group_subjects_are_capped_and_side_by_side(
 ) -> None:
     """Owner, round 7: in B scenes 1 and 4 the hydrophone (one big cylinder) dominated the frame, stacked
     under the ship. In a scene of two or more cast ids no subject is laid out, or framed by the camera it
-    is the target of, over SUBJECT_MAX_H x SUBJECT_MAX_W px; two ids stand side by side, not stacked."""
+    is the target of, over SUBJECT_MAX_H x SUBJECT_MAX_W px. Round 8 (owner: 1.4 to 1.6 times larger):
+    the caps grew, and two ids never stack in one column; one over the ground or waterline and one under
+    it may share x (staggered), their boxes apart."""
     scenes = built(spec_name, gone, shapes)[0]
-    assert render.SUBJECT_MAX_H <= 0.35 * (render.FIT_BOTTOM - render.HEADLINE_BOTTOM)
-    assert render.SUBJECT_MAX_W <= 0.65 * WIDTH
+    assert render.SUBJECT_MAX_H <= 0.5 * (render.FIT_BOTTOM - render.HEADLINE_BOTTOM)
+    assert render.SUBJECT_MAX_W <= 0.8 * WIDTH
     for i, sc in enumerate(scenes):
         if len(sc.members) < 2:
             continue
@@ -391,7 +393,7 @@ def test_group_subjects_are_capped_and_side_by_side(
                 )
                 assert sh.target.width(inst) * cam.z <= render.SUBJECT_MAX_W + 1, f"{where}: {t:.2f}s"
         if len(sc.members) == 2:
-            spans = []
+            boxes = []
             for m in sc.members:
                 rects = [
                     render.body_rect(
@@ -400,9 +402,70 @@ def test_group_subjects_are_capped_and_side_by_side(
                     for inst in m.insts
                     for dx in (0.0, render.slide_dx(m, sc.b))
                 ]
-                spans.append((min(r[0] for r in rects), max(r[2] for r in rects)))
-            (a0, a1), (b0, b1) = sorted(spans)
-            assert a1 <= b0, f"{where}: {sc.members[0].id} and {sc.members[1].id} stack ({spans})"
+                boxes.append(tuple(f(r[j] for r in rects) for j, f in enumerate((min, min, max, max))))
+            a, b = boxes
+            assert not render.overlaps(a, b), f"{where}: {sc.members[0].id} and {sc.members[1].id} meet"
+            gap = abs((a[0] + a[2]) / 2 - (b[0] + b[2]) / 2)
+            if all(m.count == 1 for m in sc.members):  # a row of instances spans the width anyway
+                assert gap >= 0.2 * (render.X_RANGE[1] - render.X_RANGE[0]), f"{where}: one column {boxes}"
+
+
+def test_group_subjects_are_larger_than_round_7() -> None:
+    """Owner, round 8: after round 7 the art was too small. With the keyed sprites' shapes, B scenes 1, 4
+    and 5 had a 210 px ship and a 210 px hydrophone; PA scene 3's ghost rock was 210 px."""
+    sample = built("sample-65s.spec.json", (), REAL_ASPECT)[0]
+    for i in (0, 3, 4):
+        for m in sample[i].members:
+            assert m.insts[0].height >= 1.4 * 210, f"B scene {i + 1}: {m.id} {m.insts[0].height:.0f} px"
+    rock = next(m for m in built("paint-demo.spec.json")[0][2].members if m.id == "rock")
+    assert rock.insts[0].height >= 1.4 * 210, f"ghost rock {rock.insts[0].height:.0f} px"
+
+
+def theory_boxes(over: str) -> list[tuple[float, float, render.Rect, str]]:
+    return [
+        (render.secs(e.split(",")[1]), render.secs(e.split(",")[2]), r, "theory")
+        for e in events(over)
+        if "\\p1" not in e and shown_text(e) == "THEORY"
+        for r in render.text_rects(e)
+    ]
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_subjects_and_lines_stay_off_the_theory_tag(
+    spec_name: str, gone: tuple[str, ...], shapes: tuple
+) -> None:
+    """Owner, round 8: in paint-demo scene 3 the ghost UFO sat on 'THEORY'. The tag gets the counter
+    label's rule: no subject behind it while it shows, and backdrop lines stop at it."""
+    scenes, under, over, _, _ = built(spec_name, gone, shapes)
+    tags = theory_boxes(over)
+    assert tags
+    for i, sc in enumerate(scenes):
+        for t, cam, _ in frames(sc):
+            live = [r for a, b, r, _ in tags if a <= t < b]
+            for m, inst, s in render.shown_subjects(sc, t):
+                for body in render.silhouette(m, inst, s, cam):
+                    hit = next((r for r in live if render.overlaps(body, r)), None)
+                    assert hit is None, f"{spec_name} scene {i + 1}: {m.id} on THEORY at {t:.2f}s"
+    render.check_lines(scenes, under, over, tags, spec_name)
+
+
+def test_text_rects_count_letter_spacing() -> None:
+    tag = render.theory_tag(0, 1)
+    x0, _, x1, _ = render.text_rects(tag)[0]
+    plain = render.text_rects(tag.replace("\\fsp8", ""))[0]
+    assert (x1 - x0) - (plain[2] - plain[0]) == pytest.approx(8 * len("THEORY"))
+
+
+def test_check_catches_a_subject_behind_the_theory_tag() -> None:
+    scenes, under, over, captions, _ = built("paint-demo.spec.json")
+    sc = scenes[2]
+    tag = next(e for e in events(over) if shown_text(e) == "THEORY")
+    t = (render.secs(tag.split(",")[1]) + render.secs(tag.split(",")[2])) / 2
+    m, inst, s = next(x for x in render.shown_subjects(sc, t) if x[0].id == "rock")
+    x0, y0, x1, y1 = render.body_rect(m, inst, s, sc.cams[round(t * FPS)])
+    moved = re.sub(r"\\pos\([\d.]+,[\d.]+\)", f"\\\\pos({(x0 + x1) / 2:.0f},{(y0 + y1) / 2:.0f})", tag)
+    with pytest.raises(AssertionError, match="THEORY .* hides behind"):
+        render.check_overlays(scenes, under, over.replace(tag, moved), captions, "moved")
 
 
 @pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
@@ -469,6 +532,8 @@ def test_counter_label_never_repeats_the_headline() -> None:
             assert sc.label == ("" if repeated else words), f"{spec_name}: label {sc.label!r}"
             assert repeated or words in shown, f"{spec_name}: {words} not shown"
     assert built("sample-65s.spec.json")[0][1].label == ""  # APART
+    paint = built("paint-demo.spec.json")[0]
+    assert paint[1].label == "" and paint[4].label == "ROCKS MOVING AT ONCE"  # UP TO is dropped
 
 
 def straight_runs(path: str) -> list[float]:
@@ -509,11 +574,15 @@ def test_globe_ocean_highlight_has_no_straight_cut_edge() -> None:
 
 
 def layer_events(ass: str, layer: int, a: float, b: float) -> list[str]:
-    return [e for e in events(ass) if e.startswith(f"Dialogue: {layer},") and a <= render.secs(e.split(",")[1]) < b]
+    return [
+        e
+        for e in events(ass)
+        if e.startswith(f"Dialogue: {layer},") and a <= render.secs(e.split(",")[1]) < b
+    ]
 
 
 @pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
-def test_rings_are_thin_fading_spaced_and_whole(spec_name: str, gone: tuple[str, ...], shapes: tuple) -> None:
+def test_rings_are_thin_fading_spaced_and_whole(spec_name: str, gone: tuple, shapes: tuple) -> None:
     """Owner, round 8: the ripples by the ship were thick black overlapping ellipses like ink blobs, and the
     hydrophones' spread rings thick orange arcs cut off by the frame, over the subjects. Every expanding
     ring is now thin, under the sprites, fades as it grows, stays whole inside the frame and off the
@@ -528,7 +597,12 @@ def test_rings_are_thin_fading_spaced_and_whole(spec_name: str, gone: tuple[str,
             seen += len(rings)
             groups: dict[tuple[float, float], list] = {}
             for cx, cy, rx, ry, fade in rings:
-                box = (cx - rx - render.RING_W, cy - ry - render.RING_W, cx + rx + render.RING_W, cy + ry + render.RING_W)
+                box = (
+                    cx - rx - render.RING_W,
+                    cy - ry - render.RING_W,
+                    cx + rx + render.RING_W,
+                    cy + ry + render.RING_W,
+                )
                 assert 0 <= box[0] and box[2] <= WIDTH and 0 <= box[1] and box[3] <= HEIGHT, f"{where}: {box}"
                 hit = next((c for c in sc.cuts_at(k / FPS) if render.overlaps(box, c)), None)
                 assert hit is None, f"{where}: ring {box} meets {hit} at {k / FPS:.2f}s"
@@ -539,11 +613,12 @@ def test_rings_are_thin_fading_spaced_and_whole(spec_name: str, gone: tuple[str,
             outer = [(c, max(rx for rx, _, _ in rs), max(ry for _, ry, _ in rs)) for c, rs in groups.items()]
             for j, (c, rx, ry) in enumerate(outer):
                 for d, sx, sy in outer[j + 1 :]:
-                    assert abs(c[0] - d[0]) >= rx + sx or abs(c[1] - d[1]) >= ry + sy, f"{where}: rings overlap"
+                    assert abs(c[0] - d[0]) >= rx + sx or abs(c[1] - d[1]) >= ry + sy, (
+                        f"{where}: rings overlap"
+                    )
         if sc.spec["particles"] == "ripples" or any(s[1] == "spread" for m in sc.members for s in m.segs):
             assert layer_events(under, render.U_RING, sc.a, sc.b), f"{where}: no rings under the sprites"
             assert not layer_events(over, render.O_RING, sc.a, sc.b), f"{where}: rings over the sprites"
-            assert len({e.split("\\1a&H")[1][:2] for e in layer_events(under, render.U_RING, sc.a, sc.b)}) >= 2
+            fades = {e.split("\\1a&H")[1][:2] for e in layer_events(under, render.U_RING, sc.a, sc.b)}
+            assert len(fades) >= 2, f"{where}: the rings do not fade"
     assert seen or spec_name == "paint-demo.spec.json"
-    paint = built("paint-demo.spec.json")[0]
-    assert paint[1].label == "" and paint[4].label == "ROCKS MOVING AT ONCE"  # UP TO is dropped

@@ -123,7 +123,7 @@ FIT_PAD = 40  # Scene.fit keeps the laid-out subjects this far under their top l
 # round 6: Scene.fit grows or shrinks the layout (PLACE_HEIGHT x FIT_SIZE_MIN to FIT_SIZE_MAX; a smaller
 # subject is too small to see move) to FIT_FILL of the region's height and centres it there; the region
 # ends SUBJECT_GAP over the captions
-FIT_FILL, FIT_SIZE_MIN, FIT_SIZE_MAX, SUBJECT_GAP = 0.85, 0.5, 2.0, 40
+FIT_FILL, FIT_SIZE_MIN, FIT_SIZE_MAX, SUBJECT_GAP = 0.95, 0.5, 2.0, 40
 FIT_BOTTOM = CAPTION_TOP - SUBJECT_GAP
 GRID_ICON = 0.88  # a grid icon's longer side, as a share of its cell's side
 HERO_SCALE = 1.6  # a scene's only subject, one instance, fills the middle: PLACE_HEIGHT times this
@@ -131,8 +131,13 @@ HEAD_GAP = 30  # round 7: with no counter, the subject zone starts this far unde
 # round 7: in a scene of two or more cast ids no subject is laid out, or framed by a zoom on it, over this
 # many px (a share of the zone under a two-line headline, and of the layout width): a sensor reads as a
 # sensor beside its ship, not as the frame's hero. Two members stand side by side, not stacked
-SUBJECT_MAX_H = 0.3 * (FIT_BOTTOM - HEADLINE_BOTTOM)
-SUBJECT_MAX_W = 0.6 * (X_RANGE[1] - X_RANGE[0])
+# Round 8 (owner: the art too small, 1.4 to 1.6 times larger): the caps grew from 0.3 and 0.6, and two
+# members, one over the ground or waterline (UPPER) and one under it, stand staggered: the upper from the
+# left, the lower to the right, sharing x if they must, the lower STAGGER_GAP px under the upper
+SUBJECT_MAX_H = 0.45 * (FIT_BOTTOM - HEADLINE_BOTTOM)
+SUBJECT_MAX_W = 0.85 * (X_RANGE[1] - X_RANGE[0])
+UPPER, STAGGER_GAP = ("sky", "horizon", "on_water"), 30
+WIDTH_FILL = 0.95  # a row of instances fills at most this share of its span
 FRAME_FILL = 0.9  # a zoomed subject fills at most this share of the frame width
 GLOW_BORD, GLOW_BLUR = 10, 18  # PAL["glow"] bloom behind the number: halo px, blur
 NUMBER_BORD = max(GLOW_BORD, constants.OVERLAY_HALO_BLUR)  # the number's halo, either palette
@@ -155,6 +160,7 @@ O_PART, O_RING, O_GLOBE_BG, O_GLOBE, O_CAL, O_CAL_FLIP = 1, 2, 3, 4, 5, 6
 TEXT_LAYER = constants.ASS_LAYER_CARD
 Pt = tuple[float, float]
 Rect = tuple[float, float, float, float]  # x0, y0, x1, y1
+Ring = tuple[float, float, float, float, int]  # screen cx, cy, rx, ry, index into RING_FADES
 
 
 def ease(u: float) -> float:
@@ -371,11 +377,27 @@ class Member:
         return cur
 
 
-def spans(members: list[Member]) -> dict[str, tuple[float, float]]:
-    """Each member's (left x, width) in X_RANGE. Two members stand side by side, each a share by count x
-    aspect, a slider on the right; with more, members sharing a place split the width (round 7: four
-    side by side are too small to read)."""
+def staggered(members: list[Member]) -> bool:
+    return len(members) == 2 and (members[0].place in UPPER) != (members[1].place in UPPER)
+
+
+def spans(members: list[Member], right: float = X_RANGE[1]) -> dict[str, tuple[float, float]]:
+    """Each member's (left x, width) in X_RANGE; an UPPER member's ends at `right` (clear of the THEORY
+    tag). Staggered members (one UPPER) get the width they need at the caps, the upper from the left, the
+    lower to the right; two others stand side by side, each a share by count x aspect, a slider on the
+    right; with more, members sharing a place split the width (round 7: four side by side are too small
+    to read)."""
     full = X_RANGE[1] - X_RANGE[0]
+    if staggered(members):
+        out = {}
+        for m in members:
+            aspect = m.sprite.w / m.sprite.h
+            need = m.count * min(SUBJECT_MAX_H * aspect, SUBJECT_MAX_W) / WIDTH_FILL
+            need /= 1 - SLIDE_ROOM if m.slides else 1
+            upper = m.place in UPPER
+            w = min(need, (right if upper else X_RANGE[1]) - X_RANGE[0])
+            out[m.id] = (X_RANGE[0], w) if upper else (X_RANGE[1] - w, w)
+        return out
     if len(members) == 2:
         order = sorted(members, key=lambda m: m.slides)
         weights = [m.count * m.sprite.w / m.sprite.h for m in order]
@@ -386,30 +408,41 @@ def spans(members: list[Member]) -> dict[str, tuple[float, float]]:
     out = {}
     for m in members:
         peers = [p for p in members if p.place == m.place]
-        out[m.id] = (X_RANGE[0] + peers.index(m) * full / len(peers), full / len(peers))
+        width = (right if m.place in UPPER else X_RANGE[1]) - X_RANGE[0]
+        out[m.id] = (X_RANGE[0] + peers.index(m) * width / len(peers), width / len(peers))
     return out
 
 
-def layout(members: list[Member], water: bool, rng: random.Random, top: float, size: float = 1.0) -> None:
-    """Instances per member, in its span (`spans`); one row up to 4, else a grid. A sliding member keeps
-    the right SLIDE_ROOM of its span free to slide into. A scene's only member with one instance is its
-    hero: up to HERO_SCALE times bigger, its top no higher than `top`. With two or more members none is
-    over SUBJECT_MAX_H x SUBJECT_MAX_W. `size` scales every PLACE_HEIGHT (Scene.fit)."""
-    room = spans(members)
+def layout(
+    members: list[Member],
+    water: bool,
+    rng: random.Random,
+    top: float,
+    size: float = 1.0,
+    right: float = X_RANGE[1],
+) -> None:
+    """Instances per member, in its span (`spans`, `right` the UPPER members' right end); one row up to
+    4, else a grid. A sliding member keeps the right SLIDE_ROOM of its span free to slide into. A scene's
+    only member with one instance is its hero: up to HERO_SCALE times bigger, its top no higher than
+    `top`. With two or more members none is over SUBJECT_MAX_H x SUBJECT_MAX_W; staggered, both take the
+    larger place height (a sensor never outgrows its ship) and the lower stands STAGGER_GAP under the
+    upper. `size` scales every PLACE_HEIGHT (Scene.fit)."""
+    room = spans(members, right)
+    pair_h = max(PLACE_HEIGHT[m.place] for m in members) if staggered(members) else 0.0
     for m in members:
         m.insts = []
         x0, span = room[m.id]
         span *= 1 - SLIDE_ROOM if m.slides else 1
         aspect = m.sprite.w / m.sprite.h
         n = m.count
-        place_h = PLACE_HEIGHT[m.place] * size
+        place_h = (pair_h or PLACE_HEIGHT[m.place]) * size
         if len(members) > 1:
             place_h = min(place_h, SUBJECT_MAX_H, SUBJECT_MAX_W / aspect)
         if n <= 4:
             cell = span / n
-            height = min(place_h, 0.95 * cell / aspect)
+            height = min(place_h, WIDTH_FILL * cell / aspect)
             if len(members) == 1 and n == 1:
-                hero = min(place_h * HERO_SCALE, 0.95 * cell / aspect)
+                hero = min(place_h * HERO_SCALE, WIDTH_FILL * cell / aspect)
                 fits = [
                     h
                     for h in np.linspace(hero, height, 6)
@@ -432,6 +465,11 @@ def layout(members: list[Member], water: bool, rng: random.Random, top: float, s
             scale = 0.75 + 0.25 * depth if n > 4 else 1.0
             m.insts.append(Inst(x, y, height * scale, rng.random()))
         m.insts.sort(key=lambda i: i.y)
+    if staggered(members):
+        up, low = sorted(members, key=lambda m: m.place not in UPPER)
+        dy = max(i.y for i in up.insts) + STAGGER_GAP - min(i.y - i.height for i in low.insts)
+        for i in low.insts:
+            i.y += dy
 
 
 def base_y(place: str, height: float, water: bool, depth: float) -> float:
@@ -846,7 +884,7 @@ def ring_room(c: Pt, ratio: float, boxes: list[Rect]) -> float:
 
 def fading_rings(
     sources: list[tuple[Pt, float, float, float]], ratio: float, boxes: list[Rect]
-) -> list[tuple[float, float, float, float, int]]:
+) -> list[Ring]:
     """RING_N evenly spaced rings per source (screen centre, wanted largest x radius, inner x radius, cycle
     progress), each growing from the inner radius to the source's room and fading as it grows:
     (cx, cy, rx, ry, index into RING_FADES)."""
@@ -865,7 +903,7 @@ def fading_rings(
     return out
 
 
-def ring_events(rings: list[tuple[float, float, float, float, int]], t0: float, t1: float, rgb: str) -> list[str]:
+def ring_events(rings: list[Ring], t0: float, t1: float, rgb: str) -> list[str]:
     """One under-layer event per fade step: the rings as closed RING_W px polylines."""
     evs = []
     for f, alpha in enumerate(RING_FADES):
@@ -993,7 +1031,9 @@ class Scene:
         self.label = counter_label(spec, self.headline)
         self.counter_evs = self._counter_events()
         self.head_rects = [r for e in self.headline for r in text_rects(e)]
-        labels = [r for e in self.counter_evs if self.label and text_of(e) == self.label for r in text_rects(e)]
+        labels = [
+            r for e in self.counter_evs if self.label and text_of(e) == self.label for r in text_rects(e)
+        ]
         self.cuts = [CAPTION_CUT] + [pad(r, LINE_CLEAR) for r in self.head_rects]
         self.label_cuts = [pad(r, LINE_CLEAR) for r in labels]
         self.top_line = (
@@ -1003,11 +1043,14 @@ class Scene:
         )
         self.region = (self.top_line + (FIT_PAD if self.counter else 0), FIT_BOTTOM)
         self.capped = len(self.members) > 1
+        theory = any(bt["frame"] == "theory" for bt in spec["beats"])
+        self.tag_rect = text_rects(theory_tag(a, b))[0] if theory else None
+        self.right = self.tag_rect[0] - HEAD_GAP if self.tag_rect else X_RANGE[1]
         self.home = WIDE
         if self.grid:
             self._grid_layout(self.counter_t, rng)
         else:
-            layout(self.members, self.water, rng, self.region[0])
+            layout(self.members, self.water, rng, self.region[0], right=self.right)
             self.home = self.fit(rng)
             self._limit_drops()
         for m in self.members:
@@ -1074,10 +1117,10 @@ class Scene:
             want = min(FIT_SIZE_MAX, max(FIT_SIZE_MIN, size * FIT_FILL * (hi - lo) / (bottom - top)))
             if abs(want - size) < 0.01 * size:
                 break
-            layout(self.members, self.water, rng, lo, want)
+            layout(self.members, self.water, rng, lo, want, self.right)
             new_top, new_bottom = self.extent()
             if abs((new_bottom - new_top) - (bottom - top)) < 1:  # size no longer moves the extent
-                layout(self.members, self.water, rng, lo, size)
+                layout(self.members, self.water, rng, lo, size, self.right)
                 break
             size, top, bottom = want, new_top, new_bottom
         shift = lo - top if bottom - top > hi - lo else (lo + hi) / 2 - (top + bottom) / 2
@@ -1090,13 +1133,14 @@ class Scene:
         is free."""
         if self.water and any(r[1] < cam(0, WATER_Y)[1] < r[3] for r in self.cuts_at(t)):
             return False
+        tag = [self.tag_rect] if self.tag_on(t) else []
         for m, inst, s in shown_subjects(self, t):
             r = body_rect(m, inst, s, cam)
             if overlaps(centre_box(r), CAPTION_ZONE) or (
                 self.counter and overlaps(r, (0.0, 0.0, WIDTH, self.top_line))
             ):
                 return False
-            if any(overlaps(p, h) for p in silhouette(m, inst, s, cam) for h in self.head_rects):
+            if any(overlaps(p, h) for p in silhouette(m, inst, s, cam) for h in self.head_rects + tag):
                 return False
         return True
 
@@ -1208,16 +1252,16 @@ class Scene:
     def under_events(self) -> list[str]:
         evs: list[str] = []
         # runs split at the globe: a wide shot after it shares the globe's camera (round 4 lost its ground)
-        label_k = math.ceil((self.counter_t - 1 / FPS) * FPS - 1e-9)  # cuts_at changes here: a new run
-        shown = {k: c for k, c in self.cams.items() if not self.globe_on(k / FPS)}
-        runs = camera_runs({k: c for k, c in shown.items() if k < label_k}) + camera_runs(
-            {k: c for k, c in shown.items() if k >= label_k}
+        # and at each change of the cut boxes (a label or the THEORY tag showing)
+        runs = camera_runs(
+            {k: (c, self.cuts_at(k / FPS)) for k, c in self.cams.items() if not self.globe_on(k / FPS)}
         )
-        for k0, k1, cam in runs:
+        for k0, k1, (cam, cuts) in runs:
             t0, t1 = max(self.a, (k0 - 0.5) / FPS), min(self.b, (k1 + 0.5) / FPS)
             if self.ground:
-                path = lines_path(self.ground, cam, LINE_PX, self.cuts_at(k0 / FPS))
-                evs.append(shape(t0, t1, U_GROUND, path, PAL["ground"]))
+                evs.append(
+                    shape(t0, t1, U_GROUND, lines_path(self.ground, cam, LINE_PX, cuts), PAL["ground"])
+                )
             if self.grid:  # through the camera, so auto detail shots keep the icons in their cells
                 cells = [[(x, y), (x + c, y), (x + c, y + c), (x, y + c)] for x, y, c in self.cells]
                 frames = "".join(poly([cam(*q) for q in pts]) for pts in cells)
@@ -1344,7 +1388,13 @@ class Scene:
             seg = m.seg_at(t)
             for i, inst in enumerate(m.insts):
                 s = state(m, i, t)
-                if s is not None and seg is not None and s.piece is not None and self.water and s.piece[1] > 0:
+                if (
+                    s is not None
+                    and seg is not None
+                    and s.piece is not None
+                    and self.water
+                    and s.piece[1] > 0
+                ):
                     u = t - seg[0] - CRACK_GROW_S
                     if u < 1.6:
                         px = s.x + m.sprite.w * 0.25 * inst.height / m.sprite.h
@@ -1354,24 +1404,32 @@ class Scene:
     def cuts_at(self, t: float) -> list[Rect]:
         """The boxes backdrop lines stop at, at `t`: the captions and headline all scene, the counter's label
         from when it shows (round 8: before it, its gap showed with nothing in it)."""
-        return self.cuts + (self.label_cuts if t >= self.counter_t - 1 / FPS else [])
+        tag = [pad(self.tag_rect, LINE_CLEAR)] if self.tag_on(t) else []
+        return self.cuts + (self.label_cuts if t >= self.counter_t - 1 / FPS else []) + tag
 
-    def rings_at(self, k: int) -> list[tuple[float, float, float, float, int]]:
+    def tag_on(self, t: float) -> bool:
+        """Whether THEORY shows at `t` (_tag_events)."""
+        return self.tag_rect is not None and self.ghost_on(t) and not self.globe_on(t)
+
+    def rings_at(self, k: int) -> list[Ring]:
         """Frame `k`'s expanding rings in screen px (fading_rings): ripples on the water, and a spread
         around each instance of its member."""
         return self._ripples(k) + self._spreads(k)
 
-    def _ripples(self, k: int) -> list[tuple[float, float, float, float, int]]:
+    def _ripples(self, k: int) -> list[Ring]:
         t, cam = k / FPS, self.cams[k]
         if self.globe_on(t) or self.spec["particles"] != "ripples":
             return []
         full = X_RANGE[1] - X_RANGE[0]
         spots = [X_RANGE[0] + full * (j + 0.5) / RIPPLE_N for j in range(RIPPLE_N)]
         u = (t - self.a) / RIPPLE_S
-        src = [(cam(x, WATER_Y), RIPPLE_RX * cam.z, 0.1 * RIPPLE_RX * cam.z, u + j / 7) for j, x in enumerate(spots)]
+        src = [
+            (cam(x, WATER_Y), RIPPLE_RX * cam.z, 0.1 * RIPPLE_RX * cam.z, u + j / 7)
+            for j, x in enumerate(spots)
+        ]
         return fading_rings(src, RIPPLE_RY, self.cuts_at(t))
 
-    def _spreads(self, k: int) -> list[tuple[float, float, float, float, int]]:
+    def _spreads(self, k: int) -> list[Ring]:
         t, cam = k / FPS, self.cams[k]
         if self.globe_on(t):
             return []
@@ -1385,7 +1443,9 @@ class Scene:
                     r = body_rect(m, inst, s, cam)
                     inner = max(r[2] - r[0], r[3] - r[1]) / 4  # rings start behind the body
                     c = ((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
-                    src.append((c, SPREAD_R * inst.height * cam.z, inner, (t - seg[0]) / SPREAD_S + inst.phase))
+                    src.append(
+                        (c, SPREAD_R * inst.height * cam.z, inner, (t - seg[0]) / SPREAD_S + inst.phase)
+                    )
         return fading_rings(src, 1.0, self.cuts_at(t))
 
     def _globe_events(self, t: float, t0: float, t1: float) -> list[str]:
@@ -1414,7 +1474,7 @@ class Scene:
         evs, on = [], None
         spans = frame_spans(self.a, self.b)
         for k, t0, _ in spans:
-            shown = self.ghost_on(k / FPS) and not self.globe_on(k / FPS)
+            shown = self.tag_on(k / FPS)
             if shown and on is None:
                 on = t0
             if not shown and on is not None:
@@ -1498,11 +1558,12 @@ def affine(origin: np.ndarray, size: float, rot: float, anchor: np.ndarray, cam:
     return np.hstack([lin, off[:, None]])
 
 
-def camera_runs(cams: dict[int, Cam]) -> list[tuple[int, int, Cam]]:
-    """Consecutive frames with the same camera, as (first, last, camera)."""
-    runs: list[tuple[int, int, Cam]] = []
+def camera_runs(cams: dict[int, tuple[Cam, list[Rect]]]) -> list[tuple[int, int, tuple[Cam, list[Rect]]]]:
+    """Consecutive frames with the same camera and cut boxes, as (first, last, (camera, cuts))."""
+    runs: list[tuple[int, int, tuple[Cam, list[Rect]]]] = []
     for k in sorted(cams):
-        if runs and runs[-1][1] == k - 1 and runs[-1][2].key() == cams[k].key():
+        (cam, cuts), last = cams[k], runs[-1][2] if runs else None
+        if runs and runs[-1][1] == k - 1 and last[0].key() == cam.key() and last[1] == cuts:
             runs[-1] = (runs[-1][0], k, runs[-1][2])
         else:
             runs.append((k, k, cams[k]))
@@ -1666,12 +1727,14 @@ def text_of(e: str) -> str:
 
 
 def text_rects(e: str) -> list[Rect]:
-    """Boxes of a positioned text event, at both ends of a \\move: measured width, CAP_LINE x size high,
-    plus its border."""
+    """Boxes of a positioned text event, at both ends of a \\move: measured width (letter spacing
+    included), CAP_LINE x size high, plus its border."""
     text = e.split(",", 9)[9]
     size = int(m.group(1)) if (m := re.search(r"\\fs(\d+)", text)) else constants.CAPTION_FONT_SIZE
     bord = float(m.group(1)) if (m := re.search(r"\\bord([\d.]+)", text)) else 0.0
-    w, h = diagram._px(text_of(e), size) / 2 + bord, size * CAP_LINE / 2 + bord
+    space = float(m.group(1)) if (m := re.search(r"\\fsp([\d.]+)", text)) else 0.0
+    shown = text_of(e)
+    w, h = (diagram._px(shown, size) + space * len(shown)) / 2 + bord, size * CAP_LINE / 2 + bord
     pos = re.search(r"\\pos\(([\d.]+),([\d.]+)", text)
     move = re.search(r"\\move\(([\d.]+),([\d.]+),([\d.]+),([\d.]+)", text)
     ends = [pos.groups()] if pos else [move.groups()[:2], move.groups()[2:]] if move else []
@@ -1759,9 +1822,16 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
     for _, _, c in caps:
         assert c[3] <= constants.SAFE_BOTTOM_PX, f"{where}: caption below the safe zone: {c}"
     texts = [e for e in over.splitlines() if e.startswith("Dialogue:") and "\\p1" not in e]
-    line_boxes = [(a, b, c, "caption") for a, b, c in caps]
+    tags = [
+        (secs(e.split(",")[1]), secs(e.split(",")[2]), r, "THEORY")
+        for e in texts
+        if text_of(e) == "THEORY"
+        for r in text_rects(e)
+    ]
+    line_boxes = [(a, b, c, "caption") for a, b, c in caps] + tags
     for sc in scenes:
         boxes = [(ca, cb, c, "caption") for ca, cb, c in caps if ca < sc.b and sc.a < cb]
+        boxes += [x for x in tags if x[0] < sc.b and sc.a < x[1]]
         lines = {text_of(e) for e in sc.headline}
         heads = [
             (sc.a, sc.b, r, "headline")
