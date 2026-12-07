@@ -61,7 +61,11 @@ from pipeline.script import validate
 from pipeline.voice import kokoro
 
 ROOT = Path(__file__).resolve().parent.parent.parent
-APPROVED = sorted((ROOT / "queue" / "approved").glob("*.json"))
+# The texts the pause audition measured (run 47934021942). Named, not globbed: queue/approved/ grows
+# with every weekly batch, and CI voices each one on every PR.
+MEASURED = [*(ROOT / "queue" / "approved" / f"{name}.json" for name in (
+    "antikythera-mechanism", "blood-falls", "clever-hans", "face-on-mars", "linear-b", "sample-65s")),
+    ROOT / "tests" / "fixtures" / "scripts" / "demo-data.json"]
 RATE = constants.VOICE_SAMPLE_RATE
 PER_CHAR = 1000  # samples of sound per character of a token
 QUIET = 300  # the quiet sample sits this many samples before a sentence-end token's end
@@ -348,9 +352,9 @@ def test_real_voice_pauses_after_a_question(tmp_path: Path) -> None:
 
 
 @pytest.mark.heavy
-@pytest.mark.parametrize("path", APPROVED, ids=lambda path: path.stem)
+@pytest.mark.parametrize("path", MEASURED, ids=lambda path: path.stem)
 def test_real_voice_fits_the_length_model_and_the_silence_limit(tmp_path: Path, path: Path) -> None:
-    """Every approved script (sample-65s among them) voiced with the real Kokoro: its length stays
+    """Each measured script (sample-65s among them) voiced with the real Kokoro: its length stays
     within SPEECH_LENGTH_TOLERANCE of predicted_seconds, so a change that slows the speech or adds
     to the pauses fails here and not only at the 90 s cap, and no silence reaches MAX_SILENCE_S,
     the render QA limit (no music bed, so the voice's silence is the video's)."""

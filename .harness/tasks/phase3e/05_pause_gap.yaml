@@ -17,7 +17,7 @@ notes: |
     pause-constant imports if nothing else uses them. sentence_pauses stays (kokoro.py uses it).
   - Every existing voice and validate test keeps passing.
   Heavy tests run in CI only: test_real_voice_fits_the_length_model_and_the_silence_limit voices
-  every approved script and asserts its length within SPEECH_LENGTH_TOLERANCE of predicted_seconds
+  the seven measured texts and asserts each length within SPEECH_LENGTH_TOLERANCE of predicted_seconds
   and its longest silence under MAX_SILENCE_S. Hand off as partial, "awaiting CI", until a PR run
   is green. If a heavy test fails on a number alone (length or silence), write CONTRACT_CHANGE.md
   with the measured seconds and stop. validate.py is a security-review path.

@@ -14,9 +14,9 @@ notes: |
     stay (owner decision P2).
   - Locked tests: tests/test_speech_rate.py (sizes from the rate alone, pause or Kokoro gap under
     the silence limit), tests/script/test_validate_length.py (no pause term),
-    tests/voice/test_kokoro_pauses.py (gap rule, heavy length and silence check on every approved
-    script), tests/voice/test_kokoro.py (heavy acceptance drops the pause addition). The first two
-    voice and length files move to p3e-pause-gap, which builds the code.
+    tests/voice/test_kokoro_pauses.py (gap rule, heavy length and silence check on the seven
+    measured texts), tests/voice/test_kokoro.py (heavy acceptance drops the pause addition).
+    test_validate_length.py and test_kokoro_pauses.py move to p3e-pause-gap, which builds the code.
   - Every approved script still validates with the new sizes (145 to 210 words, 62 to 90 s):
     155 to 174 words, 64.4 to 77.6 s predicted.
   - PLAN.md section 4, spec.md (rate, predicted length, format, word target), PRD.md R12.1 and log.

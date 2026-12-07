@@ -96,7 +96,7 @@ This section replaces Fix step 2 and the last two Known risks above.
 | syllables / rate plus every pause (as now) | 264.5 | +6.8 % on sample-65s (30 pauses), -4.2 % on the 14-pause texts |
 | syllables / rate, no pause term | 246.0 | +3.2 s, 4.2 % (sample-65s) |
 
-Pair A adds only 0 to 2.4 s a script once Kokoro's gap counts, so a term of 0.25 s a sentence over-predicts the texts with many sentences, and over-prediction is the risky direction near the 62 s floor. So `predicted_seconds = syllables / SPEECH_SYLLABLES_PER_MIN * 60`, with the rate fitted on lengths that include the pauses. The lengths are simulated from the spike's measured gaps, not voiced with the fix: `test_real_voice_fits_the_length_model_and_the_silence_limit` checks them in CI on every approved script, within `SPEECH_LENGTH_TOLERANCE` (0.1).
+Pair A adds only 0 to 2.4 s a script once Kokoro's gap counts, so a term of 0.25 s a sentence over-predicts the texts with many sentences, and over-prediction is the risky direction near the 62 s floor. So `predicted_seconds = syllables / SPEECH_SYLLABLES_PER_MIN * 60`, with the rate fitted on lengths that include the pauses. The lengths are simulated from the spike's measured gaps, not voiced with the fix: `test_real_voice_fits_the_length_model_and_the_silence_limit` checks them in CI on the seven measured texts, within `SPEECH_LENGTH_TOLERANCE` (0.1).
 
 **Numbers** (1165 words, 2052 syllables, 500.88 s over the six approved scripts and demo-data):
 - `SPEECH_WPM` 140 (139.6). `TIKTOK_WORDS` (145, 210), `TARGET_WORDS` 152.
