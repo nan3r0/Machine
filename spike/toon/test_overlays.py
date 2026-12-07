@@ -2,6 +2,7 @@
 kept out of the captions, subjects filling the frame, and the sprite key.
 Run: pytest spike/toon/test_overlays.py"""
 
+import copy
 import re
 from functools import cache
 from pathlib import Path
@@ -165,23 +166,88 @@ def test_globe_is_large_and_zooms_in_on_its_cue() -> None:
     assert radius(globe.GLOBE_S) >= 1.3 * radius(0.0)
 
 
-def test_calendar_flips_to_each_spoken_year() -> None:
-    for spec_name, years in (("sample-65s.spec.json", ("1997", "2005")), ("paint-demo.spec.json", ("2013",))):
-        _, _, over, _, timings = built(spec_name)
-        texts = [e for e in events(over) if "\\p1" not in e]
-        for year in years:
-            cue = spoken_at(timings, year)
-            page = [e for e in texts if shown_text(e) == year]
-            assert any(abs(render.secs(e.split(",")[1]) - cue) <= 1 / FPS for e in page), f"no {year} page"
-            flips = [
-                e
-                for e in events(over)
-                if e.startswith(f"Dialogue: {render.O_CAL_FLIP},")
-                and cue - 1.0 <= render.secs(e.split(",")[1]) < cue
-            ]
-            assert len(flips) >= 3, f"{year}: the page does not flip"
-        pages = {shown_text(e) for e in texts if f"\\fs{render.CAL_YEAR_SIZE}\\" in e}
-        assert pages == set(years), f"calendar pages {pages}: only spoken years, not 3,219 or 224"
+SPOKEN_DATES = {"sample-65s.spec.json": (("1997", ""),), "paint-demo.spec.json": (("2013", "december"),)}
+SPOKEN_DATES["sample-65s.spec.json"] += (("2005", ""),)
+
+
+def calendar_pages(over: str, cue: float) -> list[tuple[float, str]]:
+    """(start, text) of the calendar's page texts that start in the 1.5 s up to `cue`, in time order."""
+    return sorted(
+        (render.secs(e.split(",")[1]), shown_text(e))
+        for e in events(over)
+        if e.startswith(f"Dialogue: {render.O_CAL_TEXT},")
+        and cue - 1.5 <= render.secs(e.split(",")[1]) <= cue
+    )
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_calendar_counts_up_to_each_spoken_date(spec_name: str, gone: tuple, shapes: tuple) -> None:
+    """Owner, round 8: the calendar flips through the years like a flip calendar, from 6 to 10 years
+    before (months, for a month and year), and lands on the spoken date on its word, then holds. Only
+    spoken dates, never a counter's number."""
+    scenes, _, over, _, timings = built(spec_name, gone, shapes)
+    placed = {(c["year"], c["month"]) for sc in scenes for c in sc.calendars if c["rect"]}
+    assert placed == set(SPOKEN_DATES[spec_name]), f"calendars {placed}"
+    for year, month in SPOKEN_DATES[spec_name]:
+        cue = spoken_at(timings, year)
+        pages = calendar_pages(over, cue)
+        years = [p for _, p in pages if re.fullmatch(r"\d{4}", p)]
+        months = [p for _, p in pages if not re.fullmatch(r"\d{4}", p)]
+        assert years and years[-1] == year, f"{year}: lands on {years[-1:]}"
+        land = max(s for s, p in pages if p == year)
+        assert abs(land - cue) <= 1 / FPS, f"{year}: lands at {land:.2f}s, word at {cue:.2f}s"
+        steps = months if month else years
+        assert 7 <= len(steps) <= 11, f"{year}: {len(steps)} pages"
+        assert steps[-1] == (month.upper() if month else year)
+        if month:
+            order = [render.MONTHS.index(m.lower()) for m in months]
+            assert all((b - a) % 12 == 1 for a, b in zip(order, order[1:], strict=False)), months
+        else:
+            assert [int(y) for y in years] == list(range(int(year) - len(years) + 1, int(year) + 1))
+        starts = sorted({s for s, _ in pages})
+        assert max(b - a for a, b in zip(starts, starts[1:], strict=False)) <= 4 / FPS + 1e-6, "flips slowly"
+        flips = [
+            e
+            for e in events(over)
+            if e.startswith(f"Dialogue: {render.O_CAL_FLIP},")
+            and cue - 1.5 <= render.secs(e.split(",")[1]) < cue
+        ]
+        assert len(flips) >= 6, f"{year}: the page does not flip"
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_calendar_sits_in_free_space(spec_name: str, gone: tuple, shapes: tuple) -> None:
+    """Owner, round 8: the calendar covered the iceberg's top, and sat where lines were cut. It goes only
+    in free space beside the subjects, sized to fit, in the safe zone under the headline and over the
+    captions: no subject silhouette, no text box and no line-cut box meets it in any frame it shows."""
+    scenes = built(spec_name, gone, shapes)[0]
+    for i, sc in enumerate(scenes):
+        head = max(r[3] for r in headline_rects(sc))
+        for c in (c for c in sc.calendars if c["rect"]):
+            r, where = c["rect"], f"{spec_name} scene {i + 1} {c['year']}"
+            assert constants.SAFE_LEFT_PX <= r[0] and r[2] <= constants.SAFE_RIGHT_PX, f"{where}: {r}"
+            assert head < r[1] and r[3] <= render.FIT_BOTTOM, f"{where}: {r}"
+            for t, cam, _ in frames(sc):
+                if not c["start"] <= t < c["end"]:
+                    continue
+                for m, inst, s in render.shown_subjects(sc, t):
+                    for body in render.silhouette(m, inst, s, cam):
+                        assert not render.overlaps(body, r), f"{where}: on {m.id} at {t:.2f}s"
+                cut = next((b for b in sc.cuts_at(t) if render.overlaps(b, r)), None)
+                assert cut is None, f"{where}: on a line gap {cut} at {t:.2f}s"
+                assert not sc.globe_on(t), f"{where}: over the globe at {t:.2f}s"
+
+
+def test_check_catches_a_calendar_on_a_subject() -> None:
+    scenes, under, over, captions, _ = built("sample-65s.spec.json")
+    i, c = next((i, c) for i, sc in enumerate(scenes) for c in sc.calendars if c["rect"])
+    sc = copy.copy(scenes[i])
+    t = c["end"] - 0.1
+    m, inst, s = render.shown_subjects(sc, t)[0]
+    body = render.body_rect(m, inst, s, sc.cams[round(t * FPS)])
+    sc.calendars = [{**c, "rect": body}]
+    with pytest.raises(AssertionError, match="calendar"):
+        render.check_overlays([*scenes[:i], sc, *scenes[i + 1 :]], under, over, captions, "moved")
 
 
 def test_grid_is_large_centred_and_whole_in_every_frame() -> None:

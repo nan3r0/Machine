@@ -144,19 +144,23 @@ NUMBER_BORD = max(GLOW_BORD, constants.OVERLAY_HALO_BLUR)  # the number's halo, 
 NUMBER_HALF_H = COUNTER_SIZE * CAP_LINE / 2 + NUMBER_BORD
 GRID_COUNTER_CLEAR_Y = COUNTER_POS[1] + NUMBER_HALF_H + GRID_GAP
 HEADLINE_SIZE = 76  # round 4: a step over the production DIAGRAM_STATEMENT_FONT_SIZE
-# a spoken year: a calendar page under the headline, CAL_PAGES blank pages flipping up over CAL_FLIP_S so
-# the year's page shows on the year's word, held CAL_HOLD_S (until a counter shows, in a counter scene)
+# a spoken year: a flip calendar counting CAL_STEPS years (months, for a month and year) up to the spoken
+# date, a page every CAL_STEP_S (down to 2 frames when the scene starts too close to the word), landing on
+# the word, held CAL_HOLD_S (until a counter shows, in a counter scene). Round 8: it goes only in free
+# space (Scene._place_calendar): page w x h and header band h at a scale in CAL_SCALES, CAL_GAP px clear of
+# every subject, text box and line gap in every frame it shows; no room at the smallest scale: no calendar
 YEAR_RE = re.compile(r"^(1[0-9]|20)\d\d\W*$")
 MONTHS = "january february march april may june july august september october november december".split()
-CAL_POS, CAL_SIZE, CAL_HEAD = (540, 600), (260, 250), 62  # centre, page w x h, header band h
-CAL_YEAR_SIZE, CAL_MONTH_SIZE, CAL_PAGES, CAL_FLIP_S, CAL_HOLD_S = 96, 34, 3, 0.45, 2.2
+CAL_SIZE, CAL_HEAD, CAL_YEAR_SIZE, CAL_MONTH_SIZE = (200, 190), 48, 72, 28
+CAL_SCALES, CAL_GAP, CAL_Y_STEP = (1.0, 0.85, 0.7, 0.6), 20, 10
+CAL_STEPS, CAL_STEP_S, CAL_HOLD_S = 8, 0.1, 2.2
 SHADOW_W = 1.3  # a standing subject's shadow width x its foot width
 SHADOW_PLACES = ("horizon", "ground", "on_water")
 THEORY_POS, THEORY_SIZE = (790, 530), 46
 STRIP_N, STRIP_GAP_S = 8, 0.25
 # under.ass layers, then over.ass layers; text is ASS_LAYER_CARD
 U_GROUND, U_GRID, U_ICE, U_ICE_MOVING, U_ICE_LINE, U_TRAIL, U_RING = 1, 2, 3, 4, 5, 6, 7
-O_PART, O_RING, O_GLOBE_BG, O_GLOBE, O_CAL, O_CAL_FLIP = 1, 2, 3, 4, 5, 6
+O_PART, O_RING, O_GLOBE_BG, O_GLOBE, O_CAL, O_CAL_TEXT, O_CAL_FLIP = 1, 2, 3, 4, 5, 6, 7
 TEXT_LAYER = constants.ASS_LAYER_CARD
 Pt = tuple[float, float]
 Rect = tuple[float, float, float, float]  # x0, y0, x1, y1
@@ -917,6 +921,58 @@ def ring_events(rings: list[Ring], t0: float, t1: float, rgb: str) -> list[str]:
     return evs
 
 
+def flip_times(a: float, t: float) -> list[float]:
+    """When a flip calendar's pages show, the last on the word at `t`: CAL_STEPS steps of CAL_STEP_S,
+    shorter (down to 2 frames) and then fewer when the scene starts closer to the word than that."""
+    per = max(2 / FPS, min(CAL_STEP_S, (t - a) / CAL_STEPS))
+    n = min(CAL_STEPS, int((t - a) / per + 1e-9))
+    return [t - (n - j) * per for j in range(n + 1)]
+
+
+def calendar_steps(year: str, month: str, n: int) -> list[tuple[str, str]]:
+    """The n + 1 pages counting up to the spoken date: years, or months for a month and year."""
+    if not month:
+        return [(str(int(year) - n + j), "") for j in range(n + 1)]
+    end = int(year) * 12 + MONTHS.index(month)
+    return [(str(k // 12), MONTHS[k % 12]) for k in range(end - n, end + 1)]
+
+
+def calendar_events(c: dict) -> list[str]:
+    """A placed calendar (Scene._place_calendar): the page, a page per step with its year (and month, in
+    the header band), and on each step the next page falling over the last in the step's second half."""
+    x0, top, x1, bottom = c["rect"]
+    scale, w, h, cx = c["scale"], x1 - x0, bottom - top, (x0 + x1) / 2
+    head = CAL_HEAD * scale
+
+    def page(t0: float, t1: float, layer: int, ph: float) -> list[str]:
+        def rect(y1: float) -> str:
+            return poly([(x0, top), (x1, top), (x1, y1), (x0, y1)])
+
+        return [
+            shape(t0, t1, layer, rect(top + ph), PAL["bg"], PAL["line"], LINE_PX),
+            shape(t0, t1, layer, rect(top + min(head, ph)), PAL["accent"], PAL["line"], LINE_PX),
+        ]
+
+    def text(t0: float, t1: float, y: float, size: float, rgb: str, s: str) -> str:
+        block = f"{{\\an5\\1c{ass_colour(rgb)}\\pos({cx:g},{y:g})\\fs{round(size)}\\bord0\\shad0}}"
+        return dialogue(t0, t1, O_CAL_TEXT, block + s, CARD_STYLE)
+
+    reveals = c["reveals"]
+    evs = page(c["start"], c["end"], O_CAL, h)
+    for j, (year, month) in enumerate(calendar_steps(c["year"], c["month"], len(reveals) - 1)):
+        r0, r1 = reveals[j], reveals[j + 1] if j + 1 < len(reveals) else c["end"]
+        evs.append(text(r0, r1, top + (head + h) / 2, CAL_YEAR_SIZE * scale, PAL["line"], year))
+        if month:
+            evs.append(text(r0, r1, top + head / 2, CAL_MONTH_SIZE * scale, PAL["bg"], month.upper()))
+        if j:
+            fall = reveals[j - 1] + (r0 - reveals[j - 1]) / 2
+            for k, t0, t1 in frame_spans(fall, r0):
+                evs += page(t0, t1, O_CAL_FLIP, h * min(1.0, ((k + 1) / FPS - fall) / (r0 - fall)))
+    holes = "".join(smooth(circle_pts(cx + dx * w / 4, top, 9 * scale, 9 * scale, 10)) for dx in (-1, 1))
+    evs.append(shape(c["start"], c["end"], O_CAL_FLIP + 1, holes, PAL["bg"], PAL["line"], LINE_PX))
+    return evs
+
+
 def ellipses_path(ells: list[tuple[float, float, float, float]], cam: Cam) -> str:
     return "".join(smooth(circle_pts(*cam(x, y), rx * cam.z, ry * cam.z, 10)) for x, y, rx, ry in ells)
 
@@ -1075,6 +1131,7 @@ class Scene:
         self.dates = [d for d in times.get("dates", []) if not self.counter or d[2] < self.counter_t]
         self.shots = shots_for(self.members, beats, a, b, span)
         self.cams = cameras(self.shots, self)
+        self.calendars = [self._place_calendar(*d) for d in self.dates]
         self.ground = ground_shapes(spec["ground"], random.Random(ENUMS["ground"].index(spec["ground"])))
         self.particles = particle_shapes(spec["particles"], rng, self.water)
         self.beat_times = times["beats"]
@@ -1332,55 +1389,38 @@ class Scene:
         return evs + self.headline + self.counter_evs
 
     def _calendar_events(self) -> list[str]:
-        """Per spoken year (Scene.dates): a calendar page under the headline. CAL_PAGES blank pages flip
-        up off it over CAL_FLIP_S, the last gone on the year's word, when the year (and the month, if
-        spoken) shows on it; held CAL_HOLD_S, never past the scene or into its counter."""
-        evs: list[str] = []
-        (cx, cy), (w, h) = CAL_POS, CAL_SIZE
-        top = cy - h / 2
+        return [e for c in self.calendars if c["rect"] for e in calendar_events(c)]
 
-        def page(t0: float, t1: float, layer: int, ph: float) -> list[str]:
-            def rect(y1: float) -> str:
-                return poly([(cx - w / 2, top), (cx + w / 2, top), (cx + w / 2, y1), (cx - w / 2, y1)])
-
-            body = shape(t0, t1, layer, rect(top + ph), PAL["bg"], PAL["line"], LINE_PX)
-            return [
-                body,
-                shape(t0, t1, layer, rect(top + min(CAL_HEAD, ph)), PAL["accent"], PAL["line"], LINE_PX),
+    def _place_calendar(self, year: str, month: str, t: float) -> dict:
+        """A spoken date's flip calendar: its pages' reveal times (flip_times), when it shows (never past
+        the scene, into its counter or over the globe) and its box, the first free one at the largest
+        scale in CAL_SCALES, top down, right then left (rect None: no room, no calendar)."""
+        reveals = flip_times(self.a, t)
+        end = min(self.b, t + CAL_HOLD_S, self.counter_t if self.counter else math.inf)
+        if self.locate:
+            end = min(end, self.locate[1][0]) if reveals[0] < self.locate[1][0] else end
+        out = {"year": year, "month": month, "t": t, "reveals": reveals, "start": reveals[0], "end": end}
+        out |= {"rect": None, "scale": 0.0}
+        if end <= t or any(self.globe_on(k / FPS) for k, _, _ in frame_spans(reveals[0], end)):
+            return out
+        keep = []
+        for k, _, _ in frame_spans(reveals[0], end):
+            cam, now = self.cams[k], k / FPS
+            keep += [
+                pad(r, CAL_GAP) for m, i, s in shown_subjects(self, now) for r in silhouette(m, i, s, cam)
             ]
-
-        for year, month, t in self.dates:
-            start, end = max(self.a, t - CAL_FLIP_S), min(self.b, t + CAL_HOLD_S)
-            if self.counter:
-                end = min(end, self.counter_t)
-            evs += page(start, end, O_CAL, h)
-            per = (t - start) / CAL_PAGES
-            for k, t0, t1 in frame_spans(start, t):
-                evs += page(t0, t1, O_CAL_FLIP, h * (1 - ease((k / FPS - start) / per % 1)))
-            rings = "".join(smooth(circle_pts(cx + dx * w / 4, top, 9, 9, 10)) for dx in (-1, 1))
-            evs.append(shape(start, end, O_CAL_FLIP + 1, rings, PAL["bg"], PAL["line"], LINE_PX))
-            ink = (f"\\an5\\1c{ass_colour(PAL['line'])}", f"\\an5\\1c{ass_colour(PAL['bg'])}")
-            body_y, head_y = top + (CAL_HEAD + h) / 2, top + CAL_HEAD / 2
-            evs.append(
-                dialogue(
-                    t,
-                    end,
-                    TEXT_LAYER,
-                    f"{{{ink[0]}\\pos({cx},{body_y:g})\\fs{CAL_YEAR_SIZE}\\bord0\\shad0}}{year}",
-                    CARD_STYLE,
-                )
-            )
-            if month:
-                evs.append(
-                    dialogue(
-                        t,
-                        end,
-                        TEXT_LAYER,
-                        f"{{{ink[1]}\\pos({cx},{head_y:g})\\fs{CAL_MONTH_SIZE}\\bord0\\shad0}}{month.upper()}",
-                        CARD_STYLE,
-                    )
-                )
-        return evs
+            keep += [
+                pad(r, CAL_GAP) for r in self.cuts_at(now) + ([self.tag_rect] if self.tag_on(now) else [])
+            ]
+        top = max(r[3] for r in self.head_rects) + HEAD_GAP
+        for scale in CAL_SCALES:
+            w, h = CAL_SIZE[0] * scale, CAL_SIZE[1] * scale
+            for y in np.arange(top, FIT_BOTTOM - h + 1e-6, CAL_Y_STEP):
+                for x in (constants.SAFE_RIGHT_PX - w, constants.SAFE_LEFT_PX):
+                    r = (float(x), float(y), float(x + w), float(y + h))
+                    if not any(overlaps(r, o) for o in keep):
+                        return out | {"rect": r, "scale": scale}
+        return out
 
     def _splash(self, t: float) -> list:
         drops = []
@@ -1665,6 +1705,8 @@ def check_cues(sc: Scene, times: dict, where: str) -> None:
         assert any(abs(c - t) <= 1 / FPS for c in cuts), (
             f"{where}: beat {bt['cue']!r} at {t:.2f}s gets no shot of its own (under the globe?)"
         )
+    for c in (c for c in sc.calendars if c["rect"]):
+        assert abs(c["reveals"][-1] - c["t"]) <= 1 / FPS, f"{where}: the calendar lands off {c['year']}"
     if sc.locate:
         info, (g0, _) = sc.locate
         lit = g0 + globe.highlight_at(info)
@@ -1815,7 +1857,8 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
       during its beat (its whole silhouette, crack piece included);
     - no subject meets the headline, in any frame;
     - in a counter scene the number never meets its label, and no subject is behind either;
-    - no backdrop line crosses a caption, a headline or a counter label (check_lines).
+    - no backdrop line crosses a caption, a headline, a counter label or THEORY (check_lines);
+    - a calendar sits in free space (check_calendars).
     Ground, water and filled particles under the text are fine; a subject entering from off frame is free."""
     assert "\\clip(" not in under + over, f"{where}: a clip cuts the art inside the frame"
     caps = caption_rects(captions)
@@ -1877,7 +1920,24 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
                         assert not any(overlaps(p, r) for p in parts), (
                             f"{where}: {name} {r}: {m.id} hides behind it at {t:.2f}s"
                         )
+    for sc in scenes:
+        check_calendars(sc, where)
     check_lines(scenes, under, over, line_boxes, where)
+
+
+def check_calendars(sc: Scene, where: str) -> None:
+    """Round 8: a calendar meets no subject silhouette and no line-cut box in any frame it shows, and
+    never shows over the globe."""
+    for c in (c for c in sc.calendars if c["rect"]):
+        r = c["rect"]
+        for k, _, _ in frame_spans(c["start"], c["end"]):
+            t = k / FPS
+            assert not sc.globe_on(t), f"{where}: calendar {c['year']} over the globe at {t:.2f}s"
+            for m, inst, s in shown_subjects(sc, t):
+                hit = any(overlaps(p, r) for p in silhouette(m, inst, s, sc.cams[k]))
+                assert not hit, f"{where}: calendar {c['year']} {r} on {m.id} at {t:.2f}s"
+            gap = next((b for b in sc.cuts_at(t) if overlaps(b, r)), None)
+            assert gap is None, f"{where}: calendar {c['year']} on a line gap {gap} at {t:.2f}s"
 
 
 # ---------- build ----------
@@ -1926,7 +1986,7 @@ def build(
     """Every scene built and checked; members in `gone` (failed sprites) are dropped with their beats."""
     words = [norm(w) for w in script.narration_words()]
     scenes, under, over = [], [], []
-    info: dict = {"cues": [], "shots": [], "dropped": [], "trail_px": []}
+    info: dict = {"cues": [], "shots": [], "dropped": [], "calendars": [], "trail_px": []}
     ranges = word_ranges(script)
     for i, (s, sc, (a, b)) in enumerate(zip(spec["scenes"], script.scenes, windows, strict=True)):
         where = f"scene {i + 1}"
@@ -1941,6 +2001,10 @@ def build(
         over += o
         scenes.append(scene)
         info["dropped"] += [{"scene": i + 1, **d} for d in lost]
+        info["calendars"] += [  # a skipped calendar (no free room) is reported, never silent
+            {"scene": i + 1, "date": f"{c['month']} {c['year']}".strip(), "scale": c["scale"] or "skipped"}
+            for c in scene.calendars
+        ]
         info["cues"].append(
             [
                 [bt["cue"], round(t, 2)] + (["dropped"] if bt["subject"] in gone else [])
