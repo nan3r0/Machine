@@ -489,10 +489,11 @@ def test_group_subjects_are_capped_and_side_by_side(
     spec_name: str, gone: tuple[str, ...], shapes: tuple
 ) -> None:
     """Owner, round 7: in B scenes 1 and 4 the hydrophone (one big cylinder) dominated the frame, stacked
-    under the ship. In a scene of two or more cast ids no subject is laid out, or framed by the camera it
-    is the target of, over SUBJECT_MAX_H x SUBJECT_MAX_W px. Round 8 (owner: 1.4 to 1.6 times larger):
-    the caps grew, and two ids never stack in one column; one over the ground or waterline and one under
-    it may share x (staggered), their boxes apart."""
+    under the ship. In a scene of two or more cast ids no subject is laid out over SUBJECT_MAX_H x
+    SUBJECT_MAX_W px. Round 8 (owner: 1.4 to 1.6 times larger): the caps grew, and two ids never stack in
+    one column; one over the ground or waterline and one under it may share x (staggered), their boxes
+    apart. Round 10 (owner: the camera must move): the caps bind the layout, not a close-up, which held
+    every group member at zoom 1.0; a zoomed target fits the safe width and the subject zone instead."""
     scenes = built(spec_name, gone, shapes)[0]
     assert render.SUBJECT_MAX_H <= 0.5 * (render.FIT_BOTTOM - render.HEADLINE_BOTTOM)
     assert render.SUBJECT_MAX_W <= 0.8 * WIDTH
@@ -512,10 +513,11 @@ def test_group_subjects_are_capped_and_side_by_side(
             for k, inst in enumerate(sh.target.insts):
                 if render.state(sh.target, k, t) is None:
                     continue
-                assert inst.height * cam.z <= render.SUBJECT_MAX_H + 1, (
+                assert inst.height * cam.z <= sc.region[1] - sc.region[0] + 1, (
                     f"{where}: zoom on {sh.target.id} at {t:.2f}s"
                 )
-                assert sh.target.width(inst) * cam.z <= render.SUBJECT_MAX_W + 1, f"{where}: {t:.2f}s"
+                safe_w = render.X_RANGE[1] - render.X_RANGE[0]
+                assert sh.target.width(inst) * cam.z <= safe_w + 1, f"{where}: {t:.2f}s"
         if len(sc.members) == 2:
             boxes = []
             for m in sc.members:
@@ -955,3 +957,108 @@ def test_check_catches_a_subject_cut_by_the_frame_edge() -> None:
     sc.cams = {k: render.Cam(c.z, c.cx - 300, c.cy) for k, c in sc.cams.items()}
     with pytest.raises(AssertionError, match="safe frame"):
         render.check_overlays([*scenes[:5], sc], under, over, captions, "panned")
+
+
+DETAIL_FLOOR = 1.35  # round 10: a detail shot is a real close-up, not round 9's 1.03 to 1.08
+
+
+def shot_frames(sc: render.Scene, sh: render.Shot) -> list[tuple[float, render.Cam]]:
+    return [
+        (k / FPS, c) for k, c in sorted(sc.cams.items()) if sc.shot_at(k) is sh and not sc.globe_on(k / FPS)
+    ]
+
+
+def home_box(sc: render.Scene, m: render.Member, k: int, ts: list[float]) -> render.Rect:
+    """The instance's silhouette and trail over `ts`, through the home camera (screen px at zoom 1)."""
+    inst, boxes = m.insts[k], []
+    for t in ts:
+        s = render.state(m, k, t)
+        if s is None or render.entering(m, t):
+            continue
+        boxes += render.silhouette(m, inst, s, sc.home)
+        boxes += [(x, y, x, y) for x, y in (sc.home(*p) for p in render.trail_pts(m, inst, t))]
+    return render.union(boxes)
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_detail_shots_zoom_in_on_a_whole_subject(spec_name: str, gone: tuple, shapes: tuple) -> None:
+    """Owner, round 9: the safe frame cut most detail zooms to about 1.0, and M1 was already too static.
+    Every detail shot holds at least DETAIL_FLOOR zoom in every frame, its subject (the first instance
+    shown at the cut) shown in each. The one lower floor is geometry: a subject that with its trail
+    already fills most of the safe width or the subject zone at home holds the zoom that fills it. A grid
+    scene stays on its home camera (the grid is one picture)."""
+    scenes = built(spec_name, gone, shapes)[0]
+    short, seen = [], 0
+    for i, sc in enumerate(scenes):
+        if sc.grid:
+            continue
+        for sh in sc.shots:
+            fr = shot_frames(sc, sh)
+            if sh.kind != "detail" or not fr:
+                continue
+            m, where = sh.target, f"{spec_name} scene {i + 1} detail {sh.t0:.2f}s"
+            k = next((k for k in range(len(m.insts)) if render.state(m, k, fr[0][0]) is not None), None)
+            if k is None:
+                short.append(f"{where}: {m.id} not shown at the cut")
+                continue
+            for t, _ in fr:
+                assert render.state(m, k, t) is not None, f"{where}: {m.id} not shown at {t:.2f}s"
+            x0, y0, x1, y1 = home_box(sc, m, k, [t for t, _ in fr])
+            fill = min(
+                (render.X_RANGE[1] - render.X_RANGE[0]) / (x1 - x0), (sc.region[1] - sc.region[0]) / (y1 - y0)
+            )
+            floor = min(DETAIL_FLOOR, fill)
+            low = min(c.z for _, c in fr)
+            if low < floor - 0.02:
+                short.append(f"{where}: {m.id} zoom {low:.2f}, floor {floor:.2f}")
+            seen += 1
+    assert seen
+    assert not short, "\n".join(short)
+
+
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES)
+def test_subjects_show_or_hide_only_at_cuts(spec_name: str, gone: tuple, shapes: tuple) -> None:
+    """Round 10: a close-up may leave out a subject the frame would cut, but only for its whole shot, so no
+    subject pops in or out mid-shot; a subject's own appear or exit (hidden_until, gone_at) is its cue."""
+    scenes = built(spec_name, gone, shapes)[0]
+    for i, sc in enumerate(scenes):
+        for sh in sc.shots:
+            ts = [t for t, _ in shot_frames(sc, sh)]
+            for m in sc.members:
+                cues = (m.hidden_until, m.gone_at)
+                for k in range(len(m.insts)):
+                    shown = [render.state(m, k, t) is not None for t in ts]
+                    for j in range(1, len(ts)):
+                        if shown[j] != shown[j - 1]:
+                            assert any(abs(ts[j] - c) <= 1 / FPS for c in cues), (
+                                f"{spec_name} scene {i + 1}: {m.id} {k} pops at {ts[j]:.2f}s mid-shot"
+                            )
+
+
+def test_ocean_highlight_has_no_visible_steps() -> None:
+    """Orchestrator, round 9 CI (run 47847569925): the three blurred caps showed as concentric bands, a
+    bullseye. Each step between nested caps adds little opacity, and each cap's blur is at least the gap
+    to the next cap on screen, so no step shows."""
+    scenes, _, over, _, _ = built("sample-65s.spec.json")
+    drawn = globe_drawings(over, scenes[0])
+    for k in (min(drawn) + round(globe.ZOOM_AT * FPS), max(drawn)):
+        lit = [e for e in drawn[k] if e.startswith(f"Dialogue: {render.O_GLOBE},") and "\\bord0" in e]
+        alphas = [1 - int(re.search(r"\\1a&H(..)&", e).group(1), 16) / 255 for e in lit]
+        assert max(alphas) <= 0.12, f"a step of {max(alphas):.2f} opacity at frame {k}"
+        radii = sorted(np.ptp(subpaths(e)[0][:, 0]) / 2 for e in lit)
+        gap = max(b - a for a, b in zip([0.0, *radii], radii, strict=False))
+        blur = min(float(re.search(r"\\blur([\d.]+)", e).group(1)) for e in lit)
+        assert blur >= gap, f"blur {blur} under a {gap:.0f} px step at frame {k}"
+
+
+def test_ocean_zoom_keeps_a_coast_in_view() -> None:
+    """Orchestrator, round 9 CI: at full zoom the South Pacific cap filled the whole globe window, with no
+    coastline in view. At every frame of the globe some land shows inside the window."""
+    scenes, _, over, _, _ = built("sample-65s.spec.json")
+    sc = scenes[0]
+    cx, cy, r0 = sc.globe_view
+    for k, live in sorted(globe_drawings(over, sc).items()):
+        land = next(e for e in live if "\\bord1.5" in e)
+        pts = np.concatenate(subpaths(land))
+        inside = np.hypot(pts[:, 0] - cx, pts[:, 1] - cy) < 0.95 * r0
+        assert inside.sum() >= 20, f"no coast in the window at {k / FPS:.2f}s"

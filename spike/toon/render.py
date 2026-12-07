@@ -76,12 +76,13 @@ PLACE_HEIGHT = {"sky": 230, "horizon": 280, "ground": 330, "in_water": 340, "on_
 X_RANGE = (90.0, 990.0)
 SHOT_MAX_S = 3.5
 DETAIL_Z, FOLLOW_Z, FOLLOW_TAU, PULL_S = 2.4, 1.6, 0.35, 2.0
+ZOOM_STEP = 0.9  # round 10: a shot that cannot keep its subject whole and clear retries this much wider
 APPEAR_S = 0.4
 ENTERS = {"fall": 1.0, "rise": 1.2}  # motions that bring a subject in from off frame, and their s
 SLIDES = ("slide", "shove")  # every slide goes left to right, so trails run to the left
 SLIDE_ROOM = 0.3  # share of its span a sliding member leaves free on its right, to slide into
 EDGE_PX = 30  # round 9: a slider stops with its front edge this far inside X_RANGE, not the frame edge
-TRAIL_W, TRAIL_TAPER, TRAIL_LEAD = 0.14, 0.5, 0.25  # x height; tail width share; follow lead x width
+TRAIL_W, TRAIL_TAPER = 0.14, 0.5  # x height; tail width share
 CRACK_GROW_S, CRACK_DROP_S, CRACK_TILT = 0.8, 1.4, 0.45
 # trails are PAL["trail"], a groove with line edges (a solid dark band merged with the rock's outline);
 # ice is a translucent PAL["ice"] sheet (whitish vanishes on the D1 background), panel edges, glints
@@ -140,7 +141,6 @@ SUBJECT_MAX_H = 0.45 * (FIT_BOTTOM - HEADLINE_BOTTOM)
 SUBJECT_MAX_W = 0.85 * (X_RANGE[1] - X_RANGE[0])
 UPPER, STAGGER_GAP = ("sky", "horizon", "on_water"), 30
 WIDTH_FILL = 0.95  # a row of instances fills at most this share of its span
-FRAME_FILL = 0.9  # a zoomed subject fills at most this share of the frame width
 GLOW_BORD, GLOW_BLUR = 10, 18  # PAL["glow"] bloom behind the number: halo px, blur
 NUMBER_BORD = max(GLOW_BORD, constants.OVERLAY_HALO_BLUR)  # the number's halo, either palette
 NUMBER_HALF_H = COUNTER_SIZE * CAP_LINE / 2 + NUMBER_BORD
@@ -161,9 +161,7 @@ SHADOW_PLACES = ("horizon", "ground", "on_water")
 THEORY_POS, THEORY_SIZE = (790, 530), 46
 # round 9: the globe zoomed over the headline, so it zooms inside a round window (Scene.globe_view) that
 # fills the space between the headline (or a counter shown with it) and the caption band, LINE_CLEAR px
-# clear; an ocean's highlight
-# edges blur this many px
-MARINE_BLUR = 16
+# clear
 STRIP_N, STRIP_GAP_S = 8, 0.25
 # under.ass layers, then over.ass layers; text is ASS_LAYER_CARD
 U_GROUND, U_GRID, U_ICE, U_ICE_MOVING, U_ICE_LINE, U_TRAIL, U_RING = 1, 2, 3, 4, 5, 6, 7
@@ -352,6 +350,7 @@ def cue_times(
 class Inst:
     def __init__(self, x: float, y: float, height: float, phase: float) -> None:
         self.x, self.y, self.height, self.phase = x, y, height, phase
+        self.off: list[tuple[float, float]] = []  # round 10: shots that leave it out (Scene.leave_out)
 
 
 class Member:
@@ -557,7 +556,7 @@ class State:
 def state(m: Member, k: int, t: float) -> State | None:
     """The instance's state at `t`, or None when it is not shown."""
     inst = m.insts[k]
-    if t < m.hidden_until or t >= m.gone_at:
+    if t < m.hidden_until or t >= m.gone_at or any(a <= t < b for a, b in inst.off):
         return None
     seg = m.seg_at(t)
     dx, dy, scale, rot, crack, piece = slide_dx(m, t), 0.0, 1.0, 0.0, 0, None
@@ -649,26 +648,26 @@ def blend(a: Cam, b: Cam, e: float) -> Cam:
     return Cam(a.z + (b.z - a.z) * e, a.cx + (b.cx - a.cx) * e, a.cy + (b.cy - a.cy) * e)
 
 
-def focus_point(m: Member, t: float, follow: bool) -> tuple[float, float, float, float] | None:
-    """The first shown instance's centre, laid-out height and width. A follow on a ground slider leads
-    toward its trail, so the trail stays in frame."""
-    for k, inst in enumerate(m.insts):
-        s = state(m, k, t)
-        if s is not None:
-            w = m.width(inst)
-            lead = TRAIL_LEAD * w if follow and m.place == "ground" and m.slides else 0.0
-            return s.x - lead, s.y - inst.height * s.scale / 2, inst.height, w
-    return None
+def subject_box(m: Member, k: int, t: float) -> Rect | None:
+    """World box of instance `k` and its trail at `t`; None while it is not shown or still entering."""
+    s = state(m, k, t)
+    if s is None or entering(m, t):
+        return None
+    inst = m.insts[k]
+    return union(silhouette(m, inst, s, WIDE) + [(x, y, x, y) for x, y in trail_pts(m, inst, t)])
 
 
-def framed(
-    z: float, px: float, py: float, h: float, w: float, region: tuple[float, float], capped: bool
-) -> Cam:
-    """A zoom on (px, py), capped so the subject (h x w at zoom 1) fits the region's height and
-    FRAME_FILL of the frame width (`capped`: SUBJECT_MAX_H x SUBJECT_MAX_W), its centre on the region's
-    middle: a zoom crops no more than it must."""
-    most_h, most_w = (SUBJECT_MAX_H, SUBJECT_MAX_W) if capped else (region[1] - region[0], FRAME_FILL * WIDTH)
-    z = max(1.0, min(z, most_h / h, most_w / w))
+def fit_z(z: float, boxes: list[Rect], region: tuple[float, float]) -> float:
+    """Round 10: `z`, capped so the largest of `boxes` (world px) fits the safe width and the region's
+    height. Round 9's SUBJECT_MAX cap held every group member at zoom 1.0; the safe frame rules now."""
+    w = max(b[2] - b[0] for b in boxes)
+    h = max(b[3] - b[1] for b in boxes)
+    return max(1.0, min(z, (X_RANGE[1] - X_RANGE[0]) / w, (region[1] - region[0]) / h))
+
+
+def aimed(z: float, box: Rect, region: tuple[float, float]) -> Cam:
+    """A zoom `z` with the box's centre on the region's middle."""
+    px, py = (box[0] + box[2]) / 2, (box[1] + box[3]) / 2
     return Cam(z, px, py - ((region[0] + region[1]) / 2 - FOCUS[1]) / z)
 
 
@@ -717,7 +716,10 @@ def shots_for(
             )
             prev = out[-1].kind
             if subject is None:
-                out.append(Shot(s0, s1, "detail" if prev == "wide" else "wide", target or first, True))
+                still = target or first
+                # round 10: never a detail on a subject not shown yet (CI_GONE: the whale before it appears)
+                shown = any(state(still, i, s0) is not None for i in range(len(still.insts)))
+                out.append(Shot(s0, s1, "detail" if prev == "wide" and shown else "wide", still, True))
             else:
                 cycle = ["detail", "pull_out", "follow"]
                 nxt = cycle[(cycle.index(prev) + 1) % 3] if prev in cycle else "detail"
@@ -730,34 +732,75 @@ def cameras(shots: list[Shot], sc: "Scene") -> dict[int, Cam]:
     stays on its home camera: the grid is one picture."""
     out: dict[int, Cam] = {}
     for sh in shots:
-        damped: Pt | None = None
-        progress = 0.0  # pull_out advances only while a subject moves, so the camera never moves alone
-        for k, _, _ in frame_spans(sh.t0, sh.t1):
+        ks = [k for k, _, _ in frame_spans(sh.t0, sh.t1)]
+        m = sh.target
+        k_i = (
+            None
+            if m is None
+            else next((i for i in range(len(m.insts)) if state(m, i, sh.t0) is not None), None)
+        )
+        moves = sh.kind not in ("wide", "globe") and not sc.grid and k_i is not None
+        cams = settle(sh, sc, k_i, ks) if moves else dict.fromkeys(ks, sc.home)
+        for k, cam in cams.items():
             t = k / FPS
-            m = sh.target
-            fp = focus_point(m, t, sh.kind == "follow") if m is not None else None
-            if sh.kind in ("wide", "globe") or fp is None or sc.grid:
-                cam = sc.home
-            elif sh.kind == "detail":
-                cam = framed(DETAIL_Z, *fp, sc.region, sc.capped)
-            elif sh.kind == "pull_out":
-                if moving(m, t - 1 / FPS, 1 / FPS):
-                    progress += 1 / FPS
-                cam = blend(
-                    framed(DETAIL_Z, *fp, sc.region, sc.capped),
-                    sc.home,
-                    ease(progress / min(PULL_S, sh.t1 - sh.t0)),
-                )
-            else:
-                if damped is None:
-                    damped = fp[:2]
-                w = 1 - math.exp(-1 / (FPS * FOLLOW_TAU))
-                damped = (damped[0] + (fp[0] - damped[0]) * w, damped[1] + (fp[1] - damped[1]) * w)
-                cam = framed(FOLLOW_Z, *damped, *fp[2:], sc.region, sc.capped)
             if sc.crack_moving(t):
                 cam = Cam(cam.z, cam.cx + 4 * math.sin(t * 71), cam.cy + 3 * math.sin(t * 53))
-            out[k] = sc.pull_back(cam, t)
+            out[k] = sc.pull_back(cam, t)  # a safety net: a settled camera is already clear
     return out
+
+
+def shot_cams(sh: Shot, sc: "Scene", k_i: int, ks: list[int], z: float) -> dict[int, Cam]:
+    """Round 10: the cameras of a detail, pull_out or follow shot on instance `k_i` of its target, at most
+    zoom `z`, framing the instance with its trail (round 9 cut the trail): a detail holds one camera on
+    the instance's whole path; a pull_out starts on it and eases home while it moves; a follow tracks it
+    (damped), shifted so it stays inside X_RANGE."""
+    m = sh.target
+    boxes = {k: subject_box(m, k_i, k / FPS) for k in ks}
+    seen = [b for b in boxes.values() if b]
+    if not seen:
+        return dict.fromkeys(ks, sc.home)
+    if sh.kind == "detail":
+        whole = union(seen)
+        return dict.fromkeys(ks, aimed(fit_z(z, [whole], sc.region), whole, sc.region))
+    z = fit_z(z, seen, sc.region)
+    out: dict[int, Cam] = {}
+    progress, damped, box = 0.0, None, seen[0]
+    w = 1 - math.exp(-1 / (FPS * FOLLOW_TAU))
+    for k in ks:
+        box = boxes[k] or box
+        aim = aimed(z, box, sc.region)
+        if sh.kind == "pull_out":  # advances only while the subject moves, so the camera never moves alone
+            if moving(m, (k - 1) / FPS, 1 / FPS):
+                progress += 1 / FPS
+            out[k] = blend(aim, sc.home, ease(progress / min(PULL_S, sh.t1 - sh.t0)))
+            continue
+        damped = (
+            (aim.cx, aim.cy)
+            if damped is None
+            else (damped[0] + (aim.cx - damped[0]) * w, damped[1] + (aim.cy - damped[1]) * w)
+        )
+        half = (X_RANGE[1] - X_RANGE[0]) / 2 / z
+        cx = min(max(damped[0], box[2] - half), box[0] + half)
+        out[k] = Cam(z, cx, damped[1])
+    return out
+
+
+def may_leave_out(m: Member, i: int, sh: Shot, times: list[float], ghost: bool) -> bool:
+    """Whether a shot may leave out instance `i` of `m` (Scene.leave_out); `ghost`: the subject is one."""
+    cued = m is not sh.target and any(sh.t0 <= seg[0] < sh.t1 for seg in m.segs)
+    return not cued and (ghost or all((s := state(m, i, t)) is None or s.tone != "ghost" for t in times))
+
+
+def settle(sh: Shot, sc: "Scene", k_i: int, ks: list[int]) -> dict[int, Cam]:
+    """Round 10: the shot's cameras at the largest zoom (DETAIL_Z or FOLLOW_Z, down by ZOOM_STEP) that
+    keeps its subject whole and clear in every frame (Scene.leave_out); home when none does."""
+    z = FOLLOW_Z if sh.kind == "follow" else DETAIL_Z
+    while z > 1.0 + 1e-3:
+        cams = {k: c.clamped() for k, c in shot_cams(sh, sc, k_i, ks, z).items()}
+        if sc.leave_out(sh, cams, k_i):
+            return cams
+        z = min(z, max(c.z for c in cams.values())) * ZOOM_STEP
+    return dict.fromkeys(ks, sc.home)
 
 
 # ---------- ground, particles (world shapes mapped by the camera) ----------
@@ -1136,7 +1179,6 @@ class Scene:
             else max((r[3] for r in self.head_rects), default=0.0) + HEAD_GAP
         )
         self.region = (self.top_line + (FIT_PAD if self.counter else 0), FIT_BOTTOM)
-        self.capped = len(self.members) > 1
         theory = any(bt["frame"] == "theory" for bt in spec["beats"])
         self.tag_rect = text_rects(theory_tag(a, b))[0] if theory else None
         self.right = self.tag_rect[0] - HEAD_GAP if self.tag_rect else X_RANGE[1]
@@ -1231,20 +1273,51 @@ class Scene:
         piece included) meets the headline and, in a counter scene, none is behind the number or its
         label; the waterline runs through no box the lines stop at; and (round 9) every shown subject and
         trail is inside the safe x range. A subject entering from off frame is free."""
-        if self.water and any(r[1] < cam(0, WATER_Y)[1] < r[3] for r in self.cuts_at(t)):
-            return False
+        return self.water_clear(cam, t) and all(self.fits(cam, t, *x) for x in shown_subjects(self, t))
+
+    def water_clear(self, cam: Cam, t: float) -> bool:
+        return not self.water or not any(r[1] < cam(0, WATER_Y)[1] < r[3] for r in self.cuts_at(t))
+
+    def fits(self, cam: Cam, t: float, m: Member, inst: Inst, s: State) -> bool:
+        """`clear` for one shown instance."""
+        r = body_rect(m, inst, s, cam)
+        parts = silhouette(m, inst, s, cam)
+        groove = [(x, y, x, y) for x, y in (cam(*p) for p in trail_pts(m, inst, t))]
         tag = [self.tag_rect] if self.tag_on(t) else []
-        for m, inst, s in shown_subjects(self, t):
-            r = body_rect(m, inst, s, cam)
-            groove = [(x, y, x, y) for x, y in (cam(*p) for p in trail_pts(m, inst, t))]
-            if not all(in_safe_x(p) for p in silhouette(m, inst, s, cam) + groove):
+        return (
+            all(in_safe_x(p) for p in parts + groove)
+            and not overlaps(centre_box(r), CAPTION_ZONE)
+            and not (self.counter and overlaps(r, (0.0, 0.0, WIDTH, self.top_line)))
+            and not any(overlaps(p, h) for p in parts for h in self.head_rects + tag)
+        )
+
+    def leave_out(self, sh: Shot, cams: dict[int, Cam], k_i: int) -> bool:
+        """Round 10: whether `cams` keep the shot's subject (its target's instance `k_i`) whole and clear in
+        every frame once every other instance they would cut or put behind text is left out for the whole
+        shot (so nothing pops mid-shot); it then sets those `off` spans. Never left out: a member cued
+        inside the shot, a ghost unless the subject is one too (THEORY must stay), and anything in a
+        pull_out (it ends wide, where all must show)."""
+        out: set[tuple[Member, int]] = set()
+        times = [k / FPS for k in cams if not self.globe_on(k / FPS)]
+        target = sh.target.insts[k_i]
+        ghost = all((s := state(sh.target, k_i, t)) is not None and s.tone == "ghost" for t in times)
+        for t in times:
+            cam = cams[round(t * FPS)]
+            if not self.water_clear(cam, t):
                 return False
-            if overlaps(centre_box(r), CAPTION_ZONE) or (
-                self.counter and overlaps(r, (0.0, 0.0, WIDTH, self.top_line))
-            ):
-                return False
-            if any(overlaps(p, h) for p in silhouette(m, inst, s, cam) for h in self.head_rects + tag):
-                return False
+            for m in self.members:
+                if entering(m, t):
+                    continue
+                for i, inst in enumerate(m.insts):
+                    s = state(m, i, t)
+                    if s is None or s.scale <= 0.01 or (m, i) in out or self.fits(cam, t, m, inst, s):
+                        continue
+                    if inst is target or sh.kind == "pull_out" or not may_leave_out(m, i, sh, times, ghost):
+                        return False
+                    out.add((m, i))
+        span = (min(cams) - 0.5) / FPS, (max(cams) + 0.5) / FPS
+        for m, i in out:
+            m.insts[i].off.append(span)
         return True
 
     def pull_back(self, cam: Cam, t: float) -> Cam:
@@ -1443,6 +1516,8 @@ class Scene:
         scale in CAL_SCALES, top down, right then left (rect None: no room, no calendar)."""
         reveals = flip_times(self.a, t)
         end = min(self.b, t + CAL_HOLD_S, self.counter_t if self.counter else math.inf)
+        # round 10: it goes at the cut to a close-up, which fills the frame (B 1's ship left 1997 no room)
+        end = min([end] + [sh.t0 for sh in self.shots if sh.t0 > t and sh.kind not in ("wide", "globe")])
         if self.locate:
             end = min(end, self.locate[1][0]) if reveals[0] < self.locate[1][0] else end
         out = {"year": year, "month": month, "t": t, "reveals": reveals, "start": reveals[0], "end": end}
@@ -1564,10 +1639,11 @@ class Scene:
             shape(t0, t1, O_GLOBE, p["disc"], PAL["bg"], PAL["line"], LINE_PX),
         ]
         # round 8: under the land, which shapes its coasts; no border, so no hard edge. Round 9: fading
-        # nested caps with soft edges, so it reads as the ocean's area, not a stamped disc
+        # nested caps with soft edges, so it reads as the ocean's area, not a stamped disc; round 10: many
+        # thin steps, each blurred across the gap to the next (globe.MARINE_RINGS), so no band shows
         for path, alpha in p["marine"]:
             if path:
-                evs.append(shape(t0, t1, O_GLOBE, path, PAL["accent"], alpha=alpha, blur=MARINE_BLUR))
+                evs.append(shape(t0, t1, O_GLOBE, path, PAL["accent"], alpha=alpha, blur=p["marine_blur"]))
         evs.append(shape(t0, t1, O_GLOBE, p["land"], PAL["bg"], PAL["line"], 1.5))
         for key_, alpha in (("country", p["country_alpha"]), ("state", "00")):
             if p[key_]:

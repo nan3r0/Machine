@@ -17,9 +17,14 @@ R0 = 360  # globe radius before the zoom, px: the disc fills the middle of the f
 VIEW_HALF_PX = 380  # the zoom stops when the place is about this wide either side of its centre
 MIN_ZOOM, MAX_ZOOM = 1.5, 9  # a place too big to frame (an ocean) still gets a visible zoom in
 CAP_SHARE = 0.6  # an ocean's highlight holds this share of its area (ocean_cap)
-# round 9: a flat cap read as a stamped disc, so the highlight is nested caps (share of the cap's
-# radius, ASS fill alpha), faintest outside: strongest at the ocean's middle, almost clear at its edge
-MARINE_FADE = ((1.0, "CC"), (0.65, "B3"), (0.35, "A6"))
+# round 9: a flat cap read as a stamped disc, so the highlight is nested caps, faintest outside. Round 10:
+# three caps read as a bullseye, so MARINE_RINGS evenly spaced caps each add a little (ASS fill alpha
+# MARINE_ALPHA, about 0.1 opacity, about 0.64 where all overlap), each blurred by the gap to the next
+MARINE_RINGS, MARINE_ALPHA = 10, "E6"
+SHORE_DEG = (
+    12  # round 10: an ocean's zoom stops with this much of the globe in view past its cap, so a coast shows
+)
+MARINE_MIN_ZOOM = 1.3
 
 
 def highlight_at(info: dict) -> float:
@@ -161,11 +166,14 @@ def ease(u: float) -> float:
 
 def paths(info: dict, u: float, centre: tuple[float, float], r0: float = R0) -> dict:
     """Drawing strings and fill alphas at `u` s into the globe of radius `r0` before the zoom: disc,
-    land, country, state, and marine (a list: an ocean's highlight in fading rings, MARINE_FADE)."""
+    land, country, state, and marine (a list: an ocean's highlight in MARINE_RINGS fading rings, each
+    blurred marine_blur px)."""
     lon, lat, radius = info["target"]
     k = ease(u / SPIN_S)
     lon0, lat0 = lon + 110 * (1 - k), lat * k + 15 * (1 - k)
     zoom = min(MAX_ZOOM, max(MIN_ZOOM, VIEW_HALF_PX / (r0 * math.sin(math.radians(min(radius, 89))))))
+    if info["kind"] == "marine":  # round 10: its cap filled the window at full zoom, with no coast in view
+        zoom = max(MARINE_MIN_ZOOM, 1 / math.sin(math.radians(min(radius + SHORE_DEG, 89))))
     r = r0 * (1 + (zoom - 1) * ease((u - ZOOM_AT) / ZOOM_S))
     land = _land("")
     if info["kind"] == "state" and u >= STATE_AT - 0.5:
@@ -184,9 +192,11 @@ def paths(info: dict, u: float, centre: tuple[float, float], r0: float = R0) -> 
         out["state"] = _path(_arrays(info["state"]), lon0, lat0, r, centre)
     if info["kind"] == "marine" and u >= COUNTRY_AT:
         out["marine"] = [
-            (_path([_cap(lon, lat, radius * share)], lon0, lat0, r, centre), alpha)
-            for share, alpha in MARINE_FADE
+            (_path([_cap(lon, lat, radius * (j + 1) / MARINE_RINGS)], lon0, lat0, r, centre), MARINE_ALPHA)
+            for j in range(MARINE_RINGS)
         ]
+        # 1.2: the gap on screen, rounded to whole px, plus a margin so no step's edge stays sharp
+        out["marine_blur"] = math.ceil(1.2 * r * math.sin(math.radians(radius)) / MARINE_RINGS)
     return out
 
 
