@@ -718,11 +718,17 @@ def test_globe_ocean_highlight_has_no_straight_cut_edge() -> None:
             if p_info["kind"] == "country":
                 assert max(straight_runs(p["country"])) <= 60, f"{place}: a straight edge at {u}"
     for u in (globe.COUNTRY_AT, globe.ZOOM_AT, globe.GLOBE_S):
-        path = globe.paths(info, u, render.FOCUS)["marine"]
-        assert path, f"no highlight at {u}"
-        assert max(straight_runs(path)) <= 60, f"a straight edge {max(straight_runs(path)):.0f} px at {u}"
+        caps = globe.paths(info, u, render.FOCUS)["marine"]
+        assert caps, f"no highlight at {u}"
+        for path, _ in caps:
+            assert max(straight_runs(path)) <= 60, f"a straight edge {max(straight_runs(path)):.0f} px at {u}"
     _, _, over, _, _ = built("sample-65s.spec.json")
-    lit = [e for e in events(over) if e.startswith(f"Dialogue: {render.O_GLOBE},") and "\\1a&H60&" in e]
+    accent = f"\\1c{render.ass_colour(render.PAL['accent'])}"
+    lit = [
+        e
+        for e in events(over)
+        if e.startswith(f"Dialogue: {render.O_GLOBE},") and accent in e and "\\bord1.5" not in e
+    ]
     assert lit and all("\\bord0" in e for e in lit), "the ocean highlight has a border"
     stamp = lit[0].split(",")[1]
     frame = [e for e in events(over) if e.startswith(f"Dialogue: {render.O_GLOBE},{stamp},")]
@@ -839,11 +845,12 @@ def test_globe_stays_clear_of_the_headline_and_captions(spec_name: str, gone: tu
         assert len(drawn) >= globe.GLOBE_S * FPS - 2
         for k, live in sorted(drawn.items()):
             box, t = globe_extent(live), k / FPS
+            assert min(box[2] - box[0], box[3] - box[1]) >= 680, f"{spec_name}: the globe shrank to {box}"
             texts = headline_rects(sc) + [c for a, b, c in caps if a <= t < b]
             hit = next((r for r in texts if render.overlaps(box, r)), None)
             assert hit is None, f"{spec_name}: the globe {box} meets text {hit} at {t:.2f}s"
-        land = [path_box(e) for e in drawn[min(drawn)] + drawn[max(drawn)] if "\\bord1.5" in e]
-        assert land[-1][2] - land[-1][0] >= 1.3 * (land[0][2] - land[0][0]), "the globe does not zoom in"
+        land = [next(path_box(e) for e in drawn[k] if "\\bord1.5" in e) for k in (min(drawn), max(drawn))]
+        assert land[1][2] - land[1][0] >= 1.3 * (land[0][2] - land[0][0]), "the globe does not zoom in"
 
 
 def test_check_catches_a_globe_over_the_headline() -> None:

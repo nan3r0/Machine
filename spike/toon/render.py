@@ -158,6 +158,10 @@ CAL_STEPS, CAL_STEP_S, CAL_HOLD_S = 8, 0.1, 2.2
 SHADOW_W = 1.3  # a standing subject's shadow width x its foot width
 SHADOW_PLACES = ("horizon", "ground", "on_water")
 THEORY_POS, THEORY_SIZE = (790, 530), 46
+# round 9: the globe zoomed over the headline, so it zooms inside a round window (Scene.globe_view) that
+# fills the space between the headline and the caption band, LINE_CLEAR px clear; an ocean's highlight
+# edges blur this many px
+MARINE_BLUR = 16
 STRIP_N, STRIP_GAP_S = 8, 0.25
 # under.ass layers, then over.ass layers; text is ASS_LAYER_CARD
 U_GROUND, U_GRID, U_ICE, U_ICE_MOVING, U_ICE_LINE, U_TRAIL, U_RING = 1, 2, 3, 4, 5, 6, 7
@@ -183,9 +187,11 @@ def shape(
     line: str | None = None,
     bord: float = 0,
     alpha: str = "00",
+    blur: float = 0,
 ) -> str:
     """A drawing in absolute frame coordinates; nothing clips it inside the frame."""
     edge = f"\\3c{ass_colour(line)}\\bord{bord:g}" if line else "\\bord0"
+    edge += f"\\blur{blur:g}" if blur else ""
     block = f"{{\\an7\\pos(0,0)\\1c{ass_colour(fill)}\\1a&H{alpha}&{edge}\\shad0\\p1}}"
     return dialogue(start, end, layer, f"{block}{path}{{\\p0}}")
 
@@ -1111,7 +1117,7 @@ class Scene:
         # round 9: the number too (PA 6's ice lines crossed '224 m'), one box over its count-up's path
         numbers = [r for e in self.counter_evs if "\\move(" in e for r in text_rects(e)]
         if numbers:
-            boxes.append(tuple(f(r[j] for r in numbers) for j, f in enumerate((min, min, max, max))))
+            boxes.append(union(numbers))
         self.cuts = [CAPTION_CUT] + [pad(r, LINE_CLEAR) for r in self.head_rects]
         self.counter_cuts = [pad(r, LINE_CLEAR) for r in boxes]
         self.top_line = (
@@ -1150,6 +1156,9 @@ class Scene:
             g0 = max(a, times["locate"] - globe.highlight_at(info))
             span = (g0, min(b, g0 + globe.GLOBE_S))
             self.locate = (info, span)
+            top = max((r[3] for r in self.head_rects), default=0.0) + LINE_CLEAR
+            r0 = min(globe.R0, (CAPTION_BAND[0] - top) / 2 - LINE_PX)
+            self.globe_view = (FOCUS[0], (top + CAPTION_BAND[0]) / 2, r0)
         self.dates = [d for d in times.get("dates", []) if not self.counter or d[2] < self.counter_t]
         self.shots = shots_for(self.members, beats, a, b, span)
         self.cams = cameras(self.shots, self)
@@ -1521,8 +1530,14 @@ class Scene:
         return fading_rings(src, 1.0, self.cuts_at(t))
 
     def _globe_events(self, t: float, t0: float, t1: float) -> list[str]:
+        """The globe in its window (round 9): it zooms inside the window's circle, and a mask over the
+        rest of the frame, its edge the window's outline, keeps the zoom off the headline and captions."""
         info, (g0, _) = self.locate
-        p = globe.paths(info, t - g0, FOCUS)
+        cx, cy, r0 = self.globe_view
+        p = globe.paths(info, t - g0, (cx, cy), r0)
+        rim = [(cx + r0 * math.cos(a), cy - r0 * math.sin(a)) for a in np.linspace(0, 2 * math.pi, 96, False)]
+        frame = [(-20, -20), (WIDTH + 20, -20), (WIDTH + 20, HEIGHT + 20), (-20, HEIGHT + 20)]
+        mask = shape(t0, t1, O_GLOBE_MASK, poly(frame) + poly(rim), PAL["bg"], PAL["line"], LINE_PX)
         evs = [
             shape(
                 t0,
@@ -1533,13 +1548,16 @@ class Scene:
             ),
             shape(t0, t1, O_GLOBE, p["disc"], PAL["bg"], PAL["line"], LINE_PX),
         ]
-        if p["marine"]:  # round 8: under the land, which shapes its coasts; no border, so no hard edge
-            evs.append(shape(t0, t1, O_GLOBE, p["marine"], PAL["accent"], alpha="60"))
+        # round 8: under the land, which shapes its coasts; no border, so no hard edge. Round 9: fading
+        # nested caps with soft edges, so it reads as the ocean's area, not a stamped disc
+        for path, alpha in p["marine"]:
+            if path:
+                evs.append(shape(t0, t1, O_GLOBE, path, PAL["accent"], alpha=alpha, blur=MARINE_BLUR))
         evs.append(shape(t0, t1, O_GLOBE, p["land"], PAL["bg"], PAL["line"], 1.5))
         for key_, alpha in (("country", p["country_alpha"]), ("state", "00")):
             if p[key_]:
                 evs.append(shape(t0, t1, O_GLOBE, p[key_], PAL["accent"], PAL["line"], 1.5, alpha))
-        return evs
+        return [*evs, mask]
 
     def _tag_events(self) -> list[str]:
         """THEORY, fixed, while a theory subject is shown."""
@@ -1896,7 +1914,8 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
     caps = caption_rects(captions)
     for _, _, c in caps:
         assert c[3] <= constants.SAFE_BOTTOM_PX, f"{where}: caption below the safe zone: {c}"
-    texts = [e for e in over.splitlines() if e.startswith("Dialogue:") and "\\p1" not in e]
+    drawn = [e for e in over.splitlines() if e.startswith("Dialogue:")]
+    texts = [e for e in drawn if "\\p1" not in e]
     tags = [
         (secs(e.split(",")[1]), secs(e.split(",")[2]), r, "THEORY")
         for e in texts
@@ -1937,14 +1956,18 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
                 for name, found in (("label", labels), ("number", numbers))
                 for e, r in found
             ]
+        if sc.locate:
+            check_globe(sc, drawn, boxes, where)
         for k, cam in sc.cams.items():
             t = k / FPS
-            live = [(r, name) for a, b, r, name in boxes if a <= t < b]
-            if not live or sc.globe_on(t):
+            if sc.globe_on(t):
                 continue
+            live = [(r, name) for a, b, r, name in boxes if a <= t < b]
             wide = sc.shot_at(k).kind == "wide"
             for m, inst, s in shown_subjects(sc, t):
                 parts = silhouette(m, inst, s, cam)
+                out = next((p for p in parts if not in_safe_x(p)), None)
+                assert out is None, f"{where}: {m.id} {out} leaves the safe frame at {t:.2f}s"
                 whole = wide and can_move(m, t)
                 for r, name in live:
                     if name == "caption":
@@ -1956,16 +1979,71 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
                         assert not any(overlaps(p, r) for p in parts), (
                             f"{where}: {name} {r}: {m.id} hides behind it at {t:.2f}s"
                         )
-    drawn = [e for e in over.splitlines() if e.startswith("Dialogue:")]
     for sc in scenes:
         check_calendars(sc, drawn, where)
+    for e in under.splitlines():
+        if e.startswith(f"Dialogue: {U_TRAIL},"):
+            out = next((b for b in subpath_boxes(e) if not in_safe_x(b)), None)
+            assert out is None, (
+                f"{where}: a trail {out} leaves the safe frame at {secs(e.split(',')[1]):.2f}s"
+            )
     check_lines(scenes, under, over, line_boxes, where)
+
+
+def in_safe_x(r: Rect) -> bool:
+    """Round 9: whether a box is inside the safe x range, X_RANGE (1 px of rounding allowed)."""
+    return X_RANGE[0] - 1 <= r[0] and r[2] <= X_RANGE[1] + 1
+
+
+def subpath_boxes(e: str) -> list[Rect]:
+    """The box of each subpath of a drawing event."""
+    out = []
+    for sub in e.split("\\p1}", 1)[1].split("{")[0].split("m ")[1:]:
+        nums = [float(v) for v in re.findall(r"-?[\d.]+", sub)]
+        out.append((min(nums[0::2]), min(nums[1::2]), max(nums[0::2]), max(nums[1::2])))
+    return out
+
+
+def check_globe(sc: Scene, drawn: list[str], boxes: list, where: str) -> None:
+    """Round 9: in every globe frame, read from its drawn layers, the globe (everything on O_GLOBE,
+    trimmed to the mask's window, its outline included) meets no text box shown with it."""
+    g0, g1 = sc.locate[1]
+    mine = [
+        e
+        for e in drawn
+        if "\\p1}" in e
+        and O_GLOBE <= int(e.split(",")[0].split()[1]) <= O_GLOBE_MASK
+        and secs(e.split(",")[1]) < g1
+        and g0 < secs(e.split(",")[2])
+    ]
+    for k, _, _ in frame_spans(g0, g1):
+        t = k / FPS
+        live = [e for e in mine if secs(e.split(",")[1]) <= t < secs(e.split(",")[2])]
+        box = union([path_box(e) for e in live if e.startswith(f"Dialogue: {O_GLOBE},")])
+        for e in (e for e in live if e.startswith(f"Dialogue: {O_GLOBE_MASK},")):
+            window = pad(union(subpath_boxes(e)[1:]), LINE_PX)  # the first subpath covers the frame
+            box = (
+                max(box[0], window[0]),
+                max(box[1], window[1]),
+                min(box[2], window[2]),
+                min(box[3], window[3]),
+            )
+        hit = next(((r, name) for a, b, r, name in boxes if a <= t < b and overlaps(box, r)), None)
+        assert hit is None, f"{where}: the globe {box} meets {hit[1]} {hit[0]} at {t:.2f}s"
+
+
+def union(boxes: list[Rect]) -> Rect:
+    return (
+        min(b[0] for b in boxes),
+        min(b[1] for b in boxes),
+        max(b[2] for b in boxes),
+        max(b[3] for b in boxes),
+    )
 
 
 def path_box(e: str) -> Rect:
     """The box of a drawing event's points."""
-    nums = [float(v) for v in re.findall(r"-?[\d.]+", e.split("\\p1}", 1)[1].split("{")[0])]
-    return min(nums[0::2]), min(nums[1::2]), max(nums[0::2]), max(nums[1::2])
+    return union(subpath_boxes(e))
 
 
 def holds(outer: Rect, r: Rect) -> bool:
