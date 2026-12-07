@@ -30,7 +30,15 @@ def world() -> dict:
 
 
 def _arrays(feature: dict) -> list[np.ndarray]:
-    return [np.array(r, np.float64).reshape(-1, 2) / 10 for r in feature["rings"]]
+    """The feature's rings in degrees. A ring round a pole (Antarctica) loses its seam: the points on the
+    180 meridian and the pole, which would draw a straight line from the pole out to the coast."""
+    out = []
+    for r in feature["rings"]:
+        ring = np.array(r, np.float64).reshape(-1, 2) / 10
+        if (np.abs(ring[:, 1]) >= 89.9).any():
+            ring = ring[(np.abs(ring[:, 0]) < 180) & (np.abs(ring[:, 1]) < 89.9)]
+        out.append(ring)
+    return out
 
 
 def find(place: str) -> dict:

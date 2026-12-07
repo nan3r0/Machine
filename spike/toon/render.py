@@ -115,8 +115,9 @@ RING_PTS = 24  # an outlined ellipse as a closed polyline of this many points
 # round 8: an expanding ring (ripples, a spread) is a RING_W px line under the sprites, RING_N to a source
 # evenly spaced, fading through RING_FADES (ASS alpha) as it grows; it grows only as far as the room its
 # source has (frame edges, text boxes, half the way to the next source, RING_GAP px short), so a ring is
-# never cut and rings never stack. Ripples: RIPPLE_N spots on the water, RIPPLE_RX world px at most
-RING_W, RING_N, RING_GAP, RING_FADES = 2, 3, 12, ("20", "60", "A0")
+# never cut and rings never stack. Ripples: at the ends of what floats (else RIPPLE_N spots), at most
+# RIPPLE_RX world px
+RING_W, RING_N, RING_GAP, RING_FADES = 2, 3, 12, ("20", "60", "A0", "D8")
 RIPPLE_N, RIPPLE_RX, RIPPLE_RY, RIPPLE_S = 3, 130.0, 0.18, 2.4
 SPREAD_R, SPREAD_S = 1.9, 1.8  # a spread ring's largest radius x the subject's height; cycle s
 FIT_PAD = 40  # Scene.fit keeps the laid-out subjects this far under their top line, for pulse and bob
@@ -1460,8 +1461,18 @@ class Scene:
         t, cam = k / FPS, self.cams[k]
         if self.globe_on(t) or self.spec["particles"] != "ripples":
             return []
+        # round 8: the rings are under the sprites, so they start at the ends of whatever floats (its
+        # wake); with nothing afloat, RIPPLE_N spots spread over the water
+        ends = [
+            body_rect(m, inst, s, WIDE)[side]  # WIDE: world px
+            for m in self.members
+            if m.place == "on_water"
+            for i, inst in enumerate(m.insts)
+            if (s := state(m, i, t)) is not None
+            for side in (0, 2)
+        ]
         full = X_RANGE[1] - X_RANGE[0]
-        spots = [X_RANGE[0] + full * (j + 0.5) / RIPPLE_N for j in range(RIPPLE_N)]
+        spots = ends or [X_RANGE[0] + full * (j + 0.5) / RIPPLE_N for j in range(RIPPLE_N)]
         u = (t - self.a) / RIPPLE_S
         src = [
             (cam(x, WATER_Y), RIPPLE_RX * cam.z, 0.1 * RIPPLE_RX * cam.z, u + j / 7)

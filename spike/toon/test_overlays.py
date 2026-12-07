@@ -602,6 +602,25 @@ def test_counter_label_never_repeats_the_headline() -> None:
     assert paint[1].label == "" and paint[4].label == "ROCKS MOVING AT ONCE"  # UP TO is dropped
 
 
+@pytest.mark.parametrize(("spec_name", "gone", "shapes"), CASES[1:])
+def test_ripples_show_beside_floating_subjects(spec_name: str, gone: tuple, shapes: tuple) -> None:
+    """Round 8: the rings sit under the sprites, so a ripple centred under the larger ship's hull would
+    never show. Ripples start at the ends of whatever floats, and fade almost out before they vanish."""
+    assert int(render.RING_FADES[-1], 16) >= 0xD0
+    for sc in (s for s in built(spec_name, gone, shapes)[0] if s.spec["particles"] == "ripples"):
+        for k in sorted(sc.cams)[::5]:
+            cam = sc.cams[k]
+            hulls = [
+                render.body_rect(m, i, s, cam)
+                for m in sc.members
+                if m.place == "on_water"
+                for n, i in enumerate(m.insts)
+                if (s := render.state(m, n, k / FPS))
+            ]
+            for cx, _, _, _, _ in sc._ripples(k):
+                assert not any(h[0] + 1 < cx < h[2] - 1 for h in hulls), f"a ripple under a hull at {k}"
+
+
 def straight_runs(path: str) -> list[float]:
     """Lengths of the straight runs (direction within 3 degrees) along every subpath of a drawing."""
     runs = []
@@ -626,6 +645,20 @@ def test_globe_ocean_highlight_has_no_straight_cut_edge() -> None:
     info = globe.find("South Pacific Ocean")
     lon, lat, _ = info["target"]
     assert -170 <= lon <= -100 and -45 <= lat <= -15, f"centred on {lon:.0f}, {lat:.0f}"
+    places = [
+        s["locate"]["place"]
+        for name in ("sample-65s.spec.json", "paint-demo.spec.json")
+        for s in render.load_spec(name)[0]["scenes"]
+        if "locate" in s
+    ]
+    # every lit country: Antarctica's pole seam drew a spoke from the pole. States and a country lit
+    # under its state keep their real straight borders (California and Nevada, the 49th parallel)
+    for place in places:
+        p_info = globe.find(place)
+        for u in (globe.COUNTRY_AT, globe.ZOOM_AT, globe.GLOBE_S):
+            p = globe.paths(p_info, u, render.FOCUS)
+            if p_info["kind"] == "country":
+                assert max(straight_runs(p["country"])) <= 60, f"{place}: a straight edge at {u}"
     for u in (globe.COUNTRY_AT, globe.ZOOM_AT, globe.GLOBE_S):
         path = globe.paths(info, u, render.FOCUS)["marine"]
         assert path, f"no highlight at {u}"
