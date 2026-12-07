@@ -26,8 +26,9 @@ Code commits:
 - 4d1c94b: 3 and 4
 - d839785: 2 and D
 - 152742b: calendar placements in results.json
+- 2b9a794: ripples at the ends of what floats, a fourth fade step, Antarctica's pole seam
 
-The final commit records `freeze.sha` = 152742b with this handoff. After it, the dry run exits 0 with freeze ok.
+The final commit records `freeze.sha` = 2b9a794 with this handoff. After it, the dry run exits 0 with freeze ok.
 
 Push: `git push origin spike/p3d-toon-r8:spike/p3d-toon`. This is a fast-forward of `spike/p3d-toon`.
 
@@ -40,10 +41,10 @@ All changes are in `spike/toon/`: render.py, globe.py and test_overlays.py.
 - Ripples and spread rings now share one rule (`fading_rings`, `ring_events`):
   - three rings to a source, evenly spaced;
   - each a 2 px line (`RING_W`, under `LINE_PX` 3);
-  - they fade through three alpha steps as they grow;
+  - they fade through four alpha steps as they grow, the last nearly clear (`D8`), so a ring fades out before it wraps;
   - they are drawn on a new under layer `U_RING`, so they sit behind the sprites.
 - Each ring grows only as far as its source's room: the frame edges, every line-cut box (captions, headline, label, THEORY) and half the way to the next source, 12 px short. So a ring is never cut and rings of different sources never overlap.
-- Ripples come from 3 evenly spaced spots on the water, not 4 random ones.
+- Ripples start at the bow and stern of each floating subject, following it, like a wake. Centred under the larger hull they would never show, since they sit under the sprites. With nothing afloat they use 3 evenly spaced spots, not 4 random ones. Seen in a keyed preview of B scene 1: thin rings at both ends of the ship.
 - The spread glow and the old 6 to 8 px strokes are gone; `glow()` is deleted.
 - `check_lines` reads `U_RING`.
 
@@ -60,9 +61,11 @@ All changes are in `spike/toon/`: render.py, globe.py and test_overlays.py.
 
   Those segments run 40 to 112 degrees and project as straight chords, and the 1.5 px border drew them as hard lines. The target, a vertex mean, sat at about 53 S. That is the "wrong area".
 - An ocean now lights up as a cap round its area-weighted middle (`globe.ocean_cap`, about 136 W and 32 S, radius 36 degrees, holding 60% of the area). It has no border and is drawn under the land, so the coasts shape it.
-- Countries and states are unchanged.
+- Countries and states keep their outline fills.
+- Found in a check across every spec's globe: Antarctica (B scene 5) has a seam along the 180 meridian to the pole. At full zoom it drew a straight spoke of about 77 px from the pole to the coast. A ring round a pole now drops its 180-meridian and pole points.
+- The test checks the ocean highlight and every lit country at 3 moments, full zoom included. States keep their real straight borders, such as California and Nevada.
 
-**3, bigger subjects: fixed (1.46 to 1.5 times).**
+**3, bigger subjects: partly fixed.** The cap-bound scenes are 1.46 to 1.5 times larger. Two scenes are limited by something else, listed below.
 - The caps grew: `SUBJECT_MAX_H` from 0.3 to 0.45 of the zone (314 px), and `SUBJECT_MAX_W` from 0.6 to 0.85 of the width (765 px).
 - `FIT_FILL` went from 0.85 to 0.95.
 - Side by side cannot hold this: a 1.4 times ship and hydrophone need 1184 px. So a pair with one member over the ground or waterline (`UPPER`) and one under it is staggered:
@@ -71,8 +74,11 @@ All changes are in `spike/toon/`: render.py, globe.py and test_overlays.py.
   - both take the larger place height, so the sensor never outgrows the ship.
 - Results with the keyed shapes (`REAL_ASPECT`):
   - B scenes 1, 4 and 5: ship 306 x 765 (was 210 x 524), hydrophone 314 x 396 (was 210 x 264);
-  - PA scene 1: ridge 314 x 522 (was 106 x 176), rocks 93 tall (were 74);
+  - PA scene 1: ridge 314 x 522 (was 106 x 176). The rocks are 93 tall (were 74, so 1.26 times), limited by the slide room for three sliders in a row.
   - PA scene 3: rock 314 tall (was 210), UFO 314.
+  - PA scene 4: camera 314 (was 115); rocks 93 (were 81, so 1.15 times), the same slide-room limit.
+  - B scene 2: hydrophones and ship 171 (were 170), unchanged. It is a counter scene: its zone (780 to 1169) holds the pair at about 170, so 1.4 times cannot fit under the number. Letting the zone start under the number now that 'APART' is dropped would give about 1.16 times; not done.
+  - B scene 3 (four members): the submarine is 314 (was 210); the in-water three are unchanged at 172, split three ways across the width.
 - B scene 1's ship was squashed by the old centre calendar (page y 475 to 725 on the ship's top at 616), not by the headline. The calendar moved (item 2 and D).
 
 **4, THEORY: fixed.**
@@ -112,6 +118,7 @@ All changes are in `spike/toon/`: render.py, globe.py and test_overlays.py.
 
 ## Decisions made
 - **Staggered pairs replace round 7's side by side** for one-upper and one-lower pairs: side by side caps the ship at about 227 px. Two members in the same band still stand side by side, and three or more still split by place. The owner should confirm the look: the hydrophone stands below and right of the ship, sharing some x, 30 px under its hull.
+- **"One column" threshold:** the group test asks single-instance pairs to have centres at least 0.2 of the layout width apart. It was first written as 0.25. The glyph case (a 765 px ship, a 522 px glyph hydrophone) sits at 223 px, just under 0.25, so I lowered it to 0.2 (180 px). Rows of instances (PA 1 and 4) are exempt, since a row spans the width anyway.
 - **FIT_FILL 0.95 for every scene:** the owner asked to "use the lower half better". Lone heroes fill more too.
 - **The calendar goes where it fits, not always top right.** D overrides item 2's "top right": B 1997 lands bottom right beside the hydrophone, because the zoomed ship fills the top. Order of preference: largest scale, then highest, then right.
 - **The ocean highlight is a cap, not the ocean's outline.** A wobbly edge was tried and dropped (see below). The land masks it at the coasts, but in open ocean its edge is a smooth arc.
@@ -156,13 +163,19 @@ All changes are in `spike/toon/`: render.py, globe.py and test_overlays.py.
 - None else.
 
 ## Evidence
-- `pytest spike/toon/test_overlays.py`: 71 passed, about 130 s.
-  - Before each group's code, its new tests failed. For example: the ship was 222 px against 294; the label test failed on 'APART'; the globe was centred on (-131, -53); `rings_at`, `cuts_at`, `calendars` and `O_CAL_TEXT` were missing.
+- `pytest spike/toon/test_overlays.py`: 74 passed, about 125 s.
+  - Seen failing on behaviour before the code:
+    - label: 'APART' was still shown;
+    - globe: the centre was (-131, -53);
+    - size: the ship was 222 px against 294;
+    - ripples: a ripple sat under a hull;
+    - Antarctica: run with the fix stashed, it fails with "Antarctica: a straight edge at 3.4", and passes with it.
+  - Weaker evidence: the ring, THEORY and calendar tests were written before their code but not run in between, so their first failure would only have been the missing names (`rings_at`, `tag_rect`, `calendars`, `O_CAL_TEXT`). Their check-catches tests (`test_check_catches_a_subject_behind_the_theory_tag`, `test_check_catches_a_calendar_on_a_subject`) show that the checks fire on a bad placement. No mutation runs were done this round.
 - `ruff check` and `ruff format --check` on render.py, globe.py and test_overlays.py: clean.
 - Dry run `python -m spike.toon.render out/dry-r8 --dry`:
   - PA and B pass every check; coverage: 13 scenes;
   - before the freeze commit only the freeze diff failed; after it, exit 0 with freeze ok.
 - Previews viewed with the r7 keyed sprites (`spike.toon.preview`):
-  - B at 3.9, 5.5, 9, 16 and 44 s;
+  - B at 0.8, 1.6, 3.9, 5.5, 9, 16 and 44 s;
   - PA at 5, 28, 30, 49 and 50.5 s.
 - No FFmpeg or torch was installed, and Flux was not called.
