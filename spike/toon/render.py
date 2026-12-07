@@ -80,7 +80,7 @@ APPEAR_S = 0.4
 ENTERS = {"fall": 1.0, "rise": 1.2}  # motions that bring a subject in from off frame, and their s
 SLIDES = ("slide", "shove")  # every slide goes left to right, so trails run to the left
 SLIDE_ROOM = 0.3  # share of its span a sliding member leaves free on its right, to slide into
-EDGE_PX = 30  # a slider stops with its front edge this far inside the frame
+EDGE_PX = 30  # round 9: a slider stops with its front edge this far inside X_RANGE, not the frame edge
 TRAIL_W, TRAIL_TAPER, TRAIL_LEAD = 0.14, 0.5, 0.25  # x height; tail width share; follow lead x width
 CRACK_GROW_S, CRACK_DROP_S, CRACK_TILT = 0.8, 1.4, 0.45
 # trails are PAL["trail"], a groove with line edges (a solid dark band merged with the rock's outline);
@@ -89,6 +89,7 @@ ICE_GLINT, ICE_ALPHA = "FFFFFF", "60"
 ICE_X = (-200.0, WIDTH + 200.0)
 ICE_PANEL_MIN, ICE_JITTER, ICE_COLLAR = 180.0, 18.0, 0.07  # collar height x instance height
 SHAKE_PX = 5
+DRIFT_X = 0.12  # a drift's sway either way, x the instance's height (less where X_RANGE is closer)
 MOVE_EPS, CAM_EPS, STILL_LOOKBACK_S = 0.5, 1.0, 0.5
 LINE_PX = 3
 # round 3: the number is the focus of a fact scene, big and centred under the headline; the art of a
@@ -159,7 +160,8 @@ SHADOW_W = 1.3  # a standing subject's shadow width x its foot width
 SHADOW_PLACES = ("horizon", "ground", "on_water")
 THEORY_POS, THEORY_SIZE = (790, 530), 46
 # round 9: the globe zoomed over the headline, so it zooms inside a round window (Scene.globe_view) that
-# fills the space between the headline and the caption band, LINE_CLEAR px clear; an ocean's highlight
+# fills the space between the headline (or a counter shown with it) and the caption band, LINE_CLEAR px
+# clear; an ocean's highlight
 # edges blur this many px
 MARINE_BLUR = 16
 STRIP_N, STRIP_GAP_S = 8, 0.25
@@ -511,11 +513,12 @@ def slide_time(m: Member, t: float) -> float:
 
 
 def set_speed(m: Member, end: float) -> None:
-    """A slider's speed: its closest instance to the right edge reaches it at the scene's end, so the
-    trail is as long as the room allows and the subject never stops early."""
+    """A slider's speed: its closest instance to the safe range's right end reaches it at the scene's end,
+    so the trail is as long as the room allows and the subject never stops early (round 9: it ran to
+    the frame edge, its trail with it, past X_RANGE)."""
     moving_s = slide_time(m, end)
     if moving_s > 0:
-        room = min(WIDTH - EDGE_PX - m.width(i) / 2 - i.x for i in m.insts)
+        room = min(X_RANGE[1] - EDGE_PX - m.width(i) / 2 - i.x for i in m.insts)
         m.speed = max(0.0, room) / moving_s
 
 
@@ -568,7 +571,9 @@ def state(m: Member, k: int, t: float) -> State | None:
         if motion == "appear":
             scale = ease(u / APPEAR_S) * (1 + 0.08 * math.sin(math.pi * min(1.0, u / APPEAR_S)))
         elif motion == "drift":
-            dx += 0.12 * inst.height * math.sin(2 * math.pi * (u / 4 + ph))
+            # round 9: no further than the instance's room in X_RANGE, so a drift never leaves the safe frame
+            room = min(inst.x - X_RANGE[0], X_RANGE[1] - inst.x) - m.width(inst) / 2
+            dx += max(0.0, min(DRIFT_X * inst.height, room)) * math.sin(2 * math.pi * (u / 4 + ph))
         elif motion == "bob":
             dy = 6 * math.sin(2 * math.pi * (u / 1.6 + ph))
             rot = 0.035 * math.sin(2 * math.pi * (u / 2.1 + ph))
@@ -588,7 +593,12 @@ def state(m: Member, k: int, t: float) -> State | None:
             if u >= CRACK_GROW_S:
                 v = ease((u - CRACK_GROW_S) / CRACK_DROP_S)
                 piece = (CRACK_TILT * v, v * min(inst.height * 1.1, m.drop_max))
-    return State(inst.x + dx, inst.y + dy, scale, rot, tone, crack, piece)
+    out = State(inst.x + dx, inst.y + dy, scale, rot, tone, crack, piece)
+    # round 9: a motion never carries the body (or its crack piece) past X_RANGE: a pulse at the edge
+    # grows inward
+    x0, _, x1, _ = union(silhouette(m, inst, out, WIDE))
+    out.x += max(0.0, X_RANGE[0] - x0) - max(0.0, x1 - X_RANGE[1])
+    return out
 
 
 def moving(m: Member, t: float, dt: float = 0.3) -> bool:
@@ -1156,7 +1166,9 @@ class Scene:
             g0 = max(a, times["locate"] - globe.highlight_at(info))
             span = (g0, min(b, g0 + globe.GLOBE_S))
             self.locate = (info, span)
-            top = max((r[3] for r in self.head_rects), default=0.0) + LINE_CLEAR
+            # under every text shown with it: the headline, and a counter that shows before it ends
+            above = self.head_rects + (self.counter_cuts if self.counter and self.counter_t < span[1] else [])
+            top = max((r[3] for r in above), default=0.0) + LINE_CLEAR
             r0 = min(globe.R0, (CAPTION_BAND[0] - top) / 2 - LINE_PX)
             self.globe_view = (FOCUS[0], (top + CAPTION_BAND[0]) / 2, r0)
         self.dates = [d for d in times.get("dates", []) if not self.counter or d[2] < self.counter_t]
@@ -1217,13 +1229,16 @@ class Scene:
     def clear(self, cam: Cam, t: float) -> bool:
         """Whether, through `cam`, no shown subject's centre box is in the caption zone, no subject (crack
         piece included) meets the headline and, in a counter scene, none is behind the number or its
-        label; and the waterline runs through no box the lines stop at. A subject entering from off frame
-        is free."""
+        label; the waterline runs through no box the lines stop at; and (round 9) every shown subject and
+        trail is inside the safe x range. A subject entering from off frame is free."""
         if self.water and any(r[1] < cam(0, WATER_Y)[1] < r[3] for r in self.cuts_at(t)):
             return False
         tag = [self.tag_rect] if self.tag_on(t) else []
         for m, inst, s in shown_subjects(self, t):
             r = body_rect(m, inst, s, cam)
+            groove = [(x, y, x, y) for x, y in (cam(*p) for p in trail_pts(m, inst, t))]
+            if not all(in_safe_x(p) for p in silhouette(m, inst, s, cam) + groove):
+                return False
             if overlaps(centre_box(r), CAPTION_ZONE) or (
                 self.counter and overlaps(r, (0.0, 0.0, WIDTH, self.top_line))
             ):
@@ -1624,16 +1639,27 @@ class Scene:
         return (x0 + num_w / 2, y), (x0 + num_w + ROW_GAP + label_w / 2, y), size
 
 
-def trail(m: Member, i: int, t: float, cam: Cam) -> str:
-    """The groove a ground slider leaves: from its foot's back edge at the start to under its foot now,
-    so the visible length is the distance slid, tapered toward the old end."""
-    inst, dx = m.insts[i], slide_dx(m, t)
-    if dx < 1 or state(m, i, t) is None:
-        return ""
+def trail_pts(m: Member, inst: Inst, t: float) -> list[Pt]:
+    """The groove a shown ground slider leaves, in world px (none yet: empty): from its foot's back edge at
+    the start to under its foot now, so the visible length is the distance slid, tapered toward the old
+    end."""
+    dx = slide_dx(m, t)
+    if m.place != "ground" or dx < 1:
+        return []
     foot, half = m.foot(inst), max(6.0, TRAIL_W * inst.height / 2)
     tail, head, y = inst.x - foot / 2, inst.x + dx - foot / 4, inst.y - half
-    pts = [(tail, y - half * TRAIL_TAPER), (head, y - half), (head, y + half), (tail, y + half * TRAIL_TAPER)]
-    return poly([cam(*p) for p in pts])
+    return [
+        (tail, y - half * TRAIL_TAPER),
+        (head, y - half),
+        (head, y + half),
+        (tail, y + half * TRAIL_TAPER),
+    ]
+
+
+def trail(m: Member, i: int, t: float, cam: Cam) -> str:
+    # round 9: none while the subject enters from off frame, like the subject itself (shown_subjects)
+    pts = trail_pts(m, m.insts[i], t) if state(m, i, t) is not None and not entering(m, t) else []
+    return poly([cam(*p) for p in pts]) if pts else ""
 
 
 def rot2(r: float) -> np.ndarray:
@@ -1803,12 +1829,17 @@ def centre_box(r: Rect) -> Rect:
     return r[0] + w, r[1] + h, r[2] - w, r[3] - h
 
 
+def entering(m: Member, t: float) -> bool:
+    """Whether `m` is still entering from off frame (a fall, a rise) at `t`."""
+    seg = m.seg_at(t)
+    return seg is not None and seg[1] in ENTERS and t - seg[0] < ENTERS[seg[1]]
+
+
 def shown_subjects(sc: Scene, t: float) -> list[tuple[Member, Inst, State]]:
     """The instances shown at `t`, but not those still entering from off frame (a fall, a rise)."""
     out = []
     for m in sc.members:
-        seg = m.seg_at(t)
-        if seg is not None and seg[1] in ENTERS and t - seg[0] < ENTERS[seg[1]]:
+        if entering(m, t):
             continue
         out += [(m, inst, s) for i, inst in enumerate(m.insts) if (s := state(m, i, t)) and s.scale > 0.01]
     return out
@@ -1908,7 +1939,9 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
     - no subject meets the headline, in any frame;
     - in a counter scene the number never meets its label, and no subject is behind either;
     - no backdrop line crosses a caption, a headline, a counter's label or number, or THEORY (check_lines);
-    - a calendar sits in free space (check_calendars).
+    - round 9: every shown subject and trail stays inside the safe x range, X_RANGE, in every frame;
+    - round 9: the globe meets no text box shown with it, at any zoom step (check_globe);
+    - a calendar sits in free space and shows one whole date every frame (check_calendars).
     Ground, water and filled particles under the text are fine; a subject entering from off frame is free."""
     assert "\\clip(" not in under + over, f"{where}: a clip cuts the art inside the frame"
     caps = caption_rects(captions)
@@ -1956,8 +1989,6 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
                 for name, found in (("label", labels), ("number", numbers))
                 for e, r in found
             ]
-        if sc.locate:
-            check_globe(sc, drawn, boxes, where)
         for k, cam in sc.cams.items():
             t = k / FPS
             if sc.globe_on(t):
@@ -1979,6 +2010,8 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
                         assert not any(overlaps(p, r) for p in parts), (
                             f"{where}: {name} {r}: {m.id} hides behind it at {t:.2f}s"
                         )
+        if sc.locate:
+            check_globe(sc, drawn, boxes, where)
     for sc in scenes:
         check_calendars(sc, drawn, where)
     for e in under.splitlines():
@@ -1991,8 +2024,9 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
 
 
 def in_safe_x(r: Rect) -> bool:
-    """Round 9: whether a box is inside the safe x range, X_RANGE (1 px of rounding allowed)."""
-    return X_RANGE[0] - 1 <= r[0] and r[2] <= X_RANGE[1] + 1
+    """Round 9: whether a box is inside the safe x range, X_RANGE (1 px of rounding allowed), or wholly
+    above or below the frame, where nothing of it shows."""
+    return X_RANGE[0] - 1 <= r[0] and r[2] <= X_RANGE[1] + 1 or r[3] <= 0 or r[1] >= HEIGHT
 
 
 def subpath_boxes(e: str) -> list[Rect]:
