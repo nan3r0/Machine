@@ -287,6 +287,7 @@ Specialist reviews: security for p4-youtube and p4-daily-workflow. No visual QA:
 | p4e-batch-split | done (PR #280; contracts #278, PLAN.md #279) | Workflow A twice a week, 4 scripts each, due 3 days after the run; security review (workflow and batch.py) |
 | p4e-writer-timeout | done (PR #284; plan #283) | M2 writer timeouts: writer thinking level low, one timing log line per Gemini attempt, honest retry-timeout message; security review (gemini.py) |
 | p5-hashtags | done, merged 2026-12-07 (PR #300; plan `.harness/handoffs/p5-hashtags-plan.md`, task `.harness/tasks/phase5/00_hashtags.yaml`) | visible hashtag line (#Shorts plus 3 from tags) in the YouTube description and the approval PR body; security review (youtube.py, batch.py) |
+| p3e-pauses | done, merged 2026-12-07 (PR #311; fix PR #312; plan `.harness/handoffs/p3e-pauses-plan.md`, revision 2026-12-07) | one Kokoro call per narration with sentence pauses spliced at sentence-end tokens; length model counts the same pauses; security review (validate.py, kokoro.py) |
 
 ## Phase 4b module order
 
