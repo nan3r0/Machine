@@ -312,6 +312,7 @@ Assumed by Claude (owner can overrule):
 - 2026-12-05: Owner retired stock b-roll (Pexels and Pixabay), which D10 had deferred: real footage clashes with the painted look, paintings and diagrams cover every script type, and it would add an API key and a credit line per video. PLAN.md no longer lists it.
 - 2026-12-05: Owner confirmed the flags of scripts PR #286 read well on the GitHub mobile app, so R13.5 is met under its reworded text (run 47451416305). Phase 2 is closed.
 - 2026-12-05: Owner goal for Phase 6: use the daily shorts (TikTok and YouTube Shorts) to build an audience, then publish standalone long-form YouTube videos of 10 minutes or more, one story per video, written and animated as a deep dive, not compilations of shorts. To plan in Phase 6: a long video is about 9 times a short in voice, render time and Flux drawings and needs several writer calls, so the cadence (likely weekly) must fit the free limits.
+- 2026-12-07: Owner approved sentence pauses: Kokoro ran a question straight into the next sentence, so the voice speaks each sentence on its own and adds 0.35 s of silence after it, 0.6 s after a `?` or `!`, none after the last (starting values; the owner picks by ear in p3e-pause-audition). The predicted length adds the same pauses (plan `.harness/handoffs/p3e-pauses-plan.md`).
 
 ## 8. Open questions
 

@@ -48,6 +48,12 @@ SPEECH_RATE_TOLERANCE = 0.4
 # tests/script/test_validate_length.py.
 SPEECH_SYLLABLES_PER_MIN = 253.5
 SPEECH_FULL_STOP_PAUSE_S = 0.0
+# Silence the voice inserts after each sentence end that more speech follows, because Kokoro alone
+# runs sentences together (owner, 2026-12-07; p3e-pauses-plan.md). A sentence ending in "?" or "!"
+# gets the longer one; nothing follows the last sentence. Starting values until the owner picks by
+# ear (p3e-pause-audition); predicted_seconds adds them to the syllable time.
+SPEECH_SENTENCE_PAUSE_S = 0.35
+SPEECH_QUESTION_PAUSE_S = 0.6
 
 # Format (PLAN.md section 4): every video is over a minute. (min, max) seconds, words and syllables.
 # TIKTOK_WORDS is TIKTOK_SECONDS at SPEECH_WPM, rounded inwards: 62 s * 148 / 60 = 152.9 -> 153,
@@ -55,10 +61,11 @@ SPEECH_FULL_STOP_PAUSE_S = 0.0
 TIKTOK_SECONDS = (62.0, 90.0)  # PLAN.md section 4: target about 65 s, accepted 62 to 90 s
 TIKTOK_WORDS = (153, 222)
 TARGET_WORDS = 160  # the 65 s target at SPEECH_WPM: 65 s * 148 / 60 = 160.3 -> 160
-# A size guide for the writer: TIKTOK_SECONDS and 65 s at k = 60 / 253.5 = 0.2367 s a syllable
-# (no pause term), rounded inwards.
-TIKTOK_SYLLABLES = (262, 380)
-TARGET_SYLLABLES = 275
+# A size guide for the writer: TIKTOK_SECONDS and 65 s at k = 60 / 253.5 + 50 * 0.35 / 607
+# = 0.2655 s a syllable (the spike's two real scripts have 607 syllables and 50 sentence pauses,
+# none after a question), rounded inwards.
+TIKTOK_SYLLABLES = (234, 338)
+TARGET_SYLLABLES = 245
 
 # QA
 MAX_SILENCE_S = 1.5
