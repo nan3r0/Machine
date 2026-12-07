@@ -20,6 +20,7 @@ from pipeline import constants
 from pipeline.factcheck import exact, normalise, semantic
 from pipeline.schema import Flag, LineVerdict, Scene, Script, SourceFile
 from pipeline.script import gemini, generate, sources
+from pipeline.script.hashtags import hashtag_line
 
 log = logging.getLogger(__name__)
 
@@ -328,7 +329,8 @@ def _script_section(script: Script, source: SourceFile) -> str:
                 lines.append(f"- {facts[fact_id].text} {facts[fact_id].url}")
     lines.append(f"Loop line: {_code(script.loop_line)}")
     published = "\n".join([f"Title: {script.title}", f"Description: {script.description}",
-                           f"Tags: {', '.join(script.tags)}"])
+                           f"Tags: {', '.join(script.tags)}",
+                           f"Hashtags: {hashtag_line(script.tags)}"])
     return "\n".join(lines) + "\n\n" + _fenced(published)
 
 
@@ -349,7 +351,7 @@ def pr_body(
     scene number, reason); every left-out script with its reason; then per written script a heading
     naming its id, the hook, each scene's narration with the text and url of each fact it cites
     (each fact's text and url at most once per script, as plain text so the links work), the loop
-    line, and the title, description and tags verbatim together in one fenced code block.
+    line, and the title, description, tags and hashtag line verbatim together in one fenced code block.
 
     Model output never renders as Markdown (security review of p2-batch): every model-derived string
     (reasons, hook, narration, on_screen_text, loop line, title, description, tags) sits inside a

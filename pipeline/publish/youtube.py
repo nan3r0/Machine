@@ -19,6 +19,7 @@ from typing import Any
 from pipeline import constants
 from pipeline.schema import Script
 from pipeline.script import validate
+from pipeline.script.hashtags import hashtag_line
 
 _LOG = logging.getLogger(__name__)
 _EXCERPT_CHARS = 200
@@ -73,7 +74,8 @@ def upload(script: Script, video_path: Path) -> str:
        `Authorization: Bearer <access token>`, `Content-Type: application/json; charset=UTF-8`,
        `X-Upload-Content-Length: <file size>` and `X-Upload-Content-Type: video/mp4`, and the body
        {"snippet": {"title": title, "description": description + YOUTUBE_CREDIT_SEPARATOR +
-       YOUTUBE_CREDIT_LINE, "tags": tags, "categoryId": YOUTUBE_CATEGORY_ID},
+       YOUTUBE_CREDIT_LINE + YOUTUBE_CREDIT_SEPARATOR + hashtag_line(script.tags), "tags": tags,
+       "categoryId": YOUTUBE_CATEGORY_ID},
         "status": {"privacyStatus": YOUTUBE_PRIVACY, "selfDeclaredMadeForKids":
        YOUTUBE_MADE_FOR_KIDS, "containsSyntheticMedia": YOUTUBE_SYNTHETIC_MEDIA},
         "paidProductPlacementDetails": {"hasPaidProductPlacement":
@@ -159,7 +161,8 @@ def _start_session(script: Script, size: int, access: str, stored: list[str]) ->
         "snippet": {
             "title": script.title,
             "description": script.description + constants.YOUTUBE_CREDIT_SEPARATOR
-            + constants.YOUTUBE_CREDIT_LINE,
+            + constants.YOUTUBE_CREDIT_LINE + constants.YOUTUBE_CREDIT_SEPARATOR
+            + hashtag_line(script.tags),
             "tags": script.tags,
             "categoryId": constants.YOUTUBE_CATEGORY_ID,
         },
