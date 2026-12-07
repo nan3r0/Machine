@@ -951,10 +951,11 @@ class Scene:
         self.grid = spec.get("grid_rows", 0)
         self.counter = spec["counter_kind"] != "none"
         self.counter_t = times.get("counter", a + DELAY_S)
-        self.headline, self.counter_evs = statement(text, a, b), self._counter_events()
-        label = spec.get("counter_label", "").upper() if self.counter else ""
+        self.headline = statement(text, a, b)
+        self.label = counter_label(spec, self.headline)
+        self.counter_evs = self._counter_events()
         self.head_rects = [r for e in self.headline for r in text_rects(e)]
-        labels = [r for e in self.counter_evs if label and text_of(e) == label for r in text_rects(e)]
+        labels = [r for e in self.counter_evs if self.label and text_of(e) == self.label for r in text_rects(e)]
         self.cuts = [CAPTION_CUT] + [
             (r[0] - LINE_CLEAR, r[1] - LINE_CLEAR, r[2] + LINE_CLEAR, r[3] + LINE_CLEAR)
             for r in self.head_rects + labels
@@ -1357,7 +1358,7 @@ class Scene:
         if self.spec["counter_kind"] == "none":
             return []
         palette = overlays.Palette(PAL["accent"], PAL["line"], PAL["glow"] or PAL["bg"])
-        label = self.spec.get("counter_label", "").upper()
+        label = self.label
         num_pos, (label_pos, label_size) = COUNTER_POS, (COUNTER_LABEL_POS, COUNTER_LABEL_SIZE)
         if self.grid and label:
             num_pos, label_pos, label_size = self._counter_row(label)
@@ -1450,6 +1451,14 @@ def theory_tag(a: float, b: float) -> str:
         f"\\3c{ass_colour(PAL['ghost'])}\\bord0\\shad0}}"
     )
     return dialogue(a, b, TEXT_LAYER, block + "THEORY", CARD_STYLE)
+
+
+def counter_label(spec: dict, headline: list[str]) -> str:
+    """The counter's label in capitals, or "" when the headline already shows its whole phrase (owner,
+    round 8: 'HEARD 3,219+ KM APART' over a second 'APART')."""
+    label = spec.get("counter_label", "").upper() if spec["counter_kind"] != "none" else ""
+    heads = re.sub(r"[^\w ]", "", " ".join(text_of(e) for e in headline))
+    return "" if f" {label} " in f" {heads} " else label
 
 
 def statement(text_: str, a: float, b: float) -> list[str]:
@@ -1695,7 +1704,7 @@ def check_overlays(scenes: list[Scene], under: str, over: str, captions: str, wh
         line_boxes += heads
         if sc.counter:
             mine = [e for e in texts if sc.a <= secs(e.split(",")[1]) < sc.b]
-            label = sc.spec.get("counter_label", "").upper()
+            label = sc.label
             labels = [  # the headline can hold the same word, from the scene's start
                 (e, r)
                 for e in mine

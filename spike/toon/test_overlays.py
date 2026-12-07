@@ -94,8 +94,8 @@ def test_check_catches_a_line_through_a_caption() -> None:
 
 def test_check_catches_a_counter_label_on_a_subject_or_the_number() -> None:
     scenes, under, over, captions, _ = built("paint-demo.spec.json")
-    label = next(e for e in events(over) if shown_text(e) == "UP TO")
-    for y, match in ((950, "UP TO .* hides behind"), (600, "number .* meets its label")):
+    label = next(e for e in events(over) if shown_text(e) == "TRAVELED AS FAR AS")
+    for y, match in ((1000, "TRAVELED AS FAR AS .* hides behind"), (600, "number .* meets its label")):
         moved = re.sub(r"\\pos\((\d+),[\d.]+\)", rf"\\pos(\1,{y})", label)
         with pytest.raises(AssertionError, match=match):
             render.check_overlays(scenes, under, over.replace(label, moved), captions, "moved")
@@ -207,9 +207,9 @@ def test_grid_counter_label_sits_beside_the_number() -> None:
     label's old row. Other counter scenes keep the label under the number."""
     scenes, _, over, _, _ = built("sample-65s.spec.json")
     texts = [e for e in events(over) if "\\p1" not in e]
-    for sc in (s for s in scenes if s.counter):
+    for sc in (s for s in scenes if s.counter and s.label):
         mine = [e for e in texts if sc.counter_t - 1 / FPS <= render.secs(e.split(",")[1]) < sc.b]
-        label = next(e for e in mine if shown_text(e) == sc.spec["counter_label"].upper())
+        label = next(e for e in mine if shown_text(e) == sc.label)
         (lx0, ly0, lx1, ly1) = render.text_rects(label)[0]
         numbers = [r for e in mine if "\\move(" in e for r in render.text_rects(e)]
         if not sc.grid:
@@ -277,7 +277,7 @@ def headline_rects(sc: render.Scene) -> list[render.Rect]:
 
 
 def label_boxes(sc: render.Scene, over: str) -> list[tuple[float, float, render.Rect, str]]:
-    label = sc.spec.get("counter_label", "").upper()
+    label = sc.label
     return [
         (sc.counter_t, sc.b, r, "label")
         for e in events(over)
@@ -451,3 +451,23 @@ def test_check_catches_a_caption_on_a_moving_edge() -> None:
     assert not render.overlaps(render.centre_box((x0, y0, x1, y1)), cap)
     with pytest.raises(AssertionError, match="caption .* covers iceberg"):
         render.check_overlays(scenes, under, over, one, "edge")
+
+
+# ---------- round 8: rings, calendar, larger subjects, theory tag, globe, repeated label ----------
+
+
+def test_counter_label_never_repeats_the_headline() -> None:
+    """Owner, round 8: 'HEARD 3,219+ KM APART' and then 'APART' under the number. A label whose whole
+    phrase the headline already shows is dropped; any other label stays."""
+    for spec_name in ("sample-65s.spec.json", "paint-demo.spec.json"):
+        scenes, _, over, _, _ = built(spec_name)
+        shown = {shown_text(e) for e in events(over) if "\\p1" not in e}
+        for sc in (s for s in scenes if s.counter):
+            words = sc.spec["counter_label"].upper()
+            heads = re.sub(r"[^\w ]", "", " ".join(shown_text(e) for e in sc.headline))
+            repeated = f" {words} " in f" {heads} "
+            assert sc.label == ("" if repeated else words), f"{spec_name}: label {sc.label!r}"
+            assert repeated or words in shown, f"{spec_name}: {words} not shown"
+    assert built("sample-65s.spec.json")[0][1].label == ""  # APART
+    paint = built("paint-demo.spec.json")[0]
+    assert paint[1].label == "" and paint[4].label == "ROCKS MOVING AT ONCE"  # UP TO is dropped
