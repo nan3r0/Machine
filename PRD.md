@@ -96,7 +96,7 @@ Goal: Workflow A opens a real pull request of 7 fact-checked scripts, with flags
 - R12.3 Every JSON file under `queue/` passes R12.1 and the word bounds in CI, so a mobile edit of an approval PR is checked.
 
 **R13. Approval pull request (Workflow A).**
-- R13.1 The PR body lists every flag first, then per script the hook, each line's narration with its fact texts and urls, and the title, description and tags verbatim. It stays under `PR_BODY_MAX_CHARS`; an over-long body fails the run instead of being cut. Every model-derived string (flag reasons, hook, narration, title, description, tags) sits inside a code block or span that its text cannot close, so no link, image, HTML or @mention from the model renders.
+- R13.1 The PR body lists every flag first, then per script the hook, each line's narration with its fact texts and urls, and the title, description and tags verbatim, plus the hashtag line that the upload appends to the description (R15.2). It stays under `PR_BODY_MAX_CHARS`; an over-long body fails the run instead of being cut. Every model-derived string (flag reasons, hook, narration, title, description, tags) sits inside a code block or span that its text cannot close, so no link, image, HTML or @mention from the model renders.
 - R13.2 `weekly_scripts.yml` runs on Wednesday and Saturday 06:00 UTC and by hand (Sunday until 2026-12-04). The Gemini key is only in the job that calls Gemini, which has a read-only token; only the job that opens the PR has write permissions, and it holds no other secret. The Cloudflare secrets are only in the read-only paint job (Phase 3c).
 - R13.3 Every file in `.github/workflows/` passes the safety rules, and any job-level write permission or secret must be on an explicit per-job allowlist (CSO P1-6).
 - R13.4 CSO P1-1 is decided and recorded in section 7 before the Gemini key is added to the repo.
@@ -183,7 +183,7 @@ Goal: Workflow B publishes one approved script a day to YouTube with the owner's
 
 **R15. YouTube upload.**
 - R15.1 Uses YouTube Data API v3 `videos.insert` (resumable) with the `youtube.upload` scope only, over the standard library.
-- R15.2 Title, description (plus the fixed credit line, O3) and tags come from the committed script; privacy public, made-for-kids false and the synthetic-media flag (O2) are always sent.
+- R15.2 Title, description (plus the fixed credit line, O3, and then a hashtag line: `#Shorts` plus up to 3 hashtags built from the tags) and tags come from the committed script; the hashtag line is built at publish time. Privacy public, made-for-kids false and the synthetic-media flag (O2) are always sent.
 - R15.3 Credentials come only from the environment of the upload job and never appear in a log, message, artifact or commit. Redirects are refused and the upload session URL must be https on the allowed host.
 - R15.4 A failure says whether any video bytes were sent.
 
