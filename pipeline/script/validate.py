@@ -24,7 +24,8 @@ from pipeline.constants import (
     OVERLAY_UNIT_MAX_CHARS,
     PAINTED_TEMPLATES,
     SCENES_MAX,
-    SPEECH_FULL_STOP_PAUSE_S,
+    SPEECH_QUESTION_PAUSE_S,
+    SPEECH_SENTENCE_PAUSE_S,
     SPEECH_SYLLABLES_PER_MIN,
     TAG_MAX_CHARS,
     TAGS_MAX,
@@ -59,7 +60,7 @@ _VALUE_FORMATS = {
     "percent": re.compile(r"[0-9]{1,3}%"),
 }
 _NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
-_FULL_STOP = re.compile(r"[.!?]+(?!\d)")
+_SENTENCE_END = re.compile(r"[.!?]+[\"')”’]*(?=\s|$)")
 _VOWELS = re.compile(r"[aeiouy]+")
 _ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
          "fifteen sixteen seventeen eighteen nineteen").split()
@@ -104,15 +105,30 @@ def syllables(text: str) -> int:
     return sum(max(1, len(_VOWELS.findall(w))) for w in words if any(c.isalpha() for c in w))
 
 
-def full_stops(text: str) -> int:
-    """Runs of `.`, `!` or `?` not followed by a digit ("..." counts once, "3.5" none)."""
-    return len(_FULL_STOP.findall(text))
+def sentence_pauses(text: str, sentence_s: float, question_s: float) -> list[tuple[str, float]]:
+    """Split `text` into stripped sentences, each with the silence the voice puts after it.
+
+    A sentence ends at a run of `.!?` (plus closing quotes or brackets) followed by whitespace or
+    the end, so "3.5" never splits. The pause is `question_s` after `?` or `!`, `sentence_s` after
+    anything else, and 0.0 after the last sentence. Blank text gives [].
+    """
+    parts: list[tuple[str, float]] = []
+    start = 0
+    for end in _SENTENCE_END.finditer(text):
+        pause = question_s if set(end.group()) & {"?", "!"} else sentence_s
+        parts.append((text[start:end.end()].strip(), pause))
+        start = end.end()
+    if text[start:].strip():
+        parts.append((text[start:].strip(), 0.0))
+    if parts:
+        parts[-1] = (parts[-1][0], 0.0)
+    return parts
 
 
 def predicted_seconds(text: str) -> float:
-    """Spoken length from syllables at SPEECH_SYLLABLES_PER_MIN plus the pause per full stop."""
-    return (syllables(text) / SPEECH_SYLLABLES_PER_MIN * 60
-            + full_stops(text) * SPEECH_FULL_STOP_PAUSE_S)
+    """Spoken length from syllables at SPEECH_SYLLABLES_PER_MIN plus the pauses the voice inserts."""
+    pauses = sentence_pauses(text, SPEECH_SENTENCE_PAUSE_S, SPEECH_QUESTION_PAUSE_S)
+    return syllables(text) / SPEECH_SYLLABLES_PER_MIN * 60 + sum(p for _, p in pauses)
 
 
 def _fields(script: Script) -> Iterator[tuple[str, str]]:
