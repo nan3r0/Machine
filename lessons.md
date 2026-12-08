@@ -637,3 +637,11 @@ How it was caught: the Architect's derivation of the new numbers.
 Fix: the owner re-decided with the corrected picture: keep pair A as heard and cap the total gap at 1.2 s (PR #314).
 Rule going forward: before asking the owner to approve a change that alters what they will see or hear, check its effect on the typical case in the measured data, not only on the failing case, and say what changes.
 Test added: none (process rule).
+
+### 2026-12-08: an approved queue script doubles as a locked test fixture
+What happened: the orchestrator reworded the hook and loop line of `queue/approved/sample-65s.json` with the other approved scripts. Three locked length-model tests failed, because they count that file's words and syllables.
+Why it happened (root cause, not symptom): sample-65s is both a publishable script and the fixture the speech-rate fit was measured on; nothing in the file says so.
+How it was caught: running the script and queue tests before committing.
+Fix: sample-65s was left unchanged (scripts PR #317 rewords the other five).
+Rule going forward: before editing anything under `queue/approved/`, grep `tests/` for the file name; a file the tests read is changed only through an Architect contracts PR.
+Test added: none (the locked tests already caught it).
