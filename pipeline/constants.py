@@ -70,6 +70,10 @@ SPEECH_LENGTH_TOLERANCE = 0.1
 TIKTOK_SECONDS = (62.0, 90.0)  # PLAN.md section 4: target about 65 s, accepted 62 to 90 s
 TIKTOK_WORDS = (137, 198)
 TARGET_WORDS = 143  # the 65 s target at SPEECH_WPM: 65 s * 132 / 60 = 143
+# The hook is heard in the first 2 to 3 s (PLAN.md section 4). 8 short spoken words are about 11
+# syllables, about 2.7 s at SPEECH_SYLLABLES_PER_MIN. Over it, a new batch flags the hook for the
+# owner (task p4f-loop-line); scripts already in queue/approved/ are not checked.
+HOOK_MAX_WORDS = 8
 # A size guide for the writer: TIKTOK_SECONDS and 65 s at k = 60 / 249.6 + 34.95 / 2052
 # = 0.2574 s a syllable (the seven texts have 2052 syllables and 129 sentence and 6 question
 # pauses, 34.95 s at pair A), rounded inwards.

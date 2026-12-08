@@ -45,7 +45,7 @@ def writer_answer(src: SourceFile, extra: str = "") -> dict[str, Any]:
     scenes = [{"narration": f"{fact.text} {SHORT}.", "on_screen_text": "case", "source_fact_ids": [fact.id]}
               for fact in src.facts[:7]]
     scenes[0]["narration"] += extra
-    return {"template": "steps", "hook": "Listen closely.", "scenes": scenes, "loop_line": "Still listening.",
+    return {"template": "steps", "hook": "Listen closely.", "scenes": scenes, "loop_line": "Still listening,",
             "title": f"Mystery {src.facts[0].id // 100} solved", "description": "Source: Harbor Office.",
             "tags": ["mystery"]}
 

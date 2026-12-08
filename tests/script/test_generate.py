@@ -30,7 +30,7 @@ def answer(source: SourceFile = SOURCE, **overrides: Any) -> dict[str, Any]:
         "template": "story", "hook": "Listen closely.",
         "scenes": [{"narration": FILLER, "on_screen_text": "the sound", "source_fact_ids": [fact.id]}
                    for fact in source.facts[:7]],
-        "loop_line": "Still listening.", "title": "The ocean sound, solved",
+        "loop_line": "Still listening,", "title": "The ocean sound, solved",
         "description": "Source: NOAA.", "tags": ["ocean"]}
     data.update(overrides)
     return data
