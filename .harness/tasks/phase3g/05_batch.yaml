@@ -1,0 +1,23 @@
+id: p3g-batch
+title: Exact check of toon spec words and a compact spec summary in the approval PR
+depends_on: [p3g-validate]
+role: implementer
+notes: |
+  Plan: .harness/handoffs/p3g-toon-port-plan.md. The exact check covers counter value and label,
+  grid fill and locate place of a toon scene (same number matching as overlays). The PR body shows
+  each scene's spec as one short line (ground, members, beats with cue words, counter) and lists
+  the cast with its prompts; a missing sprite is a flag (owner T2). PR_BODY_MAX_CHARS holds for 4
+  scripts at every cap.
+  If a locked test cannot be passed as written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/script/batch.py
+tests:
+  - tests/script/test_batch_toon.py
+acceptance: tests/script/test_batch_toon.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-toon-port-plan.md
+  - pipeline/script/batch.py
+  - pipeline/schema.py
+  - tests/script/test_batch_toon.py
+  - lessons.md
+max_turns: 20

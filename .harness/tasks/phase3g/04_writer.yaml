@@ -1,0 +1,27 @@
+id: p3g-writer
+title: The writer fills a cast and a toon spec per scene in its single call
+depends_on: [p3g-validate]
+role: implementer
+notes: |
+  Plan: .harness/handoffs/p3g-toon-port-plan.md. The writer schema drops image, camera, motion,
+  overlay and diagram fields and asks for `cast` (id, short subject prompt, no text or letters)
+  and per scene the ToonScene fields, as flat enums and short strings (no anyOf, no coordinates).
+  Still one gemini.generate_json call a script. Invalid spec fields are dropped in code as today;
+  the result goes through validate.problems. Prompt rules the tests check: cues are words the
+  scene says; counters and labels use only cited numbers and words; a theory beat shows only a
+  theory the narration names (lessons 2026-12-05); a label never repeats the headline.
+  If a locked test cannot be passed as written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/script/generate.py
+  - pipeline/script/prompt_data.py
+tests:
+  - tests/script/test_generate_toon.py
+acceptance: tests/script/test_generate_toon.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-toon-port-plan.md
+  - pipeline/script/generate.py
+  - pipeline/script/validate.py
+  - pipeline/schema.py
+  - tests/script/test_generate_toon.py
+  - lessons.md
+max_turns: 20

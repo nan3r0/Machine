@@ -1,0 +1,25 @@
+id: p3g-paint-sprites
+title: Paint the cast sprites of a toon script in Workflow A's paint job
+depends_on: [p3g-contracts-spec]
+role: implementer
+notes: |
+  Plan: .harness/handoffs/p3g-toon-port-plan.md. For a script with a cast, one flux_cf call per
+  cast member with the sprite style prefix from constants.py, written as raw JPEG bytes to
+  queue/images/<id>/<cast id>.jpg (no decoding in this job, threat model 4.12), at most CAST_MAX
+  calls a script; quota and error handling as today. A script without a cast keeps its scene
+  paintings until p3g-retire. The CLI and report stay the same shape. Spike reference:
+  `git show e2c22e7:spike/toon/paint_sprites.py`.
+  Security review applies. If a locked test cannot be passed as written, write CONTRACT_CHANGE.md
+  and stop.
+paths_allowed:
+  - pipeline/visuals/paint.py
+tests:
+  - tests/visuals/test_paint_sprites.py
+acceptance: tests/visuals/test_paint_sprites.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-toon-port-plan.md
+  - pipeline/visuals/paint.py
+  - pipeline/visuals/flux_cf.py
+  - tests/visuals/test_paint_sprites.py
+  - lessons.md
+max_turns: 15

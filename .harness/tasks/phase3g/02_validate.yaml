@@ -1,0 +1,24 @@
+id: p3g-validate
+title: Validate the toon spec of a script with a cast, keeping the painted and diagram rules until p3g-retire
+depends_on: [p3g-contracts-spec]
+role: implementer
+notes: |
+  Plan: .harness/handoffs/p3g-toon-port-plan.md. A script with a non-empty `cast` gets the toon
+  rules: every scene's visual.data parses as ToonScene; member and beat subjects are cast ids;
+  every cue is a word of that scene's narration (scene 1 also the hook, the last scene also the
+  loop line), compared lower-cased with punctuation stripped; counter value, label and grid fill
+  cite the scene; a locate place is a name in assets/geo/world.json; caps from constants.py.
+  A script without a cast keeps today's painted and diagram rules unchanged.
+  If a locked test cannot be passed as written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/script/validate.py
+tests:
+  - tests/script/test_validate_toon.py
+acceptance: tests/script/test_validate_toon.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-toon-port-plan.md
+  - pipeline/schema.py
+  - pipeline/script/validate.py
+  - tests/script/test_validate_toon.py
+  - lessons.md
+max_turns: 20

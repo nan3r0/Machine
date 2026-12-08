@@ -1,0 +1,20 @@
+id: p3g-gen-check
+title: Throwaway generality check - writer-filled specs through the archived spike renderer, preview frames for owner gate T8
+depends_on: [p3g-respec]
+role: architect
+notes: |
+  Plan: .harness/handoffs/p3g-toon-port-plan.md, wave 5. Runs after the owner merges the respec PR.
+  Extract the spike with `git archive archive/p3d-toon` (or e2c22e7) into a scratch folder outside
+  the repo; never check out, merge or PR the spike branch. Convert each respec'd script to a spike
+  spec, key its sprites from queue/images/<id>/ locally, run the dry build and render preview frames
+  with local FFmpeg (owner T6) at each beat's cue time. Report per script: checks passed or failed,
+  missing primitives, sprite key results, and what each frame shows against the narration. No
+  Flux and no Gemini calls. Nothing under pipeline/ changes. Only the handoff goes to main.
+paths_allowed:
+  - .harness/handoffs/p3g-gen-check.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3g-toon-port-plan.md
+  - lessons.md
+max_turns: 30
