@@ -1,0 +1,32 @@
+id: p3e-pause-gap
+title: Cap the silence at a sentence end at GAP_CAP_S, counting the gap Kokoro already left
+depends_on: [p3e-pause-numbers]
+role: implementer
+notes: |
+  .harness/handoffs/p3e-pauses-plan.md, "Revision 2026-12-07 (P1)". One change, kokoro.py:
+  at each cut from _pause_cuts, count the near-silent samples Kokoro already left there, contiguous
+  on both sides of the cut, with abs(sample) < 10 ** (SILENCE_NOISE_DB / 20), on the audio of all
+  Results joined in order (a cut after a whole Result counts that Result's quiet tail and the next
+  Result's quiet head). Insert max(0, min(round(pause * VOICE_SAMPLE_RATE),
+  round(GAP_CAP_S * VOICE_SAMPLE_RATE) - existing)) zero samples. Measure on Kokoro's audio, before
+  any zeros go in. Lazy route: join the audios first and turn each (Result, position) cut into a
+  position in the joined audio; then one splice and one measure. Rules in the docstring of
+  tests/voice/test_kokoro_pauses.py. Update the synthesize() docstring (the gap is capped).
+  validate.py does not change: predicted_seconds keeps counting every pause.
+  Every existing voice test keeps passing.
+  Heavy tests run in CI only: test_real_voice_fits_the_length_model_and_the_silence_limit voices
+  the seven measured texts and asserts each length within SPEECH_LENGTH_TOLERANCE of
+  predicted_seconds and its longest silence under MAX_SILENCE_S. Hand off as partial, "awaiting
+  CI", until a PR run is green. If a heavy test fails on a number alone (length or silence), write
+  CONTRACT_CHANGE.md with the measured seconds and stop.
+paths_allowed:
+  - pipeline/voice/kokoro.py
+tests:
+  - tests/voice/test_kokoro_pauses.py
+acceptance: tests/voice/test_kokoro_pauses.py::test_kokoro_gap_across_results_counts_toward_the_cap
+context_files:
+  - .harness/handoffs/p3e-pauses-plan.md
+  - pipeline/voice/kokoro.py
+  - tests/voice/test_kokoro_pauses.py
+  - lessons.md
+max_turns: 30

@@ -1,10 +1,11 @@
-"""Silence between sentences in voice.wav (task p3e-pauses, .harness/handoffs/p3e-pauses-plan.md).
+"""Silence between sentences in voice.wav (tasks p3e-pauses and p3e-pause-gap,
+.harness/handoffs/p3e-pauses-plan.md and its revisions).
 
-Kokoro alone runs one sentence into the next, so synthesize() writes digital silence (zero samples,
-the pause times VOICE_SAMPLE_RATE, rounded) after each sentence of validate.py
-`sentence_pauses(text, sentence_pause_s, question_pause_s)` but the last. `sentence_pause_s` and
-`question_pause_s` are keyword arguments of synthesize() that default to SPEECH_SENTENCE_PAUSE_S
-and SPEECH_QUESTION_PAUSE_S, as `speed` defaults to VOICE_SPEED.
+Kokoro alone can run one sentence into the next, so after each sentence of validate.py
+`sentence_pauses(text, sentence_pause_s, question_pause_s)` but the last, synthesize() inserts the
+pause as digital silence (zero samples), cut back so the whole gap stays within GAP_CAP_S.
+`sentence_pause_s` and `question_pause_s` are keyword arguments of synthesize() that default to
+SPEECH_SENTENCE_PAUSE_S and SPEECH_QUESTION_PAUSE_S, as `speed` defaults to VOICE_SPEED.
 
 The narration is still one KPipeline call with the whole text (revised plan, p3e-pauses-fix):
 kokoro 0.9.4 picks the style row by phoneme count (`pack[len(ps)-1]`, pipeline.py infer), so one
@@ -24,10 +25,21 @@ silence is spliced into it:
   start of the first Result. None of these fail the voice step.
 - Text with no pause (one sentence) needs no tokens.
 
+The gap is capped (owner, 2026-12-07, revision P1). At each cut, the silence Kokoro already left
+there is the run of contiguous near-silent samples on both sides of the cut, near-silent meaning
+`abs(sample) < 10 ** (SILENCE_NOISE_DB / 20)` (the floor render QA uses), on the audio of all
+Results joined in order: at a cut after a whole Result, the run is that Result's quiet tail plus
+the next Result's quiet head. The cut gets `max(0, min(round(pause * VOICE_SAMPLE_RATE),
+round(GAP_CAP_S * VOICE_SAMPLE_RATE) - existing samples))` zero samples: the whole pause while
+Kokoro's gap plus the pause fits under GAP_CAP_S, less where it would not, none where Kokoro's gap
+alone reaches it. Each cut is measured on Kokoro's audio, before any zeros go in.
+
 The fake Kokoro makes one Result per line of text (real Kokoro also splits at about 510 phonemes),
 with tokens of words, numbers ("3.5") and punctuation runs. Each token sounds for 1000 samples a
-character at 0.5; a punctuation run that holds `.`, `!` or `?` has one quiet sample (0.01) QUIET
-samples before its end. Its `end_ts` is exact, so the snap has to find the quiet sample to pass.
+character at 0.5; a punctuation run that holds `.`, `!` or `?` has one quiet sample (0.02, above
+the silence floor) QUIET samples before its end. Its `end_ts` is exact, so the snap has to find the
+quiet sample to pass. A token text in `fake.after` (or `fake.before`) is followed (or preceded) by
+that many samples at `fake.level`, inside the token's own span, so its `end_ts` comes after them.
 The heavy tests check the real voice.
 """
 
@@ -50,9 +62,16 @@ from pipeline.script import validate
 from pipeline.voice import kokoro
 
 ROOT = Path(__file__).resolve().parent.parent.parent
+# The texts the pause audition measured (run 47934021942). Named, not globbed: queue/approved/ grows
+# with every weekly batch, and CI voices each one on every PR.
+MEASURED = [*(ROOT / "queue" / "approved" / f"{name}.json" for name in (
+    "antikythera-mechanism", "blood-falls", "clever-hans", "face-on-mars", "linear-b", "sample-65s")),
+    ROOT / "tests" / "fixtures" / "scripts" / "demo-data.json"]
 RATE = constants.VOICE_SAMPLE_RATE
 PER_CHAR = 1000  # samples of sound per character of a token
 QUIET = 300  # the quiet sample sits this many samples before a sentence-end token's end
+SILENT = 0.005  # Kokoro's own near-silence: below the SILENCE_NOISE_DB floor (0.01), not zero
+FLOOR = 10 ** (constants.SILENCE_NOISE_DB / 20)
 TOKEN = re.compile(r"\d+(?:\.\d+)?|\w+|[^\w\s]+")
 
 
@@ -66,19 +85,22 @@ def sound(text: str) -> int:
     return PER_CHAR * sum(not c.isspace() for c in text)
 
 
-def token_audio(text: str) -> np.ndarray:
+def token_audio(text: str, state: SimpleNamespace) -> np.ndarray:
     audio = np.full(sound(text), 0.5, dtype=np.float32)
     if not any(c.isalnum() for c in text) and set(text) & set(".!?"):
-        audio[-QUIET] = 0.01
-    return audio
+        audio[-QUIET] = 0.02
+    lead = np.full(state.before.get(text, 0), state.level, dtype=np.float32)
+    gap = np.full(state.after.get(text, 0), state.level, dtype=np.float32)
+    return np.concatenate([lead, audio, gap])
 
 
-def fake_results(text: str, rename: dict[str, str], untimed: set[str]) -> list[SimpleNamespace]:
+def fake_results(text: str, state: SimpleNamespace) -> list[SimpleNamespace]:
+    rename, untimed = state.rename, state.untimed
     results = []
     for line in re.split(r"\n+", text.strip()):
         tokens, audios, end = [], [], 0
         for match in TOKEN.finditer(line):
-            audios.append(token_audio(match.group()))
+            audios.append(token_audio(match.group(), state))
             end += len(audios[-1])
             end_ts = None if match.group() in untimed else end / RATE
             tokens.append(SimpleNamespace(text=rename.get(match.group(), match.group()),
@@ -92,9 +114,10 @@ def fake_results(text: str, rename: dict[str, str], untimed: set[str]) -> list[S
 def fake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> SimpleNamespace:
     """huggingface_hub writes small files with matching pinned hashes; each KPipeline call records
     its text and yields the fake Results. A token text in `rename` comes back changed, as misaki
-    may hand back a token Kokoro rewrote; a token text in `untimed` gets no end_ts."""
-    state = SimpleNamespace(texts=[], rename={}, untimed=set(), cache=tmp_path / "cache",
-                            module=ModuleType("kokoro"))
+    may hand back a token Kokoro rewrote; a token text in `untimed` gets no end_ts; `after` and
+    `before` give a token Kokoro's own silence (samples at `level`)."""
+    state = SimpleNamespace(texts=[], rename={}, untimed=set(), after={}, before={}, level=SILENT,
+                            cache=tmp_path / "cache", module=ModuleType("kokoro"))
 
     def hf_hub_download(repo_id: str, filename: str, **kwargs: Any) -> str:
         path = Path(kwargs["cache_dir"]) / "fake" / filename
@@ -105,7 +128,7 @@ def fake(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> SimpleNamespace:
     def speak(*args: Any, **kwargs: Any) -> Any:
         text = inspect.signature(kpipeline_call).bind(*args, **kwargs).arguments["text"]
         state.texts.append(text)
-        yield from fake_results(text, state.rename, state.untimed)
+        yield from fake_results(text, state)
 
     hub = ModuleType("huggingface_hub")
     hub.hf_hub_download = hf_hub_download  # type: ignore[attr-defined]
@@ -125,6 +148,17 @@ def runs(path: Path) -> list[tuple[bool, int]]:
     with wave.open(str(path), "rb") as wav:
         samples = np.frombuffer(wav.readframes(wav.getnframes()), dtype="<i2")
     is_sound = samples != 0
+    edges = np.flatnonzero(np.diff(is_sound.astype(np.int8))) + 1
+    bounds = [0, *edges.tolist(), len(is_sound)]
+    return [(bool(is_sound[a]), b - a) for a, b in zip(bounds, bounds[1:], strict=False)]
+
+
+def quiet_runs(path: Path) -> list[tuple[bool, int]]:
+    """The wav as (is sound, length) runs, where silence is anything below the SILENCE_NOISE_DB
+    floor, as render QA hears it."""
+    with wave.open(str(path), "rb") as wav:
+        samples = np.frombuffer(wav.readframes(wav.getnframes()), dtype="<i2")
+    is_sound = np.abs(samples.astype(np.float64) / 32768) >= FLOOR
     edges = np.flatnonzero(np.diff(is_sound.astype(np.int8))) + 1
     bounds = [0, *edges.tolist(), len(is_sound)]
     return [(bool(is_sound[a]), b - a) for a, b in zip(bounds, bounds[1:], strict=False)]
@@ -250,6 +284,64 @@ def test_the_pause_defaults_are_the_constants() -> None:
     assert params["question_pause_s"].default == constants.SPEECH_QUESTION_PAUSE_S
 
 
+def capped_gap(existing: int, pause_s: float) -> int:
+    """Samples of silence at a cut where Kokoro left `existing` near-silent samples: the pause on
+    top, cut back to GAP_CAP_S, and never less than what Kokoro left."""
+    return min(existing + round(pause_s * RATE), max(existing, round(constants.GAP_CAP_S * RATE)))
+
+
+@pytest.mark.parametrize("kokoro_s", [constants.SPEECH_QUESTION_PAUSE_S / 3,
+                                      constants.GAP_CAP_S - constants.SPEECH_QUESTION_PAUSE_S / 2,
+                                      constants.GAP_CAP_S + 0.1])
+def test_kokoro_gap_inside_a_result_gets_the_pause_up_to_the_cap(
+        tmp_path: Path, fake: SimpleNamespace, kokoro_s: float) -> None:
+    """Kokoro's own near-silence after a question keeps the whole pause on top while the sum fits
+    under GAP_CAP_S; a longer one is cut back to the cap, and one already over the cap gets no
+    zeros. The cut lands inside the gap, so both sides of it count."""
+    kokoro_n = round(kokoro_s * RATE)
+    fake.after = {"?": kokoro_n}
+    out = kokoro.synthesize("What was it? Nobody knew. Gone.", tmp_path / "voice.wav", fake.cache)
+    assert_runs(quiet_runs(out), [
+        (True, sound("What was it?")),
+        (False, capped_gap(kokoro_n, constants.SPEECH_QUESTION_PAUSE_S)),
+        (True, sound("Nobody knew.") - QUIET),
+        (False, round(constants.SPEECH_SENTENCE_PAUSE_S * RATE)),
+        (True, QUIET + sound("Gone.")),
+    ])
+
+
+@pytest.mark.parametrize("part_s", [0.5, 0.1])
+def test_kokoro_gap_across_results_counts_toward_the_cap(
+        tmp_path: Path, fake: SimpleNamespace, part_s: float) -> None:
+    """Where Kokoro splits its output, one Result's quiet tail and the next one's quiet head make
+    one gap (the pause audition's worst case: about 1.09 s, plus the pause, reached QA's 1.5 s
+    limit). Tail and head of 0.5 s each plus the pause pass the cap, so the gap is cut back to it,
+    though either part alone plus the pause fits; parts of 0.1 s keep the whole pause."""
+    part = round(part_s * RATE)
+    fake.after, fake.before = {"!": part}, {"It": part}
+    out = kokoro.synthesize("Is it? Yes!\nIt is.", tmp_path / "voice.wav", fake.cache)
+    assert_runs(quiet_runs(out), [
+        (True, sound("Is it?") - QUIET),
+        (False, round(constants.SPEECH_QUESTION_PAUSE_S * RATE)),
+        (True, QUIET + sound("Yes!")),
+        (False, capped_gap(2 * part, constants.SPEECH_QUESTION_PAUSE_S)),
+        (True, sound("It is.")),
+    ])
+
+
+def test_a_gap_above_the_silence_floor_is_not_counted(tmp_path: Path, fake: SimpleNamespace) -> None:
+    """Quiet sound that QA would not call silence (above SILENCE_NOISE_DB) does not count toward
+    the cap, however long: the full pause of zeros still goes in."""
+    fake.after = {"?": round((constants.GAP_CAP_S + 0.1) * RATE)}
+    fake.level = 2 * FLOOR
+    out = kokoro.synthesize("What was it? Nobody knew. Gone.", tmp_path / "voice.wav", fake.cache)
+    silences = [size for kind, size in runs(out) if not kind]
+    wanted = [round(pause * RATE)
+              for pause in (constants.SPEECH_QUESTION_PAUSE_S, constants.SPEECH_SENTENCE_PAUSE_S)]
+    assert len(silences) == len(wanted), silences
+    assert all(abs(got - want) <= 1 for got, want in zip(silences, wanted, strict=True)), silences
+
+
 @pytest.mark.heavy
 def test_real_voice_pauses_after_a_question(tmp_path: Path) -> None:
     """With the real Kokoro, the gap after "?" is quiet (below SILENCE_NOISE_DB) for at least the
@@ -265,13 +357,17 @@ def test_real_voice_pauses_after_a_question(tmp_path: Path) -> None:
     assert longest >= constants.SPEECH_QUESTION_PAUSE_S * RATE
 
 
+
 @pytest.mark.heavy
-def test_real_voice_length_matches_the_length_model(tmp_path: Path) -> None:
-    """The voice and predicted_seconds stay in step on a real narration (sample-65s, 31 sentences):
-    a change that slows the speech or drops the pauses fails here, not only at the 90 s cap."""
-    sample = ROOT / "queue" / "approved" / "sample-65s.json"
-    script = Script.model_validate_json(sample.read_text(encoding="utf-8"))
-    text = script.narration_text()
+@pytest.mark.parametrize("path", MEASURED, ids=lambda path: path.stem)
+def test_real_voice_fits_the_length_model_and_the_silence_limit(tmp_path: Path, path: Path) -> None:
+    """Each measured script (sample-65s among them) voiced with the real Kokoro: its length stays
+    within SPEECH_LENGTH_TOLERANCE of predicted_seconds, so a change that slows the speech or adds
+    to the pauses fails here and not only at the 90 s cap, and no silence reaches MAX_SILENCE_S,
+    the render QA limit (no music bed, so the voice's silence is the video's)."""
+    text = Script.model_validate_json(path.read_text(encoding="utf-8")).narration_text()
     out = kokoro.synthesize(text, tmp_path / "voice.wav", ROOT / render_one.DEFAULT_CACHE_DIR)
     predicted = validate.predicted_seconds(text)
     assert abs(kokoro.check_wav(out) - predicted) <= predicted * constants.SPEECH_LENGTH_TOLERANCE
+    longest = max(size for kind, size in quiet_runs(out) if not kind) / RATE
+    assert longest < constants.MAX_SILENCE_S
