@@ -63,7 +63,7 @@ def test_scenes_is_keyword_only(tmp_path: Path) -> None:
 
 def inputs(tmp_path: Path) -> tuple[Path, Path]:
     voice = tmp_path / "voice.wav"
-    voice.write_bytes(b"RIFF")
+    write_wav(voice, 1.0, constants.VOICE_SAMPLE_RATE)
     return voice, write_captions(tmp_path / "captions.ass")
 
 

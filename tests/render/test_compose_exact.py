@@ -16,6 +16,7 @@ from hypothesis import strategies as st
 from pipeline import constants
 from pipeline.render import compose
 from pipeline.render.compose import ComposeError
+from tests.wavs import write_wav
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures" / "ffmpeg"
 PASS1_LOG = (FIXTURES / "loudnorm_pass1.log").read_text(encoding="utf-8")
@@ -24,6 +25,7 @@ MEASURED = {"measured_I": "-25.38", "measured_TP": "-2.94", "measured_LRA": "2.8
             "measured_thresh": "-35.89", "offset": "0.94"}
 LOUDNORM = f"loudnorm=I={constants.LOUDNESS_LUFS:g}:TP=-1"
 TAIL_LINES = 20
+VOICE_S = 1.0
 
 
 def render_args(voice: Path, vf: str, af: str, out: Path) -> list[str]:
@@ -112,7 +114,7 @@ class FakeFFmpeg:
 @pytest.fixture
 def work(tmp_path: Path) -> SimpleNamespace:
     voice = tmp_path / "voice.wav"
-    voice.write_bytes(b"RIFF")
+    write_wav(voice, VOICE_S, constants.VOICE_SAMPLE_RATE)
     captions = tmp_path / "captions.ass"
     captions.write_text("[Script Info]\n", encoding="utf-8")
     return SimpleNamespace(voice=voice, captions=captions, out=tmp_path / "final.mp4",
@@ -135,7 +137,8 @@ def test_acceptance(work: SimpleNamespace, ffmpeg: FakeFFmpeg) -> None:
     assert run_compose(work) == work.out
     assert [args for args, _ in ffmpeg.calls] == [
         measure_args(work.voice),
-        compose.build_ffmpeg_args(work.voice, work.captions, work.out, work.fonts, dict(MEASURED)),
+        compose.build_ffmpeg_args(work.voice, work.captions, work.out, work.fonts, dict(MEASURED),
+                                  voice_s=VOICE_S),
     ]
     second = ffmpeg.calls[1][0]
     assert second[second.index("-af") + 1].endswith(":offset=0.94:linear=true")
