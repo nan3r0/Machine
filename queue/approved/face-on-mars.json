@@ -3,10 +3,10 @@
   "id": "face-on-mars",
   "topic": "The Face on Mars",
   "template": "story",
-  "hook": "In nineteen seventy-six, a camera above Mars stared into the red desert... and saw human eyes staring back.",
+  "hook": "NASA photographed a face on Mars. Twice.",
   "scenes": [
     {
-      "narration": "July 1976. Viking 1 photographed a mesa in Cydonia. It looked like a face. A human face.",
+      "narration": "July 1976. The Viking 1 orbiter was passing high over Cydonia. One mesa below looked strangely human.",
       "on_screen_text": "A face in the Martian sand",
       "visual": {
         "type": "story",
@@ -116,7 +116,7 @@
       ]
     }
   ],
-  "loop_line": "Yet the mystery began on the day a camera above Mars stared into the red desert.",
+  "loop_line": "And it all started back on the day",
   "title": "The Ghostly Face of Mars",
   "description": "How a strange two-kilometer mesa in the Cydonia region of Mars baffled the world until sharper satellite imagery revealed the psychological truth.",
   "tags": [

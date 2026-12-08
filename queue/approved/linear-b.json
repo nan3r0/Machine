@@ -3,7 +3,7 @@
   "id": "linear-b",
   "topic": "The decipherment of Linear B",
   "template": "story",
-  "hook": "For over three millennia, an ancient voice remained completely silenced in stone.",
+  "hook": "Nobody could read these tablets. Who wrote them?",
   "scenes": [
     {
       "narration": "In nineteen hundred, excavators broke ground at Knossos on Crete. Deep under the ruins, hundreds of unreadable clay tablets emerged from the dark earth.",
@@ -102,7 +102,7 @@
       ]
     }
   ],
-  "loop_line": "Yet across the world, other buried scripts still wait in absolute silence.",
+  "loop_line": "Before Ventris",
   "title": "Cracking the Code of Linear B",
   "description": "How the mysterious Bronze Age script Linear B was finally deciphered after decades of silence.",
   "tags": [

@@ -3,7 +3,7 @@
   "id": "blood-falls",
   "topic": "Blood Falls in Antarctica",
   "template": "story",
-  "hook": "Deep in Antarctica's frozen desert, an icy white glacier bleeds crimson.",
+  "hook": "A glacier in Antarctica is bleeding.",
   "scenes": [
     {
       "narration": "In the arid Taylor Valley, silence rules the dry valleys of East Antarctica. Nothing should flow here. Yet something does.",
@@ -117,7 +117,7 @@
       ]
     }
   ],
-  "loop_line": "A haunting reminder that even within absolute stillness, the ice holds secrets.",
+  "loop_line": "And that's why, deep in the frozen desert, to this day",
   "title": "The Mystery of Antarctica's Blood Falls",
   "description": "Discover the eerie science behind Blood Falls, where ancient iron-rich brine turns crimson as it escapes Taylor Glacier in Antarctica.",
   "tags": [
