@@ -6,6 +6,9 @@ Owner decision (2026-12-08): the whole account uses the toon look of the Bloop v
 ## Status
 done (plan only), on branch `plan/p3g-toon-port`, committed, not pushed.
 
+## What changed (and why)
+- New file: this plan. Nothing else: no code, no contracts, no locked tests and no task YAMLs. The YAMLs for waves 1 to 5 follow the owner's answers to T1 to T7, because those answers change the contracts.
+
 ## 1. What the Bloop video is made of
 Source: `spike/p3d-toon` at e2c22e7 (`spike/toon/render.py` 2,890 lines, `sprites.py` 526, `globe.py` 216, `test_overlays.py` 108 cases, `spec.schema.json`, `sample-65s.spec.json`).
 
@@ -20,7 +23,7 @@ Source: `spike/p3d-toon` at e2c22e7 (`spike/toon/render.py` 2,890 lines, `sprite
 **How the writer drives it for any topic.** The spec rides in the existing single writer call (no extra Gemini request): the writer picks a cast (id plus a short subject prompt) and fills each scene's fields from enums and cited words. Code owns all layout. Flux draws the cast in Workflow A's paint job, as it draws paintings today, and the sprites go in the scripts PR for the owner to see.
 
 **What does not generalise** (checked against the 5 unpublished queue scripts):
-- No writer has ever filled a spec. Both specs were hand-written. This is the main risk and gets its own gate (G8).
+- No writer has ever filled a spec. Both specs were hand-written. This is the main risk and gets its own gate (T8).
 - Missing motions: gears turning (antikythera, no `spin`), a hoof tapping (clever-hans, only `shake` or `bob`), a colour change (blood-falls brine turning red; there is one accent colour, orange), a blurred photo sharpening (face-on-mars).
 - The globe is Earth only: face-on-mars cannot locate Cydonia. A small island (Antikythera) may only resolve to its country.
 - Grounds are outdoor only (flat, water, ice, cracked, sky, none). A lab, a courtyard or a dig site becomes `flat`.
@@ -32,36 +35,37 @@ Source: `spike/p3d-toon` at e2c22e7 (`spike/toon/render.py` 2,890 lines, `sprite
 ## 2. Design decisions
 - **One look for every template.** `template` stays in the script (content type, hook rotation) but every script renders toon. The D3 diagram kinds map to toon `counter` and `grid`; bar and compare charts and step diagrams have no toon form and are dropped (no script in the queue uses them).
 - **Where the spec lives.** `Script` gains `cast: list[CastMember]` (default empty, so old files still parse). Each scene's `visual.data` holds that scene's toon fields, validated by a strict `ToonScene` model in `schema.py`. Palette A is fixed, not a field.
-- **Parity first.** The approved Bloop video is the reference. The renderer contract carries golden plans from the spike's dry build at e2c22e7 (per-shot camera zoom, per-instance boxes, event windows at sampled frames) for sample-65s and paint-demo. Production must reproduce them within tolerance, except for the deltas the owner picks at G3, which the locked tests encode.
+- **Parity first.** The approved Bloop video is the reference. The renderer contract carries golden plans from the spike's dry build at e2c22e7 (per-shot camera zoom, per-instance boxes, event windows at sampled frames) for sample-65s and paint-demo. Production must reproduce them within tolerance, except for the deltas the owner picks at T3, which the locked tests encode.
 - **Checks move left.** The spike's checks raise. In production they run twice: in Workflow A's `validate` job as a dry build (fake timings), so a failing spec is a flag in the PR before the owner merges; and at render time, where a failure is a QA failure and the daily picker moves to the next script (PLAN.md section 7 step 7).
+- **Main stays green between waves.** Validate and paint accept both shapes (painted, or toon with a `cast`) until p3g-retire, so the queued scripts, the locked queue tests (`test_queue_scripts.py` and others read `queue/approved/`) and any Workflow A run in between keep passing. `render_one` requires a toon spec only from p3g-wire, which comes after p3g-respec has given every queued script one.
 - **Keying stays out of secret-holding jobs** (threat model 4.12): the paint job writes raw JPEGs; a new `key-check` job in `weekly_scripts.yml` with no secret keys them and reports to `open-pr`; the render job keys again.
 - **Module layout:** `pipeline/visuals/toon/` with `types.py` (Pt, Rect, Cam; contract), `sprites.py`, `globe.py`, `layout.py` (members, places, motion states, camera), `effects.py` (ground, particles, ice, rings, calendar), `scene.py` (assembly, counter, headline, THEORY, leave-out, keep-out), `checks.py`, `layer.py` (sprite layer frames). `assets/geo/world.json` (Natural Earth). Every spike number moves to `constants.py`.
 
 ## 3. Task graph
-Contracts first; at most 2 tasks per wave; no shared path inside a wave. Reviews: G2 is Gate 2 (every task); Sec is the security reviewer; VQA is visual QA.
+Contracts first; at most 2 tasks per wave; no shared path inside a wave. Reviews: Gate 2 applies to every task; Sec is the security reviewer; VQA is visual QA. Owner gates are T1 to T9 and M3, so they do not clash with the older G2 (F1 crop) and G6 (D3) decisions.
 
 | Wave | Task | Role | paths_allowed (implementers) | Reviews | Sessions |
 |---|---|---|---|---|---|
-| 1 | p3g-contracts-spec: `CastMember`, `ToonScene` and `Script.cast` in schema.py; spec enums and caps in constants.py; locked tests for validate, writer, batch (exact check, PR body size with 4 maximum specs), paint and respec; fixtures `tests/fixtures/toon/` (the two spike specs as scripts; sample-65s itself stays untouched, lessons 2026-12-08); `assets/geo/world.json` (444 KB Natural Earth outlines) and its licence row, so validate can check place names | architect | n/a | G2 | 2 |
-| 2 | p3g-validate: toon rules replace the painted and diagram rules (cues are narration words, counters cite the scene, cast ids exist, places resolve in the Natural Earth names) | implementer | `pipeline/script/validate.py` | G2 | 1 |
-| 2 | p3g-paint-sprites: paint the cast (line-art prefix, `queue/images/<id>/<cast id>.jpg`, at most CAST_MAX calls a script) instead of scene paintings | implementer | `pipeline/visuals/paint.py` | G2, Sec | 1 |
-| 3 | p3g-writer: writer schema and prompt fill cast and scene specs; image, camera, motion, overlay and diagram fields go | implementer | `pipeline/script/generate.py`, `pipeline/script/prompt_data.py` | G2 | 1 |
-| 3 | p3g-batch: exact check of counter, grid and locate words; compact spec summary and sprite list in the PR body | implementer | `pipeline/script/batch.py` | G2 | 1 |
-| 4 | p3g-respec: `python -m pipeline.script.respec`, one writer call per approved script without a spec (narration fixed, spec only); `weekly_scripts.yml` dispatch input `respec` runs it in place of generate, then validate, paint and open-pr as usual | implementer | `pipeline/script/respec.py`, `.github/workflows/weekly_scripts.yml` | G2, Sec | 1 |
-| 5 | p3g-gen-check: throwaway. Render dry builds and local preview frames of the writer-filled specs from the respec PR with the archived spike code (outside `pipeline/`, never merged); report gaps per script | architect | n/a | none | 1 |
-| | **Gate G8** (owner): go or no-go on generality from those frames | | | | |
-| 6 | p3g-contracts-render: every layout, camera and effect number into constants.py; `toon/types.py`; module signatures with docstrings; the 108 spike cases rewritten as locked tests per module; golden parity plans; plain-caption contract in captions tests; compose entry contract | architect | n/a | G2 | 3 |
-| 7 | p3g-sprites: keying, key checks, sampling, mip chains | implementer | `pipeline/visuals/toon/sprites.py` | G2 | 1 |
-| 7 | p3g-globe: globe locator on the Natural Earth data | implementer | `pipeline/visuals/toon/globe.py` | G2, VQA | 1 |
-| 8 | p3g-layout: members, places, motion states, shots, settle, leave-out | implementer | `pipeline/visuals/toon/layout.py` | G2 | 2 |
-| 8 | p3g-effects: ground, particles, ice, rings, calendar | implementer | `pipeline/visuals/toon/effects.py` | G2, VQA | 2 |
-| 9 | p3g-scene: scene assembly, counter, headline, THEORY, keep-out, under and over events | implementer | `pipeline/visuals/toon/scene.py` | G2, VQA | 2 |
-| 10 | p3g-checks: every spike check as a function that raises `ToonError` | implementer | `pipeline/visuals/toon/checks.py` | G2 | 1 |
-| 10 | p3g-compose-toon: compose with the sprite layer on stdin, frames capped at round(voice_s x FPS); plain captions | implementer | `pipeline/render/compose.py`, `pipeline/render/captions_ass.py`, `pipeline/visuals/toon/layer.py` | G2, Sec, VQA | 1 |
-| 11 | p3g-wire: router and render_one call toon; dry build in the validate job; `key-check` job | implementer | `pipeline/visuals/router.py`, `pipeline/render_one.py`, `pipeline/visuals/toon/__init__.py`, `.github/workflows/weekly_scripts.yml` | G2, Sec, VQA | 1 |
+| 1 | p3g-contracts-spec: `CastMember`, `ToonScene` and `Script.cast` in schema.py; spec enums and caps in constants.py; locked tests for validate, writer, batch (exact check, PR body size with 4 maximum specs), paint and respec; fixtures `tests/fixtures/toon/` (the two spike specs as scripts; sample-65s itself stays untouched, lessons 2026-12-08); `assets/geo/world.json` (444 KB Natural Earth outlines) and its licence row, so validate can check place names | architect | n/a | Gate 2 | 2 |
+| 2 | p3g-validate: toon rules for a script with a `cast`, beside the painted and diagram rules, which stay until p3g-retire (cues are narration words, counters cite the scene, cast ids exist, places resolve in the Natural Earth names) | implementer | `pipeline/script/validate.py` | Gate 2 | 1 |
+| 2 | p3g-paint-sprites: paint the cast (line-art prefix, `queue/images/<id>/<cast id>.jpg`, at most CAST_MAX calls a script) for a script with a `cast`; a script without one keeps its scene paintings until p3g-retire | implementer | `pipeline/visuals/paint.py` | Gate 2, Sec | 1 |
+| 3 | p3g-writer: writer schema and prompt fill cast and scene specs; image, camera, motion, overlay and diagram fields go | implementer | `pipeline/script/generate.py`, `pipeline/script/prompt_data.py` | Gate 2 | 1 |
+| 3 | p3g-batch: exact check of counter, grid and locate words; compact spec summary and sprite list in the PR body | implementer | `pipeline/script/batch.py` | Gate 2 | 1 |
+| 4 | p3g-respec: `python -m pipeline.script.respec`, one writer call per approved script without a spec (narration fixed, spec only); `weekly_scripts.yml` dispatch input `respec` runs it in place of generate, then validate, paint and open-pr as usual. The job refuses to run on a Wednesday or Saturday UTC (the writer's days; lessons 2026-12-05 says asking is not enough) and skips `sample-65s` (published, and a locked fixture) | implementer | `pipeline/script/respec.py`, `.github/workflows/weekly_scripts.yml` | Gate 2, Sec | 1 |
+| 5 | p3g-gen-check: throwaway. Render dry builds and local preview frames of the writer-filled specs from the respec PR with the archived spike code, extracted by `git archive` of the tag (or of e2c22e7) into a scratch folder outside the repo, never checked out or merged; report gaps per script | architect | n/a | none | 1 |
+| | **Gate T8** (owner): go or no-go on generality from those frames | | | | |
+| 6 | p3g-contracts-render: every layout, camera and effect number into constants.py; `toon/types.py`; module signatures with docstrings; the 108 spike cases rewritten as locked tests per module; golden parity plans; plain-caption contract in captions tests; compose entry contract | architect | n/a | Gate 2 | 3 |
+| 7 | p3g-sprites: keying, key checks, sampling, mip chains | implementer | `pipeline/visuals/toon/sprites.py` | Gate 2 | 1 |
+| 7 | p3g-globe: globe locator on the Natural Earth data | implementer | `pipeline/visuals/toon/globe.py` | Gate 2, VQA | 1 |
+| 8 | p3g-layout: members, places, motion states, shots, settle, leave-out | implementer | `pipeline/visuals/toon/layout.py` | Gate 2 | 2 |
+| 8 | p3g-effects: ground, particles, ice, rings, calendar | implementer | `pipeline/visuals/toon/effects.py` | Gate 2, VQA | 2 |
+| 9 | p3g-scene: scene assembly, counter, headline, THEORY, keep-out, under and over events | implementer | `pipeline/visuals/toon/scene.py` | Gate 2, VQA | 2 |
+| 10 | p3g-checks: every spike check as a function that raises `ToonError` | implementer | `pipeline/visuals/toon/checks.py` | Gate 2 | 1 |
+| 10 | p3g-compose-toon: compose with the sprite layer on stdin, frames capped at round(voice_s x FPS); plain captions | implementer | `pipeline/render/compose.py`, `pipeline/render/captions_ass.py`, `pipeline/visuals/toon/layer.py` | Gate 2, Sec, VQA | 1 |
+| 11 | p3g-wire: router and render_one call toon; dry build in the validate job; `key-check` job | implementer | `pipeline/visuals/router.py`, `pipeline/render_one.py`, `pipeline/visuals/toon/__init__.py`, `.github/workflows/weekly_scripts.yml` | Gate 2, Sec, VQA | 1 |
 | | **Gate M3** (owner): watch render.yml mp4s of sample-65s (parity) and two writer-filled scripts | | | | |
-| 12 | p3g-speed: bring compose under RENDER_BUDGET_S at 90 s (convert only sprite boxes; LAYER_DIV 2 only if G5 allows) | implementer | `pipeline/visuals/toon/layer.py` | G2, VQA | 1 |
-| 13 | p3g-retire: delete the paintings path (Ken Burns, motion layers, reveals, art, sets, image prompt constants), the D3 diagram drawing and their tests; keep the text-fit helpers toon uses (`diagram._fit`, `_px`, `_statement`, `overlays.count_up_events`) by moving them into toon | architect | n/a | G2, Sec | 2 |
+| 12 | p3g-speed: bring compose under RENDER_BUDGET_S at 90 s (convert only sprite boxes; LAYER_DIV 2 only if T5 allows) | implementer | `pipeline/visuals/toon/layer.py` | Gate 2, VQA | 1 |
+| 13 | p3g-retire: delete the paintings path (Ken Burns, motion layers, reveals, art, sets, image prompt constants), the D3 diagram drawing and their tests; keep the text-fit helpers toon uses (`diagram._fit`, `_px`, `_statement`, `overlays.count_up_events`) by moving them into toon | architect | n/a | Gate 2, Sec | 2 |
 | 14 | p3g-cso and p3g-audit (Natural Earth, Flux sprite terms, threat model: model text to libass, JPEG decode in render, the new jobs) | cso, auditor | `docs/threat-model.md` | owner sign-off | 2 |
 | 15 | p3g-qa-lead and p3g-phase-review | qa-lead, architect | n/a | owner | 2 |
 
@@ -79,33 +83,33 @@ Visual QA for every render task uses strips at each element's own cue time and f
 | `queue/images/<id>/<n>.jpg` paintings | Delete with p3g-retire once each script has sprites | Sprites replace them |
 
 ## 5. Owner gates
-- **G1. The plan.** Toon replaces paintings and D3 diagrams for every template. This reverses G2 (F1 crop, 2026-11-28) and G6 (D3, 2026-12-01). Recommended: yes.
-- **G2. A sprite that fails its key check.** (a) Reject the script, flagged in the PR so you can reword the prompt, or (b) fall back to a glyph, which publishes clip art. Recommended: (a).
-- **G3. Round 10's open questions.** The port bakes the answers into locked tests:
+- **T1. The plan.** Toon replaces paintings and D3 diagrams for every template. This reverses G2 (F1 crop, 2026-11-28) and G6 (D3, 2026-12-01). Recommended: yes.
+- **T2. A sprite that fails its key check.** (a) Reject the script, flagged in the PR so you can reword the prompt, or (b) fall back to a glyph, which publishes clip art. Recommended: (a).
+- **T3. Round 10's open questions.** The port bakes the answers into locked tests:
   - Close-ups may exceed SUBJECT_MAX (the hydrophone at about 1.6x)? Recommended: yes, you already posted it.
   - A close-up hides a neighbour the frame would cut, for that shot? Recommended: keep.
   - Lines heavy at 2.4 zoom (about 7 px)? Recommended: fix, so ground line width grows with zoom only up to a cap.
   - Row pull-outs barely move (about 1.0)? Recommended: accept for now.
   - Zoomed water lines rise beside the headline (B 14.5 s and 33.8 s)? Recommended: fix, so ground lines are cut at the headline band at every zoom.
-- **G4. Queue migration.** The 5 unpublished scripts get specs from p3g-respec (5 writer calls, never on a Wednesday or Saturday, and about 40 Flux calls, about 2,300 neurons), reviewed in a PR. Workflow A keeps running until p3g-writer merges; its scripts get respec too. Recommended: yes to both.
-- **G5. Render budget.** Round 10 is at 0.50 of RENDER_BUDGET_S at 71 s, about 0.64 at 90 s. Options: (a) p3g-speed must reach under 0.5 at 90 s at full resolution; (b) allow the half-size sprite layer (softer sprites) if (a) fails; (c) relax the rule (compose stays well inside COMPOSE_TIMEOUT_S 600). Recommended: (a), then decide between (b) and (c) on the measured number.
-- **G6. Local FFmpeg for the port.** The 2026-12-07 exception covers `spike/toon/` only. Extend it to preview frames of `pipeline/visuals/toon/` in the port tasks and p3g-gen-check, so no round is built blind (lessons 2026-12-07). Production heavy tests stay CI only. Recommended: yes.
-- **G7. Spike branch.** Recommended: push a tag `archive/p3d-toon` at e2c22e7 (its workflow only runs on branch pushes, so a tag runs nothing), then delete `spike/p3d-toon`. That closes the CSO condition without rolling the Cloudflare token, and the port still reads the code by tag. Alternative: keep the branch and roll the token.
-- **G8. Generality** after p3g-gen-check: go or no-go on the port, and which missing primitives (spin, colour change, non-Earth places, indoor grounds) to plan after go-live.
-- **G9. Variety.** PLAN.md section 6 counts 4 to 6 visual templates against YouTube's inauthentic content policy. With one look, variety comes from per-topic casts, motions and layouts. Recommended: accept; line art needs no synthetic content disclosure.
+- **T4. Queue migration.** The 5 unpublished scripts get specs from p3g-respec (5 writer calls, never on a Wednesday or Saturday, and about 40 Flux calls, about 2,300 neurons), reviewed in a PR. Workflow A keeps running until p3g-writer merges; its scripts get respec too. Recommended: yes to both.
+- **T5. Render budget.** Round 10 is at 0.50 of RENDER_BUDGET_S at 71 s, about 0.64 at 90 s. Options: (a) p3g-speed must reach under 0.5 at 90 s at full resolution; (b) allow the half-size sprite layer (softer sprites) if (a) fails; (c) relax the rule (compose stays well inside COMPOSE_TIMEOUT_S 600). Recommended: (a), then decide between (b) and (c) on the measured number.
+- **T6. Local FFmpeg for the port.** The 2026-12-07 exception covers `spike/toon/` only. Extend it to preview frames of `pipeline/visuals/toon/` in the port tasks and p3g-gen-check, so no round is built blind (lessons 2026-12-07). Production heavy tests stay CI only. Recommended: yes.
+- **T7. Spike branch.** Recommended: push a tag `archive/p3d-toon` at e2c22e7 (its workflow only runs on branch pushes, so a tag runs nothing), then delete `spike/p3d-toon`. The CSO condition (PR #290) says delete the branch or roll the token; a tag in its place is a new variant, so it is proposed to the CSO for a ruling before you push it. If the CSO agrees, no token roll is needed and the port reads the code by tag (`git show` or `git archive`). Alternative: keep the branch and roll the token.
+- **T8. Generality** after p3g-gen-check: go or no-go on the port, and which missing primitives (spin, colour change, non-Earth places, indoor grounds) to plan after go-live.
+- **T9. Variety.** PLAN.md section 6 counts 4 to 6 visual templates against YouTube's inauthentic content policy. With one look, variety comes from per-topic casts, motions and layouts. Recommended: accept; line art needs no synthetic content disclosure.
 - **M3.** Watch the parity and writer-filled mp4s before p3g-speed and p3g-retire.
 
 ## 6. Go-live, $0 and the spike branch
-- **Go-live order:** agent deny rules (owner only, not visual) can be done now. R17 waits for p3g-wire, M3 and a green render.yml run on main with the toon look; then re-enable `daily-publish` last. The 78.5 s paintings go-live render is moot. If G5 ends at (a) or (b), p3g-speed comes before R17.
+- **Go-live order:** agent deny rules (owner only, not visual) can be done now. R17 waits for p3g-wire, M3 and a green render.yml run on main with the toon look; then re-enable `daily-publish` last. The 78.5 s paintings go-live render is moot. If T5 ends at (a) or (b), p3g-speed comes before R17.
 - **$0:** no new dependency (numpy, FFmpeg and libass are approved). Gemini: the spec rides in the writer call, so requests stay at up to 16 a run against 20 a day; respec is up to 10 on a non-writer day. Flux: up to 32 sprite calls a run (about 1,850 neurons) against 10,000 a day, fewer than today's paintings once a cast id repeats. Actions: public repo, unmetered; compose 150 to 190 s a day.
-- **Spike branch:** G7. Until it is done, the CSO rules hold: no push to `spike/p3d-toon`, never merge or PR it.
+- **Spike branch:** T7. Until it is done, the CSO rules hold: no push to `spike/p3d-toon`, never merge or PR it.
 
 ## 7. Risks
 - The writer may not fill specs well: cue words that are not in the narration, invented subjects (lessons 2026-12-05 theory beast), weak cast prompts. Wave 5 tests this before the port.
 - Writer output grows by about 4,000 characters a script; writer calls took 15 to 55 s against a 120 s timeout. p3g-writer logs the new timings; the contracts re-prove PR_BODY_MAX_CHARS.
 - Parity drift across 8 renderer tasks. Golden plans from e2c22e7 catch it, not only the case tests.
 - The layout was tuned on 2 specs. Writer specs may fail checks often; failures land as PR flags, not dead daily runs, but too many leaves the queue short.
-- Render budget (G5).
+- Render budget (T5).
 - Natural Earth names against the writer's place names: an unknown place is a validate problem, not a silent drop.
 - Retiring the paintings path touches many locked tests; p3g-retire runs after M3 so a rollback stays cheap until then.
 
@@ -119,15 +123,15 @@ Visual QA for every render task uses strips at each element's own cue time and f
 ## Tried and abandoned
 - Porting the renderer first and testing writer specs last: it would spend about 15 sessions before the main risk is known.
 - A separate Gemini call for the spec: doubles writer requests against the 20 a day limit.
-- Glyph fallback for failed sprites as the default: it would publish clip art (G2).
+- Glyph fallback for failed sprites as the default: it would publish clip art (T2).
 
 ## Known risks
 See section 7.
 
 ## Next step
-1. Owner: answer G1 to G7 and push this branch.
+1. Owner: answer T1 to T7 and push this branch.
 2. Architect: write the task YAMLs for waves 1 to 5 and run p3g-contracts-spec.
-3. Waves 6 onwards are written as YAMLs only after G8.
+3. Waves 6 onwards are written as YAMLs only after T8.
 
 ## Docs
 - Applied here: this plan.
@@ -139,4 +143,5 @@ See section 7.
 - Read: CLAUDE.md, lessons.md (2026-11-28 to 2026-12-08), `p3d-toon-plan.md`, the backlog toon rows, orchestrator.md, PLAN.md sections 3, 6, 7 and 11, architecture.md 1b, spec.md section 7, `pipeline/render_one.py`, `pipeline/schema.py`, `router.py` header, generate.py and validate.py visual parts, weekly_scripts.yml paint job, the 5 unpublished queue scripts.
 - Spike at e2c22e7 by `git show`: `p3d-toon-spike.md`, `p3d-toon-r10.md`, `p3d-toon-round2.md`, `spec.schema.json`, `sample-65s.spec.json`, `paint_sprites.py`, `spike_toon.yml`, render.py structure and render_args, sprites.py and globe.py headers.
 - Round 10 numbers from `out/toon-r10/spike-toon/results.json` (run 47887594069 artifact): PA compose 151.57 s, share 0.505; B compose 151.18 s, share 0.504, 8 real sprites.
-- `python tests/docs_check.py` and `pytest .harness/tests -q`: see the commit.
+- Grep of `tests/` for `queue/approved` and `validate.problems`: 10 files read the queue or validate it (among them `test_queue_scripts.py`, `test_render_default.py`, `test_weekly_images.py`), hence the both-shapes rule in section 2.
+- `python tests/docs_check.py`: docs check passed. `pytest .harness/tests -q`: 90 passed.
