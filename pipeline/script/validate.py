@@ -64,7 +64,7 @@ _NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 # The lookbehind starts a match only at the head of a punctuation run, so a long run stays linear.
 _SENTENCE_END = re.compile(r"(?<![.!?])[.!?]+[\"')”’]*(?=\s|$)")
 # Looked through at the end of a loop line: whitespace, closing quotes and brackets.
-_LOOP_TAIL = " \t\n\"')]”’"
+_LOOP_TAIL = re.compile(r"[\s\"')\]”’]+$")
 _VOWELS = re.compile(r"[aeiouy]+")
 _ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
          "fifteen sixteen seventeen eighteen nineteen").split()
@@ -394,7 +394,7 @@ def loop_line_problem(script: Script) -> str | None:
     """Why the loop line ends a sentence, or None. It must stop mid-sentence so the hook's first
     words finish it on replay. Trailing whitespace, closing quotes and brackets are looked through;
     ".", "!", "?" or "…" is then a problem. New scripts only: `problems` does not call this."""
-    if script.loop_line.rstrip(_LOOP_TAIL).endswith((".", "!", "?", "…")):
+    if _LOOP_TAIL.sub("", script.loop_line).endswith((".", "!", "?", "…")):
         return "loop_line: ends a sentence; stop mid-sentence so the hook finishes it"
     return None
 

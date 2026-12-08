@@ -15,6 +15,7 @@ done
 - none
 ## Known risks / fragile spots
 - The tone rule still says "Eerie, never graphic" while the hook rule names "eerie" as a mood adjective to avoid. They don't contradict (tone vs. hook wording), but the model may read them as mixed signals. Watch the next Workflow A hooks.
+- The loop tail strip is a Unicode-aware regex (`\s`), so a full stop before a no-break space (which `problems` lets through) is still caught. Checked by hand only; the locked tests have no such case.
 - A loop line ending in a bare abbreviation with a dot ("in the U.S.") is rejected; the model has to rephrase. Intended (it is a full stop for the voice too).
 ## Next step for whoever picks this up
 - Gate 2 review plus security review (batch.py trigger). After merge, read the hooks and loop lines in the next Workflow A PR.
