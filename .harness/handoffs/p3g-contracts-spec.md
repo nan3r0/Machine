@@ -1,0 +1,54 @@
+# Handoff: p3g-contracts-spec (Architect)
+
+## Goal
+Wave 1 of the toon port (`.harness/handoffs/p3g-toon-port-plan.md`): the spec contracts in `schema.py` and `constants.py`, the toon fixtures, `assets/geo/world.json`, and the locked tests for validate, paint, writer, batch and respec.
+
+## Status
+partial. Session 1 of 2 rotated at about 50% context. Part 1 is committed on `plan/p3g-contracts-spec` (caea293, not pushed). The locked tests for waves 2 to 4 are not written yet; see Next step.
+
+## What changed (and why)
+- `pipeline/schema.py`: `CastId` (starts with a letter, so `<cast id>.jpg` can never clash with a painting `<n>.jpg`), `CastMember`, `ToonMember`, `ToonBeat`, `ToonLocate`, `ToonScene`, and `Script.cast: list[CastMember] = []` as the last field, with a unique-id validator. `ToonScene` checks shape, the enums (as Literals) and what one scene decides alone: unique member ids, every beat subject is a member of the scene, counter fields set exactly when `counter_kind` is not "none", grid fields all or none with fill at most rows x cols. Members and beats need at least one each. Caps are not in the model (schema imports nothing from pipeline); validate enforces them.
+- `pipeline/constants.py`, new "Toon spec" block after RENDER_BUDGET_S: the seven enums (`TOON_GROUNDS`, `TOON_PARTICLES`, `TOON_PLACES`, `TOON_CAMERAS`, `TOON_MOTIONS`, `TOON_FRAMES`, `TOON_COUNTER_KINDS`), `CAST_MAX` 8, `CAST_ID_MAX_CHARS` 20, `CAST_PROMPT_MAX_CHARS` 160, `TOON_MEMBERS_MAX` 4, `TOON_BEATS_MAX` 6, `TOON_COUNT` (1, 60), `TOON_GRID_CELLS_MAX` 100, `TOON_CUE_MAX_CHARS` 24, `TOON_PLACE_MAX_CHARS` 40, `SPRITE_STYLE_PREFIX` (the spike's STYLE_PREFIX verbatim), `RESPEC_BLOCKED_WEEKDAYS` (2, 5) in `date.weekday()` numbers. Counter value and label reuse `VISUAL_VALUE_MAX_CHARS`, `VISUAL_LABEL_MAX_CHARS` and the overlay value formats.
+- `tests/fixtures/toon/sample-65s.json` and `paint-demo.json`: the current `queue/approved/sample-65s.json` and `tests/fixtures/scripts/paint-demo.json` with the spike specs at e2c22e7 as `cast` and `visual.data` (spec `script` and `palette` dropped). Built by a throwaway script, since deleted. Every spike cue, counter cue and locate cue is a word of its scene's narration (scene 1 plus the hook, last scene plus the loop line), compared lower-cased with punctuation stripped; every locate place resolves in world.json.
+- `assets/geo/world.json` written with `git show e2c22e7:spike/toon/geo/world.json` (sha256 matches the spike's SOURCE.txt; no newlines, so no line-ending conversion). `assets/LICENSES.md` row: Natural Earth v5.1.2, commit, sha, public domain, the open Auditor note on third-party layers.
+- `tests/test_schema_toon.py` (locked by `tests/**`; owned by no task, so it always runs): enums equal the Literals and the spike enums, the caps, sprite prefix plus prompt cap fit FLUX_PROMPT_MAX_CHARS, `CAST_MAX * SCRIPTS_PER_BATCH <= FLUX_MAX_IMAGES_PER_BATCH`, respec weekdays, fixtures parse and keep their source script's words, old scripts parse with `cast == []`, cast id cases, every scene-level rule, world.json hash and place names.
+- Task YAMLs (after the Architect review in this session):
+  - `03_paint_sprites.yaml`: adds `pipeline/visuals/flux_cf.py` (a keyword `style_prefix`, default `FLUX_STYLE_PREFIX`, used for the sent prompt and its length check; no monkeypatching the constant as the spike did) and `.github/workflows/weekly_scripts.yml` (open-pr accepts `<script id>/<cast id>.jpg` for a script the PR adds), with new test `tests/test_weekly_sprites.py`. Why: open-pr's pattern `[1-9][0-9]?\.jpg` would fail the first scheduled run after p3g-writer merges, a wave before respec.
+  - `06_respec.yaml`: paint and open-pr today refuse a changed approved script and an artifact with no new script, and paint only paints untracked files; respec mode must allow a changed script whose only differences are `cast` and scene `visual.data`, paint the respecced scripts, and test a second run on top of a merged first run. Guard in Python.
+  - `05_batch.yaml`: a cast script gets no "image prompts" paintings flag.
+  - `01_contracts_spec.yaml`: lists `tests/test_weekly_sprites.py`.
+- `.harness/locks.yaml`: no change needed; `tests/**`, `pipeline/schema.py` and `pipeline/constants.py` are already locked.
+
+## Decisions made
+- Enums live twice (Literals in schema.py, tuples in constants.py), pinned equal by a test, because schema.py imports nothing from pipeline.
+- `cast` is the last Script field, so rewritten files change least.
+- Cue matching rule for the validate tests: lower-case, then drop every character that is not a letter or digit ("3,219" matches "3,219", "95" matches "95%").
+- A missing sprite (owner T2) is paint's flag, which the open-pr job already appends to the PR body from `out/paint/report.md`; batch only lists the cast and prompts. The key check itself is wave 6.
+
+## Tried and abandoned
+- Writing a builder script to the scratchpad or `out/`: the lock hook blocks both for this task. Used a throwaway file under `tests/fixtures/toon/`, deleted before the commit.
+
+## Known risks
+- `tests/script/test_respec.py` must import `pipeline.script.respec` inside the tests (or with `importlib` in a fixture): conftest skips unbuilt tasks only after collection, so a module-level import of a missing module breaks the whole suite.
+- `weekly_scripts.yml` is now in two tasks' paths (p3g-paint-sprites wave 2, p3g-respec wave 4); different waves, so no clash, but respec must build on the sprite-name change.
+
+## Next step
+A fresh Architect session continues this task (same branch, `plan/p3g-contracts-spec`):
+1. `tests/script/test_validate_toon.py` with `test_acceptance` (both toon fixtures give `validate.problems == []`; a script without cast keeps today's rules): every scene's data parses as ToonScene; member and beat ids in the cast; cues per the rule above; counter value and label in the overlay formats and caps; locate place in world.json; every cap in constants (cast, members, beats, count, grid cells, cast id, prompt, cue, place); cast prompt through the published-field text checks; template any.
+2. `tests/visuals/test_paint_sprites.py` with `test_acceptance`: one call per cast member with `style_prefix=SPRITE_STYLE_PREFIX`, files `queue/images/<id>/<cast id>.jpg`, at most CAST_MAX per script and FLUX_MAX_IMAGES_PER_BATCH a batch, quota stop and error flags (scene None), a no-cast script keeps its paintings. Plus a flux_cf test that `style_prefix` replaces the painting prefix and counts in the length check.
+3. `tests/test_weekly_sprites.py`: model on `tests/test_weekly_images.py` (read how it runs the open-pr step in a scratch repo); a sprite name is accepted for a new script, refused for an approved one and for a bad name.
+4. `tests/script/test_generate_toon.py`, `tests/script/test_batch_toon.py` (exact check of counter, grid and locate; compact spec line; cast list; no paintings flag for a cast script; PR body at every cap for 4 scripts under PR_BODY_MAX_CHARS), `tests/script/test_respec.py` (weekday guard, sample-65s and cast scripts skipped, non-visual fields byte-identical, invalid result leaves the file and flags), `tests/test_weekly_respec.py` (dispatch input, respec mode rules above, second run on a merged first).
+5. Run each locked helper that builds a model once against the real model (lessons 2026-12-02). Then ruff on named files, `mypy --strict pipeline/`, the light suite (with the `tests` shim, lessons 2026-11-27), `pytest .harness/tests`, `python tests/docs_check.py`; PRD.md and workflow.md rows; finish this handoff.
+
+## Docs
+- Applied: `assets/LICENSES.md` (world.json row).
+- Owed in this task (session 2): PRD.md (Phase 3g criteria for waves 2 to 4), workflow.md (Phase 3g row, criterion to test map).
+- Owed at close-out: spec.md (constants and schema: toon block, `Script.cast`), CLAUDE.md Status.
+- lessons.md: none.
+
+## Evidence
+- `pytest tests/test_schema_toon.py`: 62 passed.
+- Light suite with the `tests` shim: 2490 passed, 129 skipped.
+- `pytest .harness/tests`: 90 passed. `python tests/docs_check.py`: passed.
+- `ruff check pipeline/schema.py pipeline/constants.py tests/test_schema_toon.py`: clean. `mypy --strict pipeline/`: no issues in 35 files.
+- `sha256sum assets/geo/world.json`: 5c2aab80...eefef, as in the spike's SOURCE.txt.
