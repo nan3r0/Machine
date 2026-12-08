@@ -3,7 +3,7 @@
   "id": "clever-hans",
   "topic": "Clever Hans, the counting horse",
   "template": "story",
-  "hook": "A horse in Berlin could supposedly do your math homework.",
+  "hook": "A horse solved sums. Experts found no tricks.",
   "scenes": [
     {
       "narration": "A mathematics teacher stepped forward. Wilhelm von Osten had a secret. Beside him stood a horse called Clever Hans.",

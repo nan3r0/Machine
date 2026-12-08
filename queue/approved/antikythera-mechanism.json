@@ -3,7 +3,7 @@
   "id": "antikythera-mechanism",
   "topic": "The Antikythera mechanism",
   "template": "story",
-  "hook": "Divers pulled a decaying stone from an ancient shipwreck.",
+  "hook": "Thirty-five bronze gears. Inside a lump of rock.",
   "scenes": [
     {
       "narration": "In nineteen oh one, divers searched sunken wreckage off the Greek island of Antikythera. The ship had rested on the seabed since sixty BC.",
@@ -111,7 +111,7 @@
       ]
     }
   ],
-  "loop_line": "Yet it began when divers pulled a decaying stone from an ancient shipwreck.",
+  "loop_line": "And it all started with",
   "title": "The Mystery of the Antikythera Mechanism",
   "description": "How a calcified lump from a Roman-era shipwreck turned out to be the world's oldest analogue computer.",
   "tags": [
