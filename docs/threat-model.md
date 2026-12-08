@@ -12,6 +12,8 @@ Version 4.1 is a small update after p3c-statement-check (#270) and p3c-diagram-s
 
 On 2026-12-05 P3c-6 was closed by `docs/runbook.md` section 8 (branch docs/p3-closeout). That is a docs change only; no control or code reference changed.
 
+On 2026-12-08 (branch docs/cso-followups), docs only, no control on `main` changed: the `spike/p3d-toon` exception ended (4.11); P1-1 names two more routes (4.3); the owner's Claude Code deny rules are recorded for P1-2 with their residual (4.4, section 7 item 3); the retired Pexels and Pixabay seeds are marked retired.
+
 **Owner sign-off: signed off 2026-12-04 (PRD section 7).** Signing off version 4.1 replaces the pending 3.1 sign-off as a go-live gate (PRD R18), where go-live means leaving the daily schedule on unattended (`.harness/handoffs/p4b-plan.md`). Several controls live in GitHub, Google, Cloudflare or Claude Code settings that this review cannot see from the repo. Section 7 lists them for the owner to confirm.
 
 Status values used below:
@@ -58,7 +60,7 @@ The repo has been **public** since 2026-11-21 (owner decision O1 option b). Code
 | The channel and its standing | A strike, a spam flag or an inauthentic-content review ends or demonetises the project | Live from the first upload |
 | `main` branch | Every scheduled workflow runs main's code, and the `youtube` environment admits only `main` | Yes |
 | Pinned model weights | Loaded through pickle. The voice is now `voices/am_liam.pt` | Yes (`pipeline/constants.py:21-27`) |
-| Instagram and TikTok tokens, the IG refresh PAT; Pexels, Pixabay keys | Not present (later work) | No |
+| Instagram and TikTok tokens, the IG refresh PAT | Not present (later work) | No |
 
 No payment method exists on any account (PLAN.md section 3), so a stolen key or token cannot create a bill. That holds for each Google key while its project has no billing account, and for the Cloudflare token while the account has no payment method and stays on the free Workers plan.
 
@@ -113,7 +115,7 @@ References as of 3.1 unless noted.
 | EoP / Information disclosure | A secret reaches a job that can write | Low / high | **Mitigated.** Secrets only through `SECRET_JOBS` (`tests/workflow_rules.py:37-41`): `generate`, `paint` and `upload`; no job is in both lists. The two Cloudflare secrets sit in exactly one step's env of `paint`, never the job env (`weekly_scripts.yml:188-192`, `tests/test_weekly_images.py:60-63`). |
 | Tampering | Expression injection through a branch name, input or job output | Low / high | **Mitigated.** No `${{ }}` inside `run:`; `paint` passes paths through `$RUNNER_TEMP` only (`weekly_scripts.yml:184-192`). |
 | Information disclosure / EoP | `pull_request_target` runs untrusted PR code with secrets | Low / high | **Mitigated.** Forbidden. |
-| EoP | **P1-1: a pushed or dispatched branch runs its own workflow copy with a secret.** Scenario: an agent session pushes a branch whose `weekly_scripts.yml` adds a step that posts `secrets.CLOUDFLARE_API_TOKEN` to an outside host, then dispatches it. `SECRET_JOBS` fails in CI on that branch, which is detection after the run | Medium / critical for YouTube, low for Gemini and Cloudflare | **YouTube: owner setting** (the `youtube` environment's main-only rule, section 7 item 1). **Gemini and Cloudflare: Accepted** as repo secrets (D1 option c; G3). Worst case for the Cloudflare token is the daily allocation used up and images made under the owner's account. See 4.11 for whether an environment is worth it. |
+| EoP | **P1-1: a pushed or dispatched branch runs its own workflow copy with a secret.** Scenario: an agent session pushes a branch whose `weekly_scripts.yml` adds a step that posts `secrets.CLOUDFLARE_API_TOKEN` to an outside host, then dispatches it. `SECRET_JOBS` fails in CI on that branch, which is detection after the run. Two more routes run a non-main workflow copy the same way: dispatching with another ref (`gh workflow run <workflow> --ref <branch>`), and re-running an old run, which uses the workflow file at that run's commit, not today's `main` | Medium / critical for YouTube, low for Gemini and Cloudflare | **YouTube: owner setting** (the `youtube` environment's main-only rule, section 7 item 1). **Gemini and Cloudflare: Accepted** as repo secrets (D1 option c; G3). Worst case for the Cloudflare token is the daily allocation used up and images made under the owner's account. See 4.11 for whether an environment is worth it. |
 | Denial of service | **P1-5: CI drains the minutes.** | | **Closed.** Workflow A never overlaps with itself (`weekly_scripts.yml:12-14`); public repos are unmetered. |
 | Information disclosure | Workflow logs and artifacts are public | Low / low | **Accepted.** `weekly-scripts` and `weekly-images` (3 days, `weekly_scripts.yml:48`, `:201`) hold what the public PR shows anyway. |
 | Information disclosure | **Upload logs are public.** | Low / low | **Mitigated, with an accepted residual.** As in 3.1. |
@@ -125,9 +127,9 @@ Unchanged from version 3.1 (references as of 3.1). One addition to P1-2: a push 
 
 | STRIDE | Threat and scenario | Likelihood / impact | Status |
 |---|---|---|---|
-| EoP / Tampering | **P1-2: anything pushed to `main` reaches the publishing token on the next scheduled run** | Medium / critical | **Repo half mitigated; the rest is an owner setting and a go-live gate** (section 7, items 2 and 3). |
+| EoP / Tampering | **P1-2: anything pushed to `main` reaches the publishing token on the next scheduled run** | Medium / critical | **Repo half mitigated; deny rules on (2026-12-08); the rulesets are an owner setting and a go-live gate** (section 7, items 2 and 3). The deny rules match command prefixes only, so `git push` from a checkout on `main`, `git push origin HEAD:main` or `gh workflow run <id-number>` get through; the rulesets remain the real control. |
 | Tampering (approval bypass) | A file lands in `queue/approved/` or `queue/images/` on `main` by any path other than a merged owner-reviewed PR | Medium / critical | **Owner setting (P1-2).** Task branches touching `queue/` fail the scope check (`ci.yml` as of 3.1). |
-| Tampering | An agent dispatches `daily-publish` or `weekly-scripts` from `main` with the owner's `gh`, or re-runs it | Low / medium | **Owner setting.** A `weekly-scripts` dispatch also spends the Cloudflare and Gemini daily allowances; deny rules (section 7, item 3). |
+| Tampering | An agent dispatches `daily-publish` or `weekly-scripts` from `main` with the owner's `gh`, or re-runs it | Low / medium | **Owner setting, deny rules on (2026-12-08).** A `weekly-scripts` dispatch also spends the Cloudflare and Gemini daily allowances; deny rules (section 7, item 3). Residual: a dispatch by workflow id number or file name is not matched. |
 | Tampering | A task branch edits `ci.yml` to drop the scope check | Low / high | **Accepted.** The owner reads every workflow change line by line. |
 | Spoofing | An owner message typed in a task window is misread as a decision | Medium / medium | **Mitigated** by process (lessons.md 2026-11-15). |
 | Repudiation | Which session or run made which change | Low / low | **Mitigated.** Git history, handoffs, the outcome log; bot commits with fixed messages (`weekly_scripts.yml:314-329`). |
@@ -188,10 +190,11 @@ Unchanged from version 3.1.
 
 **Time-boxed exception, 2026-12-05: the `paint` job on `spike/p3d-toon`.** The owner approved it on 2026-12-05 (`.harness/handoffs/p3d-toon-round2-plan.md`, Secrets and owner answer 1). It is the accepted P1-1 case (4.3), a non-main branch running its own workflow with a repo secret, written down here because it is planned rather than an attack.
 - **Scope.** One job, `paint` in `.github/workflows/spike_toon.yml`, on the throwaway branch `spike/p3d-toon` only. It reads `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`. The `render` job holds no secret and decodes the sprites. The branch is never merged or opened as a PR into `main`. `spike_toon.yml` is not in `SECRET_JOBS` (`tests/workflow_rules.py`, locked), and `ci.yml` does not run on the branch, so no automated check reads this workflow.
-- **Controls the exception depends on.** It holds only while all of these are true of `spike_toon.yml`, checked by reading it, since CI does not: the two secrets sit in one step's env, never the job env; `contents: read` and `persist-credentials: false`; actions pinned by sha; hashed installs and no cache restore; no `${{ }}` inside `run:`; requests go through `pipeline/visuals/flux_cf.py` (fixed host, 32-hex account id check, redirects refused, errors redacted), with no new HTTP code; the job uploads only the raw JPEGs and decodes no pixels; the only trigger is a push to `spike/p3d-toon`.
+- **Controls the exception depends on.** It holds only while all of these are true of `spike_toon.yml`, checked by reading it, since CI does not: the two secrets sit in one step's env, never the job env; `contents: read` and `persist-credentials: false`; actions pinned by sha; hashed installs; no `${{ }}` inside `run:`; requests go through `pipeline/visuals/flux_cf.py` (fixed host, 32-hex account id check, redirects refused, errors redacted), with no new HTTP code; the job uploads only the raw JPEGs and decodes no pixels; the only trigger is a push to `spike/p3d-toon`. The orchestrator checked these by reading the workflow before each Flux push. An earlier version of this note also claimed "no cache restore"; that was wrong. At e2c22e7 the `paint` job, which held the token, restored `out/sprites` with `actions/cache` (key `toon-sprites-*`) and installed no packages, so the cache carried only sprite JPEGs that the job listed but never decoded or ran; the `render` job, with no secret, used the pip cache and a model-weights cache over hashed installs. Residual while the spike ran: a poisoned sprite cache could change the images the spike drew, not read the token.
 - **Flux spend.** At most one Flux-spending run per UTC day, never on a Wednesday or Saturday (Workflow A paints then). This is orchestrator discipline: nothing in the workflow enforces it unless the job has its own gate, and a push trigger runs `paint` on every push.
 - **Residual risk.** Anyone who can push to the branch, an agent session included, can change the workflow to post the token out, and nothing runs CI on it. The blast radius is Workers AI on the one account (quota used up, images made under the owner's account) only if the token scope in section 7 item 9 holds; the repo cannot see that scope.
 - **End.** The exception ends when the branch and its workflow are deleted. If the branch still exists once the spike's results handoff is written, roll the token in the Cloudflare dashboard and replace the secret.
+- **Ended 2026-12-08, tag variant.** Instead of keeping the branch, the tag `archive/p3d-toon` was pushed at e2c22e7. The 14 `spike_toon` runs and the 1 `spike_motion` run were deleted, and the branches `spike/p3d-toon`, `spike/p3c-motion` and `spike/p3e-pauses` were deleted on the remote and locally. The Phase 3g port reads spike code by SHA (`git show e2c22e7:<path>`). Rule kept: never push a ref named `spike/p3d-toon`, since `spike_toon.yml` at that SHA triggers on a push to it and would run `paint` with the Cloudflare secrets again.
 - **Version.** No control on `main` changes, so this note needs no version bump.
 
 ### 4.12 Cloudflare answers, image prompts and paintings in the repo (boundaries 6, 8 and 11)
@@ -240,8 +243,8 @@ Covered in 4.2: `am_liam` at the same pinned revision, its own sha256 entry, che
 | `on_screen_text` not whitespace-collapsed; `drawtext` escaping | **Closed.** No `drawtext`; the statement line is split on whitespace and escaped for libass (`diagram.py:204`, `:217-220`). Painted scripts do not draw it. |
 | `on_screen_text` on screen but not in the PR body, no length cap | **Closed (P3c-1, #270).** Capped at `ON_SCREEN_TEXT_MAX_CHARS`, shown on a `Text:` line for diagram scripts, numbers exact-checked (4.5). |
 | `visual.data` with no limits | **Closed** (4.14). |
-| Pexels or Pixabay returns an unexpected or huge file | **Still seeded** (b-roll deferred). The Flux checks in 4.12 are the pattern. |
-| Cloudflare or Pexels key in logs | **Closed for Cloudflare** (4.11); Pexels still seeded. |
+| Pexels or Pixabay returns an unexpected or huge file | **Retired** with stock b-roll (2026-12-05). A new provider follows the row below. |
+| Cloudflare or Pexels key in logs | **Closed for Cloudflare** (4.11); Pexels retired with stock b-roll (2026-12-05). |
 | Licence of each asset unknown later | Paintings are made per video and stored by script id in git; which ones went out is P3c-5. Licence terms are the Auditor's. |
 
 ### Later: image-to-video, Blender, a second image provider
@@ -259,8 +262,8 @@ Unchanged from version 3.1: environment secrets per token with minimum scopes, a
 
 | ID | Severity | Gap | Must be closed before |
 |---|---|---|---|
-| P1-2 | **Critical** until the owner settings are on | Open: the `main` ruleset with no bypass, the `ledger` ruleset and the agent deny rules (section 7, items 2 and 3). Now also protects `queue/images/` | Go-live |
-| P1-1 | High, owner setting | YouTube: the `youtube` environment's main-only rule (unverified, section 7). Gemini and Cloudflare: accepted as repo secrets. Time-boxed exception for the `spike/p3d-toon` `paint` job (4.11, 2026-12-05) | Go-live (verify the setting) |
+| P1-2 | **Critical** until the owner settings are on | Open: the `main` ruleset with no bypass and the `ledger` ruleset (section 7, item 2). The agent deny rules are on since 2026-12-08 but match command prefixes only (4.4, section 7 item 3). Now also protects `queue/images/` | Go-live |
+| P1-1 | High, owner setting | YouTube: the `youtube` environment's main-only rule (unverified, section 7). Gemini and Cloudflare: accepted as repo secrets. The time-boxed `spike/p3d-toon` `paint` exception ended 2026-12-08 (4.11) | Go-live (verify the setting) |
 | P1-4 | Medium, residual P4b-1 | Open: no recorded green Linux run of the render lock; two sdists build with an unhashed backend | Go-live: the Linux proof |
 | P3c-2 | Low | Paint report appended after the PR body cap; GitHub's 65,536 limit can be passed, and no PR opens (4.12) | Next Workflow A change |
 | P3c-3 | Low | Render accepts symlinks and non-JPEG files as paintings (4.13) | Next router or compose change |
@@ -280,9 +283,9 @@ None of these can be seen from the repo. Confirm each before signing off.
 1. The `youtube` environment exists, holds the three `YOUTUBE_*` values as environment secrets, and its deployment branches are `main` only. No repo-level secret with those names.
 2. Rulesets, turned on after the ledger workflow merged:
    - The orphan `ledger` branch exists, bootstrapped as in `p4b-plan.md`.
-   - `main`: restrict deletions, block force pushes, require a pull request and the `check` status, no bypass list. Closes P1-2.
+   - `main`: restrict deletions, block force pushes, require a pull request and the `check` status, no bypass list. Closes P1-2. On 2026-12-08 the owner turned off "require branches to be up to date" on this ruleset; the required checks stay on.
    - `ledger`: restrict deletions, block force pushes, no bypass. Not "restrict updates".
-3. Claude Code deny rules for agent sessions: `git push` to `main` and to `ledger`, `gh pr merge`, `gh run rerun`, and `gh workflow run` of `daily-publish` and `weekly-scripts`. Owner-only settings.
+3. Claude Code deny rules for agent sessions: `git push` to `main` and to `ledger`, `gh pr merge`, `gh run rerun`, and `gh workflow run` of `daily-publish` and `weekly-scripts`. Owner-only settings. **On since 2026-12-08** in `.claude/settings.json`: `Bash(git push origin main:*)`, `Bash(git push origin ledger:*)`, `Bash(gh pr merge:*)`, `Bash(gh run rerun:*)`, `Bash(gh workflow run daily-publish:*)`, `Bash(gh workflow run weekly-scripts:*)`. They match command prefixes only: `git push` from a checkout on `main`, `git push origin HEAD:main`, `gh workflow run <id-number>` or a dispatch by file name are not matched, so the item 2 rulesets remain the real control.
 4. Fork PR runs need approval for all outside contributors.
 5. Google: the YouTube Cloud project is separate from the Gemini AI Studio project, with no billing account on either; the consent screen is In production with only the `youtube.upload` scope; the Playground redirect URI was removed.
 6. Failure emails for Actions are on, for the account that last edited the crons. Artifact and log retention is 30 days or less (F8).
