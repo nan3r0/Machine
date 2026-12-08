@@ -72,7 +72,7 @@ def writer_answer(source: SourceFile) -> dict[str, Any]:
     return {"template": "story", "hook": "Listen closely.",
             "scenes": [{"narration": FILLER, "on_screen_text": "x", "source_fact_ids": [f.id]}
                        for f in source.facts[:7]],
-            "loop_line": "Still listening.", "title": "Solved", "description": "", "tags": ["ocean"]}
+            "loop_line": "Still listening,", "title": "Solved", "description": "", "tags": ["ocean"]}
 
 
 def test_writer_prompt_survives_nested_delimiters(monkeypatch: pytest.MonkeyPatch) -> None:

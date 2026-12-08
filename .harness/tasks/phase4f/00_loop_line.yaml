@@ -1,0 +1,73 @@
+id: p4f-loop-line
+title: Loop line that runs into the hook, and short hooks with no hedge, for new scripts
+depends_on: []
+role: implementer
+notes: |
+  Owner decisions 2026-12-07 (loop line) and 2026-12-08 (hook rules). Plan:
+  .harness/handoffs/p4f-loop-line-plan.md.
+
+  Already done on plan/p4f-loop-line (locked, do not edit): pipeline/constants.py has
+  HOOK_MAX_WORDS = 8. tests/script/test_loop_hook.py is new and fails until this task is done.
+  The writer fakes in test_generate.py, test_batch.py, test_prompt_data.py and test_batch_hook.py
+  now end their loop line with a comma; they pass before and after.
+
+  Both rules are for new scripts only. Do NOT add them to `validate.problems`: render_one,
+  youtube and tests/test_queue_scripts.py run it on queue/approved/, where five of six loop lines
+  end with a full stop (test_problems_does_not_apply_the_new_rules pins this).
+
+  pipeline/script/validate.py, two new public pure functions with docstrings:
+  - `loop_line_problem(script: Script) -> str | None`: after stripping trailing whitespace and
+    closing quotes and brackets (" ' ) ] and the curly closing quotes), the loop line must not
+    end in ".", "!", "?" or "…". Else a message starting "loop_line:" saying it ends a
+    sentence and must stop mid-sentence so the hook finishes it.
+  - `hook_problem(script: Script) -> str | None`: spoken words are
+    `len(spell_numbers(script.hook).split())` (numbers counted as the voice reads them). Over
+    HOOK_MAX_WORDS gives "hook: N spoken words, at most HOOK_MAX_WORDS" (numbers filled in).
+
+  pipeline/script/generate.py:
+  - write_script rejects (GenerateError, message from loop_line_problem) a loop line that ends a
+    sentence, alongside validate.problems; the batch already retries once and then leaves the
+    script out. rewrite_line does not change (it never touches the hook or loop line).
+  - The prompt keeps "Open with a hook that grabs in the first 2 to 3 seconds" and the existing
+    rules, and adds a hook rule and a loop rule. Use these words so the locked test finds them:
+    Hook: at most {HOOK_MAX_WORDS} spoken words (read the constant), the strange part in the first
+    4 words; never open on a date or a place; name one concrete thing a viewer can picture and what
+    is wrong about it; no mood adjective (such as "haunting" or "eerie"); one lever only: a
+    contradiction, a direct question, "you", or one specific number; every number and name in it
+    must be in the facts; no hedge word such as "supposedly" or "allegedly" that gives the answer
+    away; state the claim flatly as people believed it.
+    Loop line: it stops mid-sentence, with no full stop, question mark or exclamation mark, and the
+    hook's first words finish it as one sentence; it may carry the framing ("Yet it all began when
+    people believed that") so the flat hook reads as the belief on replay. Scene 1 must not repeat
+    the hook's key noun and verb.
+    One worked example pair is fine: loop line "Yet it all began when people believed that", hook
+    "A horse could do your math homework." Do not add a schema field for the lever.
+  - Update the write_script docstring (hook cap, loop rule).
+
+  pipeline/script/batch.py, `run`: for each written script, `validate.hook_problem(script)`, when
+  not None, becomes one flag with scene None, next to the _check_spoken_extras flags. No Gemini
+  call, no rewrite. Update the `run` docstring.
+
+  Before handing off run tests/script/ in full (test_batch*.py size the capped PR body, which
+  must stay green), tests/test_queue_scripts.py, ruff and mypy --strict pipeline/.
+
+  batch.py matches the security trigger in .harness/config.yaml: a security review runs alongside
+  Gate 2. Points for it: the flag reason holds only a count and the constant; it goes through
+  _flag and the PR body's code span like every flag; no new request, secret or log of model text.
+
+  If a locked test cannot be passed as written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/script/validate.py
+  - pipeline/script/generate.py
+  - pipeline/script/batch.py
+tests:
+  - tests/script/test_loop_hook.py
+acceptance: tests/script/test_loop_hook.py::test_acceptance
+context_files:
+  - .harness/handoffs/p4f-loop-line-plan.md
+  - pipeline/script/validate.py
+  - pipeline/script/generate.py
+  - pipeline/script/batch.py
+  - tests/script/test_loop_hook.py
+  - lessons.md
+max_turns: 25

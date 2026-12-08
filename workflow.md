@@ -80,6 +80,7 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R9.1, R9.2 | `tests/factcheck/test_exact.py` |
 | R10.1 to R10.3 | `tests/script/test_generate.py` |
 | R10.3 to R10.5 | `tests/script/test_batch.py` |
+| R10.6, R10.7 | `tests/script/test_loop_hook.py` |
 | R11.1 | `tests/factcheck/test_semantic.py` |
 | R11.2, R11.3, R13.1 | `tests/script/test_batch.py` |
 | R12.1 | `tests/script/test_validate.py`, `tests/script/test_validate_length.py` |

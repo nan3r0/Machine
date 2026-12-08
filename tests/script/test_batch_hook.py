@@ -55,7 +55,7 @@ def test_made_up_number_in_the_hook_is_flagged_not_rewritten(tmp_path: Path,
 
 def test_unknown_name_in_the_loop_line_is_flagged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     dirs, fake = setup(tmp_path, monkeypatch, count=1)
-    with_answer(fake, loop_line="Still listening for Zanzibar.")
+    with_answer(fake, loop_line="Still listening for Zanzibar,")
     assert run(dirs) == 0
     [line] = flag_lines(dirs.body(), slug(1))
     assert "loop line" in line and "zanzibar" in line.lower() and "hook" not in line
@@ -65,7 +65,7 @@ def test_unknown_name_in_the_loop_line_is_flagged(tmp_path: Path, monkeypatch: p
 def test_hook_and_loop_line_backed_by_cited_facts_pass(tmp_path: Path,
                                                         monkeypatch: pytest.MonkeyPatch) -> None:
     dirs, fake = setup(tmp_path, monkeypatch, count=1)
-    with_answer(fake, hook="In 1902 the Harbor Office knew.", loop_line="Back to 1908.")
+    with_answer(fake, hook="In 1902 the Harbor Office knew.", loop_line="Back to 1908,")
     assert run(dirs) == 0
     assert flag_lines(dirs.body(), slug(1)) == []
     assert "## Flags" not in dirs.body()
@@ -92,7 +92,9 @@ def test_hook_flag_is_clipped_like_any_flag(tmp_path: Path, monkeypatch: pytest.
     with_answer(fake, hook="Names like Schwartz Bratt Knight Strand Brecht Pritchard Blackwell Thornton "
                            "Fitzgerald Kingsford Crawford Strickland Whitlock Hartford Langford Stockwell.")
     assert run(dirs) == 0
-    [line] = flag_lines(dirs.body(), slug(1))
+    # The 18-word hook may also carry the hook word cap flag (p4f-loop-line); this test is about
+    # the fact-check flag.
+    [line] = [line for line in flag_lines(dirs.body(), slug(1)) if "cited facts" in line]
     reason = line.split("`", 1)[1].strip("` ")
     assert reason.startswith("hook") and len(reason) <= constants.REASON_MAX_CHARS
 
