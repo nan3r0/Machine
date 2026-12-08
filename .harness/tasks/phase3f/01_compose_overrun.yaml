@@ -1,0 +1,43 @@
+id: p3f-compose-overrun
+title: Cap the solid-background render at the voice length in frames
+depends_on: []
+role: implementer
+notes: |
+  Backlog item (p3d-toon round 1): without shots, compose renders an endless lavfi `color` source
+  cut only by `-shortest`, which let toon spike T1d run 0.21 s past the voice (run 47478593988),
+  over DURATION_MATCH_TOLERANCE_S. Diagram scripts take this path. Plan:
+  .harness/handoffs/p3f-compose-overrun-plan.md.
+
+  Already done on plan/p3f-compose-overrun (locked, do not edit): tests/render/test_compose_overrun.py
+  is new. The fake voice in the compose fixtures of test_compose_exact.py, test_compose_layers.py and
+  test_render_constants.py is now a real 1 s wav (it was b"RIFF"), and
+  test_compose_exact.py::test_acceptance expects the render call built with voice_s.
+
+  Only pipeline/render/compose.py changes:
+  - build_ffmpeg_args, no shots, voice_s given: add the output option "-frames:v",
+    str(round(voice_s * constants.FPS)) after the inputs and before the output path. With voice_s
+    None the arguments stay exactly as today (locked tests pin them). The painted path already
+    trims to the same count; leave it alone.
+  - compose: read voice_s with _wav_seconds for every render, not only with shots, and pass it on.
+    Read it after the log file is truncated, so an unreadable wav raises ComposeError with the log
+    present (test_compose.py::test_corrupt_voice_raises_with_ffmpeg_output, heavy, asserts it).
+    Shot checks still run before FFmpeg.
+  - Update the build_ffmpeg_args docstring ("The video ends with the voice" becomes the frame cap)
+    and the compose docstring (the voice length is read for every render).
+
+  Security and visual QA reviews apply (compose.py is a trigger in .harness/config.yaml). Heavy tests
+  run in CI only: hand off as partial, "awaiting CI", until a PR run is green. Before handing off
+  run all of tests/render (light) and the full light suite. If a locked test cannot be passed as
+  written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/render/compose.py
+tests:
+  - tests/render/test_compose_overrun.py
+acceptance: tests/render/test_compose_overrun.py::test_compose_caps_the_solid_background_at_the_voice_length
+context_files:
+  - .harness/handoffs/p3f-compose-overrun-plan.md
+  - pipeline/render/compose.py
+  - tests/render/test_compose_overrun.py
+  - tests/render/test_compose_exact.py
+  - lessons.md
+max_turns: 15

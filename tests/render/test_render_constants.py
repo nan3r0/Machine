@@ -15,6 +15,7 @@ from pipeline import constants
 from pipeline.render import compose, qa
 from pipeline.render.compose import ComposeError
 from pipeline.render.qa import VideoStats
+from tests.wavs import write_wav
 
 FIXTURES = Path(__file__).resolve().parent.parent / "fixtures" / "ffmpeg"
 PASS1_LOG = (FIXTURES / "loudnorm_pass1.log").read_text(encoding="utf-8")
@@ -48,7 +49,7 @@ class FakeFFmpeg:
 @pytest.fixture
 def work(tmp_path: Path) -> SimpleNamespace:
     voice = tmp_path / "voice.wav"
-    voice.write_bytes(b"RIFF")
+    write_wav(voice, 1.0, constants.VOICE_SAMPLE_RATE)
     captions = tmp_path / "captions.ass"
     captions.write_text("[Script Info]\n", encoding="utf-8")
     return SimpleNamespace(voice=voice, captions=captions, out=tmp_path / "final.mp4",
