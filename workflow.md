@@ -290,6 +290,8 @@ Specialist reviews: security for p4-youtube and p4-daily-workflow. No visual QA:
 | p5-hashtags | done, merged 2026-12-07 (PR #300; plan `.harness/handoffs/p5-hashtags-plan.md`, task `.harness/tasks/phase5/00_hashtags.yaml`) | visible hashtag line (#Shorts plus 3 from tags) in the YouTube description and the approval PR body; security review (youtube.py, batch.py) |
 | p3e-pauses | done, merged 2026-12-07 (PR #311; fix PR #312; plan `.harness/handoffs/p3e-pauses-plan.md`, revision 2026-12-07) | one Kokoro call per narration with sentence pauses spliced at sentence-end tokens; length model counts the same pauses; security review (validate.py, kokoro.py) |
 | p3e-pause-gap | done, merged 2026-12-08 (PR #316; contracts PR #314) | the silence at a sentence end, counting the gap Kokoro already left (across a Result boundary too), is capped at GAP_CAP_S 1.2 s; heavy voice test green in CI |
+| p3f-compose-overrun | done, merged 2026-12-08 (PR #322; contracts PR #318) | the solid-background render stops at round(voice_s x FPS) frames, so it no longer runs past the voice; security and visual QA reviews |
+| p4f-loop-line | done, merged 2026-12-08 (PR #323; contracts PR #319) | writer prompt gets hook and loop-line rules; a loop line that ends a sentence is rejected, a hook over HOOK_MAX_WORDS is flagged; new scripts only; security review |
 
 ## Phase 4b module order
 
