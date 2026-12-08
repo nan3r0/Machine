@@ -4,7 +4,14 @@
 Wave 1 of the toon port (`.harness/handoffs/p3g-toon-port-plan.md`): the spec contracts in `schema.py` and `constants.py`, the toon fixtures, `assets/geo/world.json`, and the locked tests for validate, paint, writer, batch and respec.
 
 ## Status
-partial. Session 1 of 2 rotated at about 50% context. Part 1 is committed on `plan/p3g-contracts-spec` (caea293, not pushed). The locked tests for waves 2 to 4 are not written yet; see Next step.
+partial. Session 2 rotated at about 50% context. Part 1 (caea293) and part 2 (validate, paint sprites, open-pr sprite names) are committed on `plan/p3g-contracts-spec`, not pushed. Writer, batch and respec tests are not written yet; see Next step.
+
+## Session 2
+- `tests/script/test_validate_toon.py` (owner p3g-validate, 58 cases): acceptance (both toon fixtures, the approved sample-65s and the painted paint-demo give `[]`); toon data without a cast is judged by the old rules; any template; data that is not a ToonScene; member outside the cast; an unused cast member is fine; cue rule (case, punctuation, hook for scene 1 only, loop line for the last scene only, counter and locate cues); place in world.json any case, unknown places refused; counter value overlay formats and VISUAL_VALUE_MAX_CHARS; counter label cap and text checks; members, beats, count, grid cells, cast size, cast id and cast prompt caps, each with a case at the cap and one over it; cast prompt text checks (URL, `<`, zero-width, newline, full-width digit). Cast problems must contain "cast"; scene problems "scene N".
+- `tests/visuals/test_paint_sprites.py` (owner p3g-paint-sprites, 11 cases): one call per cast member in cast order with `style_prefix=SPRITE_STYLE_PREFIX`, files `<id>/<cast id>.jpg`, a no-cast script keeps its paintings, mixed batch order, CAST_MAX per script (extra members flagged, scene None, reason names the cast id), the batch cap counts sprites and paintings together, error and quota flags, `main` with a toon folder; flux_cf `style_prefix` replaces the prefix, the length check counts the sprite prefix (it is longer: 288 against 185), the default is unchanged. Found by the reference run: painting calls must stay `generate_image(prompt)` with no keyword, since `test_paint.py`'s fake takes none; the docstring says so.
+- `tests/test_weekly_sprites.py` (owner p3g-paint-sprites): open-pr commits sprites and paintings of the new script; refuses bad sprite names and sprites of an old or unknown id. Bash and git only, so it skips on Windows; the reference regex `^([a-z0-9]+(-[a-z0-9]+)*)/([1-9][0-9]?|[a-z][a-z0-9]*(-[a-z0-9]+)*)\.jpg$` was checked in Python against every accepted and refused name.
+- `tests/test_weekly_images.py`: the refused case `a.jpg` is a valid cast id once sprites are accepted, so it became `a_b.jpg` (refused before and after the change, so main stays green).
+- Proof method (lessons 2026-11-27, 2026-12-02): a throwaway `tests/_ref_run.py` (deleted, never committed) loaded a `tests` shim module, patched `validate.problems`, `paint.paint_batch` and `flux_cf.generate_image` with reference code, then ran pytest with `LOOM_TASK=<owner task> PYTHONPATH=.`. Validate: 58 passed on the reference, 36 fail on today's code. Paint: 68 passed (new file plus `test_paint.py` and `test_flux_cf.py`).
 
 ## What changed (and why)
 - `pipeline/schema.py`: `CastId` (starts with a letter, so `<cast id>.jpg` can never clash with a painting `<n>.jpg`), `CastMember`, `ToonMember`, `ToonBeat`, `ToonLocate`, `ToonScene`, and `Script.cast: list[CastMember] = []` as the last field, with a unique-id validator. `ToonScene` checks shape, the enums (as Literals) and what one scene decides alone: unique member ids, every beat subject is a member of the scene, counter fields set exactly when `counter_kind` is not "none", grid fields all or none with fill at most rows x cols. Members and beats need at least one each. Caps are not in the model (schema imports nothing from pipeline); validate enforces them.
@@ -33,11 +40,9 @@ partial. Session 1 of 2 rotated at about 50% context. Part 1 is committed on `pl
 - `weekly_scripts.yml` is now in two tasks' paths (p3g-paint-sprites wave 2, p3g-respec wave 4); different waves, so no clash, but respec must build on the sprite-name change.
 
 ## Next step
-A fresh Architect session continues this task (same branch, `plan/p3g-contracts-spec`):
-1. `tests/script/test_validate_toon.py` with `test_acceptance` (both toon fixtures give `validate.problems == []`; a script without cast keeps today's rules): every scene's data parses as ToonScene; member and beat ids in the cast; cues per the rule above; counter value and label in the overlay formats and caps; locate place in world.json; every cap in constants (cast, members, beats, count, grid cells, cast id, prompt, cue, place); cast prompt through the published-field text checks; template any.
-2. `tests/visuals/test_paint_sprites.py` with `test_acceptance`: one call per cast member with `style_prefix=SPRITE_STYLE_PREFIX`, files `queue/images/<id>/<cast id>.jpg`, at most CAST_MAX per script and FLUX_MAX_IMAGES_PER_BATCH a batch, quota stop and error flags (scene None), a no-cast script keeps its paintings. Plus a flux_cf test that `style_prefix` replaces the painting prefix and counts in the length check.
-3. `tests/test_weekly_sprites.py`: model on `tests/test_weekly_images.py` (read how it runs the open-pr step in a scratch repo); a sprite name is accepted for a new script, refused for an approved one and for a bad name.
+A fresh Architect session (session 3) continues this task (same branch, `plan/p3g-contracts-spec`). Steps 1 to 3 of session 1's list are done (see Session 2). Left:
 4. `tests/script/test_generate_toon.py`, `tests/script/test_batch_toon.py` (exact check of counter, grid and locate; compact spec line; cast list; no paintings flag for a cast script; PR body at every cap for 4 scripts under PR_BODY_MAX_CHARS), `tests/script/test_respec.py` (weekday guard, sample-65s and cast scripts skipped, non-visual fields byte-identical, invalid result leaves the file and flags), `tests/test_weekly_respec.py` (dispatch input, respec mode rules above, second run on a merged first).
+   Prove each against throwaway reference code with the `_ref_run.py` method above. Respec and batch tests may reuse `tests/script/test_validate_toon.py`'s helpers (`raw`, `problems`) and the toon fixtures. Workflow shell tests skip on Windows, so check any reference shell regex or guard in Python as session 2 did.
 5. Run each locked helper that builds a model once against the real model (lessons 2026-12-02). Then ruff on named files, `mypy --strict pipeline/`, the light suite (with the `tests` shim, lessons 2026-11-27), `pytest .harness/tests`, `python tests/docs_check.py`; PRD.md and workflow.md rows; finish this handoff.
 
 ## Docs
@@ -47,6 +52,7 @@ A fresh Architect session continues this task (same branch, `plan/p3g-contracts-
 - lessons.md: none.
 
 ## Evidence
+- Session 2: reference runs above; `ruff check` on the four test files: clean. Full gates (mypy, light suite, harness tests, docs check) not rerun in session 2; owed at the end of the task.
 - `pytest tests/test_schema_toon.py`: 62 passed.
 - Light suite with the `tests` shim: 2490 passed, 129 skipped.
 - `pytest .harness/tests`: 90 passed. `python tests/docs_check.py`: passed.
