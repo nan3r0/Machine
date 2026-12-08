@@ -13,6 +13,8 @@ from typing import Any
 import numpy as np
 
 from pipeline.constants import (
+    GAP_CAP_S,
+    SILENCE_NOISE_DB,
     SPEECH_QUESTION_PAUSE_S,
     SPEECH_SENTENCE_PAUSE_S,
     VOICE_CUT_SNAP_S,
@@ -56,8 +58,10 @@ def synthesize(
     Kokoro barely pauses at a sentence end, so after each sentence but the last of
     `validate.sentence_pauses(text, sentence_pause_s, question_pause_s)` its pause is spliced in
     as zero samples, placed from the Results' token timestamps (no sample dropped or repeated).
-    The length model in validate.py predicts the same pauses. Text with one sentence needs no
-    tokens.
+    The gap is capped: Kokoro's own near-silence at the cut (below SILENCE_NOISE_DB, both sides,
+    across a Result boundary too) plus the inserted zeros stays within GAP_CAP_S, and nothing is
+    inserted where Kokoro's gap alone reaches it. The length model in validate.py predicts every
+    pause in full; the cap trims little. Text with one sentence needs no tokens.
 
     The only heavy imports, made inside this function, are `from huggingface_hub import
     hf_hub_download` and `from kokoro import KModel, KPipeline`; torch is not imported directly
@@ -124,8 +128,9 @@ def _write_speech(
     audios = [result.audio.numpy() for result in results]
     if not audios:
         raise VoiceError("Kokoro produced no audio")
+    joined = np.concatenate(audios)
     cuts = _pause_cuts(text, parts, results, audios) if any(p for _, p in parts) else []
-    samples = np.clip(_splice(audios, cuts), -1.0, 1.0)
+    samples = np.clip(_splice(joined, _capped(joined, cuts)), -1.0, 1.0)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(out_path), "wb") as wav:
         wav.setnchannels(1)
@@ -136,8 +141,8 @@ def _write_speech(
 
 def _pause_cuts(
     text: str, parts: list[tuple[str, float]], results: list[Any], audios: list[np.ndarray]
-) -> list[tuple[int, int, int]]:
-    """Where each pause goes: (Result index, sample position in its audio, zero samples).
+) -> list[tuple[int, int]]:
+    """Where each pause goes: (sample position in all Results' audio joined, pause in samples).
 
     A pause follows the last token whose text ends at or before its sentence's end in `text`.
     Tokens are found with str.find walking forward; one misaki rewrote is not found and skipped.
@@ -153,6 +158,7 @@ def _pause_cuts(
                 cursor = found + len(token.text)
                 token_ends.append(cursor)
                 token_at.append((r, t))
+    starts = np.cumsum([0, *map(len, audios)])
     cuts, pos = [], 0
     for sentence, pause in parts:
         pos = text.find(sentence, pos) + len(sentence)
@@ -161,7 +167,7 @@ def _pause_cuts(
         last = bisect.bisect_right(token_ends, pos) - 1
         r, t = token_at[last] if last >= 0 else (0, -1)
         at = _cut_at(results[r].tokens, t, audios[r]) if t >= 0 else 0
-        cuts.append((r, at, round(pause * VOICE_SAMPLE_RATE)))
+        cuts.append((int(starts[r]) + at, round(pause * VOICE_SAMPLE_RATE)))
     return cuts
 
 
@@ -186,15 +192,30 @@ def _cut_at(tokens: list[Any], t: int, audio: np.ndarray) -> int:
     return low + int(np.argmin(np.abs(audio[low:high])))
 
 
-def _splice(audios: list[np.ndarray], cuts: list[tuple[int, int, int]]) -> np.ndarray:
-    """All Results' audio in order with each cut's zero samples inserted before its position."""
-    pieces = []
-    for r, audio in enumerate(audios):
-        start = 0
-        for at, zeros in sorted((at, zeros) for cut_r, at, zeros in cuts if cut_r == r):
-            pieces += [audio[start:at], np.zeros(zeros, dtype=np.float32)]
-            start = at
-        pieces.append(audio[start:])
+def _capped(audio: np.ndarray, cuts: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """Each cut's pause, cut back so it plus Kokoro's own gap there stays within GAP_CAP_S.
+
+    Kokoro's gap is the run of contiguous samples below the SILENCE_NOISE_DB floor on both sides
+    of the cut, measured on `audio` before any zeros go in.
+    """
+    loud = np.flatnonzero(np.abs(audio) >= 10 ** (SILENCE_NOISE_DB / 20))
+    cap = round(GAP_CAP_S * VOICE_SAMPLE_RATE)
+    capped = []
+    for at, pause in cuts:
+        i = int(np.searchsorted(loud, at))
+        end = int(loud[i]) if i < len(loud) else len(audio)
+        start = int(loud[i - 1]) + 1 if i > 0 else 0
+        capped.append((at, max(0, min(pause, cap - (end - start)))))
+    return capped
+
+
+def _splice(audio: np.ndarray, cuts: list[tuple[int, int]]) -> np.ndarray:
+    """`audio` with each cut's zero samples inserted before its position."""
+    pieces, start = [], 0
+    for at, zeros in sorted(cuts):
+        pieces += [audio[start:at], np.zeros(zeros, dtype=np.float32)]
+        start = at
+    pieces.append(audio[start:])
     return np.concatenate(pieces)
 
 
