@@ -1,0 +1,438 @@
+{
+  "schema_version": 1,
+  "id": "sample-65s",
+  "topic": "What the Bloop, the loud mystery sound in the Pacific, really was",
+  "template": "story",
+  "hook": "Something in the Pacific made a sound.",
+  "scenes": [
+    {
+      "narration": "It was 1997. Researchers were listening for underwater volcanic activity in the southern Pacific. Then their hydrophones picked up something else.",
+      "on_screen_text": "1997: the southern Pacific",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "water",
+          "particles": "ripples",
+          "counter_kind": "none",
+          "members": [
+            {
+              "id": "ship",
+              "place": "on_water",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "hydrophone",
+              "place": "in_water",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "locate": {
+            "place": "South Pacific Ocean",
+            "cue": "southern"
+          },
+          "beats": [
+            {
+              "cue": "Pacific",
+              "camera": "wide",
+              "subject": "ship",
+              "motion": "drift",
+              "frame": "fact"
+            },
+            {
+              "cue": "Researchers",
+              "camera": "detail",
+              "subject": "ship",
+              "motion": "bob",
+              "frame": "fact"
+            },
+            {
+              "cue": "something",
+              "camera": "detail",
+              "subject": "hydrophone",
+              "motion": "appear",
+              "frame": "fact"
+            }
+          ]
+        }
+      },
+      "source_fact_ids": [
+        1,
+        2
+      ]
+    },
+    {
+      "narration": "It was strange. It was powerful. Hydrophones more than 3,219 kilometres apart heard it. It earned a name. The Bloop.",
+      "on_screen_text": "Heard 3,219+ km apart",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "water",
+          "particles": "none",
+          "counter_kind": "counter",
+          "counter_value": "3,219 km",
+          "counter_label": "apart",
+          "counter_cue": "3,219",
+          "members": [
+            {
+              "id": "hydrophone",
+              "place": "in_water",
+              "count": 2,
+              "accent": true
+            },
+            {
+              "id": "ship",
+              "place": "on_water",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "strange",
+              "camera": "wide",
+              "subject": "hydrophone",
+              "motion": "spread",
+              "frame": "fact"
+            },
+            {
+              "cue": "powerful",
+              "camera": "detail",
+              "subject": "hydrophone",
+              "motion": "shake",
+              "frame": "fact"
+            },
+            {
+              "cue": "3,219",
+              "camera": "pull_out",
+              "subject": "hydrophone",
+              "motion": "spread",
+              "frame": "fact"
+            },
+            {
+              "cue": "Bloop",
+              "camera": "wide",
+              "subject": "hydrophone",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ]
+        }
+      },
+      "source_fact_ids": [
+        3,
+        4
+      ]
+    },
+    {
+      "narration": "Then came the guesses. Secret military exercises. Ship engines. Whales. A giant squid. Or a sea creature unknown to science.",
+      "on_screen_text": "Military? Whales? Something unknown?",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "water",
+          "particles": "bubbles",
+          "counter_kind": "none",
+          "members": [
+            {
+              "id": "submarine",
+              "place": "on_water",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "whale",
+              "place": "in_water",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "squid",
+              "place": "in_water",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "creature",
+              "place": "in_water",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "military",
+              "camera": "wide",
+              "subject": "submarine",
+              "motion": "drift",
+              "frame": "theory"
+            },
+            {
+              "cue": "Whales",
+              "camera": "follow",
+              "subject": "whale",
+              "motion": "drift",
+              "frame": "theory"
+            },
+            {
+              "cue": "squid",
+              "camera": "detail",
+              "subject": "squid",
+              "motion": "rise",
+              "frame": "theory"
+            },
+            {
+              "cue": "creature",
+              "camera": "wide",
+              "subject": "creature",
+              "motion": "appear",
+              "frame": "theory"
+            }
+          ]
+        }
+      },
+      "source_fact_ids": [
+        5
+      ]
+    },
+    {
+      "narration": "But the answer took eight years to find. And it was not alive.",
+      "on_screen_text": "Eight years to find",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "water",
+          "particles": "none",
+          "counter_kind": "none",
+          "members": [
+            {
+              "id": "ship",
+              "place": "on_water",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "hydrophone",
+              "place": "in_water",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "answer",
+              "camera": "wide",
+              "subject": "ship",
+              "motion": "drift",
+              "frame": "fact"
+            },
+            {
+              "cue": "alive",
+              "camera": "detail",
+              "subject": "hydrophone",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ]
+        }
+      },
+      "source_fact_ids": [
+        6
+      ]
+    },
+    {
+      "narration": "Scientists at NOAA's Pacific Marine Environmental Laboratory kept listening. They moved their hydrophones ever closer to Antarctica. Following the sound. South.",
+      "on_screen_text": "Following the sound south",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "water",
+          "particles": "snow",
+          "counter_kind": "none",
+          "members": [
+            {
+              "id": "ship",
+              "place": "on_water",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "hydrophone",
+              "place": "in_water",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "locate": {
+            "place": "Antarctica",
+            "cue": "Antarctica"
+          },
+          "beats": [
+            {
+              "cue": "Scientists",
+              "camera": "wide",
+              "subject": "ship",
+              "motion": "drift",
+              "frame": "fact"
+            },
+            {
+              "cue": "moved",
+              "camera": "follow",
+              "subject": "hydrophone",
+              "motion": "drift",
+              "frame": "fact"
+            }
+          ]
+        }
+      },
+      "source_fact_ids": [
+        6
+      ]
+    },
+    {
+      "narration": "In 2005, they found it. The Bloop was an icequake. An iceberg, cracking and breaking away from an Antarctic glacier.",
+      "on_screen_text": "2005: an icequake",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "water",
+          "particles": "splash",
+          "counter_kind": "none",
+          "members": [
+            {
+              "id": "iceberg",
+              "place": "on_water",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "found",
+              "camera": "wide",
+              "subject": "iceberg",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "icequake",
+              "camera": "detail",
+              "subject": "iceberg",
+              "motion": "shake",
+              "frame": "fact"
+            },
+            {
+              "cue": "cracking",
+              "camera": "wide",
+              "subject": "iceberg",
+              "motion": "crack",
+              "frame": "fact"
+            }
+          ]
+        }
+      },
+      "source_fact_ids": [
+        7,
+        8
+      ]
+    },
+    {
+      "narration": "No monster. No secret weapon. Just ice, loud enough to be heard across the Pacific. And about 95 percent of the ocean is still unexplored.",
+      "on_screen_text": "Just ice",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "none",
+          "particles": "none",
+          "counter_kind": "percent",
+          "counter_value": "95%",
+          "counter_label": "still unexplored",
+          "counter_cue": "95",
+          "grid_rows": 10,
+          "grid_cols": 10,
+          "grid_fill": 95,
+          "members": [
+            {
+              "id": "droplet",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "ice",
+              "camera": "wide",
+              "subject": "droplet",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "95",
+              "camera": "wide",
+              "subject": "droplet",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ]
+        }
+      },
+      "source_fact_ids": [
+        8,
+        9
+      ]
+    }
+  ],
+  "loop_line": "So listen closely. Somewhere out there, the ice is still breaking. And something in the Pacific is making a sound.",
+  "title": "The Bloop: the ocean's mystery sound, solved",
+  "description": "Source: What is the Bloop? NOAA National Ocean Service, Ocean Facts.",
+  "tags": [
+    "the bloop",
+    "ocean mysteries",
+    "icequake",
+    "noaa",
+    "solved mysteries",
+    "science"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-11-23",
+  "cast": [
+    {
+      "id": "ship",
+      "prompt": "a small ocean research ship, side view"
+    },
+    {
+      "id": "hydrophone",
+      "prompt": "a short chunky metal underwater sound sensor tube with a ribbed end cap, side view, a third of the image wide, no rope"
+    },
+    {
+      "id": "submarine",
+      "prompt": "a military submarine, side view"
+    },
+    {
+      "id": "whale",
+      "prompt": "a large whale swimming, side view"
+    },
+    {
+      "id": "squid",
+      "prompt": "a giant squid with long tentacles, side view"
+    },
+    {
+      "id": "creature",
+      "prompt": "a mysterious unknown deep sea creature, side view"
+    },
+    {
+      "id": "iceberg",
+      "prompt": "a tall jagged iceberg floating, side view"
+    },
+    {
+      "id": "droplet",
+      "prompt": "a single large round water droplet with a thick outline and a small shine, front view"
+    }
+  ]
+}

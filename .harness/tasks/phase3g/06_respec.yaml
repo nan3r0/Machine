@@ -9,7 +9,11 @@ notes: |
   scene specs; the result must leave every non-visual field byte-identical and pass
   validate.problems, else the script is left as it was and flagged. weekly_scripts.yml gains a
   workflow_dispatch input `respec` that runs this in place of generate, then the usual validate,
-  paint and open-pr jobs. The respec job fails fast on a Wednesday or Saturday UTC
+  paint and open-pr jobs. Today paint and open-pr refuse an artifact that changes an approved script
+  and one with no new script, and paint only paints untracked scripts; in respec mode only, a changed
+  approved script is allowed when nothing but `cast` and scene `visual.data` differ, and paint covers
+  the respecced scripts. A second run on top of a merged first run is tested (lessons 2026-12-02).
+  The guard is in Python (constants.RESPEC_BLOCKED_WEEKDAYS, date.weekday() numbers). The respec job fails fast on a Wednesday or Saturday UTC
   (RESPEC_BLOCKED_WEEKDAYS; lessons 2026-12-05). The scheduled run is unchanged.
   Security review applies (workflow). If a locked test cannot be passed as written, write
   CONTRACT_CHANGE.md and stop.
