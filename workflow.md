@@ -288,6 +288,7 @@ Specialist reviews: security for p4-youtube and p4-daily-workflow. No visual QA:
 | p4e-writer-timeout | done (PR #284; plan #283) | M2 writer timeouts: writer thinking level low, one timing log line per Gemini attempt, honest retry-timeout message; security review (gemini.py) |
 | p5-hashtags | done, merged 2026-12-07 (PR #300; plan `.harness/handoffs/p5-hashtags-plan.md`, task `.harness/tasks/phase5/00_hashtags.yaml`) | visible hashtag line (#Shorts plus 3 from tags) in the YouTube description and the approval PR body; security review (youtube.py, batch.py) |
 | p3e-pauses | done, merged 2026-12-07 (PR #311; fix PR #312; plan `.harness/handoffs/p3e-pauses-plan.md`, revision 2026-12-07) | one Kokoro call per narration with sentence pauses spliced at sentence-end tokens; length model counts the same pauses; security review (validate.py, kokoro.py) |
+| p3e-pause-gap | done, merged 2026-12-08 (PR #316; contracts PR #314) | the silence at a sentence end, counting the gap Kokoro already left (across a Result boundary too), is capped at GAP_CAP_S 1.2 s; heavy voice test green in CI |
 
 ## Phase 4b module order
 
