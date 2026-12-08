@@ -4,10 +4,22 @@
 Owner decision (2026-12-08): the whole account uses the toon look of the Bloop video (spike round 10, run 47887594069, posted by hand on TikTok and YouTube as MYIIJZW5iNw). Go-live (R17) waits for that look in the production pipeline, and the paintings look will not be published. This is the plan for the port. It has no contracts or locked tests; those follow the owner's approval of the gates below.
 
 ## Status
-done (plan only), on branch `plan/p3g-toon-port`, committed, not pushed.
+Plan approved by the owner on 2026-12-08 (PR #326). Task YAMLs for waves 1 to 5 are in `.harness/tasks/phase3g/`. The wave 1 contracts (p3g-contracts-spec) are not written yet; see Next step.
+
+## Owner decisions 2026-12-08
+- T1: yes. Toon replaces paintings and D3 diagrams for every template.
+- T2: (a). A sprite that fails its key check rejects the script, flagged in the PR. No glyph fallback.
+- T3: all recommendations. Close-ups may exceed SUBJECT_MAX; a cut neighbour stays hidden for the shot; ground line width is capped at high zoom; row pull-outs are accepted as they are; ground and water lines are cut at the headline band at every zoom.
+- T4: yes to both. Respec the 5 queued scripts; Workflow A keeps running meanwhile.
+- T5: (a) first (p3g-speed reaches under 0.5 at 90 s at full resolution), then (b) or (c) on the measured number.
+- T6: yes. Local FFmpeg preview frames are allowed for the port tasks and p3g-gen-check; production heavy tests stay CI only.
+- T7: tag `archive/p3d-toon` at e2c22e7, then delete `spike/p3d-toon`, pending the CSO's ruling.
+- T9: accepted. One look; variety from casts, motions and layouts.
+- T8 stays open until p3g-gen-check reports.
 
 ## What changed (and why)
-- New file: this plan. Nothing else: no code, no contracts, no locked tests and no task YAMLs. The YAMLs for waves 1 to 5 follow the owner's answers to T1 to T7, because those answers change the contracts.
+- New file: this plan.
+- After the owner's answers: the owner decisions section and seven task YAMLs in `.harness/tasks/phase3g/` (waves 1 to 5). No code, contracts or locked tests yet.
 
 ## 1. What the Bloop video is made of
 Source: `spike/p3d-toon` at e2c22e7 (`spike/toon/render.py` 2,890 lines, `sprites.py` 526, `globe.py` 216, `test_overlays.py` 108 cases, `spec.schema.json`, `sample-65s.spec.json`).
@@ -129,9 +141,16 @@ Visual QA for every render task uses strips at each element's own cue time and f
 See section 7.
 
 ## Next step
-1. Owner: answer T1 to T7 and push this branch.
-2. Architect: write the task YAMLs for waves 1 to 5 and run p3g-contracts-spec.
-3. Waves 6 onwards are written as YAMLs only after T8.
+1. Done: owner answers (above) and the YAMLs for waves 1 to 5 (`01_contracts_spec.yaml` to `07_gen_check.yaml`).
+2. Next: a fresh Architect session runs p3g-contracts-spec as its YAML says. This session stopped before it to keep its context under 50%. Nothing of it is written yet:
+   - schema.py models (CastMember, ToonMember, ToonBeat, ToonLocate, ToonScene, `Script.cast` default []);
+   - constants.py spec enums and caps, the sprite style prefix, RESPEC_BLOCKED_WEEKDAYS;
+   - fixtures `tests/fixtures/toon/` (paint-demo and Bloop as full scripts) and `assets/geo/world.json` with its LICENSES row;
+   - locked tests `tests/test_schema_toon.py`, `tests/script/test_validate_toon.py`, `tests/visuals/test_paint_sprites.py`, `tests/script/test_generate_toon.py`, `tests/script/test_batch_toon.py`, `tests/script/test_respec.py`, `tests/test_weekly_respec.py`, each with a `test_acceptance` where its YAML names one;
+   - their locks.yaml entries.
+3. Then waves 2 to 4 (implementers), the respec dispatch on a day that is not Wednesday or Saturday, and p3g-gen-check for T8.
+4. Waves 6 onwards are written as YAMLs only after T8.
+5. CSO: rule on the T7 tag variant before the owner pushes the tag and deletes the branch.
 
 ## Docs
 - Applied here: this plan.

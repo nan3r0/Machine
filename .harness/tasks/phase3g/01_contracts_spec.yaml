@@ -1,0 +1,59 @@
+id: p3g-contracts-spec
+title: Toon spec contracts - cast and scene models, spec constants, locked tests for validate, writer, batch, paint and respec
+depends_on: []
+role: test_author
+notes: |
+  Plan: .harness/handoffs/p3g-toon-port-plan.md (sections 1 to 3, owner decisions 2026-12-08).
+  Spike source: e2c22e7, read with `git show e2c22e7:spike/toon/<file>` (or the tag
+  archive/p3d-toon once pushed). Never check out, merge or PR the spike branch.
+  - schema.py: `CastMember` (id, prompt), `ToonMember`, `ToonBeat`, `ToonLocate`, `ToonScene` (the
+    fields of spike/toon/spec.schema.json minus `script`, `palette` and `cast`), strict and frozen
+    like the rest. `Script.cast: list[CastMember]` with default [], so every queued script still
+    parses. A scene's toon fields ride in `visual.data`; `ToonScene` validates them.
+  - constants.py: the spec enums and caps (grounds, particles, places, cameras, motions, frames,
+    counter kinds, CAST_MAX 8, members 4, beats 6, count 1 to 60, grid at most 100 cells,
+    CAST_PROMPT_MAX_CHARS), the sprite style prefix (paint_sprites.STYLE_PREFIX, owner-approved
+    look), RESPEC_BLOCKED_WEEKDAYS (Wednesday, Saturday). Layout numbers wait for
+    p3g-contracts-render.
+  - Owner T2: a script whose sprite fails its key check is rejected, never drawn as a glyph. Lock
+    the batch side only here (a missing sprite is a flag); the key check itself is in wave 6.
+  - Owner T4: respec skips sample-65s and every script that already has a cast.
+  - Main stays green between waves: validate and paint accept both shapes until p3g-retire. Every
+    test that reads queue/approved/ must pass before and after each wave 2 to 4 task.
+  - Fixtures under tests/fixtures/toon/: the two spike specs as full scripts (paint-demo and the
+    Bloop). Do not edit queue/approved/sample-65s.json (lessons 2026-12-08).
+  - assets/geo/world.json from the spike plus its row in assets/LICENSES.md (Natural Earth, public
+    domain) so validate can check place names.
+  - Locked tests (each listed under its task): tests/test_schema_toon.py (here),
+    tests/script/test_validate_toon.py, tests/visuals/test_paint_sprites.py,
+    tests/script/test_generate_toon.py, tests/script/test_batch_toon.py, tests/script/test_respec.py,
+    tests/test_weekly_respec.py. The PR body test proves 4 scripts at every spec cap stay under
+    PR_BODY_MAX_CHARS. Tests check behaviour, not wording.
+  - A locked helper that builds a model is run once against the real strict model before locking
+    (lessons 2026-12-02).
+  Add every new contract and test path to .harness/locks.yaml. Run ruff on named files, mypy --strict
+  pipeline/, the light suite without LOOM_TASK, pytest .harness/tests and tests/docs_check.py.
+paths_allowed:
+  - pipeline/schema.py
+  - pipeline/constants.py
+  - tests/**
+  - assets/geo/**
+  - assets/LICENSES.md
+  - .harness/locks.yaml
+  - .harness/tasks/phase3g/**
+  - PRD.md
+  - workflow.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3g-toon-port-plan.md
+  - .harness/handoffs/p3c-replan-animation.md
+  - pipeline/schema.py
+  - pipeline/constants.py
+  - pipeline/script/validate.py
+  - pipeline/script/generate.py
+  - pipeline/script/batch.py
+  - pipeline/visuals/paint.py
+  - .github/workflows/weekly_scripts.yml
+  - lessons.md
+max_turns: 40

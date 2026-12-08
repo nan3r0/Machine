@@ -1,0 +1,32 @@
+id: p3g-respec
+title: Give approved scripts without a cast a toon spec, through a Workflow A dispatch
+depends_on: [p3g-writer, p3g-batch, p3g-paint-sprites]
+role: implementer
+notes: |
+  Plan: .harness/handoffs/p3g-toon-port-plan.md, owner T4. New `python -m pipeline.script.respec`:
+  for every queue/approved script with no cast, except sample-65s (published, locked fixture), one
+  writer call with the narration, hook, loop line and texts fixed, asking only for the cast and
+  scene specs; the result must leave every non-visual field byte-identical and pass
+  validate.problems, else the script is left as it was and flagged. weekly_scripts.yml gains a
+  workflow_dispatch input `respec` that runs this in place of generate, then the usual validate,
+  paint and open-pr jobs. The respec job fails fast on a Wednesday or Saturday UTC
+  (RESPEC_BLOCKED_WEEKDAYS; lessons 2026-12-05). The scheduled run is unchanged.
+  Security review applies (workflow). If a locked test cannot be passed as written, write
+  CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/script/respec.py
+  - .github/workflows/weekly_scripts.yml
+tests:
+  - tests/script/test_respec.py
+  - tests/test_weekly_respec.py
+acceptance: tests/script/test_respec.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-toon-port-plan.md
+  - pipeline/script/generate.py
+  - pipeline/script/batch.py
+  - .github/workflows/weekly_scripts.yml
+  - tests/script/test_respec.py
+  - tests/test_weekly_respec.py
+  - docs/runbook.md
+  - lessons.md
+max_turns: 25
