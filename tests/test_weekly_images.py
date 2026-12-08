@@ -143,7 +143,7 @@ def test_open_pr_without_paintings_still_opens_the_pr(tmp_path: Path, report: st
 
 @bash_and_git
 @pytest.mark.parametrize("name", [f"{NEW_ID}/0.jpg", f"{NEW_ID}/01.jpg", f"{NEW_ID}/1.png", f"{NEW_ID}/1.JPG",
-                                  f"{NEW_ID}/1.jpg.sh", f"{NEW_ID}/a.jpg", f"{NEW_ID}/.1.jpg",
+                                  f"{NEW_ID}/1.jpg.sh", f"{NEW_ID}/a_b.jpg", f"{NEW_ID}/.1.jpg",
                                   f"{NEW_ID}/sub/1.jpg", "Bad_Case/1.jpg", "1.jpg",
                                   f"{Path(OLD).stem}/1.jpg", "other-case/1.jpg"])
 def test_open_pr_refuses_an_unexpected_painting(tmp_path: Path, name: str) -> None:
