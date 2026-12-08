@@ -19,7 +19,7 @@ from typing import Any
 from pipeline import constants
 from pipeline.factcheck import exact, normalise, semantic
 from pipeline.schema import Flag, LineVerdict, Scene, Script, SourceFile
-from pipeline.script import gemini, generate, sources
+from pipeline.script import gemini, generate, sources, validate
 from pipeline.script.hashtags import hashtag_line
 
 log = logging.getLogger(__name__)
@@ -53,8 +53,9 @@ def run(sources_dir: Path, queue_dir: Path, out_dir: Path, run_date: date) -> in
        failing, or a rewrite that raises GenerateError: the script stays and gets a Flag for that
        scene with the reason. Then the hook and the loop line go through `exact.unsupported`
        against the union of the facts the scenes cite; a failure is a Flag with scene None
-       ("hook: not in the cited facts: ..."), never rewritten, no Gemini call. A fact-check
-       result never stops the run.
+       ("hook: not in the cited facts: ..."), never rewritten, no Gemini call. A hook over
+       `HOOK_MAX_WORDS` spoken words (`validate.hook_problem`) is one more Flag with scene None,
+       also never rewritten. A fact-check result never stops the run.
     3. Budgets: never more than `WRITER_MAX_CALLS_PER_BATCH` writer calls (each write_script and
        rewrite_line is one) or `CHECKER_MAX_CALLS_PER_BATCH` checker calls (one per check_script),
        counted as they are made. Rewrites never spend what the scripts still to be written need
@@ -115,6 +116,8 @@ def run(sources_dir: Path, queue_dir: Path, out_dir: Path, run_date: date) -> in
         written.append((script, source))
         flags += [_flag(slug, index, reason) for index, reason in failures.items()]
         flags += [_flag(slug, None, reason) for reason in _check_spoken_extras(script, source)]
+        if hook_problem := validate.hook_problem(script):
+            flags.append(_flag(slug, None, hook_problem))
         flags += [_flag(slug, scene, reason) for scene, reason in visual_flags]
     log.info("%d of %d scripts written, %d flags, %d Gemini requests", len(written), len(picked),
              len(flags), gemini.requests_sent - requests_before)

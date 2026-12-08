@@ -14,6 +14,7 @@ from pipeline.constants import (
     DIAGRAM_ITEMS,
     DIAGRAM_KINDS,
     DIAGRAM_TEXT_MAX_CHARS,
+    HOOK_MAX_WORDS,
     IMAGE_PROMPT_MAX_CHARS,
     IMAGES_PER_VIDEO,
     MOTION_LAYERS,
@@ -62,6 +63,8 @@ _VALUE_FORMATS = {
 _NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 # The lookbehind starts a match only at the head of a punctuation run, so a long run stays linear.
 _SENTENCE_END = re.compile(r"(?<![.!?])[.!?]+[\"')”’]*(?=\s|$)")
+# Looked through at the end of a loop line: whitespace, closing quotes and brackets.
+_LOOP_TAIL = re.compile(r"[\s\"')\]”’]+$")
 _VOWELS = re.compile(r"[aeiouy]+")
 _ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
          "fifteen sixteen seventeen eighteen nineteen").split()
@@ -385,3 +388,21 @@ def problems(script: Script) -> list[str]:
     found += [m for label, text in _fields(script) if (m := _text_problem(label, text))]
     found += _visual_problems(script)
     return found
+
+
+def loop_line_problem(script: Script) -> str | None:
+    """Why the loop line ends a sentence, or None. It must stop mid-sentence so the hook's first
+    words finish it on replay. Trailing whitespace, closing quotes and brackets are looked through;
+    ".", "!", "?" or "…" is then a problem. New scripts only: `problems` does not call this."""
+    if _LOOP_TAIL.sub("", script.loop_line).endswith((".", "!", "?", "…")):
+        return "loop_line: ends a sentence; stop mid-sentence so the hook finishes it"
+    return None
+
+
+def hook_problem(script: Script) -> str | None:
+    """Why the hook is too long, or None. Words are counted as spoken (`spell_numbers`), at most
+    `HOOK_MAX_WORDS`. New scripts only: `problems` does not call this."""
+    count = len(spell_numbers(script.hook).split())
+    if count > HOOK_MAX_WORDS:
+        return f"hook: {count} spoken words, at most {HOOK_MAX_WORDS}"
+    return None
