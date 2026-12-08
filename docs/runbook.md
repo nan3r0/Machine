@@ -17,9 +17,9 @@ Short steps for the owner. The workflow is `.github/workflows/daily_publish.yml`
    ```
    Until this branch exists, the render job cannot check it out, so the run goes red. That is the safe result.
 4. Turn on the rulesets after the ledger branch workflow has merged, not before. Otherwise the old claim job's pushes to `main` fail.
-   - `main`: restrict deletions, block force pushes, require a pull request (0 approvals), require the status check `check`. Add no bypass list.
+   - `main`: restrict deletions, block force pushes, require a pull request (0 approvals), require the status check `check`. Add no bypass list. Leave "require branches to be up to date before merging" off (turned off 2026-12-08); the required check still runs on every PR.
    - `ledger`: restrict deletions and block force pushes. Do not tick "restrict updates", because it would block the bot too.
-5. Add the agent deny rules in the Claude Code settings (owner only). Deny `git push` to `main` and to `ledger`, `gh pr merge`, `gh run rerun`, and `gh workflow run daily-publish`.
+5. Add the agent deny rules in the Claude Code settings (owner only). Done 2026-12-08: `permissions.deny` in `.claude/settings.json` holds `Bash(git push origin main:*)`, `Bash(git push origin ledger:*)`, `Bash(gh pr merge:*)`, `Bash(gh run rerun:*)`, `Bash(gh workflow run daily-publish:*)` and `Bash(gh workflow run weekly-scripts:*)`. These match the start of a command only, so the rulesets stay the real guard. Dispatch R17 and other manual runs yourself from the Actions tab or your own terminal.
 6. Set failure emails: Settings, Notifications, Actions. Turn on the email for failed workflow runs, so a red daily run reaches you.
 7. Set artifact and log retention to 30 days or less: Settings, Actions, General. The render artifact already keeps only 1 day in the workflow file.
 8. Set the Google OAuth consent screen to "In production" (Publish app). In "Testing", refresh tokens expire after 7 days.
