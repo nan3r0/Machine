@@ -629,3 +629,11 @@ How it was caught: the heavy length tests in the PR's CI run; the orchestrator s
 Fix: p3e-pauses-fix. One call with the whole narration, with the pauses spliced in at the sentence-end token timestamps.
 Rule going forward: before changing how text is fed to the voice model (split, batch, chunk), read the library's inference path for anything that depends on input length. Keep the call shape the speech rate constants were measured on, or re-measure them.
 Test added: `tests/voice/test_kokoro_pauses.py::test_real_voice_length_matches_the_length_model` (heavy) and `test_the_whole_narration_is_one_call_with_one_model`.
+
+### 2026-12-07: the orchestrator described a fix's effect before checking the measured data
+What happened: the orchestrator offered the owner a silence fix ("insert only what is missing") and said most sentences would sound the same. The Architect's numbers showed Kokoro already leaves 0.2 to 0.54 s at most sentence ends, so with pair A the fix would have removed nearly every pause the owner had just picked by ear.
+Why it happened (root cause, not symptom): the effect was reasoned from the two worst gaps in the table, not from the median edge column that was in the same results.json.
+How it was caught: the Architect's derivation of the new numbers.
+Fix: the owner re-decided with the corrected picture: keep pair A as heard and cap the total gap at 1.2 s (PR #314).
+Rule going forward: before asking the owner to approve a change that alters what they will see or hear, check its effect on the typical case in the measured data, not only on the failing case, and say what changes.
+Test added: none (process rule).
