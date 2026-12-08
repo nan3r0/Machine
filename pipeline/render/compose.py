@@ -237,8 +237,10 @@ def build_ffmpeg_args(voice: Path, captions: Path, out: Path, fonts_dir: Path,
 
     Solid BACKGROUND_COLOR at WIDTH x HEIGHT and FPS, captions burned in with the subtitles
     filter (fonts from `fonts_dir`), libx264 with yuv420p, AAC audio normalised with loudnorm to
-    LOUDNESS_LUFS, `-hide_banner -loglevel error`, and `out` as the last argument. The video ends
-    with the voice. With `measured` (from `parse_loudnorm_json`) loudnorm runs as pass 2 in linear
+    LOUDNESS_LUFS, `-hide_banner -loglevel error`, and `out` as the last argument. With `voice_s`
+    the video stops at round(voice_s * FPS) frames (`-frames:v` on the solid background, a trim in
+    the painted graph), since `-shortest` alone can run past the voice; audio is still cut by
+    `-shortest`. With `measured` (from `parse_loudnorm_json`) loudnorm runs as pass 2 in linear
     mode, which lands on the target; without it, single pass. With `scenes` (an .ass file), it is
     burned in first, so the captions sit on top of it.
     """
@@ -260,6 +262,8 @@ def build_ffmpeg_args(voice: Path, captions: Path, out: Path, fonts_dir: Path,
     else:
         background = f"color=c={constants.BACKGROUND_COLOR}:s={size}:r={constants.FPS}"
         source = ["-f", "lavfi", "-i", background, "-i", str(voice), "-vf", subtitles]
+        if voice_s is not None:
+            source += ["-frames:v", str(round(voice_s * constants.FPS))]
     return [
         "ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
         *source,
@@ -275,20 +279,21 @@ def compose(voice: Path, captions: Path, out: Path, fonts_dir: Path, log_path: P
             scenes: Path | None = None, shots: Sequence[Shot] = ()) -> Path:
     """Render `out` from `voice`, `captions` and the optional `scenes` .ass, and return `out`.
 
-    With `shots` the paintings replace the solid background (Ken Burns and zoom transitions);
-    their times are checked against the voice's length before FFmpeg runs.
+    The voice length is read from the wav for every render, after `log_path` is created, and
+    caps the video. With `shots` the paintings replace the solid background (Ken Burns and zoom
+    transitions); their times are checked against the voice's length before FFmpeg runs.
     FFmpeg's full stderr goes to `log_path` (parent folders created). Raises ComposeError, with
-    the stderr tail in the message, if an input is missing, FFmpeg exits non-zero or `out` is
-    missing or empty afterwards.
+    the stderr tail in the message, if an input is missing, the voice wav is unreadable, FFmpeg
+    exits non-zero or `out` is missing or empty afterwards.
     """
     for name in (voice, captions, *([scenes] if scenes else []), *(shot.image for shot in shots)):
         if not name.is_file():
             raise ComposeError(f"input missing: {name}")
-    voice_s = _wav_seconds(voice) if shots else None
-    if shots and voice_s is not None:
-        _check_shots(shots, voice_s)
     log_path.parent.mkdir(parents=True, exist_ok=True)
     log_path.write_text("", encoding="utf-8")
+    voice_s = _wav_seconds(voice)
+    if shots:
+        _check_shots(shots, voice_s)
     measured = parse_loudnorm_json(_run_ffmpeg(build_measure_args(voice), log_path))
     render_log = _run_ffmpeg(build_ffmpeg_args(voice, captions, out, fonts_dir, measured, scenes=scenes,
                                                shots=shots, voice_s=voice_s), log_path)
