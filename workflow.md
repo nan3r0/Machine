@@ -105,10 +105,10 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R20.4 | `tests/visuals/test_sets.py::test_acceptance`, `tests/visuals/test_sets_art.py::test_acceptance` |
 | R20.6 | `tests/visuals/test_paint.py::test_acceptance`, `tests/test_weekly_images.py::test_acceptance` (plus its shell tests, CI) |
 | R20.5 | `tests/test_render_one_visuals.py::test_acceptance` (heavy; renders sample-65s and paint-demo, writes golden frames, the strip across the first picture change and consecutive frames) |
-| R21.1 | tests/script/test_generate_visuals.py::test_acceptance (rewritten by p3c-contracts-script) |
+| R21.1 | none since p3g-contracts-spec: the painted writer tests went with the writer's painted fields; the toon writer is `tests/script/test_generate_toon.py::test_acceptance` |
 | R21.2, R21.3 | tests/script/test_batch_visuals.py::test_acceptance (rewritten by p3c-contracts-script), `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body` |
 | R19d.1 to R19d.3 | `tests/script/test_validate_diagram.py::test_acceptance` |
-| R21d.1 | `tests/script/test_generate_diagram.py::test_acceptance` |
+| R21d.1 | none since p3g-contracts-spec: the diagram writer tests went with the writer's diagram fields (see R21.1) |
 | R21d.2, R21d.3 | `tests/script/test_batch_diagram.py::test_acceptance`, `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body` |
 | R20d.1, R20d.2 | `tests/visuals/test_diagram.py::test_acceptance` (diagrams and statement lines), `tests/test_render_constants_diagram.py::test_widest_label_fits_the_area_above_the_floor`, `tests/test_render_constants_diagram.py::test_statement_zone_sits_above_the_area_and_holds_its_lines` |
 | R20d.3 | `tests/visuals/test_router_diagram.py::test_acceptance` |

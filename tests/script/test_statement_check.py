@@ -13,9 +13,8 @@ Contract:
   does not matter ("2 kg" and "5kg" match). "2 km" and "500 m", "$5" and "5", "3 kg" and "3" do
   not. The message names the scene and says "unit". The rule sits in the item rules generate also
   applies, so a writer's mixed compare is dropped in code with no extra call.
-- generate: the prompt asks for on_screen_text of at most ON_SCREEN_TEXT_MAX_CHARS characters and
-  for one unit across a compare's values. Diagrams past DIAGRAM_TEXT_MAX_CHARS are dropped in scene
-  order with the statements counted first; statements are never dropped.
+- generate: the writer tests left with the diagram writer fields (task p3g-writer); the statement cap
+  in the prompt is now checked in tests/script/test_generate_toon.py.
 - batch, exact check: in a DIAGRAM_TEMPLATES script, every number of a scene's on_screen_text
   (normalise.numbers) must be a number of a fact that scene cites. A miss keeps the text and is named
   ("scene N" and the number) in the script's one diagram flag (scene None), with any diagram misses:
@@ -30,7 +29,6 @@ Contract:
 """
 
 import json
-import re
 from pathlib import Path
 from typing import Any
 
@@ -44,8 +42,6 @@ from tests.script.test_batch_diagram import MATCHING as DIAGRAMS
 from tests.script.test_batch_diagram import chart, diagram
 from tests.script.test_batch_visuals import MATCHING as PAINTINGS
 from tests.script.test_batch_visuals import SOURCE, flag_lines, painted, run_one, scene_block
-from tests.script.test_generate_diagram import STEPS, as_data, fields
-from tests.script.test_generate_visuals import datas, painted_answer, rules, write
 from tests.script.test_validate_diagram import DEMO, problems_for, with_data
 
 CAP = c.ON_SCREEN_TEXT_MAX_CHARS
@@ -106,36 +102,6 @@ def test_compare_values_with_mixed_units_are_rejected(a: str, b: str) -> None:
 @pytest.mark.parametrize(("a", "b"), [("2 kg", "5kg"), ("2", "5"), ("$3.5", "$7"), ("1,200 kg", "3,000 kg")])
 def test_compare_values_with_one_unit_pass(a: str, b: str) -> None:
     assert validate.problems(with_data({5: diagram("compare", ("Slowest", a), ("Fastest", b))})) == []
-
-
-# --- generate --------------------------------------------------------------------------------------
-
-def sentences(text: str) -> list[str]:
-    return re.split(r"(?<=[.:;])\s+", text)
-
-
-def test_prompt_caps_the_statement_and_asks_for_one_unit(monkeypatch: pytest.MonkeyPatch) -> None:
-    text = rules(monkeypatch)
-    assert any("on_screen_text" in s and str(CAP) in s for s in sentences(text)), "statement cap"
-    assert any("compare" in s and "unit" in s for s in sentences(text)), "one unit per compare"
-
-
-def test_writer_mixed_compare_is_dropped_without_a_call(monkeypatch: pytest.MonkeyPatch) -> None:
-    mixed = fields("compare", ("first case", "2 km"), ("last case", "500 m"))
-    script = write(monkeypatch, painted_answer([mixed, STEPS], template="chart"))
-    assert datas(script)[:2] == [{}, as_data(STEPS)]
-
-
-def test_statements_count_first_when_diagrams_are_dropped(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Ten 20-character statements leave room for one 96-character steps diagram."""
-    full = [{**fields("steps", *[(f"{i}{k}" + "s" * (c.VISUAL_LABEL_MAX_CHARS - 2), "") for k in range(4)]),
-             "on_screen_text": sentence(20)} for i in range(c.SCENES_MAX)]
-    per_scene = 4 * c.VISUAL_LABEL_MAX_CHARS
-    fit = (c.DIAGRAM_TEXT_MAX_CHARS - 20 * c.SCENES_MAX) // per_scene
-    assert 0 < fit < c.DIAGRAM_TEXT_MAX_CHARS // per_scene
-    script = write(monkeypatch, painted_answer(full, template="steps", scenes=c.SCENES_MAX))
-    assert datas(script) == [as_data(f) for f in full[:fit]] + [{}] * (c.SCENES_MAX - fit)
-    assert all(s.on_screen_text == sentence(20) for s in script.scenes), "statements are kept"
 
 
 # --- batch: exact check ----------------------------------------------------------------------------
