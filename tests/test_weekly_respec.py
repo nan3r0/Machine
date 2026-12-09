@@ -8,10 +8,10 @@ giving the approved painted scripts a toon spec (pipeline.script.respec). Contra
   respec mode and the batch command otherwise, never both.
 - The shared copy step (text-identical in validate, paint and open-pr) keeps its normal rules when
   not in respec mode. In respec mode it accepts a changed approved script only when the checkout's
-  version has no cast and the two differ in nothing but `cast` and each scene's `visual.data`; it
-  refuses any other change, a script that already has a cast, invalid JSON and any new script, and
-  needs at least one changed script. The shell tests put a fake `python` first on PATH, so the step
-  compares JSON with jq (preinstalled on ubuntu-latest), not python.
+  version has no cast (no `cast` key or an empty list) and the two differ in nothing but `cast`
+  and each scene's `visual.data`; it refuses any other change, a script that already has a cast,
+  invalid JSON and any new script, and needs at least one changed script. The shell tests put a
+  fake `python` first on PATH, so the step compares JSON with jq (preinstalled on ubuntu-latest), not python.
 - paint paints the scripts the copy changed or added (`git ls-files --others --modified`), so a
   second respec run on top of a merged first paints only what it changes.
 - open-pr accepts `<script id>/<cast id>.jpg` for a script the PR adds or changes, refuses
@@ -82,7 +82,11 @@ def checkout(tmp_path: Path, main: dict[str, str], artifact: dict[str, str]) -> 
 
 
 def painted_main() -> dict[str, str]:
-    return {approved("sample-65s"): text(SAMPLE), **{approved(name): text(PAINTED) for name in DEMOS}}
+    """paint-demo has no `cast` key; paint-demo-two has `"cast": []`, as batch writes a script
+    before p3g-writer merges. The guard must treat both as no cast."""
+    empty_cast = json.dumps({**json.loads(text(PAINTED)), "cast": []}, indent=2) + "\n"
+    return {approved("sample-65s"): text(SAMPLE), approved("paint-demo"): text(PAINTED),
+            approved("paint-demo-two"): empty_cast}
 
 
 def respecced() -> dict[str, str]:

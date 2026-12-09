@@ -4,7 +4,7 @@ depends_on: [p3g-writer, p3g-batch, p3g-paint-sprites]
 role: implementer
 notes: |
   Plan: .harness/handoffs/p3g-toon-port-plan.md, owner T4. New `python -m pipeline.script.respec`:
-  for every queue/approved script with no cast, except sample-65s (published, locked fixture), one
+  for every queue/approved script with no cast (no `cast` key or an empty list), except sample-65s (published, locked fixture), one
   `generate.write_spec(script, source)` call (from p3g-writer: narration, hook, loop line and texts
   fixed, asking only for the cast and scene specs; the source is the one whose topic matches); the result must leave every non-visual field byte-identical and pass
   validate.problems, else the script is left as it was and flagged. The batch's spec fact check
