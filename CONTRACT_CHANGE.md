@@ -4,6 +4,8 @@
 
 **Why it is wrong:** the test body builds `{"beat": ..., "counter_cue": item, "locate": item["locate"]}` before picking by `kind`. The `counter_cue` cases use scene index 1, which has no `locate`, so they raise `KeyError: 'locate'` before validate runs. No implementation can pass them. PLAN.md is not involved.
 
+Introduced in d200158 (the mypy typing pass). The 5d0f23b form used one setter lambda per kind, so the `counter_cue` cases never touched `locate`.
+
 **What it should say:** look the target up only for the chosen kind, for example
 
 ```python

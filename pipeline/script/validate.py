@@ -482,7 +482,7 @@ def problems(script: Script) -> list[str]:
       `CAST_ID_MAX_CHARS`, prompts at most `CAST_PROMPT_MAX_CHARS` and through the text checks.
       Every scene's visual.data parses as a `ToonScene`; members are cast ids; at most
       `TOON_MEMBERS_MAX` members, `TOON_BEATS_MAX` beats, counts inside `TOON_COUNT` and
-      `TOON_GRID_CELLS_MAX` grid cells. Each beat, counter and locate cue is at most
+      `TOON_GRID_CELLS_MAX` grid cells. Each beat, counter and locate cue passes the text checks, is at most
       `TOON_CUE_MAX_CHARS` and one word of its scene's narration (scene 1 also the hook, the last
       scene also the loop line), lower-cased with all but letters and digits dropped. A locate place
       is a name in assets/geo/world.json, any case. A counter's value and label follow the overlay
