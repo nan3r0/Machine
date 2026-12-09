@@ -394,7 +394,10 @@ def _cue_problems(where: str, scene: ToonScene, spoken: str) -> Iterator[str]:
         cues.append(("locate cue", scene.locate.cue))
     words = {_word_key(word) for word in spoken.split()} - {""}
     for name, cue in cues:
-        if len(cue) > TOON_CUE_MAX_CHARS:
+        # _word_key drops punctuation, so the match below cannot catch markup or bidi marks.
+        if message := _text_problem(f"{where} {name}", cue):
+            yield message
+        elif len(cue) > TOON_CUE_MAX_CHARS:
             yield f"{where} {name}: {len(cue)} characters, at most {TOON_CUE_MAX_CHARS}"
         elif _word_key(cue) not in words:
             yield f"{where} {name}: not a word of the scene's narration"
