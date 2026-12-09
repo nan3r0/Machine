@@ -16,6 +16,10 @@ notes: |
   and one with no new script, and paint only paints untracked scripts; in respec mode only, a changed
   approved script is allowed when nothing but `cast` and scene `visual.data` differ, and paint covers
   the respecced scripts. A second run on top of a merged first run is tested (lessons 2026-12-02).
+  Workflow contract in the docstring of tests/test_weekly_respec.py: mode chosen in shell from a
+  step env set to `${{ inputs.respec }}` (exactly "true"), never a step `if:`; the respec command in
+  the one keyed generate step; the respec rules in the shared copy step, compared with jq (the
+  shell tests fake `python`); open-pr refuses `<n>.jpg` for a changed script and pushes `respec/`.
   The guard is in Python (constants.RESPEC_BLOCKED_WEEKDAYS, date.weekday() numbers). The respec job fails fast on a Wednesday or Saturday UTC
   (RESPEC_BLOCKED_WEEKDAYS; lessons 2026-12-05). The scheduled run is unchanged.
   Security review applies (workflow). If a locked test cannot be passed as written, write

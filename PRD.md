@@ -174,6 +174,17 @@ Rows locked by p3c-contracts-diagram-render (2026-12-02), from G6 and the p3c-di
 - R20d.3 A `DIAGRAM_TEMPLATES` script with at least one diagram key renders as a diagram video: the background for the whole video; each diagram over its own scene's span only, with that scene's statement line; a scene with no key shows no diagram and its statement large and centred in `DIAGRAM_AREA` (up to `DIAGRAM_BIG_STATEMENT_LINES` lines from `DIAGRAM_BIG_STATEMENT_FONT_SIZE` down to `DIAGRAM_BIG_STATEMENT_MIN_PX`) instead of the top line (owner, 2026-12-03, replacing the hold rule); no set, no overlays, no paintings. With no key at all it takes the flat set fallback. Captions are unchanged.
 - R20d.4 diagram-demo renders end to end with the real voice and passes QA; compose time scaled to a 90 s narration stays under `RENDER_BUDGET_S`; golden frames go to visual QA and the owner (M1b).
 
+### Phase 3g: toon port (script side)
+
+Rows locked by p3g-contracts-spec (2026-12-09), plan `.harness/handoffs/p3g-toon-port-plan.md` (owner decisions 2026-12-08). Render rows wait for p3g-contracts-render.
+
+**R23. Toon spec.**
+- R23.1 A script may carry a `cast` (at most `CAST_MAX` members, unique ids that start with a letter, prompts capped by `CAST_PROMPT_MAX_CHARS`); its scenes' toon fields ride in `visual.data` and parse as a `ToonScene` (ground, particles, members, beats, an optional counter, grid and locate). Every queued script without a cast still parses and is judged by the old rules until p3g-retire.
+- R23.2 Validate refuses a member outside the cast, a cue that is not a word of its scene's narration (the hook for scene 1, the loop line for the last scene), a place not in `assets/geo/world.json`, and anything past the toon caps in constants.py.
+- R23.3 Paint draws one sprite per cast member, `<script id>/<cast id>.jpg`, with `SPRITE_STYLE_PREFIX`; sprites and paintings share the per-batch Flux cap; the paint report appended to the PR body is capped at `PAINT_REPORT_MAX_CHARS`. Workflow A's open-pr accepts sprite names for a script the PR adds.
+- R23.4 The writer asks for the cast and the toon fields in the same single Gemini call and cleans bad parts in code, never with another call. The batch runs the exact check on counter, grid and headline numbers and matches a locate place in a cited fact; a miss drops that part with one flag per scene. The PR body shows the cast and one spec line per scene and stays under `PR_BODY_MAX_CHARS` with 4 scripts at every cap.
+- R23.5 A `respec` dispatch of Workflow A gives at most `SCRIPTS_PER_BATCH` approved painted scripts a toon spec (sample-65s and any script with a cast are skipped), changing nothing but `cast` and scene `visual.data`, and opens a `respec/` PR with their sprites. A second run on a merged first touches only what it changes.
+
 ### Phase 4: publishing (YouTube first)
 
 Goal: Workflow B publishes one approved script a day to YouTube with the owner's PC off, at $0. Planned 2026-11-21 (`.harness/handoffs/p4-plan.md`); Instagram and TikTok are deferred to a Phase 4b if the owner accepts O5. Kept minimal: no in-upload retry, no try-next on QA failure, no alert channel beyond GitHub's failed-run email.
