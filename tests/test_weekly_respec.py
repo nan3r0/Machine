@@ -33,10 +33,13 @@ from tests.test_weekly_images import pr_body, with_images
 from tests.test_weekly_workflow import job_steps, workflow
 
 RESPEC = {"respec": "true"}
-PAINTED = {"sample-65s": ROOT / "queue" / "approved" / "sample-65s.json",
-           "paint-demo": ROOT / "tests" / "fixtures" / "scripts" / "paint-demo.json"}
-TOON = {name: ROOT / "tests" / "fixtures" / "toon" / f"{name}.json" for name in PAINTED}
 APPROVED = "queue/approved"
+SAMPLE = ROOT / APPROVED / "sample-65s.json"
+PAINTED = ROOT / "tests" / "fixtures" / "scripts" / "paint-demo.json"
+TOON = ROOT / "tests" / "fixtures" / "toon" / "paint-demo.json"
+# Respec never touches sample-65s (owner T4), so the respecced scripts are paint-demo under two names;
+# the guard only compares JSON and the sprite paths key on the file name.
+DEMOS = ("paint-demo", "paint-demo-two")
 needs_jq = pytest.mark.skipif(not shutil.which("jq"), reason="the respec copy step compares JSON with jq")
 
 
@@ -44,8 +47,12 @@ def text(path: Path) -> str:
     return path.read_text(encoding="utf-8")
 
 
-def cast_ids(name: str) -> list[str]:
-    return [member["id"] for member in json.loads(text(TOON[name]))["cast"]]
+def approved(name: str) -> str:
+    return f"{APPROVED}/{name}.json"
+
+
+def sprites(name: str) -> list[str]:
+    return [f"{name}/{member['id']}.jpg" for member in json.loads(text(TOON))["cast"]]
 
 
 def without_spec(script: dict[str, Any]) -> dict[str, Any]:
@@ -74,29 +81,32 @@ def checkout(tmp_path: Path, main: dict[str, str], artifact: dict[str, str]) -> 
     return repo, remote, git(repo, "rev-parse", "HEAD").strip()
 
 
-def scripts(source: dict[str, Path]) -> dict[str, str]:
-    return {f"{APPROVED}/{name}.json": text(path) for name, path in source.items()}
+def painted_main() -> dict[str, str]:
+    return {approved("sample-65s"): text(SAMPLE), **{approved(name): text(PAINTED) for name in DEMOS}}
+
+
+def respecced() -> dict[str, str]:
+    """The artifact of a respec run: both demos respecced, sample-65s byte-identical."""
+    return {approved("sample-65s"): text(SAMPLE), **{approved(name): text(TOON) for name in DEMOS}}
 
 
 def first_run(tmp_path: Path) -> tuple[Path, Path, str]:
-    """main holds both painted scripts; the artifact holds both respecced."""
-    return checkout(tmp_path, scripts(PAINTED), scripts(TOON))
+    return checkout(tmp_path, painted_main(), respecced())
 
 
 def second_run(tmp_path: Path) -> tuple[Path, Path, str]:
-    """main holds a merged first run (toon sample-65s with its sprites) and painted paint-demo; the
-    artifact changes only paint-demo."""
-    main = {**scripts({"sample-65s": TOON["sample-65s"], "paint-demo": PAINTED["paint-demo"]}),
-            **{f"{IMAGES_DIR}/sample-65s/{cid}.jpg": "jpeg" for cid in cast_ids("sample-65s")}}
-    return checkout(tmp_path, main, scripts(TOON))
+    """main holds a merged first run of paint-demo (with its sprites) and painted paint-demo-two
+    with a committed painting; the artifact changes only paint-demo-two."""
+    main = {**painted_main(), approved("paint-demo"): text(TOON),
+            **{f"{IMAGES_DIR}/{name}": "jpeg" for name in [*sprites("paint-demo"), "paint-demo-two/1.jpg"]}}
+    return checkout(tmp_path, main, respecced())
 
 
 def test_fixtures_differ_only_in_the_spec() -> None:
-    """The shell cases rest on this: each toon fixture is its painted script plus a spec."""
-    for name in PAINTED:
-        painted, toon = json.loads(text(PAINTED[name])), json.loads(text(TOON[name]))
-        assert not painted.get("cast") and toon["cast"]
-        assert without_spec(painted) == without_spec(toon)
+    """The shell cases rest on this: the toon fixture is the painted script plus a spec."""
+    painted, toon = json.loads(text(PAINTED)), json.loads(text(TOON))
+    assert not painted.get("cast") and toon["cast"]
+    assert without_spec(painted) == without_spec(toon)
 
 
 def test_dispatch_input() -> None:
@@ -119,7 +129,7 @@ def test_mode_is_never_a_step_condition() -> None:
 ])
 def test_generate_runs_one_command(tmp_path: Path, inputs: dict[str, str] | None, runs: str,
                                    skips: str) -> None:
-    repo, _, _ = checkout(tmp_path, scripts(PAINTED), {})
+    repo, _, _ = checkout(tmp_path, painted_main(), {})
     assert run_job(tmp_path, repo, "generate", inputs) == 0
     log = text(tmp_path / "python.log")
     assert runs in log and skips not in log
@@ -128,19 +138,19 @@ def test_generate_runs_one_command(tmp_path: Path, inputs: dict[str, str] | None
 @bash_and_git
 @needs_jq
 def test_acceptance(tmp_path: Path) -> None:
-    """A respec dispatch copies, paints and commits both respecced scripts with their sprites on a
-    respec/ branch, with the batch's PR body."""
-    repo, remote, base = first_run(tmp_path)
+    """A respec dispatch copies, paints and commits the respecced scripts with their sprites on a
+    respec/ branch, with the batch's PR body; the unchanged sample-65s passes and is not committed."""
+    repo, _, _ = first_run(tmp_path)
     assert run_job(tmp_path, repo, "validate", RESPEC) == 0
-    for name in TOON:
-        assert text(repo / APPROVED / f"{name}.json") == text(TOON[name])
+    for name in DEMOS:
+        assert text(repo / approved(name)) == text(TOON)
     repo, remote, base = first_run(tmp_path / "pr")
-    sprites = [f"{name}/{cid}.jpg" for name in TOON for cid in cast_ids(name)]
-    with_images(tmp_path / "pr", *sprites)
+    names = [sprite for name in DEMOS for sprite in sprites(name)]
+    with_images(tmp_path / "pr", *names)
     assert run_job(tmp_path / "pr", repo, inputs=RESPEC) == 0
     [(branch, files)] = pushed(remote, base).items()
     assert branch.startswith("refs/heads/respec/")
-    assert files == {*scripts(TOON), *(f"{IMAGES_DIR}/{name}" for name in sprites)}
+    assert files == {*(approved(name) for name in DEMOS), *(f"{IMAGES_DIR}/{name}" for name in names)}
     assert "respec body" in pr_body(tmp_path / "pr")
 
 
@@ -149,7 +159,7 @@ def test_acceptance(tmp_path: Path) -> None:
 def test_paint_lists_the_respecced_scripts(tmp_path: Path) -> None:
     repo, _, _ = first_run(tmp_path)
     assert run_job(tmp_path, repo, "paint", RESPEC) == 0
-    assert sorted(text(tmp_path / "paint.list").split()) == ["paint-demo.json", "sample-65s.json"]
+    assert sorted(text(tmp_path / "paint.list").split()) == [f"{name}.json" for name in DEMOS]
 
 
 @bash_and_git
@@ -157,17 +167,17 @@ def test_paint_lists_the_respecced_scripts(tmp_path: Path) -> None:
 def test_second_run_on_a_merged_first(tmp_path: Path) -> None:
     repo, _, _ = second_run(tmp_path)
     assert run_job(tmp_path, repo, "paint", RESPEC) == 0
-    assert text(tmp_path / "paint.list").split() == ["paint-demo.json"]
+    assert text(tmp_path / "paint.list").split() == ["paint-demo-two.json"]
     repo, remote, base = second_run(tmp_path / "pr")
-    sprites = [f"paint-demo/{cid}.jpg" for cid in cast_ids("paint-demo")]
-    with_images(tmp_path / "pr", *sprites)
+    new = sprites("paint-demo-two")
+    with_images(tmp_path / "pr", *new)
     assert run_job(tmp_path / "pr", repo, inputs=RESPEC) == 0
     [files] = pushed(remote, base).values()
-    assert files == {f"{APPROVED}/paint-demo.json", *(f"{IMAGES_DIR}/{name}" for name in sprites)}
+    assert files == {approved("paint-demo-two"), *(f"{IMAGES_DIR}/{name}" for name in new)}
 
 
-def edited(name: str, change: str) -> str:
-    script = json.loads(text(TOON[name]))
+def edited(change: str) -> str:
+    script = json.loads(text(TOON))
     if change == "title":
         script["title"] += " again"
     elif change == "narration":
@@ -182,19 +192,19 @@ def edited(name: str, change: str) -> str:
 @pytest.mark.parametrize("case", ["title", "narration", "invalid json", "new script", "nothing changed",
                                   "already has a cast"])
 def test_respec_copy_refuses(tmp_path: Path, case: str) -> None:
-    main, artifact = scripts(PAINTED), scripts(TOON)
-    demo = f"{APPROVED}/paint-demo.json"
+    main, artifact = painted_main(), respecced()
+    demo = approved("paint-demo")
     if case in ("title", "narration"):
-        artifact[demo] = edited("paint-demo", case)
+        artifact[demo] = edited(case)
     elif case == "invalid json":
         artifact[demo] = "{not json\n"
     elif case == "new script":
-        artifact[f"{APPROVED}/new-case.json"] = text(TOON["paint-demo"])
+        artifact[approved("new-case")] = text(TOON)
     elif case == "nothing changed":
         artifact = dict(main)
     else:
-        main = {**main, demo: text(TOON["paint-demo"])}
-        artifact = {**main, demo: edited("paint-demo", "cast")}
+        main = {**main, demo: text(TOON)}
+        artifact = {**main, demo: edited("cast")}
     repo, remote, base = checkout(tmp_path, main, artifact)
     assert run_job(tmp_path, repo, inputs=RESPEC) != 0
     assert pushed(remote, base) == {}
@@ -210,10 +220,12 @@ def test_normal_mode_still_refuses_a_respecced_script(tmp_path: Path, inputs: di
 
 @bash_and_git
 @needs_jq
-@pytest.mark.parametrize("name", ["paint-demo/1.jpg", "sample-65s/ship.jpg", "other-case/ship.jpg"])
+@pytest.mark.parametrize("name", ["paint-demo-two/1.jpg", "paint-demo/ship.jpg", "sample-65s/ship.jpg",
+                                  "other-case/ship.jpg"])
 def test_open_pr_refuses_a_painting_or_a_foreign_sprite(tmp_path: Path, name: str) -> None:
-    """In the second run sample-65s is unchanged, so its sprites cannot change either."""
+    """In the second run only paint-demo-two changes: its tracked painting stays, and the other
+    scripts' images cannot change."""
     repo, remote, base = second_run(tmp_path)
-    with_images(tmp_path, f"paint-demo/{cast_ids('paint-demo')[0]}.jpg", name)
+    with_images(tmp_path, sprites("paint-demo-two")[0], name)
     assert run_job(tmp_path, repo, inputs=RESPEC) != 0
     assert pushed(remote, base) == {}
