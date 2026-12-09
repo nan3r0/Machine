@@ -4,7 +4,13 @@
 Wave 1 of the toon port (`.harness/handoffs/p3g-toon-port-plan.md`): the spec contracts in `schema.py` and `constants.py`, the toon fixtures, `assets/geo/world.json`, and the locked tests for validate, paint, writer, batch and respec.
 
 ## Status
-partial. Session 3 rotated at about 50% context. Parts 1 to 3 are committed on `plan/p3g-contracts-spec`, not pushed. The writer tests are written but not yet proven against reference code; batch, respec and weekly respec tests are not written; see Next step.
+partial. Session 4 rotated at about 50% context. Parts 1 to 5 are committed on `plan/p3g-contracts-spec`, not pushed. Writer and batch tests are proven against reference code; respec and weekly respec tests are not written; see Next step.
+
+## Session 4
+- Writer tests proven (step 4a). `tests/_ref_run.py` (untracked, never commit it; delete it before the last commit of this task) holds throwaway reference code: toon validate rules (patches `validate._visual_problems` for a script with a cast), the writer (`write_script`, `rewrite_line`, `write_spec`) and the batch (`_check_visuals`, `_script_section`). Run it as `LOOM_TASK=<owner task> python tests/_ref_run.py -q <test files>`; `NOREF=1` runs today's code with the same shim. Results: test_generate_toon.py 41 passed on the reference (37 fail on today's code); with test_generate.py, test_loop_hook.py, test_prompt_data.py, test_survivors.py and test_statement_check.py: 152 passed. Validate on the same reference: test_validate_toon.py plus test_validate.py 211 passed, so validate's cue rule accepts every cue the writer cases assume (repeated beat cues are allowed, as test_beats_cap already implies).
+- Test fixes found by the reference run: painted scripts load through a new `parsed(path)` helper (`model_validate_json`; the strict model refuses a date string), the no-cast case writes with `SOURCE` (the source its `answer()` cites), and `tests/script/test_generate.py` now checks `WRITER_KEYS <= set(schema["properties"])`, since the exact set fails once `cast` is added. The docstring now says an empty or missing cast gives the no-cast shape (`answer()` has no cast key).
+- `tests/script/test_batch_toon.py` (owner p3g-batch, 13 cases; contract in its docstring): counter label and value, grid fill and the headline numbers go through the exact check; the locate place is matched as whole words, case-insensitive, in one cited fact, because `exact.unsupported` skips a capitalised first word ("Chile" alone is never a miss); a miss drops only that part, one flag per scene names every miss; a cast script gets no paintings flag; PR body shows the cast (id and prompt) and per scene a "Text:" line and one spec line; model text cannot escape its code span; 4 capped toon scripts fit. Reference: 13 passed plus the other batch files, 106 passed; today's code: 12 of 13 fail.
+- PR body room is tight: the reference format measured 59,696 of 60,000 characters at every cap (2 flags per scene, hook and loop line flags). The docstring names the format and says camera, motion, member places and counts stay out of the body.
 
 ## Session 3
 - `tests/script/test_generate_toon.py` (owner p3g-writer, 41 cases, skipped until p3g-writer runs). Contract in its docstring. Key decisions:
@@ -47,24 +53,27 @@ partial. Session 3 rotated at about 50% context. Parts 1 to 3 are committed on `
 - Writing a builder script to the scratchpad or `out/`: the lock hook blocks both for this task. Used a throwaway file under `tests/fixtures/toon/`, deleted before the commit.
 
 ## Known risks
+- `tests/_ref_run.py` is untracked in the worktree and must never be committed (it monkeypatches pipeline code).
+- The toon PR body has about 300 characters to spare at every cap; any richer spec line overflows PR_BODY_MAX_CHARS.
 - `tests/script/test_respec.py` must import `pipeline.script.respec` inside the tests (or with `importlib` in a fixture): conftest skips unbuilt tasks only after collection, so a module-level import of a missing module breaks the whole suite.
 - `weekly_scripts.yml` is now in two tasks' paths (p3g-paint-sprites wave 2, p3g-respec wave 4); different waves, so no clash, but respec must build on the sprite-name change.
 
 ## Next step
-A fresh Architect session (session 4) continues this task (same branch, `plan/p3g-contracts-spec`). Steps 1 to 3 are done (Session 2), and the writer test file of step 4 is written (Session 3). Left:
-4a. Prove `tests/script/test_generate_toon.py` against throwaway reference code (patch `generate.write_script`, `rewrite_line` and add `write_spec` in a `_ref_run.py`, run with `LOOM_TASK=p3g-writer`), and fix the tests where the reference shows a wrong case (in particular: are repeated beat cues allowed by validate, "seventh beat" case; does validate's cue rule accept every cue the cases assume). The reference must also leave `test_generate.py`, `test_loop_hook.py`, `test_prompt_data.py` and `test_survivors.py` green.
-4. `tests/script/test_batch_toon.py` (exact check of counter, grid and locate; compact spec line; cast list; no paintings flag for a cast script; PR body at every cap for 4 scripts under PR_BODY_MAX_CHARS), `tests/script/test_respec.py` (weekday guard, sample-65s and cast scripts skipped, one `generate.write_spec` call per script, source found by `topic`, non-visual fields byte-identical, invalid result or GenerateError leaves the file and flags; fake Gemini with `spec_answer` from test_generate_toon.py), `tests/test_weekly_respec.py` (dispatch input, respec mode rules above, second run on a merged first).
-   Prove each against throwaway reference code with the `_ref_run.py` method above. Respec and batch tests may reuse `tests/script/test_validate_toon.py`'s helpers (`raw`, `problems`) and the toon fixtures. Workflow shell tests skip on Windows, so check any reference shell regex or guard in Python as session 2 did.
-5. Run each locked helper that builds a model once against the real model (lessons 2026-12-02). Then ruff on named files, `mypy --strict pipeline/`, the light suite (with the `tests` shim, lessons 2026-11-27), `pytest .harness/tests`, `python tests/docs_check.py`; PRD.md and workflow.md rows; finish this handoff.
+A fresh Architect session (session 5) continues this task (same branch and worktree, `plan/p3g-contracts-spec`). Steps 1 to 3, 4a and the batch tests are done. Left:
+4. `tests/script/test_respec.py` (weekday guard, sample-65s and cast scripts skipped, one `generate.write_spec` call per script, source found by `topic`, non-visual fields byte-identical, invalid result or GenerateError leaves the file and flags; fake Gemini with `spec_answer` from test_generate_toon.py), `tests/test_weekly_respec.py` (dispatch input, respec mode rules above, second run on a merged first).
+   Prove each against throwaway reference code: add a reference `pipeline.script.respec` to `tests/_ref_run.py` (for example a module object put in `sys.modules`; it already has the reference `generate.write_spec`). Respec and batch tests may reuse `tests/script/test_validate_toon.py`'s helpers (`raw`, `problems`) and the toon fixtures. Workflow shell tests skip on Windows, so check any reference shell regex or guard in Python as session 2 did.
+5. Delete `tests/_ref_run.py`. Run each locked helper that builds a model once against the real model (lessons 2026-12-02; `capped_toon` and `toon` in test_batch_toon.py already parse through the strict models). Then ruff on named files, `mypy --strict pipeline/`, the light suite (with the `tests` shim, lessons 2026-11-27), `pytest .harness/tests`, `python tests/docs_check.py`; PRD.md and workflow.md rows; finish this handoff.
 
 ## Docs
 - Applied: `assets/LICENSES.md` (world.json row).
 - Applied (session 3): workflow.md rows R21.1 and R21d.1 (old writer tests removed).
+- Applied (session 4): `.harness/tasks/phase3g/05_batch.yaml` notes (place matching rule, headline numbers).
 - Owed in this task: PRD.md (Phase 3g criteria for waves 2 to 4), workflow.md (Phase 3g row, criterion to test map).
 - Owed at close-out: spec.md (constants and schema: toon block, `Script.cast`), CLAUDE.md Status.
 - lessons.md: none.
 
 ## Evidence
+- Session 4: reference runs above. `ruff check` on test_batch_toon.py, test_generate_toon.py and test_generate.py: clean. Full gates owed in step 5.
 - Session 3: `ruff check` on test_generate_toon.py and test_statement_check.py: clean. With the shim: test_generate_toon.py, test_statement_check.py and test_generate.py: 44 passed, 41 skipped; light suite 2430 passed, 254 skipped (60 fewer passing than session 1 because the two writer files were removed). `pytest .harness/tests`: 90 passed. `python tests/docs_check.py`: passed.
 - Session 2: reference runs above; `ruff check` on the four test files: clean. Full gates (mypy, light suite, harness tests, docs check) not rerun in session 2; owed at the end of the task.
 - `pytest tests/test_schema_toon.py`: 62 passed.
