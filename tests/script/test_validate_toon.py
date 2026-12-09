@@ -145,21 +145,19 @@ def test_a_locate_cue_that_is_not_a_narration_word_is_a_problem() -> None:
     assert names_scene(problems(data), 1)
 
 
-CUE_SETTERS = {
-    "beat": (0, "Pacific", lambda d, cue: d["beats"][0].update(cue=cue)),
-    "counter_cue": (1, "3,219", lambda d, cue: d.update(counter_cue=cue)),
-    "locate": (0, "southern", lambda d, cue: d["locate"].update(cue=cue)),
-}
-
-
-@pytest.mark.parametrize("kind", list(CUE_SETTERS))
+@pytest.mark.parametrize(("kind", "index", "word"), [
+    ("beat", 0, "Pacific"), ("counter_cue", 1, "3,219"), ("locate", 0, "southern"),
+])
 @pytest.mark.parametrize("suffix", ["<!--", "‮", "://"], ids=["markup", "bidi", "url"])
-def test_a_cue_that_matches_a_word_still_gets_the_text_check(kind: str, suffix: str) -> None:
+def test_a_cue_that_matches_a_word_still_gets_the_text_check(
+    kind: str, index: int, word: str, suffix: str,
+) -> None:
     """Matching drops punctuation, so "Pacific<!--" matches "Pacific"; the text check must still
     see the raw cue."""
-    index, word, set_cue = CUE_SETTERS[kind]
     data = raw()
-    set_cue(scene_data(data, index), word + suffix)
+    item = scene_data(data, index)
+    target = {"beat": item["beats"][0], "counter_cue": item, "locate": item["locate"]}[kind]
+    target["counter_cue" if kind == "counter_cue" else "cue"] = word + suffix
     assert names_scene(problems(data), index + 1)
 
 
