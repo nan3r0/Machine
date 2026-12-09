@@ -105,16 +105,21 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R20.4 | `tests/visuals/test_sets.py::test_acceptance`, `tests/visuals/test_sets_art.py::test_acceptance` |
 | R20.6 | `tests/visuals/test_paint.py::test_acceptance`, `tests/test_weekly_images.py::test_acceptance` (plus its shell tests, CI) |
 | R20.5 | `tests/test_render_one_visuals.py::test_acceptance` (heavy; renders sample-65s and paint-demo, writes golden frames, the strip across the first picture change and consecutive frames) |
-| R21.1 | tests/script/test_generate_visuals.py::test_acceptance (rewritten by p3c-contracts-script) |
+| R21.1 | none since p3g-contracts-spec: the painted writer tests went with the writer's painted fields; the toon writer is `tests/script/test_generate_toon.py::test_acceptance` |
 | R21.2, R21.3 | tests/script/test_batch_visuals.py::test_acceptance (rewritten by p3c-contracts-script), `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body` |
 | R19d.1 to R19d.3 | `tests/script/test_validate_diagram.py::test_acceptance` |
-| R21d.1 | `tests/script/test_generate_diagram.py::test_acceptance` |
+| R21d.1 | none since p3g-contracts-spec: the diagram writer tests went with the writer's diagram fields (see R21.1) |
 | R21d.2, R21d.3 | `tests/script/test_batch_diagram.py::test_acceptance`, `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body` |
 | R20d.1, R20d.2 | `tests/visuals/test_diagram.py::test_acceptance` (diagrams and statement lines), `tests/test_render_constants_diagram.py::test_widest_label_fits_the_area_above_the_floor`, `tests/test_render_constants_diagram.py::test_statement_zone_sits_above_the_area_and_holds_its_lines` |
 | R20d.3 | `tests/visuals/test_router_diagram.py::test_acceptance` |
 | R20d.4 | `tests/render/test_diagram_render.py::test_acceptance` (heavy; golden frames, compose seconds in `out/logs/diagram-render.json`) |
 | Phase 3c Flux client | `tests/visuals/test_flux_cf.py::test_acceptance` |
 | R22.1 to R22.3 | Manual, owner (M0, M1, M2) |
+| R23.1 | `tests/test_schema_toon.py` (all cases; owned by no task, so it always runs) |
+| R23.2 | `tests/script/test_validate_toon.py::test_acceptance` |
+| R23.3 | `tests/visuals/test_paint_sprites.py::test_acceptance`, `tests/test_weekly_sprites.py::test_acceptance` (shell, CI) |
+| R23.4 | `tests/script/test_generate_toon.py::test_acceptance`, `tests/script/test_batch_toon.py::test_acceptance` |
+| R23.5 | `tests/script/test_respec.py::test_acceptance`, `tests/test_weekly_respec.py::test_acceptance` (shell, CI) |
 
 Phase 2 rows without backticks name test files that do not exist yet; the task that writes each file adds the backticks, so the docs check starts checking them.
 
@@ -424,3 +429,4 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3c-diagram-scenes | done (PR #271) | keyless scenes clear the diagram and show their statement large; labels keep their written case; heavy render test green in CI; the diagram-demo re-render passed visual QA (run 47346241028) |
 | p3c-qa-lead | done | read-only review of CI reports run 47346800257; 14 proposed tests in the handoff and backlog; its voice-end bug was refuted (align clamps word ends) |
 | p3c-phase-review | done | Phase 3c code can close; F1 cadence, F2 R22.3 rewrite and F3 Sunday cron are owner items before M2 and go-live (backlog) |
+| p3g-contracts-spec | built, awaiting Gate 2 (branch `plan/p3g-contracts-spec`) | toon spec models and constants, fixtures, world.json, locked tests for R23.1 to R23.5; the workflow shell tests are proven only in CI |

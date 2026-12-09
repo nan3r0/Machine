@@ -78,7 +78,7 @@ def test_prompt_carries_tone_format_and_content_rules(monkeypatch: pytest.Monkey
                    "graphic", str(constants.TARGET_WORDS), str(constants.TIKTOK_WORDS[0]),
                    str(constants.TIKTOK_WORDS[1])):
         assert phrase in rules, phrase
-    assert set(schema["properties"]) == WRITER_KEYS
+    assert WRITER_KEYS <= set(schema["properties"]), "p3g-writer adds cast (test_generate_toon.py)"
 
 
 def test_facts_only_inside_the_data_block(monkeypatch: pytest.MonkeyPatch) -> None:

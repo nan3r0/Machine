@@ -1,0 +1,370 @@
+{
+  "schema_version": 1,
+  "id": "paint-demo",
+  "topic": "The sailing stones of Death Valley",
+  "template": "story",
+  "hook": "In Death Valley, rocks move across the desert on their own.",
+  "scenes": [
+    {
+      "narration": "Racetrack Playa is a dry lakebed in Death Valley National Park, California. Heavy rocks leave long tracks across its cracked floor.",
+      "on_screen_text": "Racetrack Playa",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "cracked",
+          "particles": "dust",
+          "counter_kind": "none",
+          "members": [
+            {
+              "id": "ridge",
+              "place": "horizon",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "rock",
+              "place": "ground",
+              "count": 3,
+              "accent": true
+            }
+          ],
+          "locate": {
+            "place": "California",
+            "cue": "California"
+          },
+          "beats": [
+            {
+              "cue": "rocks",
+              "camera": "wide",
+              "subject": "rock",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "Racetrack",
+              "camera": "detail",
+              "subject": "rock",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "tracks",
+              "camera": "pull_out",
+              "subject": "rock",
+              "motion": "slide",
+              "frame": "fact"
+            }
+          ]
+        }
+      },
+      "source_fact_ids": [
+        101
+      ]
+    },
+    {
+      "narration": "The tracks are often up to one hundred meters long, and eight to thirty centimeters wide. Something was pushing these rocks. But what?",
+      "on_screen_text": "Up to 100 m",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "cracked",
+          "particles": "dust",
+          "counter_kind": "counter",
+          "counter_value": "100 m",
+          "counter_label": "up to",
+          "counter_cue": "hundred",
+          "members": [
+            {
+              "id": "rock",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "tracks",
+              "camera": "follow",
+              "subject": "rock",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "hundred",
+              "camera": "wide",
+              "subject": "rock",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "Something",
+              "camera": "detail",
+              "subject": "rock",
+              "motion": "shake",
+              "frame": "fact"
+            },
+            {
+              "cue": "what",
+              "camera": "pull_out",
+              "subject": "rock",
+              "motion": "shake",
+              "frame": "fact"
+            }
+          ]
+        }
+      },
+      "source_fact_ids": [
+        102
+      ]
+    },
+    {
+      "narration": "The explanations ranged from the supernatural to the complex. Most geologists suspected strong winds, pushing the rocks across wet mud.",
+      "on_screen_text": "Strong winds?",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "cracked",
+          "particles": "wind",
+          "counter_kind": "none",
+          "members": [
+            {
+              "id": "rock",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "ufo",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "explanations",
+              "camera": "wide",
+              "subject": "rock",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "supernatural",
+              "camera": "wide",
+              "subject": "ufo",
+              "motion": "appear",
+              "frame": "theory"
+            },
+            {
+              "cue": "winds",
+              "camera": "wide",
+              "subject": "rock",
+              "motion": "still",
+              "frame": "theory"
+            }
+          ]
+        }
+      },
+      "source_fact_ids": [
+        103,
+        104
+      ]
+    },
+    {
+      "narration": "Then a team led by Norris tracked the rocks with GPS and time-lapse cameras. In winter, thin panels of ice, a few millimeters thick, formed on a shallow winter pond and broke up in light winds.",
+      "on_screen_text": "Thin ice",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "ice",
+          "particles": "wind",
+          "counter_kind": "none",
+          "members": [
+            {
+              "id": "camera",
+              "place": "horizon",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "rock",
+              "place": "ground",
+              "count": 3,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "tracked",
+              "camera": "detail",
+              "subject": "camera",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "winter",
+              "camera": "wide",
+              "subject": "rock",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "millimeters",
+              "camera": "detail",
+              "subject": "rock",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "broke",
+              "camera": "wide",
+              "subject": "rock",
+              "motion": "shove",
+              "frame": "fact"
+            }
+          ]
+        }
+      },
+      "source_fact_ids": [
+        105,
+        107
+      ]
+    },
+    {
+      "narration": "On the twentieth of December, 2013, the team recorded more than 60 rocks moving at once.",
+      "on_screen_text": "60 rocks at once",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "counter_kind": "counter",
+          "counter_value": "60",
+          "counter_label": "rocks moving at once",
+          "counter_cue": "60",
+          "members": [
+            {
+              "id": "rock",
+              "place": "ground",
+              "count": 60,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "recorded",
+              "camera": "wide",
+              "subject": "rock",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "60",
+              "camera": "wide",
+              "subject": "rock",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "moving",
+              "camera": "follow",
+              "subject": "rock",
+              "motion": "slide",
+              "frame": "fact"
+            }
+          ]
+        }
+      },
+      "source_fact_ids": [
+        106
+      ]
+    },
+    {
+      "narration": "The drifting ice shoved them at up to five meters per minute. Some traveled as far as 224 meters. It was ice shove, not strong winds or thick ice.",
+      "on_screen_text": "Ice shove",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "ice",
+          "particles": "wind",
+          "counter_kind": "counter",
+          "counter_value": "224 m",
+          "counter_label": "traveled as far as",
+          "counter_cue": "224",
+          "members": [
+            {
+              "id": "rock",
+              "place": "ground",
+              "count": 2,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "drifting",
+              "camera": "wide",
+              "subject": "rock",
+              "motion": "shove",
+              "frame": "fact"
+            },
+            {
+              "cue": "shoved",
+              "camera": "follow",
+              "subject": "rock",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "224",
+              "camera": "pull_out",
+              "subject": "rock",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "shove",
+              "camera": "detail",
+              "subject": "rock",
+              "motion": "slide",
+              "frame": "fact"
+            }
+          ]
+        }
+      },
+      "source_fact_ids": [
+        108,
+        109
+      ]
+    }
+  ],
+  "loop_line": "Ice, a little water and a gentle wind. Because in Death Valley, rocks move across the desert on their own.",
+  "title": "The sailing stones of Death Valley, solved",
+  "description": "Demo script for the Phase 3c painted scenes. Not for publishing.",
+  "tags": [
+    "sailing stones",
+    "death valley",
+    "solved mysteries"
+  ],
+  "platforms": [
+    "youtube"
+  ],
+  "publish_after": "2026-12-31",
+  "cast": [
+    {
+      "id": "rock",
+      "prompt": "a large weathered desert rock, side view"
+    },
+    {
+      "id": "ridge",
+      "prompt": "a low rocky desert mountain ridge, side view, with clear space on both sides"
+    },
+    {
+      "id": "ufo",
+      "prompt": "a classic flying saucer UFO, side view, with a short cone of light just under it"
+    },
+    {
+      "id": "camera",
+      "prompt": "a time-lapse camera on a tripod, side view"
+    }
+  ]
+}

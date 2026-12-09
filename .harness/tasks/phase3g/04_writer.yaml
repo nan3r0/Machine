@@ -10,6 +10,9 @@ notes: |
   the result goes through validate.problems. Prompt rules the tests check: cues are words the
   scene says; counters and labels use only cited numbers and words; a theory beat shows only a
   theory the narration names (lessons 2026-12-05); a label never repeats the headline.
+  Also new `generate.write_spec(script, source)`, the spec-only call p3g-respec uses. Until
+  p3g-retire an answer with an empty cast keeps today's shape (empty visual.data). The contract is
+  the docstring of tests/script/test_generate_toon.py.
   If a locked test cannot be passed as written, write CONTRACT_CHANGE.md and stop.
 paths_allowed:
   - pipeline/script/generate.py

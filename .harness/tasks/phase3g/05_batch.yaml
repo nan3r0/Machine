@@ -4,10 +4,12 @@ depends_on: [p3g-validate]
 role: implementer
 notes: |
   Plan: .harness/handoffs/p3g-toon-port-plan.md. The exact check covers counter value and label,
-  grid fill and locate place of a toon scene (same number matching as overlays). The PR body shows
+  grid fill and locate place of a toon scene (same number matching as overlays; the place as whole
+  words of one cited fact, see the test docstring), plus the headline numbers. The PR body shows
   each scene's spec as one short line (ground, members, beats with cue words, counter) and lists
   the cast with its prompts; a missing sprite is a flag (owner T2). PR_BODY_MAX_CHARS holds for 4
-  scripts at every cap.
+  scripts at every cap. A script with a cast gets no "image prompts" paintings flag (it has none by
+  design); a script without one keeps today's flag until p3g-retire.
   If a locked test cannot be passed as written, write CONTRACT_CHANGE.md and stop.
 paths_allowed:
   - pipeline/script/batch.py

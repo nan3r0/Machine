@@ -273,6 +273,43 @@ DIAGRAM_COMPARE_MAX_RATIO = 5.0  # compare shapes' area ratio cap, so the small 
 # The compose call of a 90 s video must take under half of COMPOSE_TIMEOUT_S (the spike used 11%).
 RENDER_BUDGET_S = COMPOSE_TIMEOUT_S / 2
 
+# Toon spec (Phase 3g, .harness/handoffs/p3g-toon-port-plan.md; owner T1 2026-12-08: one toon look for
+# every template). The enums are spike/toon/spec.schema.json at e2c22e7 and must equal the Literals of
+# schema.ToonScene (tests/test_schema_toon.py). A script with a cast holds one ToonScene per scene in
+# visual.data; validate.py enforces the caps below. Layout numbers come with p3g-contracts-render.
+TOON_GROUNDS = ("flat", "water", "ice", "cracked", "sky", "none")
+TOON_PARTICLES = ("none", "wind", "snow", "dust", "bubbles", "splash", "ripples")
+TOON_PLACES = ("sky", "horizon", "ground", "in_water", "on_water")
+TOON_CAMERAS = ("wide", "detail", "pull_out", "follow")
+TOON_MOTIONS = ("still", "appear", "slide", "drift", "bob", "fall", "rise", "pulse", "shake", "sway",
+                "spread", "crack", "shove")
+TOON_FRAMES = ("fact", "theory")
+TOON_COUNTER_KINDS = ("counter", "percent", "none")
+CAST_MAX = 8  # cast members, so Flux sprite calls, per script
+CAST_ID_MAX_CHARS = 20
+# One subject as the writer describes it, before SPRITE_STYLE_PREFIX (the spike's longest is 117).
+CAST_PROMPT_MAX_CHARS = 160
+TOON_MEMBERS_MAX = 4  # per scene
+TOON_BEATS_MAX = 6  # per scene
+TOON_COUNT = (1, 60)  # (min, max) copies of one member in a scene; paint-demo shows 60 rocks
+TOON_GRID_CELLS_MAX = 100  # grid_rows * grid_cols
+TOON_CUE_MAX_CHARS = 24  # a cue is one narration word
+TOON_PLACE_MAX_CHARS = 40  # a Natural Earth name in assets/geo/world.json (the longest is 28)
+# A counter's value and label use VISUAL_VALUE_MAX_CHARS and VISUAL_LABEL_MAX_CHARS and the overlay
+# value formats of the same kind (counter or percent).
+# Sent in front of every cast prompt in place of FLUX_STYLE_PREFIX: black line art on a green key, the
+# look of the approved Bloop video (spike paint_sprites.STYLE_PREFIX at e2c22e7, owner 2026-12-08). A
+# change is a contracts change.
+SPRITE_STYLE_PREFIX = (
+    "Clean black ink line art, thick even outlines, flat white fill, no shading, no text. One subject "
+    "alone, fully visible with empty space around it, on a flat solid bright green background that fills "
+    "the entire image edge to edge. No border, no card, no vignette, no ground shadow. Subject: "
+)
+# The respec job (p3g-respec) refuses these UTC days, the writer's Workflow A days, so the two never
+# share one day's Gemini quota (lessons 2026-12-05). Python date.weekday() numbers: Wednesday and
+# Saturday (shell `date +%u` calls them 3 and 6).
+RESPEC_BLOCKED_WEEKDAYS = (2, 5)
+
 # Golden render: frames extracted at these times for the visual-qa reviewer, plus one frame
 # GOLDEN_END_OFFSET_S before the video ends. Fixed times stay below TIKTOK_SECONDS[0], so they fit
 # every video that passes QA; the end frame covers the rest of a longer video.
@@ -302,6 +339,9 @@ FACT_TEXT_MAX_CHARS = 160
 FACT_URL_MAX_CHARS = 100
 REASON_MAX_CHARS = 120  # a flag or meaning-check reason, clipped by its producer
 PR_BODY_MAX_CHARS = 60_000  # GitHub caps a PR body at 65536
+# The paint report that open-pr appends to the batch body (p3g-paint-sprites). 32 sprite flags with
+# long reasons can pass 5,000 characters, and 60,000 plus the report must stay under 65,536.
+PAINT_REPORT_MAX_CHARS = 5_000
 
 # Gemini (owner decision D5). Interactions API, read 2026-11-16 (PRD.md section 7). Writer and
 # checker are different models; never a gemini-2.5-* or preview model. Model ids retire: someone

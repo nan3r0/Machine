@@ -27,7 +27,8 @@ notes: |
   - Locked tests (each listed under its task): tests/test_schema_toon.py (here),
     tests/script/test_validate_toon.py, tests/visuals/test_paint_sprites.py,
     tests/script/test_generate_toon.py, tests/script/test_batch_toon.py, tests/script/test_respec.py,
-    tests/test_weekly_respec.py. The PR body test proves 4 scripts at every spec cap stay under
+    tests/test_weekly_respec.py, tests/test_weekly_sprites.py (open-pr accepts sprite names, wave 2,
+    added 2026-12-08 so a scheduled run after p3g-writer cannot fail on sprites). The PR body test proves 4 scripts at every spec cap stay under
     PR_BODY_MAX_CHARS. Tests check behaviour, not wording.
   - A locked helper that builds a model is run once against the real strict model before locking
     (lessons 2026-12-02).

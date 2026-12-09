@@ -27,6 +27,88 @@ class Visual(_Strict):
     data: dict[str, Any]
 
 
+CastId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")]
+"""Starts with a letter, so a sprite file <cast id>.jpg never clashes with a painting <n>.jpg."""
+
+
+class CastMember(_Strict):
+    """One subject of a toon script: Flux draws `prompt` once as a line-art sprite (Phase 3g)."""
+
+    id: CastId
+    prompt: NonBlank
+
+
+class ToonMember(_Strict):
+    """A cast member in a toon scene: where it stands, how many copies, and whether it is the accent."""
+
+    id: CastId
+    place: Literal["sky", "horizon", "ground", "in_water", "on_water"]
+    count: int
+    accent: bool
+
+
+class ToonBeat(_Strict):
+    """A shot change on the narration word `cue`: camera, the member it frames, its motion, and
+    whether it shows a fact or a theory the narration names."""
+
+    cue: NonBlank
+    camera: Literal["wide", "detail", "pull_out", "follow"]
+    subject: CastId
+    motion: Literal["still", "appear", "slide", "drift", "bob", "fall", "rise", "pulse", "shake", "sway",
+                    "spread", "crack", "shove"]
+    frame: Literal["fact", "theory"]
+
+
+class ToonLocate(_Strict):
+    """The globe spins to `place` (a name in assets/geo/world.json) and lights it on the word `cue`."""
+
+    place: NonBlank
+    cue: NonBlank
+
+
+class ToonScene(_Strict):
+    """A toon scene, as held in `visual.data` of a script with a cast. Parse with
+    `ToonScene.model_validate(scene.visual.data)`. The headline is the scene's on_screen_text and the
+    palette is fixed, so neither is a field. Caps (members, beats, count, grid size, string lengths)
+    are validate.py's, from constants.py; this model checks shape and what one scene alone decides:
+    member ids are unique, every beat's subject is a member, the counter fields are set exactly when
+    `counter_kind` is not "none", and the grid fields are all set or all absent with `grid_fill` at
+    most rows times columns."""
+
+    ground: Literal["flat", "water", "ice", "cracked", "sky", "none"]
+    particles: Literal["none", "wind", "snow", "dust", "bubbles", "splash", "ripples"]
+    members: Annotated[list[ToonMember], Field(min_length=1)]
+    beats: Annotated[list[ToonBeat], Field(min_length=1)]
+    locate: ToonLocate | None = None
+    counter_kind: Literal["counter", "percent", "none"]
+    counter_value: str = ""
+    counter_label: str = ""
+    counter_cue: str = ""
+    grid_rows: Annotated[int, Field(ge=1)] | None = None
+    grid_cols: Annotated[int, Field(ge=1)] | None = None
+    grid_fill: Annotated[int, Field(ge=0)] | None = None
+
+    @model_validator(mode="after")
+    def _consistent(self) -> "ToonScene":
+        ids = [member.id for member in self.members]
+        if len(ids) != len(set(ids)):
+            raise ValueError(f"member ids repeat: {ids}")
+        strays = sorted({beat.subject for beat in self.beats} - set(ids))
+        if strays:
+            raise ValueError(f"beat subjects that are not members of the scene: {strays}")
+        counter = (self.counter_value, self.counter_label, self.counter_cue)
+        if self.counter_kind == "none" and any(counter):
+            raise ValueError("counter_value, counter_label and counter_cue need a counter_kind")
+        if self.counter_kind != "none" and not all(text.strip() for text in counter):
+            raise ValueError(f"a {self.counter_kind} needs counter_value, counter_label and counter_cue")
+        grid = (self.grid_rows, self.grid_cols, self.grid_fill)
+        if any(n is not None for n in grid) and any(n is None for n in grid):
+            raise ValueError("grid_rows, grid_cols and grid_fill are set together or not at all")
+        if self.grid_rows and self.grid_cols and (self.grid_fill or 0) > self.grid_rows * self.grid_cols:
+            raise ValueError(f"grid_fill {self.grid_fill} is over {self.grid_rows} x {self.grid_cols} cells")
+        return self
+
+
 class Scene(_Strict):
     """One narration line with its on-screen text, visual and the facts it rests on."""
 
@@ -37,7 +119,9 @@ class Scene(_Strict):
 
 
 class Script(_Strict):
-    """One video script, as written to queue/approved/<id>.json."""
+    """One video script, as written to queue/approved/<id>.json. A script with a non-empty `cast` is
+    a toon script (Phase 3g): each scene's visual.data is a ToonScene. Cast ids are unique; an empty
+    cast (the default, so older files still parse) is a painted or diagram script."""
 
     schema_version: Literal[1] = 1
     id: ScriptId
@@ -51,6 +135,14 @@ class Script(_Strict):
     tags: list[str]
     platforms: Annotated[list[Platform], Field(min_length=1)]
     publish_after: date
+    cast: list[CastMember] = []
+
+    @model_validator(mode="after")
+    def _unique_cast_ids(self) -> "Script":
+        ids = [member.id for member in self.cast]
+        if len(ids) != len(set(ids)):
+            raise ValueError(f"cast ids repeat: {ids}")
+        return self
 
     def narration_text(self) -> str:
         """Text for voice and alignment: hook, each scene's narration, loop_line, single-spaced."""

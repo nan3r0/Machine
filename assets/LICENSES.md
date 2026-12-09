@@ -11,6 +11,7 @@ Every font, art, music and SFX file under `assets/` has an entry here. The model
 | `sets/shore_night.yaml` | Original work, as above | Project's own work, no third-party licence | `65315feddbd9059619149080fc96d9f998a5d7f556dd864cf36f0c18455cbac1` (LF) | Scene set |
 | `sets/forest.yaml` | Original work, as above | Project's own work, no third-party licence | `37de8a01679bcf1566b582881c43ec0a32baf2e45cabf71556dea1a58b3238b7` (LF) | Scene set |
 | `sets/archive.yaml` | Original work, as above | Project's own work, no third-party licence | `9315a628c2858ea84998cf06b717eb8db945b4d5cd4e0f662d372fefe668a53c` (LF) | Scene set |
+| `geo/world.json` | Derived from Natural Earth vector data, tag v5.1.2 of nvkelso/natural-earth-vector (commit f1890d9f152c896d250a77557a5751a93d494776): `ne_110m_admin_0_countries`, `ne_50m_admin_1_states_provinces` and `ne_110m_geography_marine_polys`, outer rings only, in tenths of a degree, built by the toon spike's `geo_build.py` (archived at e2c22e7) | Public domain (https://www.naturalearthdata.com/about/terms-of-use/, read 2026-12-05). Credited anyway: Made with Natural Earth. Open: the terms page also mentions third-party data licensed to Natural Earth; the Auditor (p3g-audit) confirms which layers draw on it | `5c2aab808d5a1276dfcc0817342f707b7d287765d4f1e4bfa94c05ae127eefef` | Toon globe outlines and the place names validate checks |
 
 Retired 2026-11 with the host: `character/host.yaml` and `sets/host_backdrop.yaml`, both the project's own work, deleted by p3c-retire-host.
 

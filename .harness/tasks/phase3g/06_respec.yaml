@@ -5,11 +5,22 @@ role: implementer
 notes: |
   Plan: .harness/handoffs/p3g-toon-port-plan.md, owner T4. New `python -m pipeline.script.respec`:
   for every queue/approved script with no cast, except sample-65s (published, locked fixture), one
-  writer call with the narration, hook, loop line and texts fixed, asking only for the cast and
-  scene specs; the result must leave every non-visual field byte-identical and pass
-  validate.problems, else the script is left as it was and flagged. weekly_scripts.yml gains a
+  `generate.write_spec(script, source)` call (from p3g-writer: narration, hook, loop line and texts
+  fixed, asking only for the cast and scene specs; the source is the one whose topic matches); the result must leave every non-visual field byte-identical and pass
+  validate.problems, else the script is left as it was and flagged. The batch's spec fact check
+  (p3g-batch) runs on each result, and the PR body is `batch.pr_body`. At most SCRIPTS_PER_BATCH
+  scripts a run, in name order, so the body and Flux caps of a batch hold; a second dispatch takes
+  the rest. Full contract in the docstring of tests/script/test_respec.py. weekly_scripts.yml gains a
   workflow_dispatch input `respec` that runs this in place of generate, then the usual validate,
-  paint and open-pr jobs. The respec job fails fast on a Wednesday or Saturday UTC
+  paint and open-pr jobs. Today paint and open-pr refuse an artifact that changes an approved script
+  and one with no new script, and paint only paints untracked scripts; in respec mode only, a changed
+  approved script is allowed when nothing but `cast` and scene `visual.data` differ, and paint covers
+  the respecced scripts. A second run on top of a merged first run is tested (lessons 2026-12-02).
+  Workflow contract in the docstring of tests/test_weekly_respec.py: mode chosen in shell from a
+  step env set to `${{ inputs.respec }}` (exactly "true"), never a step `if:`; the respec command in
+  the one keyed generate step; the respec rules in the shared copy step, compared with jq (the
+  shell tests fake `python`); open-pr refuses `<n>.jpg` for a changed script and pushes `respec/`.
+  The guard is in Python (constants.RESPEC_BLOCKED_WEEKDAYS, date.weekday() numbers). The respec job fails fast on a Wednesday or Saturday UTC
   (RESPEC_BLOCKED_WEEKDAYS; lessons 2026-12-05). The scheduled run is unchanged.
   Security review applies (workflow). If a locked test cannot be passed as written, write
   CONTRACT_CHANGE.md and stop.
