@@ -7,7 +7,10 @@ notes: |
   for every queue/approved script with no cast, except sample-65s (published, locked fixture), one
   `generate.write_spec(script, source)` call (from p3g-writer: narration, hook, loop line and texts
   fixed, asking only for the cast and scene specs; the source is the one whose topic matches); the result must leave every non-visual field byte-identical and pass
-  validate.problems, else the script is left as it was and flagged. weekly_scripts.yml gains a
+  validate.problems, else the script is left as it was and flagged. The batch's spec fact check
+  (p3g-batch) runs on each result, and the PR body is `batch.pr_body`. At most SCRIPTS_PER_BATCH
+  scripts a run, in name order, so the body and Flux caps of a batch hold; a second dispatch takes
+  the rest. Full contract in the docstring of tests/script/test_respec.py. weekly_scripts.yml gains a
   workflow_dispatch input `respec` that runs this in place of generate, then the usual validate,
   paint and open-pr jobs. Today paint and open-pr refuse an artifact that changes an approved script
   and one with no new script, and paint only paints untracked scripts; in respec mode only, a changed
