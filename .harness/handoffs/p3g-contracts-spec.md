@@ -4,7 +4,17 @@
 Wave 1 of the toon port (`.harness/handoffs/p3g-toon-port-plan.md`): the spec contracts in `schema.py` and `constants.py`, the toon fixtures, `assets/geo/world.json`, and the locked tests for validate, paint, writer, batch and respec.
 
 ## Status
-partial. Session 2 rotated at about 50% context. Part 1 (caea293) and part 2 (validate, paint sprites, open-pr sprite names) are committed on `plan/p3g-contracts-spec`, not pushed. Writer, batch and respec tests are not written yet; see Next step.
+partial. Session 3 rotated at about 50% context. Parts 1 to 3 are committed on `plan/p3g-contracts-spec`, not pushed. The writer tests are written but not yet proven against reference code; batch, respec and weekly respec tests are not written; see Next step.
+
+## Session 3
+- `tests/script/test_generate_toon.py` (owner p3g-writer, 41 cases, skipped until p3g-writer runs). Contract in its docstring. Key decisions:
+  - Writer answer shape: top-level `cast` (required, items `{id, prompt}`); per scene the flat fields `ground`, `particles`, `members`, `beats`, `counter_kind`, `counter_value`, `counter_label`, `counter_cue`, `grid_rows`, `grid_cols`, `grid_fill` (0 = no grid), `locate_place`, `locate_cue` ("" = none). Old painted and diagram fields gone from the schema; "overlay" and "image prompt" gone from the prompt.
+  - Cleaning in code, never another call: bad members and beats, beats whose cue is not a scene word or whose subject is not a scene member, members and beats past their caps (first kept), failing counter (kind "none"), grid or locate, bad cast members with their members and beats, a repeated cast id (first kept), unused cast members (saves a Flux call), cast past CAST_MAX. A scene left with no member or beat, or a bad ground or particles, raises GenerateError after one call.
+  - Dual shape until p3g-retire: an answer with an empty cast gives a no-cast script with empty `visual.data`. This keeps `test_generate.py`, `test_loop_hook.py`, `test_prompt_data.py`, `test_survivors.py` and the batch tests (cast-less writer fakes) green before and after p3g-writer, as the plan's "main stays green" rule asks.
+  - `rewrite_line`: the prompt names the scene's cue words; the spec and cast are kept; a line that loses a cue fails validate (GenerateError).
+  - New `generate.write_spec(script, source) -> Script` for p3g-respec, so the spec prompt lives in one place and respec.py only loops and writes files: one call, schema `{cast, scenes}` with scene items exactly the toon fields, prompt holds every narration and on_screen_text, facts in the data block, result differs only in `cast` and `visual.data` (proved by turning `queue/approved/sample-65s.json` and `tests/fixtures/scripts/paint-demo.json` into the two toon fixtures), no loop line check, GenerateError on scene count mismatch or a validate failure.
+- Removed, because they contradict p3g-writer and no test can pass before and after it: `tests/script/test_generate_visuals.py`, `tests/script/test_generate_diagram.py`, and the three writer tests plus their imports in `tests/script/test_statement_check.py` (its docstring says where the statement cap check went). workflow.md rows R21.1 and R21d.1 now say so. The current writer is unchanged code, so nothing runs differently in between.
+- Local runner: the `tests` shim now has to be a namespace module (there is no `tests/__init__.py`): a throwaway `tests/_run.py` that sets `sys.modules["tests"] = types.ModuleType("tests")` with `__path__ = [<repo>/tests]`, puts the repo first on sys.path, then calls `pytest.main`. The scratchpad is blocked by the lock hook, so keep it under `tests/` and delete it before committing.
 
 ## Session 2
 - `tests/script/test_validate_toon.py` (owner p3g-validate, 58 cases): acceptance (both toon fixtures, the approved sample-65s and the painted paint-demo give `[]`); toon data without a cast is judged by the old rules; any template; data that is not a ToonScene; member outside the cast; an unused cast member is fine; cue rule (case, punctuation, hook for scene 1 only, loop line for the last scene only, counter and locate cues); place in world.json any case, unknown places refused; counter value overlay formats and VISUAL_VALUE_MAX_CHARS; counter label cap and text checks; members, beats, count, grid cells, cast size, cast id and cast prompt caps, each with a case at the cap and one over it; cast prompt text checks (URL, `<`, zero-width, newline, full-width digit). Cast problems must contain "cast"; scene problems "scene N".
@@ -33,6 +43,7 @@ partial. Session 2 rotated at about 50% context. Part 1 (caea293) and part 2 (va
 - A missing sprite (owner T2) is paint's flag, which the open-pr job already appends to the PR body from `out/paint/report.md`; batch only lists the cast and prompts. The key check itself is wave 6.
 
 ## Tried and abandoned
+- Keeping the old writer tests through p3g-writer: the Scene model is strict, so a fake answer with toon fields fails today's writer, and the painted schema and prompt checks fail the new one. No shape passes both; the old writer tests were removed instead (Session 3).
 - Writing a builder script to the scratchpad or `out/`: the lock hook blocks both for this task. Used a throwaway file under `tests/fixtures/toon/`, deleted before the commit.
 
 ## Known risks
@@ -40,18 +51,21 @@ partial. Session 2 rotated at about 50% context. Part 1 (caea293) and part 2 (va
 - `weekly_scripts.yml` is now in two tasks' paths (p3g-paint-sprites wave 2, p3g-respec wave 4); different waves, so no clash, but respec must build on the sprite-name change.
 
 ## Next step
-A fresh Architect session (session 3) continues this task (same branch, `plan/p3g-contracts-spec`). Steps 1 to 3 of session 1's list are done (see Session 2). Left:
-4. `tests/script/test_generate_toon.py`, `tests/script/test_batch_toon.py` (exact check of counter, grid and locate; compact spec line; cast list; no paintings flag for a cast script; PR body at every cap for 4 scripts under PR_BODY_MAX_CHARS), `tests/script/test_respec.py` (weekday guard, sample-65s and cast scripts skipped, non-visual fields byte-identical, invalid result leaves the file and flags), `tests/test_weekly_respec.py` (dispatch input, respec mode rules above, second run on a merged first).
+A fresh Architect session (session 4) continues this task (same branch, `plan/p3g-contracts-spec`). Steps 1 to 3 are done (Session 2), and the writer test file of step 4 is written (Session 3). Left:
+4a. Prove `tests/script/test_generate_toon.py` against throwaway reference code (patch `generate.write_script`, `rewrite_line` and add `write_spec` in a `_ref_run.py`, run with `LOOM_TASK=p3g-writer`), and fix the tests where the reference shows a wrong case (in particular: are repeated beat cues allowed by validate, "seventh beat" case; does validate's cue rule accept every cue the cases assume). The reference must also leave `test_generate.py`, `test_loop_hook.py`, `test_prompt_data.py` and `test_survivors.py` green.
+4. `tests/script/test_batch_toon.py` (exact check of counter, grid and locate; compact spec line; cast list; no paintings flag for a cast script; PR body at every cap for 4 scripts under PR_BODY_MAX_CHARS), `tests/script/test_respec.py` (weekday guard, sample-65s and cast scripts skipped, one `generate.write_spec` call per script, source found by `topic`, non-visual fields byte-identical, invalid result or GenerateError leaves the file and flags; fake Gemini with `spec_answer` from test_generate_toon.py), `tests/test_weekly_respec.py` (dispatch input, respec mode rules above, second run on a merged first).
    Prove each against throwaway reference code with the `_ref_run.py` method above. Respec and batch tests may reuse `tests/script/test_validate_toon.py`'s helpers (`raw`, `problems`) and the toon fixtures. Workflow shell tests skip on Windows, so check any reference shell regex or guard in Python as session 2 did.
 5. Run each locked helper that builds a model once against the real model (lessons 2026-12-02). Then ruff on named files, `mypy --strict pipeline/`, the light suite (with the `tests` shim, lessons 2026-11-27), `pytest .harness/tests`, `python tests/docs_check.py`; PRD.md and workflow.md rows; finish this handoff.
 
 ## Docs
 - Applied: `assets/LICENSES.md` (world.json row).
-- Owed in this task (session 2): PRD.md (Phase 3g criteria for waves 2 to 4), workflow.md (Phase 3g row, criterion to test map).
+- Applied (session 3): workflow.md rows R21.1 and R21d.1 (old writer tests removed).
+- Owed in this task: PRD.md (Phase 3g criteria for waves 2 to 4), workflow.md (Phase 3g row, criterion to test map).
 - Owed at close-out: spec.md (constants and schema: toon block, `Script.cast`), CLAUDE.md Status.
 - lessons.md: none.
 
 ## Evidence
+- Session 3: `ruff check` on test_generate_toon.py and test_statement_check.py: clean. With the shim: test_generate_toon.py, test_statement_check.py and test_generate.py: 44 passed, 41 skipped; light suite 2430 passed, 254 skipped (60 fewer passing than session 1 because the two writer files were removed). `pytest .harness/tests`: 90 passed. `python tests/docs_check.py`: passed.
 - Session 2: reference runs above; `ruff check` on the four test files: clean. Full gates (mypy, light suite, harness tests, docs check) not rerun in session 2; owed at the end of the task.
 - `pytest tests/test_schema_toon.py`: 62 passed.
 - Light suite with the `tests` shim: 2490 passed, 129 skipped.

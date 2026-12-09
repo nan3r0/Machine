@@ -5,8 +5,8 @@ role: implementer
 notes: |
   Plan: .harness/handoffs/p3g-toon-port-plan.md, owner T4. New `python -m pipeline.script.respec`:
   for every queue/approved script with no cast, except sample-65s (published, locked fixture), one
-  writer call with the narration, hook, loop line and texts fixed, asking only for the cast and
-  scene specs; the result must leave every non-visual field byte-identical and pass
+  `generate.write_spec(script, source)` call (from p3g-writer: narration, hook, loop line and texts
+  fixed, asking only for the cast and scene specs; the source is the one whose topic matches); the result must leave every non-visual field byte-identical and pass
   validate.problems, else the script is left as it was and flagged. weekly_scripts.yml gains a
   workflow_dispatch input `respec` that runs this in place of generate, then the usual validate,
   paint and open-pr jobs. Today paint and open-pr refuse an artifact that changes an approved script
