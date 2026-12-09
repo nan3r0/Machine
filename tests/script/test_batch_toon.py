@@ -22,9 +22,9 @@ Contract, for a script with a cast (a toon script, whatever its template):
   set. Every model string stays inside a code span (security review of p2-batch).
 - 4 toon scripts with every field at its cap and every flag a toon script can carry stay under
   PR_BODY_MAX_CHARS. Room is tight: the reference build ("Cast:" then "- `id` `prompt`" lines, and
-  "Spec: `water` | `buoy`/`ship` | `signal` `vessels` | `percent` `95%` `label` | `place` |
-  `10x10 95`" with compact code spans) measured 59,696 of 60,000, so camera, motion, member places
-  and counts stay out of the body (they are in the queue JSON in the same PR).
+  "Spec: `water` `buoy/ship` `signal vessels` `percent 95% label` `place` `10x10 95`", one compact
+  code span per part) measured 59,148 of 60,000, so camera, motion, member places and counts stay
+  out of the body (they are in the queue JSON in the same PR).
 """
 
 import copy
@@ -219,6 +219,7 @@ def test_model_text_in_a_spec_cannot_escape_its_code_span() -> None:
     first["locate"]["place"] = "@someone`"
     body = batch.pr_body([(Script.model_validate_json(json.dumps(data)), SOURCE)], [], [], exhausted=False)
     visible = outside_code(body)
+    assert "@someone" in body and "[x](" in body, "the spec text is shown, inside code"
     for token in ("@someone", "[x]("):
         assert token not in visible, token
 
@@ -254,15 +255,15 @@ def capped_toon(n: int, src: SourceFile) -> Script:
 
 
 def test_real_body_at_every_cap_fits() -> None:
-    """Every flag a toon script can carry: a narration flag and a spec flag on each scene, a hook
-    and a loop line, each of REASON_MAX_CHARS."""
+    """Every flag a toon script can carry: a narration flag and a spec flag on each scene, a hook and
+    a loop line exact miss and the hook word cap (batch.run), each of REASON_MAX_CHARS."""
     written = [(capped_toon(n, src), src) for n in range(1, c.SCRIPTS_PER_BATCH + 1)
                for src in [capped_source(n)]]
     reason = "r" * c.REASON_MAX_CHARS
     flags = [Flag(script_id=s.id, scene=i, reason=reason)
              for s, _ in written for _ in range(2) for i in range(c.SCENES_MAX)]
     flags += [Flag(script_id=s.id, scene=None, reason=f"{label}: {reason}")
-              for s, _ in written for label in ("hook", "loop line")]
+              for s, _ in written for label in ("hook", "loop line", "hook cap")]
     body = batch.pr_body(written, flags, [], exhausted=False)
     assert len(body) <= c.PR_BODY_MAX_CHARS, len(body)
     for script, _ in written:
