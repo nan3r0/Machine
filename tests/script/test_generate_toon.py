@@ -49,7 +49,15 @@ from pipeline.schema import Script, SourceFile, ToonScene
 from pipeline.script import generate, validate
 from pipeline.script.gemini import GeminiError
 from pipeline.script.generate import GenerateError
-from tests.script.test_generate import PUBLISH, SOURCE, WRITER_KEYS, answer, data_block, install, outside_block
+from tests.script.test_generate import (
+    PUBLISH,
+    SOURCE,
+    WRITER_KEYS,
+    answer,
+    data_block,
+    install,
+    outside_block,
+)
 from tests.script.test_validate_toon import PAINT_DEMO, ROOT, SAMPLE, raw
 
 TOON_FIELDS = {"ground", "particles", "members", "beats", "counter_kind", "counter_value", "counter_label",
