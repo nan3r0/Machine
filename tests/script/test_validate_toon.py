@@ -156,7 +156,7 @@ def test_a_cue_that_matches_a_word_still_gets_the_text_check(
     see the raw cue."""
     data = raw()
     item = scene_data(data, index)
-    target = {"beat": item["beats"][0], "counter_cue": item, "locate": item["locate"]}[kind]
+    target = item["beats"][0] if kind == "beat" else item["locate"] if kind == "locate" else item
     target["counter_cue" if kind == "counter_cue" else "cue"] = word + suffix
     assert names_scene(problems(data), index + 1)
 
