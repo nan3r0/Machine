@@ -17,6 +17,9 @@ Plan approved by the owner on 2026-12-08 (PR #326). Task YAMLs for waves 1 to 5 
 - T9: accepted. One look; variety from casts, motions and layouts.
 - T8 stays open until p3g-gen-check reports.
 
+## Owner feedback 2026-12-09 (input to T8 and p3g-gen-check)
+A one-off clever-hans render from the spike kit was rejected (lessons.md, 2026-12-09). The owner's rule: the port takes the toon art style, not the Bloop video's structure. Every shot must show what its narration line says, including text on props (a chalkboard shows the sums); no globe or place the narration does not name; generic motions (shake, pulse) only where the line calls for them. The kit as frozen at e2c22e7 cannot express people that survive keying, text on props or story actions such as a hoof tapping, so p3g-gen-check should judge T8 against this standard, not only against "does it render". The writer should also favour flowing sentences over very short ones, and spell out hard names, so Kokoro reads smoothly.
+
 ## What changed (and why)
 - New file: this plan.
 - After the owner's answers: the owner decisions section and seven task YAMLs in `.harness/tasks/phase3g/` (waves 1 to 5). No code, contracts or locked tests yet.
