@@ -5,7 +5,8 @@ SPRITE_STYLE_PREFIX in place of the painting prefix, and its raw bytes go to
 <images_dir>/<script id>/<cast id>.jpg. A script without a cast keeps its scene paintings. Calls,
 caps, quota and errors share one batch, as for paintings; a sprite flag has scene None and names
 the cast id, so the owner can reword that prompt. Painting calls stay `generate_image(prompt)` with
-no keyword, as tests/visuals/test_paint.py's fake takes none.
+no keyword, as tests/visuals/test_paint.py's fake takes none. The report `main` writes is capped at
+PAINT_REPORT_MAX_CHARS, since open-pr appends it to a batch body of up to PR_BODY_MAX_CHARS.
 """
 
 import json
@@ -14,7 +15,7 @@ from pathlib import Path
 import pytest
 
 from pipeline import constants as c
-from pipeline.schema import Script
+from pipeline.schema import Flag, Script
 from pipeline.visuals import flux_cf, paint
 from tests.visuals.test_flux_cf import envelope, install, jpeg
 
@@ -148,6 +149,38 @@ def test_main_paints_a_toon_folder_and_reports_flags(monkeypatch: pytest.MonkeyP
     assert (tmp_path / "images" / "a" / "ship.jpg").exists()
     (line,) = report.read_text(encoding="utf-8").splitlines()
     assert line.startswith("- a") and "whale" in line
+
+
+def test_the_report_stays_under_its_cap_and_prints_every_flag(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+                                                               capsys: pytest.CaptureFixture[str]) -> None:
+    """The report is at most PAINT_REPORT_MAX_CHARS: whole flag lines while they fit, then one line
+    saying how many were left out. Every flag line is also printed to stdout (the job log)."""
+    reason = "painting failed: " + "x" * c.REASON_MAX_CHARS
+    flags = [Flag(script_id=f"case-{n}", scene=None, reason=f"{reason} {n}") for n in range(40)]
+    monkeypatch.setattr(paint, "paint_batch", lambda scripts, images_dir: flags)
+    scripts_dir = tmp_path / "scripts"
+    scripts_dir.mkdir()
+    report = tmp_path / "out" / "report.md"
+    assert paint.main([str(scripts_dir), str(tmp_path / "images"), str(report)]) == 0
+    text = report.read_text(encoding="utf-8")
+    assert len(text) <= c.PAINT_REPORT_MAX_CHARS
+    lines = text.splitlines()
+    shown = [line for line in lines if line.startswith("- case-")]
+    assert shown and lines[: len(shown)] == shown, "whole flag lines first, in order"
+    left = len(flags) - len(shown)
+    assert left > 0 and len(lines) == len(shown) + 1 and str(left) in lines[-1]
+    printed = capsys.readouterr().out
+    assert all(f"case-{n}:" in printed for n in range(40))
+
+
+def test_a_short_report_is_unchanged(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    flags = [Flag(script_id="a", scene=None, reason="sprite whale failed")]
+    monkeypatch.setattr(paint, "paint_batch", lambda scripts, images_dir: flags)
+    scripts_dir = tmp_path / "scripts"
+    scripts_dir.mkdir()
+    report = tmp_path / "out" / "report.md"
+    assert paint.main([str(scripts_dir), str(tmp_path / "images"), str(report)]) == 0
+    assert report.read_text(encoding="utf-8").splitlines() == ["- a: ` sprite whale failed `"]
 
 
 # flux_cf: the sprite prefix -----------------------------------------------------------------------

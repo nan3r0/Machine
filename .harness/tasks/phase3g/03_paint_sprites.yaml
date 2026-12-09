@@ -14,6 +14,8 @@ notes: |
   are. weekly_scripts.yml open-pr: the painting name check also accepts a sprite,
   `<script id>/<cast id>.jpg` (CastId pattern of schema.py), for a script the PR adds, so the first
   scheduled run after p3g-writer merges does not fail on its sprites (the respec mode is p3g-respec's).
+  paint.main caps its report at PAINT_REPORT_MAX_CHARS (whole lines, then one line counting the flags
+  left out) and prints every flag line to stdout, so the batch body plus the report fit a PR body.
   Security review applies. If a locked test cannot be passed as written, write CONTRACT_CHANGE.md
   and stop.
 paths_allowed:

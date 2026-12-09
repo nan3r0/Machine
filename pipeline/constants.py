@@ -339,6 +339,9 @@ FACT_TEXT_MAX_CHARS = 160
 FACT_URL_MAX_CHARS = 100
 REASON_MAX_CHARS = 120  # a flag or meaning-check reason, clipped by its producer
 PR_BODY_MAX_CHARS = 60_000  # GitHub caps a PR body at 65536
+# The paint report that open-pr appends to the batch body (p3g-paint-sprites). 32 sprite flags with
+# long reasons can pass 5,000 characters, and 60,000 plus the report must stay under 65,536.
+PAINT_REPORT_MAX_CHARS = 5_000
 
 # Gemini (owner decision D5). Interactions API, read 2026-11-16 (PRD.md section 7). Writer and
 # checker are different models; never a gemini-2.5-* or preview model. Model ids retire: someone

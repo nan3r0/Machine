@@ -86,6 +86,12 @@ def test_respec_is_blocked_on_the_writer_days() -> None:
     assert set(c.RESPEC_BLOCKED_WEEKDAYS) == {calendar.WEDNESDAY, calendar.SATURDAY}
 
 
+def test_batch_body_plus_paint_report_fit_a_github_pr_body() -> None:
+    """open-pr appends "\\n## Paintings\\n\\n" and the paint report to the batch body; GitHub refuses
+    a PR body over 65,536 characters."""
+    assert c.PR_BODY_MAX_CHARS + len("\n## Paintings\n\n") + c.PAINT_REPORT_MAX_CHARS <= 65_536
+
+
 @pytest.mark.parametrize("path", FIXTURES, ids=lambda p: p.stem)
 def test_fixtures_parse_and_every_scene_is_a_toon_scene(path: Path) -> None:
     script = load(path)
