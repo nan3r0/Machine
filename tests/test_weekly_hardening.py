@@ -192,10 +192,16 @@ FAKE_PYTHON = ('#!/bin/sh\necho "$@" >> "$PY_LOG"\n'
                '  ls -A "$3" > "$PAINT_LIST"\nfi\n')
 
 
-def run_job(tmp_path: Path, repo: Path, job: str = "open-pr") -> int:
+INPUT = re.compile(r"\$\{\{\s*inputs\.([A-Za-z0-9_-]+)\s*\}\}")
+
+
+def run_job(tmp_path: Path, repo: Path, job: str = "open-pr", inputs: dict[str, str] | None = None) -> int:
     """Runs every `run:` step of `job` in order, as GitHub does (`bash -e`), with the fake gh and
-    python first on PATH, RUNNER_TEMP set and `${{ runner.temp }}` in step env resolved to it; any
-    other expression becomes a dummy. Returns the first non-zero exit code, else 0."""
+    python first on PATH, RUNNER_TEMP set and `${{ runner.temp }}` in step env resolved to it;
+    `${{ inputs.<name> }}` resolves from `inputs` when given (a dispatch with those inputs); any
+    other expression becomes a dummy. Step `if:` is ignored. Returns the first non-zero exit code,
+    else 0."""
+    given = inputs or {}
     bin_dir = tmp_path / "bin"
     for name, text in (("gh", FAKE_GH), ("python", FAKE_PYTHON)):
         write(bin_dir / name, text)
@@ -209,7 +215,9 @@ def run_job(tmp_path: Path, repo: Path, job: str = "open-pr") -> int:
             continue
         script = tmp_path / f"{job}-step{number}.sh"
         script.write_text(str(step["run"]), encoding="utf-8")
-        step_env = {k: RUNNER_TEMP.sub(lambda _: runner, str(v)) for k, v in (step.get("env") or {}).items()}
+        step_env = {k: INPUT.sub(lambda m: given.get(m.group(1), m.group(0)),
+                                 RUNNER_TEMP.sub(lambda _: runner, str(v)))
+                    for k, v in (step.get("env") or {}).items()}
         env = {**base_env, **{k: "dummy" if "${{" in v else v for k, v in step_env.items()}}
         result = subprocess.run([BASH, "-e", script.as_posix()], cwd=repo, env=env, capture_output=True,
                                 text=True, timeout=120)

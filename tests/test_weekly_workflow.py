@@ -36,7 +36,12 @@ def test_triggers() -> None:
     # UTC, so one run stays under the writer's free daily limit and they never share a UTC day.
     assert on["schedule"] == [{"cron": "0 6 * * 3"}, {"cron": "0 6 * * 6"}]
     assert "workflow_dispatch" in on
-    assert not (on["workflow_dispatch"] or {}).get("inputs"), "vacation-mode counts are deferred (D8)"
+    # Vacation-mode counts are deferred (D8). The one input allowed is p3g-respec's switch, which
+    # tests/test_weekly_respec.py requires once that task is built.
+    inputs = (on["workflow_dispatch"] or {}).get("inputs") or {}
+    assert set(inputs) <= {"respec"}
+    if inputs:
+        assert inputs["respec"]["type"] == "boolean" and inputs["respec"].get("default") is False
     assert set(on) == {"schedule", "workflow_dispatch"}
 
 
