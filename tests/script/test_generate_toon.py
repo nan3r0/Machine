@@ -17,7 +17,7 @@ Contract:
   a repeated cast id, cast members no scene uses (no Flux call for an unused sprite) and cast members
   past CAST_MAX (with their members and beats). A scene left with no member or no beat, or with a
   ground or particles outside the enums, raises GenerateError after the one call (the batch retries).
-- Until p3g-retire an answer with an empty cast gives a script with no cast whose scenes have empty
+- Until p3g-retire an answer with an empty or missing cast gives a script with no cast whose scenes have empty
   `visual.data`, judged by today's rules (the plan's "main stays green"; respec later gives it a cast).
 - The prompt carries the spec rules: cues are words the scene says; counters and labels use only
   cited numbers and words; a theory beat shows only a theory the narration names (lessons
@@ -49,7 +49,7 @@ from pipeline.schema import Script, SourceFile, ToonScene
 from pipeline.script import generate, validate
 from pipeline.script.gemini import GeminiError
 from pipeline.script.generate import GenerateError
-from tests.script.test_generate import PUBLISH, WRITER_KEYS, answer, data_block, install, outside_block
+from tests.script.test_generate import PUBLISH, SOURCE, WRITER_KEYS, answer, data_block, install, outside_block
 from tests.script.test_validate_toon import PAINT_DEMO, ROOT, SAMPLE, raw
 
 TOON_FIELDS = {"ground", "particles", "members", "beats", "counter_kind", "counter_value", "counter_label",
@@ -87,6 +87,11 @@ def toon_answer(path: Path = SAMPLE) -> dict[str, Any]:
             "scenes": [{"narration": s["narration"], "on_screen_text": s["on_screen_text"],
                         "source_fact_ids": s["source_fact_ids"], **flat(s["visual"]["data"])}
                        for s in data["scenes"]]}
+
+
+def parsed(path: Path) -> Script:
+    """The script file as the strict model reads it (dates come as JSON strings)."""
+    return Script.model_validate_json(path.read_text(encoding="utf-8"))
 
 
 def specs(data: dict[str, Any]) -> list[dict[str, Any]]:
@@ -175,7 +180,7 @@ def test_an_answer_without_a_cast_keeps_todays_shape(monkeypatch: pytest.MonkeyP
     script = write(monkeypatch, {**toon_answer(), "cast": []})
     assert script.cast == [] and all(s.visual.data == {} for s in script.scenes)
     install(monkeypatch, answer())
-    plain = generate.write_script(source_for(raw()), "the-bloop", PUBLISH)
+    plain = generate.write_script(SOURCE, "the-bloop", PUBLISH)
     assert plain.cast == [] and all(s.visual.data == {} for s in plain.scenes)
 
 
@@ -343,7 +348,7 @@ def spec_answer(path: Path) -> dict[str, Any]:
 
 @pytest.mark.parametrize("path", [SAMPLE, PAINT_DEMO], ids=["sample-65s", "paint-demo"])
 def test_write_spec_changes_only_cast_and_scene_data(path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    before = Script.model_validate(raw(PAINTED[path]))
+    before = parsed(PAINTED[path])
     assert before.cast == []
     source = source_for(raw(path))
     fake = install(monkeypatch, spec_answer(path))
@@ -355,14 +360,14 @@ def test_write_spec_changes_only_cast_and_scene_data(path: Path, monkeypatch: py
     for item in before.scenes:
         assert item.narration in prompt and item.on_screen_text in prompt
     assert all(fact.text in data_block(prompt) for fact in source.facts)
-    assert after.model_dump() == Script.model_validate(raw(path)).model_dump()
+    assert after.model_dump() == parsed(path).model_dump()
 
 
 def test_write_spec_cleans_like_the_writer(monkeypatch: pytest.MonkeyPatch) -> None:
     data = spec_answer(SAMPLE)
     data["scenes"][2]["beats"].append(beat("dragon", "whale"))
     install(monkeypatch, data)
-    after = generate.write_spec(Script.model_validate(raw(PAINTED[SAMPLE])), source_for(raw()))
+    after = generate.write_spec(parsed(PAINTED[SAMPLE]), source_for(raw()))
     assert got(after) == specs(raw())
 
 
@@ -376,11 +381,11 @@ def test_write_spec_rejects_after_one_call(bad: Change, monkeypatch: pytest.Monk
     bad(data)
     fake = install(monkeypatch, data)
     with pytest.raises(GenerateError):
-        generate.write_spec(Script.model_validate(raw(PAINTED[SAMPLE])), source_for(raw()))
+        generate.write_spec(parsed(PAINTED[SAMPLE]), source_for(raw()))
     assert len(fake.calls) == 1
 
 
 def test_write_spec_lets_a_gemini_error_through(monkeypatch: pytest.MonkeyPatch) -> None:
     install(monkeypatch, GeminiError("HTTP 503"))
     with pytest.raises(GeminiError):
-        generate.write_spec(Script.model_validate(raw(PAINTED[SAMPLE])), source_for(raw()))
+        generate.write_spec(parsed(PAINTED[SAMPLE]), source_for(raw()))
