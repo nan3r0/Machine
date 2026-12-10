@@ -6,42 +6,47 @@ Lock a per-scene word budget in the writer prompt contract (`tests/script/test_g
 
 ## Status
 
-blocked: waiting on the CONTRACT_CHANGE.md ruling. No test written.
+done. The test is written and fails against today's prompt for the right reason. It skips until p3g-writer is done or is `LOOM_TASK`, like the rest of the file.
 
 ## What changed (and why)
 
-- `CONTRACT_CHANGE.md` (new). No constant in `pipeline/constants.py` gives a target scene count, and the loop line has no word budget. The task says a new number needs a CONTRACT_CHANGE.md, not a literal in the test. The file proposes `TARGET_SCENES = 7`, asks the owner whether the scene budgets sum to `TARGET_WORDS` minus hook and loop line (which needs a `LOOP_LINE_WORDS` constant) or to `TARGET_WORDS` alone, and sets a rounding tolerance of `TARGET_SCENES - 1`. It also sketches the test.
-- `tests/script/test_generate_toon.py`: unchanged.
+- `pipeline/constants.py`: `TARGET_SCENES = 7` and `LOOP_LINE_WORDS = 20` after `HOOK_MAX_WORDS`, with a comment giving the arithmetic (143 - 8 - 20 = 115 scene words, about 16 a scene). This follows the ruling in the task YAML (session 1's CONTRACT_CHANGE.md was ruled on and removed).
+- `tests/script/test_generate_toon.py`:
+  - `test_prompt_gives_a_word_budget_per_scene`. Among prompt sentences (outside the data block) that mention "scene", one must hold the number `TARGET_SCENES`. Among those that also mention "word", the numbers left after dropping one `TARGET_SCENES` must give the scene budget: either one count times `TARGET_SCENES`, or `TARGET_SCENES` counts in a row, within `TARGET_SCENES - 1` words of `TARGET_WORDS - HOOK_MAX_WORDS - LOOP_LINE_WORDS`. No number is a literal.
+  - Helpers `numbers` (whole integers only, so "3,219" and "2.5" are skipped) and `budget_fits`.
+  - `test_acceptance` calls the new test. The module docstring has a contract line for it.
 
 ## Decisions made
 
-- Stopped at the contract question instead of guessing a scene count.
-- Proposed 7 scenes, the shape of sample-65s, the approved 65 s reference.
+- The scene-count check and the budget check may sit in different sentences, so the implementer can phrase it as "Write 7 scenes. Each scene narration is about 16 words." The budget sentence must still mention "scene" and "word".
+- A per-scene count of 16 or 17 passes (112 and 119 against 115, tolerance 6). 15 and 18 fail.
+- The test does not require the prompt to state `LOOP_LINE_WORDS`. The ruling's sketch does not ask for it. If the writer keeps long loop lines, a loop-line budget sentence is the next lever.
 
 ## Tried and abandoned
 
-- A test with no constant that parses whatever scene and word numbers the prompt states and checks only the arithmetic against `TARGET_WORDS`. Abandoned: it passes if the implementer types `7` into `generate.py`, which breaks the "derived from constants" decision and the numbers-only-in-constants rule.
-- Using `SCENES_MAX` as the scene count. Abandoned: it is a PR-body size cap (10), not a target, and gives about 14 words a scene against fixtures of 6 and 7 scenes.
+- A single `any(...)` with an inline lambda for the tolerance check. Replaced by a plain totals list, which reads more simply and needs no `noqa`.
 
 ## Known risks
 
-- A keyword-only prompt check passes against today's prompt. Today's total-words sentence already has "scene", "word" and a number, so the eventual test must require the `TARGET_SCENES` number itself.
-- On this machine, a stray `tests` package in the global site-packages shadows the repo's `tests` package. `pytest tests/script/test_generate_toon.py` fails to collect with "No module named 'tests.script'", even with `PYTHONPATH=.`. It is a local environment problem and does not affect CI. The next session needs a venv, or has to remove that package, to run these tests locally.
+- The "one count times `TARGET_SCENES`" branch accepts any number in a scene-and-word sentence. A stray 16 or 17 in such a sentence would pass it. Unlikely in today's prompt wording, and the scene-count assertion still has to hold.
+- The test cannot prove the implementer derives the numbers from constants rather than typing 7 and 16. Gate 2 review has to check `generate.py` for that.
+- Whether 16 words a scene actually brings Gemini's output above 137 words is unproven until a weekly-scripts run after p3g-writer merges.
 
 ## Next step
 
-The owner or architect rules on CONTRACT_CHANGE.md: the constant names and values, what the sum covers, and the rounding. Then a fresh test_author session adds the constants (or the architect does, since constants.py is locked), writes the test from the sketch, adds it to the module docstring and `test_acceptance`, and checks that it fails against today's prompt because the scene-count number is missing.
+Gate 2 review of this test, then the p3g-writer implementer makes it pass by adding a sentence built from `TARGET_SCENES` and the derived per-scene count to the writer prompt.
 
 ## Docs
 
-- `tests/script/test_generate_toon.py` module docstring: a contract line for the per-scene budget, added with the test once the ruling is in.
-- `pipeline/constants.py` comment for the new constant or constants, with the arithmetic.
-- `spec.md` numbers section and `PRD.md` (the writer criterion): the scene budget, at close-out.
-- lessons.md: the weekly-scripts entry comes from PR #337. No new entry from this session.
+- `tests/script/test_generate_toon.py` module docstring: contract line added (this change).
+- `pipeline/constants.py`: comment for the two new constants added (this change).
+- `spec.md` numbers section: add `TARGET_SCENES` and `LOOP_LINE_WORDS` and the 115-word scene budget, at close-out.
+- `PRD.md` writer criterion: the prompt gives a scene count and per-scene word count, at close-out.
+- lessons.md: none from this session (the weekly-scripts entry comes from PR #337).
 
 ## Evidence
 
-- `python -m pytest tests/script/test_generate_toon.py -q --tb=line -k "prompt or acceptance"`: collection error, ModuleNotFoundError 'tests.script'. `python -c "import tests; print(tests.__file__)"` points to site-packages. This is the environment problem above.
-- Fixture shapes, by `python -c`: paint-demo has 6 scenes of 21, 23, 20, 36, 16 and 29 words, an 11-word hook and a 20-word loop line. sample-65s has 7 scenes of 21, 20, 20, 13, 21, 20 and 25 words, a 7-word hook and a 20-word loop line.
-- `grep TARGET_WORDS|SCENES` in constants.py: only `TARGET_WORDS`, `TIKTOK_WORDS`, `HOOK_MAX_WORDS` and `SCENES_MAX`. No scene-count target.
-- ruff and docs_check were not run: no Python file changed.
+- `LOOM_TASK=p3g-writer .venv/Scripts/python.exe -m pytest tests/script/test_generate_toon.py -k "budget or acceptance or spec_rules"`: 3 failed, all with pydantic `extra_forbidden` on the toon fields. p3g-writer is not built, so `rules()` fails before reaching the prompt. This is expected for every test in the file.
+- The assertion was checked against today's prompt by calling `write_script` with the plain `answer()` and running the test's helpers on the prompt: no scene sentence holds 7, so the first assertion fails ("the prompt names TARGET_SCENES scenes"). The only scene-and-word sentence holds `[143]`, which does not fit the budget. Sanity checks: `budget_fits([16])` and `budget_fits([16, 16, 17, 16, 17, 16, 17])` are True; `[20]` and `[143]` are False. `numbers("write 7 scenes of about 16 words each; 3,219 km and 2.5 s")` gives `[7, 16]`.
+- Without `LOOM_TASK`: `.venv/Scripts/python.exe -m pytest tests -q -m "not heavy"`: 2431 passed, 297 skipped, 31 deselected.
+- `ruff check` on both changed files: clean. `python tests/docs_check.py`: passed.
