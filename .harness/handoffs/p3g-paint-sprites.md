@@ -26,10 +26,13 @@ none (a pytest shim file in the scratchpad was blocked by the lock hook, so the 
 Push and open a draft PR, check CI is green, then Gate 2 and the security review.
 
 ## Docs
-Owed outside `paths_allowed`:
-- PLAN.md sections 3, 6, 7 and 11: Flux draws cast sprites.
-- architecture.md 1b: the paint job writes sprites as well as paintings.
-- docs/threat-model.md (p3g-cso): the new sprite file names and the flag lines in the job log.
+Owed outside `paths_allowed` (PRD.md R23.3 already describes this task):
+- PLAN.md:44 and :57, and the Flux text at :132: a script with a cast gets `<cast id>.jpg` sprites.
+- architecture.md:52-67: the paint job writes sprites as well as paintings.
+- spec.md:51 and :124: add `queue/images/<script id>/<cast id>.jpg`.
+- docs/runbook.md:102 and :131: sprite file names, and which scripts get them.
+- docs/threat-model.md:36, :126, :161 and :217 (p3g-cso): open-pr also takes `<cast id>.jpg`; the report is capped; flag lines now also reach the job log.
+- lessons.md: none.
 
 ## Evidence
 - Before the change: 10 failures in `tests/visuals/test_paint_sprites.py`.

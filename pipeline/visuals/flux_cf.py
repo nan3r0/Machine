@@ -3,7 +3,7 @@
 flux-1-schnell over the REST API, read 2026-11-28 (.harness/handoffs/p3c-plan.md). Request:
 `POST constants.FLUX_ENDPOINT` (with the account id filled in) with headers
 `Authorization: Bearer <token>` and `Content-Type: application/json`, and the JSON body
-`{"prompt": FLUX_STYLE_PREFIX + prompt, "steps": FLUX_STEPS}`. Response: Cloudflare's envelope
+`{"prompt": style_prefix + prompt, "steps": FLUX_STEPS}`. Response: Cloudflare's envelope
 `{"success": true, "errors": [], "messages": [], "result": {"image": "<base64 JPEG>"}}`.
 """
 
