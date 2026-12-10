@@ -1,4 +1,5 @@
-"""Paint a batch: one Flux call per scene image, for Workflow A's paint job (task p3c-paint).
+"""Paint a batch: one Flux call per cast sprite or scene image, for Workflow A's paint job
+(tasks p3c-paint, p3g-paint-sprites).
 
 Usage: python -m pipeline.visuals.paint SCRIPTS_DIR IMAGES_DIR REPORT_MD
 
@@ -8,56 +9,86 @@ it. The token and the image bytes are never logged or written anywhere but the i
 
 import re
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
+from typing import NamedTuple
 
 from pipeline import constants
 from pipeline.schema import Flag, Script
 from pipeline.visuals import flux_cf
 
 
-def paint_batch(scripts: Sequence[Script], images_dir: Path) -> list[Flag]:
-    """Paint every scene `image` prompt of `scripts`, in order, and return flags for the PR body.
+class _Image(NamedTuple):
+    script_id: str
+    scene: int | None  # None for a cast sprite
+    cast_id: str  # "" for a scene painting
+    name: str  # file name without .jpg
+    prompt: str
+    over_cap: bool = False  # past CAST_MAX, flagged without a call
 
-    Each painting goes to images_dir/<script id>/<n>.jpg, n the 1-based scene number, written only
-    after flux_cf.generate_image returned (it checks the image). At most FLUX_MAX_IMAGES_PER_BATCH
-    calls. FluxQuotaError stops the batch at once; any other FluxError skips that one image. Every
-    prompt that got no painting (an error, the quota or the cap) gets a Flag naming its script and
-    scene (Flag.scene is the 0-based scene index, as in batch.py). A script with no prompts makes no
-    call and gets no flag.
+    def flag(self, reason: str) -> Flag:
+        # The cast id goes first, so clipping the report line cannot drop it.
+        named = f"sprite {self.cast_id}: {reason}" if self.cast_id else reason
+        return Flag(script_id=self.script_id, scene=self.scene, reason=named)
+
+
+def paint_batch(scripts: Sequence[Script], images_dir: Path) -> list[Flag]:
+    """Paint the images of `scripts`, in order, and return flags for the PR body.
+
+    A script with a cast gets one sprite per member, at images_dir/<script id>/<cast id>.jpg, at
+    most CAST_MAX a script. A script without one gets its scene `image` prompts painted, at
+    images_dir/<script id>/<n>.jpg, n the 1-based scene number. A file is written only after
+    flux_cf.generate_image returned (it checks the image). At most FLUX_MAX_IMAGES_PER_BATCH calls.
+    FluxQuotaError stops the batch at once; any other FluxError skips that one image. Every prompt
+    that got no image (an error, the quota or a cap) gets a Flag naming its script and either the
+    scene (Flag.scene is the 0-based scene index, as in batch.py) or the cast id.
     """
     flags: list[Flag] = []
     calls = 0
     stopped = ""
-    for script in scripts:
-        for index, scene in enumerate(script.scenes):
-            prompt = scene.visual.data.get("image")
-            if not isinstance(prompt, str):
-                continue
-            if not stopped and calls >= constants.FLUX_MAX_IMAGES_PER_BATCH:
-                stopped = "batch image cap reached, not painted"
-            if stopped:
-                flags.append(Flag(script_id=script.id, scene=index, reason=stopped))
-                continue
-            calls += 1
-            try:
-                image = flux_cf.generate_image(prompt)
-            except flux_cf.FluxQuotaError as error:
-                stopped = "Flux daily quota used up, not painted"
-                flags.append(Flag(script_id=script.id, scene=index, reason=f"{stopped}: {error}"))
-            except flux_cf.FluxError as error:
-                flags.append(Flag(script_id=script.id, scene=index, reason=f"painting failed: {error}"))
-            else:
-                folder = images_dir / script.id
-                folder.mkdir(parents=True, exist_ok=True)
-                (folder / f"{index + 1}.jpg").write_bytes(image)
+    for image in (image for script in scripts for image in _images(script)):
+        if not stopped and calls >= constants.FLUX_MAX_IMAGES_PER_BATCH:
+            stopped = "batch image cap reached, not painted"
+        if stopped or image.over_cap:
+            flags.append(image.flag(stopped or "over the cast cap, not painted"))
+            continue
+        calls += 1
+        try:
+            data = _generate(image)
+        except flux_cf.FluxQuotaError as error:
+            stopped = "Flux daily quota used up, not painted"
+            flags.append(image.flag(f"{stopped}: {error}"))
+        except flux_cf.FluxError as error:
+            flags.append(image.flag(f"painting failed: {error}"))
+        else:
+            folder = images_dir / image.script_id
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / f"{image.name}.jpg").write_bytes(data)
     return flags
+
+
+def _images(script: Script) -> Iterator[_Image]:
+    if script.cast:
+        for index, member in enumerate(script.cast):
+            yield _Image(script.id, None, member.id, member.id, member.prompt, index >= constants.CAST_MAX)
+        return
+    for index, scene in enumerate(script.scenes):
+        prompt = scene.visual.data.get("image")
+        if isinstance(prompt, str):
+            yield _Image(script.id, index, "", str(index + 1), prompt)
+
+
+def _generate(image: _Image) -> bytes:
+    if image.cast_id:
+        return flux_cf.generate_image(image.prompt, style_prefix=constants.SPRITE_STYLE_PREFIX)
+    return flux_cf.generate_image(image.prompt)
 
 
 def main(argv: list[str] | None = None) -> int:
     """CLI: paint every *.json script in SCRIPTS_DIR into IMAGES_DIR and write REPORT_MD, one
-    markdown list line per flag. Returns 0 when it ran (flags or not) and 2 for a missing folder or
-    a script that does not parse, with the error on stderr."""
+    markdown list line per flag, up to PAINT_REPORT_MAX_CHARS (every line also goes to stdout).
+    Returns 0 when it ran (flags or not) and 2 for a missing folder or a script that does not parse,
+    with the error on stderr."""
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 3:
         print("usage: python -m pipeline.visuals.paint SCRIPTS_DIR IMAGES_DIR REPORT_MD", file=sys.stderr)
@@ -74,10 +105,29 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as error:
         print(f"cannot read scripts: {error}", file=sys.stderr)
         return 2
-    flags = paint_batch(scripts, images_dir)
+    lines = [_flag_line(f) for f in paint_batch(scripts, images_dir)]
+    print("".join(lines), end="")
     report.parent.mkdir(parents=True, exist_ok=True)
-    report.write_text("".join(_flag_line(f) for f in flags), encoding="utf-8")
+    report.write_text(_report(lines), encoding="utf-8")
     return 0
+
+
+def _report(lines: list[str]) -> str:
+    """The flag lines, or as many whole ones as fit PAINT_REPORT_MAX_CHARS plus a count of the rest."""
+    if sum(map(len, lines)) <= constants.PAINT_REPORT_MAX_CHARS:
+        return "".join(lines)
+    room = constants.PAINT_REPORT_MAX_CHARS - len(_left_out(len(lines)))
+    kept: list[str] = []
+    for line in lines:
+        room -= len(line)
+        if room < 0:
+            break
+        kept.append(line)
+    return "".join(kept) + _left_out(len(lines) - len(kept))
+
+
+def _left_out(count: int) -> str:
+    return f"- {count} more flags are in the paint job log\n"
 
 
 def _flag_line(flag: Flag) -> str:

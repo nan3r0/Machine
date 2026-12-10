@@ -49,8 +49,8 @@ class FluxQuotaError(FluxError):
     retried. A FluxError, so callers that catch FluxError still catch it."""
 
 
-def generate_image(prompt: str) -> bytes:
-    """Paint one scene and return the JPEG bytes, checked by `image_size`.
+def generate_image(prompt: str, *, style_prefix: str = constants.FLUX_STYLE_PREFIX) -> bytes:
+    """Paint one image and return the JPEG bytes, checked by `image_size`.
 
     The token and account id are read from the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID
     environment variables at call time. A missing or blank one raises FluxError naming the variable,
@@ -58,7 +58,7 @@ def generate_image(prompt: str) -> bytes:
     any request. The token goes only in the Authorization header: never in the URL, a log record or
     an exception message.
 
-    The sent prompt is `constants.FLUX_STYLE_PREFIX + prompt`. A blank `prompt`, or a sent prompt
+    The sent prompt is `style_prefix + prompt`. A blank `prompt`, or a sent prompt
     longer than `FLUX_PROMPT_MAX_CHARS`, raises FluxError before any request.
 
     Sends with `opener.open(request, timeout=constants.FLUX_TIMEOUT_S)` through an opener that never
@@ -82,7 +82,7 @@ def generate_image(prompt: str) -> bytes:
         raise FluxError("CLOUDFLARE_ACCOUNT_ID is not 32 lowercase hex characters")
     if not prompt.strip():
         raise FluxError("Flux prompt is blank")
-    sent_prompt = constants.FLUX_STYLE_PREFIX + prompt
+    sent_prompt = style_prefix + prompt
     if len(sent_prompt) > constants.FLUX_PROMPT_MAX_CHARS:
         raise FluxError(f"Flux prompt is over {constants.FLUX_PROMPT_MAX_CHARS} characters")
     request = urllib.request.Request(

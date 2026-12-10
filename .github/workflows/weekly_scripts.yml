@@ -265,8 +265,9 @@ jobs:
           name: weekly-images
           path: ${{ runner.temp }}/images
 
-      # Only queue/images/<id>/<n>.jpg (n 1 to 99) for a script this PR adds comes across; any other
-      # path under queue/images, or a link or other non-regular file, fails the job before a commit.
+      # Only queue/images/<id>/<n>.jpg (n 1 to 99) or <id>/<cast id>.jpg for a script this PR adds
+      # comes across; any other path under queue/images, or a link or other non-regular file, fails
+      # the job before a commit.
       - name: Copy the new paintings from the artifact
         env:
           GIT_CONFIG_COUNT: "1"
@@ -285,7 +286,7 @@ jobs:
             path="${path#queue/approved/}"
             is_new["${path%.json}"]=1
           done < <(git ls-files --others --exclude-standard -z -- queue/approved)
-          pattern='^([a-z0-9]+(-[a-z0-9]+)*)/[1-9][0-9]?\.jpg$'
+          pattern='^([a-z0-9]+(-[a-z0-9]+)*)/([1-9][0-9]?|[a-z][a-z0-9]*(-[a-z0-9]+)*)\.jpg$'
           while IFS= read -r -d '' path; do
             name="${path#"$src"/}"
             if [ -L "$path" ] || [ ! -f "$path" ]; then
