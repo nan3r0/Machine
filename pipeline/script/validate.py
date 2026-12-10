@@ -1,15 +1,24 @@
 """Checks a script must pass before it is voiced or published (CSO P1-3, phase review N5).
 
-Task p2-validate. Pure function, no IO. Numbers come from pipeline/constants.py.
+Task p2-validate. The only IO is one cached read of assets/geo/world.json (toon place names).
+Numbers come from pipeline/constants.py.
 """
 
+import functools
+import json
 import re
 import unicodedata
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
+
+from pydantic import ValidationError
 
 from pipeline.constants import (
     CAMERA_MOVES,
+    CAST_ID_MAX_CHARS,
+    CAST_MAX,
+    CAST_PROMPT_MAX_CHARS,
     DESCRIPTION_MAX_CHARS,
     DIAGRAM_ITEMS,
     DIAGRAM_KINDS,
@@ -34,13 +43,20 @@ from pipeline.constants import (
     TIKTOK_SECONDS,
     TIKTOK_WORDS,
     TITLE_MAX_CHARS,
+    TOON_BEATS_MAX,
+    TOON_COUNT,
+    TOON_CUE_MAX_CHARS,
+    TOON_GRID_CELLS_MAX,
+    TOON_MEMBERS_MAX,
+    TOON_PLACE_MAX_CHARS,
     VISUAL_DATA_SCENES_MAX,
     VISUAL_ITEMS_MAX,
     VISUAL_LABEL_MAX_CHARS,
     VISUAL_VALUE_MAX_CHARS,
 )
-from pipeline.schema import Script
+from pipeline.schema import Script, ToonScene
 
+_WORLD = Path(__file__).resolve().parents[2] / "assets" / "geo" / "world.json"
 # Every default-ignorable code point is Cf or Cn (rejected here), Mn (dropped by _normalised) or a
 # Hangul filler (a letter, so it joins a domain rather than splitting it).
 _BAD_CATEGORIES = {"Cf", "Cn", "Co", "Cs"}
@@ -346,6 +362,93 @@ def _visual_problems(script: Script) -> Iterator[str]:
     yield from (_painted_problems if painted else _diagram_problems)(script)
 
 
+@functools.cache
+def _place_names() -> frozenset[str]:
+    world = json.loads(_WORLD.read_text(encoding="utf-8"))
+    return frozenset(place["name"].lower() for group in world.values() for place in group)
+
+
+def _word_key(word: str) -> str:
+    return "".join(char for char in word.lower() if char.isalnum())
+
+
+def _cast_problems(script: Script) -> Iterator[str]:
+    if len(script.cast) > CAST_MAX:
+        yield f"cast: {len(script.cast)} members, at most {CAST_MAX}"
+    for number, member in enumerate(script.cast, 1):
+        label = f"cast {number}"
+        if len(member.id) > CAST_ID_MAX_CHARS:
+            yield f"{label} id: {len(member.id)} characters, at most {CAST_ID_MAX_CHARS}"
+        if len(member.prompt) > CAST_PROMPT_MAX_CHARS:
+            yield (f"{label} prompt: {len(member.prompt)} characters, "
+                   f"at most {CAST_PROMPT_MAX_CHARS}")
+        if message := _text_problem(f"{label} prompt", member.prompt):
+            yield message
+
+
+def _cue_problems(where: str, scene: ToonScene, spoken: str) -> Iterator[str]:
+    cues = [(f"beat {n} cue", beat.cue) for n, beat in enumerate(scene.beats, 1)]
+    if scene.counter_kind != "none":
+        cues.append(("counter_cue", scene.counter_cue))
+    if scene.locate:
+        cues.append(("locate cue", scene.locate.cue))
+    words = {_word_key(word) for word in spoken.split()} - {""}
+    for name, cue in cues:
+        # _word_key drops punctuation, so the match below cannot catch markup or bidi marks.
+        if message := _text_problem(f"{where} {name}", cue):
+            yield message
+        elif len(cue) > TOON_CUE_MAX_CHARS:
+            yield f"{where} {name}: {len(cue)} characters, at most {TOON_CUE_MAX_CHARS}"
+        elif _word_key(cue) not in words:
+            yield f"{where} {name}: not a word of the scene's narration"
+
+
+def _toon_scene_problems(where: str, scene: ToonScene, cast_ids: set[str]) -> Iterator[str]:
+    if len(scene.members) > TOON_MEMBERS_MAX:
+        yield f"{where} members: {len(scene.members)}, at most {TOON_MEMBERS_MAX}"
+    if len(scene.beats) > TOON_BEATS_MAX:
+        yield f"{where} beats: {len(scene.beats)}, at most {TOON_BEATS_MAX}"
+    low, high = TOON_COUNT
+    for member in scene.members:
+        if member.id not in cast_ids:
+            yield f"{where} member {member.id!r}: not in the cast"
+        if not low <= member.count <= high:
+            yield f"{where} member count: {member.count}, must be {low} to {high}"
+    if (scene.grid_rows or 0) * (scene.grid_cols or 0) > TOON_GRID_CELLS_MAX:
+        yield f"{where} grid: more than {TOON_GRID_CELLS_MAX} cells"
+    if scene.locate:
+        place = scene.locate.place
+        if len(place) > TOON_PLACE_MAX_CHARS or place.lower() not in _place_names():
+            yield f"{where} locate place: not a name in assets/geo/world.json"
+    if scene.counter_kind != "none":
+        label = f"{where} counter"
+        item = {"label": scene.counter_label, "value": scene.counter_value}
+        yield from _item_text_problems(label, item)
+        if message := _value_problem(label, scene.counter_kind, scene.counter_value):
+            yield message
+
+
+def _toon_problems(script: Script) -> Iterator[str]:
+    yield from _cast_problems(script)
+    cast_ids = {member.id for member in script.cast}
+    for number, scene in enumerate(script.scenes, 1):
+        where = f"scene {number}"
+        try:
+            toon = ToonScene.model_validate(scene.visual.data)
+        except ValidationError as error:
+            first = error.errors()[0]
+            field = ".".join(str(part) for part in first["loc"])
+            yield f"{where}: not a toon scene, {field!r}: {first['msg']}"
+            continue
+        spoken = [scene.narration]
+        if number == 1:
+            spoken.append(script.hook)
+        if number == len(script.scenes):
+            spoken.append(script.loop_line)
+        yield from _cue_problems(where, toon, " ".join(spoken))
+        yield from _toon_scene_problems(where, toon, cast_ids)
+
+
 def problems(script: Script) -> list[str]:
     """Every reason `script` may not be published, one short line each naming the field
     (for example "title: 104 characters, at most 100"). Empty means the script is fine.
@@ -374,7 +477,18 @@ def problems(script: Script) -> list[str]:
       Nl or No, or any character that NFKD-folds to an ASCII digit: full-width and Arabic-Indic
       digits, superscripts, fractions, Roman numerals, "1月" symbols), so the exact fact-check
       cannot be passed a wrong number it does not read. Checked on the raw text.
-    - Scene `visual.data` keys are all optional. A `PAINTED_TEMPLATES` script allows image (non-blank
+    - A script with a non-empty `cast` is a toon script, whatever its template, and gets this rule
+      in place of the visual.data rule below: at most `CAST_MAX` members, ids at most
+      `CAST_ID_MAX_CHARS`, prompts at most `CAST_PROMPT_MAX_CHARS` and through the text checks.
+      Every scene's visual.data parses as a `ToonScene`; members are cast ids; at most
+      `TOON_MEMBERS_MAX` members, `TOON_BEATS_MAX` beats, counts inside `TOON_COUNT` and
+      `TOON_GRID_CELLS_MAX` grid cells. Each beat, counter and locate cue passes the text checks, is at most
+      `TOON_CUE_MAX_CHARS` and one word of its scene's narration (scene 1 also the hook, the last
+      scene also the loop line), lower-cased with all but letters and digits dropped. A locate place
+      is a name in assets/geo/world.json, any case. A counter's value and label follow the overlay
+      caps, value formats and text checks. Facts are matched by the batch, not here.
+    - Without a cast: scene `visual.data` keys are all optional.
+      A `PAINTED_TEMPLATES` script allows image (non-blank
       prompt, at most `IMAGE_PROMPT_MAX_CHARS`, at most `IMAGES_PER_VIDEO[1]` per script, scene 1
       needs one when any scene has one), camera, motion and overlay ({kind, label, value}, at most
       `VISUAL_DATA_SCENES_MAX` per script, value formats per kind). A `DIAGRAM_TEMPLATES` script
@@ -386,7 +500,7 @@ def problems(script: Script) -> list[str]:
     """
     found = list(_length_problems(script))
     found += [m for label, text in _fields(script) if (m := _text_problem(label, text))]
-    found += _visual_problems(script)
+    found += _toon_problems(script) if script.cast else _visual_problems(script)
     return found
 
 
