@@ -653,3 +653,11 @@ How it was caught: the owner watched the mp4.
 Fix: the video was not posted; the branch, its runs and caches were deleted. The owner's rule is saved for the Phase 3g port (plan handoff, owner feedback 2026-12-09).
 Rule going forward: a toon video uses the art style, not the Bloop's structure: plan each shot from its narration line (what is said is what is shown, including text on props), add no place or prop the narration does not name, and review frames against the lines before calling a video ready. When a render check fails only in CI, save the real inputs (word timings) on the first failure and replay them locally instead of guessing.
 Test added: none (process rule; feeds T8 in p3g-gen-check).
+
+### 2026-12-10: the weekly writer wrote nothing because its prompt set no length per scene
+What happened: weekly-scripts run 48398431452 (the 2026-12-09 schedule, started late at 20:30 UTC) wrote no scripts. All four were under the 137-word minimum (87 to 126 words). The batch's second writer attempt resent the same prompt, so it failed the same way.
+Why it happened (root cause, not symptom): the writer prompt gives a total length target but no per-scene word budget, so the model writes too few words in each scene and the total falls short. A retry with an identical prompt cannot change that.
+How it was caught: the owner's run log, read after the batch finished; the orchestrator state had first read the empty run as "did not fire".
+Fix: not built yet. The owner is deciding whether per-scene word budgets go into p3g-writer.
+Rule going forward: the writer prompt states a word budget for each scene that adds up to the minimum, and a retry changes the prompt (the budget or the failing reason), never sends the same prompt again.
+Test added: none yet; the p3g-writer task owes a regression test that fails on the current prompt.

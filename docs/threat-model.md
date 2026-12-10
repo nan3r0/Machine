@@ -33,7 +33,7 @@ Five workflows.
   - `generate` holds `GEMINI_API_KEY` with a read token (`weekly_scripts.yml:19-48`).
   - `validate` re-runs the queue tests on the artifact, no secret (`:53-114`).
   - `paint` (new) needs `validate`, holds `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in one step's env with a read token, paints only this batch's new scripts and uploads `queue/images/` and the paint report as the `weekly-images` artifact, kept 3 days (`:118-201`).
-  - `open-pr` has the write token and no secret. It copies the new scripts and only `queue/images/<new id>/<n>.jpg` from the artifacts, appends the paint report to the PR body and opens the PR (`:205-331`). A failed `paint` does not stop the PR (`:207-208`).
+  - `open-pr` has the write token and no secret. It copies the new scripts and only `queue/images/<new id>/<n>.jpg` and `<cast id>.jpg` files from the artifacts, appends the paint report to the PR body and opens the PR (`:205-331`). A failed `paint` does not stop the PR (`:207-208`).
   It stays disabled until the owner's first manual run.
 - `weekly_audit.yml` runs weekly, by hand and on PRs that touch `requirements*.txt`, the Makefile or itself. Read token, no secret.
 - `daily_publish.yml` (Workflow B) is as in version 3.1: `render`, `claim`, `upload` (the `youtube` environment) and `record`. The `render` job now reads the paintings from its `main` checkout at `queue/images/<id>/` (`pipeline/render_one.py:53`); Workflow B gains no secret and no network call for images.
@@ -123,7 +123,7 @@ References as of 3.1 unless noted.
 
 ### 4.4 Agent sessions and `main` (boundary 2)
 
-Unchanged from version 3.1 (references as of 3.1). One addition to P1-2: a push to `main` that replaces `queue/images/<id>/<n>.jpg` changes an approved video's picture without touching the script blob that `claim` and `upload` check, so the ruleset is also what protects the paintings (P3c-5).
+Unchanged from version 3.1 (references as of 3.1). One addition to P1-2: a push to `main` that replaces `queue/images/<id>/<n>.jpg` changes an approved video's picture without touching the script blob that `claim` and `upload` check, so the ruleset is also what protects the paintings (P3c-5). Since p3g-paint-sprites, the same applies to a toon script's `queue/images/<id>/<cast id>.jpg` sprites.
 
 | STRIDE | Threat and scenario | Likelihood / impact | Status |
 |---|---|---|---|
@@ -158,7 +158,7 @@ Unchanged from version 2: key only in a header with redacted errors, redirects r
 |---|---|---|---|
 | Tampering | `weekly-scripts` lands on a checkout and replaces repo files | Low / high | **Mitigated.** Every consumer downloads to `runner.temp` and brings in only new `*.json` scripts through the same filtered copy step, refusing links and odd names (`weekly_scripts.yml:64-102`, `:134-172`, `:220-258`; `tests/test_weekly_hardening.py:106-141`). |
 | Tampering | `paint` repaints or uploads paintings of earlier weeks, or `weekly-images` carries files beyond this batch | Low / medium | **Mitigated.** `paint` deletes `queue/images` from its throwaway checkout before anything else (`:131-132`) and paints only untracked scripts (`:182-186`). `open-pr` copies only regular files matching `<id>/<1-99>.jpg` for an id this PR adds, and fails on anything else (`:269-300`); git hooks are off for that step and the commit step (`:270-273`, `:306-310`). |
-| Tampering | The paint report injects into the PR body | Low / medium | **Mitigated.** `open-pr` refuses a linked report (`:324`); every line is fixed text, a script id and a flattened, clipped, code-spanned reason (`paint.py:83-91`). |
+| Tampering | The paint report injects into the PR body | Low / medium | **Mitigated.** `open-pr` refuses a linked report (`:324`); every line is fixed text, a script id and a flattened, clipped, code-spanned reason (`paint.py:83-91`). The report is capped at `PAINT_REPORT_MAX_CHARS` (5,000), and its flag lines also reach the job log. |
 
 ### 4.8 Workflow B: publish path and YouTube API (boundaries 8 and 9)
 
@@ -214,7 +214,7 @@ Unchanged from version 3.1.
 
 | STRIDE | Threat and scenario | Likelihood / impact | Status |
 |---|---|---|---|
-| Tampering / EoP | Image path injection into the FFmpeg command or filtergraph | Very low / high | **Mitigated.** Each painting is its own `-i` argument in the list (`compose.py:245-247`), never inside the filtergraph text; the graph refers to inputs by index only (`:204`). The path is `IMAGES_DIR/<id>/<n>.jpg` built from a validated id and an integer (`router.py:82`, `render_one.py:53`). FFmpeg runs with no shell and `-nostdin` (`compose.py:252`, `:304-305`). |
+| Tampering / EoP | Image path injection into the FFmpeg command or filtergraph | Very low / high | **Mitigated.** Each painting is its own `-i` argument in the list (`compose.py:245-247`), never inside the filtergraph text; the graph refers to inputs by index only (`:204`). The path is `IMAGES_DIR/<id>/<n>.jpg` (or `<cast id>.jpg` for a sprite), built from a validated id and an integer or a cast id that starts with a letter (`router.py:82`, `render_one.py:53`). FFmpeg runs with no shell and `-nostdin` (`compose.py:252`, `:304-305`). |
 | Denial of service | A slow or huge compose | Low / low | **Mitigated.** At most `IMAGES_PER_VIDEO[1]` paintings per script (`validate.py:271-272`); every input is scaled to a fixed size before zoompan (`compose.py:198`, `:204-205`); shots are checked before FFmpeg (`:70-78`, `:272-277`); `COMPOSE_TIMEOUT_S` with the partial log kept (`:301-308`, `constants.py:81`). |
 | Tampering / Information disclosure | **P3c-3: the render trusts any file at `queue/images/<id>/<n>.jpg`.** `plan_shots` accepts any `is_file()` path, symlinks included (`router.py:82-83`); compose checks only that it exists (`compose.py:272-274`). FFmpeg picks its demuxer by probing content, not the `.jpg` name. Scenario: a merged commit adds a symlink to a runner file or a crafted non-JPEG; FFmpeg fails (a missed day) or, at worst, reads a local file into the video. The render job holds no secret and no write token | Very low / low | **Gap P3c-3, low.** Needs a merge to `main` (owner review or P1-2). Fix: `plan_shots` skips a symlink or a file that fails the JPEG header check (`flux_cf.image_size`, or that function moved to a shared module), falling back as for a missing painting; or compose forces `-f image2` per painting input. |
 
