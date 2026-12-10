@@ -26,20 +26,20 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-09, 50th session, replaces all earlier State blocks)
-- Phases 1 and 2 closed. Phase 3 open. Owner goal: Phase 6 standalone long-form videos (docs/longform-goal, needs push and PR if not done).
-- **Phase 3g toon port is the go-live blocker** (plan `.harness/handoffs/p3g-toon-port-plan.md`, merged #326). p3g-contracts-spec (Architect, Opus): session 1 committed part 1 on `plan/p3g-contracts-spec` (caea293, handoff ee43328, not pushed; worktree `.claude/worktrees/p3g-contracts-spec`). Session 2 launched 2026-12-08 about 22:20 UTC in a visible window; its watcher was killed by low memory, so ask the owner whether the window closed, then check `git -C <worktree> log ee43328..HEAD` and the handoff Status. Then gates (ruff, mypy, light suite, harness tests, docs check, scope check), owner pushes, contracts PR.
-- **Owner feedback 2026-12-09 (binding for the port, memory `toon-style-not-template`)**: toon is an art style, not the Bloop template. Every shot shows what its line says (text on props, story actions); no place the narration does not name. A one-off clever-hans render from the spike kit was rejected (lessons.md 2026-12-09); branch, 6 runs and 5 caches deleted; mp4 kept at `out/clever-hans/` (gitignored). The note is in the p3g plan for T8 and p3g-gen-check.
-- Spike archive: tag `archive/p3d-toon` at e2c22e7; read spike code by SHA. Never push a ref named spike/p3d-toon. A toon one-off needs owner approval and the CSO rules: Flux at most once per UTC day, never Wednesday or Saturday UTC. `--dry` swaps real sprites for synthetic ones; replay CI failures with saved word timings.
-- Phase 3e done (pauses, gap cap 1.2 s). p3f-compose-overrun and p4f-loop-line merged 2026-12-08. render.yml on main green with the compose fix (run 48122818452, paintings look).
-- **Weekly-scripts runs today, Wednesday 2026-12-09 06:00 UTC**: check it fired, then read the hooks and loop lines in its scripts PR (first run with p4f-loop-line).
-- Owner did 2026-12-08: agent deny rules in `.claude/settings.json` (6 prefix rules, recorded in threat model and runbook, PR #328 merged). Main ruleset exists with "require up to date" off; the threat model still lists the `main` and `ledger` rulesets as unconfirmed (P1-2): ask the owner to confirm both, then the CSO can close P1-2.
-- Go-live (R17) waits for p3g-wire, owner check M3 and a green toon render.yml on main. YouTube token fresh (2026-12-07, youtube.upload only). Do NOT revoke shorts-uploader at Third-party access. `daily-publish` stays disabled until after R17.
-- TikTok: posting by hand until Phase 7; owner approves the Phase 7 plan, then p7-cso-design. Bloop on TikTok: 70 views, 4 likes by 2026-12-08; on YouTube as MYIIJZW5iNw (ledger record a62ed58).
-- Worktrees cleaned 2026-12-08 (10 removed). Open ones: `p3g-contracts-spec`, `state-50` (this docs branch, remove after merge).
+## State (2026-12-10, 51st session, replaces all earlier State blocks)
+- Paused at the owner's request after wave 2. Phases 1 and 2 closed. Phase 3 open. Owner goal: Phase 6 standalone long-form videos (docs/longform-goal, needs push and PR if not done).
+- **Phase 3g toon port is the go-live blocker** (plan `.harness/handoffs/p3g-toon-port-plan.md`). Merged: contracts (#330, fix #331), p3g-validate (#334, cue tests #332 and #333), p3g-paint-sprites (#335). Next: wave 3, p3g-writer (`.harness/tasks/phase3g/04_writer.yaml`), then 05_batch, 06_respec, 07_gen_check, later p3g-wire.
+- **Close-out owed for p3g-contracts-spec, p3g-validate, p3g-paint-sprites** (docs branch, haiku general-purpose agent): `.harness/status.yaml`, `workflow.md` status, CLAUDE.md Status (spec.md constants and `Script.cast` too, see the contracts handoff Docs), outcome log.
+- Later note from visual QA: a cast prompt naming a green subject would key out against the green background; handle it in the key-check wave.
+- Owner feedback 2026-12-09 (binding for the port, memory `toon-style-not-template`): toon is an art style, not the Bloop template; every shot shows what its line says.
+- Spike archive: tag `archive/p3d-toon` at e2c22e7; read spike code by SHA. Never push a ref named spike/p3d-toon. A toon one-off needs owner approval and the CSO rules (Flux at most once per UTC day, never Wednesday or Saturday UTC).
+- **Weekly-scripts did not fire on its Wednesday 2026-12-09 schedule.** Ask whether the owner dispatched it (`gh workflow run weekly-scripts`, main only); then read the hooks and loop lines in its scripts PR.
+- Owner did 2026-12-08: agent deny rules; main ruleset has "require up to date" off. Ask the owner to confirm the `main` and `ledger` rulesets so the CSO can close P1-2.
+- Go-live (R17) waits for p3g-wire, owner check M3 and a green toon render.yml on main. YouTube token fresh (2026-12-07). Do NOT revoke shorts-uploader at Third-party access. `daily-publish` stays disabled until after R17.
+- TikTok: posting by hand until Phase 7; owner approves the Phase 7 plan, then p7-cso-design.
 - Backlog: sound design; account label (after the port); CSO P3c-4 optional; runbook section 8 Cloudflare placeholders.
-- I cannot run `gh workflow run` or `git push`; the owner types `!cmd` with no space before `!`. The owner's `!` shell runs in my session cwd: give pushes with `git -C "<absolute worktree path>"`.
-- Process notes: Scribe has no Bash; use general-purpose (haiku) for docs close-out with git. Locked-test fixes go to the Architect on `plan/<id>`. Brief implementers to run `ruff check <explicit files>`. Run `gh run download` in the background.
+- I cannot run `gh workflow run` or `git push`; the owner types `!cmd` with no space before `!`; give pushes with `git -C "<absolute worktree path>"`.
+- Process notes: Architect sessions rotate often on big test files, so ask for small turns. Locked-test fixes go to the Architect on `plan/<id>`; keep review round files out of task diffs (scope check fails). Check pushes happened before the owner merges (#330 merged without its fix).
 
 ## Open items
 Owner:
