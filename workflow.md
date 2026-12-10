@@ -429,4 +429,6 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3c-diagram-scenes | done (PR #271) | keyless scenes clear the diagram and show their statement large; labels keep their written case; heavy render test green in CI; the diagram-demo re-render passed visual QA (run 47346241028) |
 | p3c-qa-lead | done | read-only review of CI reports run 47346800257; 14 proposed tests in the handoff and backlog; its voice-end bug was refuted (align clamps word ends) |
 | p3c-phase-review | done | Phase 3c code can close; F1 cadence, F2 R22.3 rewrite and F3 Sunday cron are owner items before M2 and go-live (backlog) |
-| p3g-contracts-spec | built, awaiting Gate 2 (branch `plan/p3g-contracts-spec`) | toon spec models and constants, fixtures, world.json, locked tests for R23.1 to R23.5; the workflow shell tests are proven only in CI |
+| p3g-contracts-spec | done (PR #330, fix #331) | toon spec models and constants, fixtures, world.json, locked tests for R23.1 to R23.5; the workflow shell tests are proven only in CI |
+| p3g-validate | done (PR #334, cue tests #332 and #333) | validate.py enforces the toon caps; the locked-test bug was fixed on main (#333) |
+| p3g-paint-sprites | done (PR #335) | paint job writes `<cast id>.jpg` sprites for scripts with a cast; paint report capped at PAINT_REPORT_MAX_CHARS | |

@@ -51,7 +51,7 @@ flowchart LR
 flowchart LR
     NEW[this batch's new scripts] --> PAINT[visuals.paint<br/>paint job, Workflow A]
     PAINT --> FLUX[visuals.flux_cf<br/>Cloudflare Workers AI]
-    FLUX --> IMG[queue/images/id/n.jpg<br/>in the scripts PR]
+    FLUX --> IMG[queue/images/id/n.jpg or cast.jpg<br/>in the scripts PR]
     J[script JSON] --> R[visuals.router]
     IMG --> R
     T[word timings] --> R

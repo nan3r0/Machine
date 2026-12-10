@@ -99,7 +99,7 @@ Before a re-run: if the run opened a pull request, merge or close it first (sect
 
 ## 8. Cloudflare and the paintings
 
-Workflow A's `paint` job makes the paintings with Cloudflare Workers AI (flux-1-schnell), and the scripts pull request commits them to `queue/images/<script id>/<scene>.jpg`, scene numbers starting at 1. Only "story" and "map" scripts get paintings. Only the `paint` job holds the two Cloudflare secrets; the render and publish jobs call no Cloudflare API.
+Workflow A's `paint` job makes the paintings with Cloudflare Workers AI (flux-1-schnell), and the scripts pull request commits them to `queue/images/<script id>/<scene>.jpg`, scene numbers starting at 1. Only "story" and "map" scripts get paintings. A toon script (one with a `cast`) gets one sprite per cast member, `queue/images/<script id>/<cast id>.jpg`. Only the `paint` job holds the two Cloudflare secrets; the render and publish jobs call no Cloudflare API.
 
 ### Token setup and scope
 
@@ -128,7 +128,7 @@ Editing an `image` prompt in the scripts pull request does not make a new painti
 
 ### Delete a painting
 
-1. In the scripts pull request, or later by a pull request to `main` before the video's publish day, delete `queue/images/<script id>/<n>.jpg`.
+1. In the scripts pull request, or later by a pull request to `main` before the video's publish day, delete `queue/images/<script id>/<n>.jpg` (or the `<cast id>.jpg` sprite of a toon script).
 2. That scene then keeps the painting of the scene before it. If you delete scene 1's painting, the first painting left shows from the start. With every painting of a script deleted, the video falls back to its flat set.
 3. Deleting a file takes it out of the video, not out of git history. See the next section if it must not stay public.
 

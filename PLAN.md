@@ -41,7 +41,7 @@ flowchart TD
             HOOK[(data/hook_stats.json)] --> GEN
             GEN --> FC1[Exact check in code<br/>numbers · dates · names]
             FC1 --> FC2[Meaning check by LLM<br/>does the source support this?]
-            FC2 --> PNT[Paint job · Cloudflare Workers AI Flux<br/>queue/images/id/n.jpg]
+            FC2 --> PNT[Paint job · Cloudflare Workers AI Flux<br/>queue/images/id/n.jpg or cast.jpg]
             PNT --> PR[Open pull request<br/>queue/approved/*.json + paintings<br/>⚠️ flags in PR description]
         end
 
@@ -54,7 +54,7 @@ flowchart TD
             TTS --> ALN[stable-ts forced alignment<br/>against the script text]
             PICK --> VIS[Visual template router]
             VIS --> V1[Diagrams · libass<br/>chart and steps scripts]
-            VIS --> V2[Committed paintings · queue/images<br/>story and map scripts]
+            VIS --> V2[Committed paintings · queue/images<br/>story and map scripts, toon cast sprites]
             ALN --> ASS[.ass word-by-word captions]
             V1 & V2 --> FF[FFmpeg render<br/>1080×1920 · 30fps · −14 LUFS]
             ASS --> FF
@@ -129,7 +129,7 @@ flowchart TD
 | Fact-check | Python (exact) + LLM (meaning) | See §5 |
 | Voice | **Kokoro** | Open model, runs on the runner's CPU; weights cached between runs. The only voice: edge-tts was dropped because it is unofficial and may be blocked from cloud IPs |
 | Caption timing | **stable-ts `align()`** against the script text | CPU is fine for 30–90 s audio. The words come from the script; only the timings come from the audio. |
-| AI images | **Cloudflare Workers AI** (`flux-1-schnell`) | 10,000 free neurons/day (resets 00:00 UTC), about 170 images/day at default 4 steps; 4–8 per video is plenty. Only "story" and "map" scripts get paintings. Workflow A's `paint` job makes them and commits them to `queue/images/` in the scripts PR, so the owner sees every painting before merging; the render job calls no API. The model has no aspect-ratio setting, so the square painting is centre-cropped to 9:16 (F1, owner gate G2, 2026-11-28), then moved with Ken Burns and zoom transitions |
+| AI images | **Cloudflare Workers AI** (`flux-1-schnell`) | 10,000 free neurons/day (resets 00:00 UTC), about 170 images/day at default 4 steps; 4–8 per video is plenty. Only "story" and "map" scripts get paintings; a toon script (Phase 3g) gets one line-art sprite per cast member instead. Workflow A's `paint` job makes them and commits them to `queue/images/` in the scripts PR, so the owner sees every painting before merging; the render job calls no API. The model has no aspect-ratio setting, so the square painting is centre-cropped to 9:16 (F1, owner gate G2, 2026-11-28), then moved with Ken Burns and zoom transitions |
 | Charts / diagrams | libass drawings in `scenes.ass`, burned in by FFmpeg | "chart" and "steps" scripts are diagram videos built from the script's own numbers, with no Flux call (owner, 2026-12-01; look D3 at gate G6). No drawing package, so no new dependency (p3-plan D3) |
 | Render | FFmpeg (CPU, libx264) | A 60 s 1080×1920 video renders in a few minutes on a runner |
 | Publish | YouTube Data API v3, Instagram Graph API (Facebook Login for Business, resumable upload), TikTok Content Posting API (inbox) | YouTube uploads use their own quota bucket: 1 unit each, 100 uploads/day by default. Instagram: 100 API posts per 24 h, 300 MB and 3 s to 15 min per Reel |

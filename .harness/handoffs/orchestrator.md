@@ -33,7 +33,8 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Later note from visual QA: a cast prompt naming a green subject would key out against the green background; handle it in the key-check wave.
 - Owner feedback 2026-12-09 (binding for the port, memory `toon-style-not-template`): toon is an art style, not the Bloop template; every shot shows what its line says.
 - Spike archive: tag `archive/p3d-toon` at e2c22e7; read spike code by SHA. Never push a ref named spike/p3d-toon. A toon one-off needs owner approval and the CSO rules (Flux at most once per UTC day, never Wednesday or Saturday UTC).
-- **Weekly-scripts did not fire on its Wednesday 2026-12-09 schedule.** Ask whether the owner dispatched it (`gh workflow run weekly-scripts`, main only); then read the hooks and loop lines in its scripts PR.
+- **Weekly-scripts ran on its Wednesday 2026-12-09 schedule (run 48398431452, started late at 20:30 UTC) and wrote nothing.** All four scripts were under the 137-word minimum (87 to 126 words), and the batch's second writer attempt resent the same prompt. Fix not built: per-scene word budgets in the writer prompt. Owner is deciding whether it goes into p3g-writer.
+- Owner's agent deny rules are an uncommitted diff in the main checkout's `.claude/settings.json`. Never touch that file.
 - Owner did 2026-12-08: agent deny rules; main ruleset has "require up to date" off. Ask the owner to confirm the `main` and `ledger` rulesets so the CSO can close P1-2.
 - Go-live (R17) waits for p3g-wire, owner check M3 and a green toon render.yml on main. YouTube token fresh (2026-12-07). Do NOT revoke shorts-uploader at Third-party access. `daily-publish` stays disabled until after R17.
 - TikTok: posting by hand until Phase 7; owner approves the Phase 7 plan, then p7-cso-design.
