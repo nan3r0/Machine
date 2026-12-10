@@ -1,0 +1,27 @@
+id: p3g-writer-length
+title: Lock a per-scene word budget in the writer prompt contract
+depends_on: [p3g-validate]
+role: test_author
+notes: |
+  Bug: weekly-scripts run 48398431452 (2026-12-09) wrote nothing. All four scripts were 87 to 126
+  words against a 137 minimum (lessons.md, "weekly-scripts" entry once PR #337 merges). The prompt
+  gives only a total word target, and the batch's second attempt resends the same prompt. The cause
+  of the drop is not proven.
+  Owner decision 2026-12-10: fix it inside p3g-writer, not as a separate hotfix. The prompt must
+  give the writer a scene count and a word count for each scene whose sum lands at TARGET_WORDS
+  (the 65 s target stays), derived from constants, not typed numbers.
+  Do only this: add the test to tests/script/test_generate_toon.py (and to its module docstring,
+  which is the contract), and make test_acceptance call it. The test reads the rule, not exact
+  phrasing, like the other prompt tests. A new number goes in no test as a literal; if it needs a
+  new constant, write CONTRACT_CHANGE.md instead. Check that the test fails against today's prompt
+  for the right reason. Run ruff on the named file and tests/docs_check.py.
+paths_allowed:
+  - tests/script/test_generate_toon.py
+tests: []
+acceptance: null
+context_files:
+  - tests/script/test_generate_toon.py
+  - pipeline/script/generate.py
+  - pipeline/constants.py
+  - lessons.md
+max_turns: 15
