@@ -4,7 +4,7 @@
 `validate.problems` applies the toon rules to a script with a non-empty `cast`. A script without one keeps the painted and diagram rules until p3g-retire.
 
 ## Status
-Partial. The security round 1 finding is fixed and committed, not pushed. Three `counter_cue` cases of the locked cue test cannot pass because of a bug in the test (`CONTRACT_CHANGE.md`). Gate 2 approved with notes in round 1. CI result for this commit unknown.
+Done locally and committed. Security round 1 finding fixed, round 2 approved; the locked-test bug was fixed on main (PR #333) and CONTRACT_CHANGE.md removed. CI runs from the PR.
 
 ## What changed (and why)
 `pipeline/script/validate.py` only:
