@@ -163,7 +163,7 @@ def test_acceptance(tmp_path: Path) -> None:
 def test_paint_lists_the_respecced_scripts(tmp_path: Path) -> None:
     repo, _, _ = first_run(tmp_path)
     assert run_job(tmp_path, repo, "paint", RESPEC) == 0
-    assert sorted(text(tmp_path / "paint.list").split()) == [f"{name}.json" for name in DEMOS]
+    assert sorted(text(tmp_path / "paint.list").split()) == sorted(f"{name}.json" for name in DEMOS)
 
 
 @bash_and_git
