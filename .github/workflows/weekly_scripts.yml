@@ -5,6 +5,11 @@ on:
     - cron: "0 6 * * 3"
     - cron: "0 6 * * 6"
   workflow_dispatch:
+    inputs:
+      respec:
+        description: Give approved scripts without a cast a toon spec instead of writing new ones
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,7 +42,13 @@ jobs:
       - name: Write the weekly batch
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: python -m pipeline.script.batch sources queue out/batch
+          RESPEC: ${{ inputs.respec }}
+        run: |
+          if [ "${RESPEC:-}" = true ]; then
+            python -m pipeline.script.respec sources queue out/batch
+          else
+            python -m pipeline.script.batch sources queue out/batch
+          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -68,6 +79,8 @@ jobs:
           path: ${{ runner.temp }}/artifact
 
       - name: Copy the new scripts from the artifact
+        env:
+          RESPEC: ${{ inputs.respec }}
         run: |
           export LC_ALL=C
           src="$RUNNER_TEMP/artifact/queue/approved"
@@ -76,6 +89,10 @@ jobs:
             exit 1
           fi
           mkdir -p queue/approved
+          # Respec mode: a script with no cast may gain one, and its visual data, and nothing else.
+          unspecced='($old | length) == 1 and ($new | length) == 1 and ($old[0].cast // []) == []
+            and ($old[0] | del(.cast) | del(.scenes[].visual.data))
+              == ($new[0] | del(.cast) | del(.scenes[].visual.data))'
           copied=0
           while IFS= read -r -d '' path; do
             name="${path#"$src"/}"
@@ -89,16 +106,24 @@ jobs:
             fi
             if [ -e "queue/approved/$name" ]; then
               if ! cmp -s "$path" "queue/approved/$name"; then
-                echo "the artifact changes an approved script: $name"
-                exit 1
+                if [ "${RESPEC:-}" != true ] || ! jq -en --slurpfile old "queue/approved/$name" \
+                    --slurpfile new "$path" "$unspecced" > /dev/null; then
+                  echo "the artifact changes an approved script: $name"
+                  exit 1
+                fi
+                cp -- "$path" "queue/approved/$name"
+                copied=$((copied + 1))
               fi
+            elif [ "${RESPEC:-}" = true ]; then
+              echo "a respec run adds no script: $name"
+              exit 1
             else
               cp -- "$path" "queue/approved/$name"
               copied=$((copied + 1))
             fi
           done < <(find "$src" -mindepth 1 -print0)
           if [ "$copied" -eq 0 ]; then
-            echo "no new scripts in the artifact"
+            echo "no new or respecced scripts in the artifact"
             exit 1
           fi
 
@@ -138,6 +163,8 @@ jobs:
           path: ${{ runner.temp }}/artifact
 
       - name: Copy the new scripts from the artifact
+        env:
+          RESPEC: ${{ inputs.respec }}
         run: |
           export LC_ALL=C
           src="$RUNNER_TEMP/artifact/queue/approved"
@@ -146,6 +173,10 @@ jobs:
             exit 1
           fi
           mkdir -p queue/approved
+          # Respec mode: a script with no cast may gain one, and its visual data, and nothing else.
+          unspecced='($old | length) == 1 and ($new | length) == 1 and ($old[0].cast // []) == []
+            and ($old[0] | del(.cast) | del(.scenes[].visual.data))
+              == ($new[0] | del(.cast) | del(.scenes[].visual.data))'
           copied=0
           while IFS= read -r -d '' path; do
             name="${path#"$src"/}"
@@ -159,16 +190,24 @@ jobs:
             fi
             if [ -e "queue/approved/$name" ]; then
               if ! cmp -s "$path" "queue/approved/$name"; then
-                echo "the artifact changes an approved script: $name"
-                exit 1
+                if [ "${RESPEC:-}" != true ] || ! jq -en --slurpfile old "queue/approved/$name" \
+                    --slurpfile new "$path" "$unspecced" > /dev/null; then
+                  echo "the artifact changes an approved script: $name"
+                  exit 1
+                fi
+                cp -- "$path" "queue/approved/$name"
+                copied=$((copied + 1))
               fi
+            elif [ "${RESPEC:-}" = true ]; then
+              echo "a respec run adds no script: $name"
+              exit 1
             else
               cp -- "$path" "queue/approved/$name"
               copied=$((copied + 1))
             fi
           done < <(find "$src" -mindepth 1 -print0)
           if [ "$copied" -eq 0 ]; then
-            echo "no new scripts in the artifact"
+            echo "no new or respecced scripts in the artifact"
             exit 1
           fi
 
@@ -179,11 +218,11 @@ jobs:
       - name: Install light requirements
         run: python -m pip install -q --require-hashes -r requirements-generate.txt
 
-      # The checkout is clean, so every untracked script is one this batch adds.
+      # The checkout is clean, so every untracked or modified script is one this run adds or respecs.
       - name: Collect the new scripts
         run: |
           mkdir -p "$RUNNER_TEMP/new-scripts"
-          git ls-files --others --exclude-standard -z -- queue/approved |
+          git ls-files --others --modified --exclude-standard -z -- queue/approved |
             xargs -0 -r cp -t "$RUNNER_TEMP/new-scripts" --
 
       - name: Paint the new scripts
@@ -224,6 +263,8 @@ jobs:
           path: ${{ runner.temp }}/artifact
 
       - name: Copy the new scripts from the artifact
+        env:
+          RESPEC: ${{ inputs.respec }}
         run: |
           export LC_ALL=C
           src="$RUNNER_TEMP/artifact/queue/approved"
@@ -232,6 +273,10 @@ jobs:
             exit 1
           fi
           mkdir -p queue/approved
+          # Respec mode: a script with no cast may gain one, and its visual data, and nothing else.
+          unspecced='($old | length) == 1 and ($new | length) == 1 and ($old[0].cast // []) == []
+            and ($old[0] | del(.cast) | del(.scenes[].visual.data))
+              == ($new[0] | del(.cast) | del(.scenes[].visual.data))'
           copied=0
           while IFS= read -r -d '' path; do
             name="${path#"$src"/}"
@@ -245,16 +290,24 @@ jobs:
             fi
             if [ -e "queue/approved/$name" ]; then
               if ! cmp -s "$path" "queue/approved/$name"; then
-                echo "the artifact changes an approved script: $name"
-                exit 1
+                if [ "${RESPEC:-}" != true ] || ! jq -en --slurpfile old "queue/approved/$name" \
+                    --slurpfile new "$path" "$unspecced" > /dev/null; then
+                  echo "the artifact changes an approved script: $name"
+                  exit 1
+                fi
+                cp -- "$path" "queue/approved/$name"
+                copied=$((copied + 1))
               fi
+            elif [ "${RESPEC:-}" = true ]; then
+              echo "a respec run adds no script: $name"
+              exit 1
             else
               cp -- "$path" "queue/approved/$name"
               copied=$((copied + 1))
             fi
           done < <(find "$src" -mindepth 1 -print0)
           if [ "$copied" -eq 0 ]; then
-            echo "no new scripts in the artifact"
+            echo "no new or respecced scripts in the artifact"
             exit 1
           fi
 
@@ -265,9 +318,9 @@ jobs:
           name: weekly-images
           path: ${{ runner.temp }}/images
 
-      # Only queue/images/<id>/<n>.jpg (n 1 to 99) or <id>/<cast id>.jpg for a script this PR adds
-      # comes across; any other path under queue/images, or a link or other non-regular file, fails
-      # the job before a commit.
+      # Only queue/images/<id>/<n>.jpg (n 1 to 99) or <id>/<cast id>.jpg for a script this PR adds, or
+      # <id>/<cast id>.jpg for one it respecs (its paintings are tracked), comes across; any other path
+      # under queue/images, or a link or other non-regular file, fails the job before a commit.
       - name: Copy the new paintings from the artifact
         env:
           GIT_CONFIG_COUNT: "1"
@@ -281,11 +334,15 @@ jobs:
             echo "no paintings in the artifact"
             exit 0
           fi
-          declare -A is_new
+          declare -A is_new is_respecced
           while IFS= read -r -d '' path; do
             path="${path#queue/approved/}"
             is_new["${path%.json}"]=1
           done < <(git ls-files --others --exclude-standard -z -- queue/approved)
+          while IFS= read -r -d '' path; do
+            path="${path#queue/approved/}"
+            is_respecced["${path%.json}"]=1
+          done < <(git ls-files --modified -z -- queue/approved)
           pattern='^([a-z0-9]+(-[a-z0-9]+)*)/([1-9][0-9]?|[a-z][a-z0-9]*(-[a-z0-9]+)*)\.jpg$'
           while IFS= read -r -d '' path; do
             name="${path#"$src"/}"
@@ -293,11 +350,19 @@ jobs:
               echo "not a regular file in the artifact: $name"
               exit 1
             fi
-            if [[ ! "$name" =~ $pattern ]] || [ -z "${is_new[${BASH_REMATCH[1]}]:-}" ]; then
+            if [[ ! "$name" =~ $pattern ]]; then
               echo "unexpected painting in the artifact: $name"
               exit 1
             fi
-            mkdir -p "queue/images/${BASH_REMATCH[1]}"
+            id="${BASH_REMATCH[1]}"
+            sprite_of="${is_respecced[$id]:-}"
+            # A numbered painting of an approved script is tracked and is never overwritten.
+            if [[ "${BASH_REMATCH[3]}" == [0-9]* ]]; then sprite_of=""; fi
+            if [ -z "${is_new[$id]:-}$sprite_of" ]; then
+              echo "unexpected painting in the artifact: $name"
+              exit 1
+            fi
+            mkdir -p "queue/images/$id"
             cp -- "$path" "queue/images/$name"
           done < <(find "$src" -mindepth 1 ! -type d -print0)
 
@@ -307,12 +372,21 @@ jobs:
       - name: Commit the new scripts and open the PR
         env:
           GH_TOKEN: ${{ github.token }}
+          RESPEC: ${{ inputs.respec }}
           GIT_CONFIG_COUNT: "1"
           GIT_CONFIG_KEY_0: core.hooksPath
           GIT_CONFIG_VALUE_0: /dev/null
         run: |
           day="$(date -u +%Y-%m-%d)"
           branch="scripts/$day"
+          title="Weekly scripts $day"
+          message="Add weekly scripts for $day"
+          # A second respec dispatch on one day takes the rest, so its branch carries the run id.
+          if [ "${RESPEC:-}" = true ]; then
+            branch="respec/$day-${GITHUB_RUN_ID:-0}"
+            title="Toon specs $day"
+            message="Add toon specs to approved scripts"
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           src="$RUNNER_TEMP/artifact/out/batch/pr_body.md"
@@ -328,6 +402,6 @@ jobs:
           fi
           git switch -c "$branch"
           git add -- queue/approved queue/images
-          git commit -m "Add weekly scripts for $day"
+          git commit -m "$message"
           git push origin "$branch"
-          gh pr create --title "Weekly scripts $day" --body-file "$body"
+          gh pr create --title "$title" --body-file "$body"
