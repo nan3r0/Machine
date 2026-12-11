@@ -29,6 +29,7 @@ import numpy as np
 
 from pipeline import constants
 from pipeline.constants import FONTS_DIR, FPS, HEIGHT, RENDER_BUDGET_S, WIDTH
+from pipeline.factcheck import normalise
 from pipeline.render import compose
 from pipeline.render.captions_ass import BLACK, HIGHLIGHT, WHITE, build_ass, escape_ass_text
 from pipeline.render.captions_ass import POS_X as CAP_X
@@ -49,8 +50,7 @@ FAKE_WORD_S = 0.42
 # palette (None: the spec's `palette`, default A). Round 4: the owner picked palette A; B and C stay in
 # sprites.PALETTES but are not rendered.
 VIDEOS = [
-    ("PA", "paint-demo.spec.json", 1, "A"),
-    ("B", "sample-65s.spec.json", 1, None),
+    ("CH", "clever-hans.spec.json", 1, "A"),
 ]
 
 # round 5: the art (sprite layer, ground, water, particles, camera) fills the whole frame again; the
@@ -270,7 +270,8 @@ def check_scene(scene: dict, cast: set[str], cited: str, last: bool, where: str)
     )
     shown = f"{scene.get('counter_value', '')} {scene.get('counter_label', '')}"
     numbers = _numbers(shown) | ({str(fill)} if fill else set())
-    assert numbers <= _numbers(cited), f"{where}: uncited numbers {numbers - _numbers(cited)}"
+    spoken = set(normalise.numbers(cited))  # preview: the respec narration spells numbers out ("Eleven")
+    assert numbers <= spoken, f"{where}: uncited numbers {numbers - spoken}"
     words = {norm(w) for w in scene.get("counter_label", "").split()}
     assert words <= {norm(w) for w in cited.split()}, f"{where}: uncited label words"
     if "locate" in scene:
