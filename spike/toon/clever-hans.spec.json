@@ -146,15 +146,15 @@
           "cue": "thinking",
           "camera": "detail",
           "subject": "horse",
-          "motion": "pulse",
-          "frame": "theory"
+          "motion": "bob",
+          "frame": "fact"
         },
         {
           "cue": "hidden",
           "camera": "detail",
           "subject": "horse",
           "motion": "still",
-          "frame": "theory"
+          "frame": "fact"
         }
       ],
       "counter_kind": "none"
