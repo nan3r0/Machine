@@ -258,7 +258,8 @@ def _check_toon(script: Script, source: SourceFile) -> tuple[Script, list[tuple[
     for index, scene in enumerate(script.scenes):
         facts = [texts[i] for i in scene.source_fact_ids]
         data, missing = _check_spec(scene.visual.data, facts)
-        missing = _statement_misses(scene.on_screen_text, facts) + missing
+        # Spec misses first: a clipped flag must still name what was dropped.
+        missing += _statement_misses(scene.on_screen_text, facts)
         if missing:
             flags.append((index, "text or spec not in the cited facts: " + ", ".join(dict.fromkeys(missing))))
         scenes.append(scene.model_copy(update={"visual": scene.visual.model_copy(update={"data": data})}))
