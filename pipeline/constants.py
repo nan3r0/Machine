@@ -74,6 +74,11 @@ TARGET_WORDS = 143  # the 65 s target at SPEECH_WPM: 65 s * 132 / 60 = 143
 # syllables, about 2.7 s at SPEECH_SYLLABLES_PER_MIN. Over it, a new batch flags the hook for the
 # owner (task p4f-loop-line); scripts already in queue/approved/ are not checked.
 HOOK_MAX_WORDS = 8
+# The writer's per-scene word budget (task p3g-writer-length), shaped on sample-65s (7 scenes, a
+# 20-word loop line). The scenes share TARGET_WORDS - HOOK_MAX_WORDS - LOOP_LINE_WORDS = 115 words,
+# about 16 a scene.
+TARGET_SCENES = 7
+LOOP_LINE_WORDS = 20
 # A size guide for the writer: TIKTOK_SECONDS and 65 s at k = 60 / 249.6 + 34.95 / 2052
 # = 0.2574 s a syllable (the seven texts have 2052 syllables and 129 sentence and 6 question
 # pauses, 34.95 s at pair A), rounded inwards.
