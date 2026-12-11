@@ -90,6 +90,7 @@ jobs:
           fi
           mkdir -p queue/approved
           # Respec mode: a script with no cast may gain one, and its visual data, and nothing else.
+          # shellcheck disable=SC2016  # $old and $new are jq variables, not shell ones
           unspecced='($old | length) == 1 and ($new | length) == 1 and ($old[0].cast // []) == []
             and ($old[0] | del(.cast) | del(.scenes[].visual.data))
               == ($new[0] | del(.cast) | del(.scenes[].visual.data))'
@@ -174,6 +175,7 @@ jobs:
           fi
           mkdir -p queue/approved
           # Respec mode: a script with no cast may gain one, and its visual data, and nothing else.
+          # shellcheck disable=SC2016  # $old and $new are jq variables, not shell ones
           unspecced='($old | length) == 1 and ($new | length) == 1 and ($old[0].cast // []) == []
             and ($old[0] | del(.cast) | del(.scenes[].visual.data))
               == ($new[0] | del(.cast) | del(.scenes[].visual.data))'
@@ -274,6 +276,7 @@ jobs:
           fi
           mkdir -p queue/approved
           # Respec mode: a script with no cast may gain one, and its visual data, and nothing else.
+          # shellcheck disable=SC2016  # $old and $new are jq variables, not shell ones
           unspecced='($old | length) == 1 and ($new | length) == 1 and ($old[0].cast // []) == []
             and ($old[0] | del(.cast) | del(.scenes[].visual.data))
               == ($new[0] | del(.cast) | del(.scenes[].visual.data))'
