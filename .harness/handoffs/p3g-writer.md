@@ -36,6 +36,8 @@ Gate 2 review, then a draft PR for CI. p3g-batch follows in the same wave.
 - Updated in code: `generate.py` module and function docstrings.
 - Owed at close-out: spec.md (`TARGET_SCENES`, `LOOP_LINE_WORDS`, the 115-word scene budget, writer cast and spec fields), PRD.md writer row (R23), workflow.md Phase 3g status, CLAUDE.md Status.
 - Owed at close-out: lessons.md 2026-12-10 "weekly writer wrote nothing" has its regression test, `test_prompt_gives_a_word_budget_per_scene` (new entry, old ones are not edited).
+- Owed at close-out: PRD.md R21c.1, R21c.2 and R21d.1 marked superseded by R23.4 for the writer (their batch and PR-body parts stay until p3g-batch and p3g-retire).
+- Owed to the CSO at the next refresh: the new writer and write_spec prompt shapes (Gate 2 note).
 - Owed to the backlog or p3g-batch: change the prompt on the batch's writer retry.
 
 ## Evidence
