@@ -101,3 +101,7 @@ Gate 2 Opus review of this branch (contracts and locked tests), then open a draf
 - `pytest .harness/tests`: 90 passed. `python tests/docs_check.py`: passed.
 - `ruff check pipeline/schema.py pipeline/constants.py tests/test_schema_toon.py`: clean. `mypy --strict pipeline/`: no issues in 35 files.
 - `sha256sum assets/geo/world.json`: 5c2aab80...eefef, as in the spike's SOURCE.txt.
+
+## Fix (session 8)
+- `test_paint_lists_the_respecced_scripts` now sorts both sides of the paint.list check. The old right side kept DEMOS order, but a hyphen sorts before a dot, so `paint-demo-two.json` comes before `paint-demo.json` and the test failed on a correct list. Nothing else changed.
+- `ruff check tests/test_weekly_respec.py`: clean. The shell case skips on Windows; proven only on CI.
