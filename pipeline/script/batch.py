@@ -219,12 +219,62 @@ def _statement_misses(text: str, facts: list[str]) -> list[str]:
     return [n for n in dict.fromkeys(normalise.numbers(text)) if n not in supported]
 
 
+def _place_missing(place: str, facts: list[str]) -> bool:
+    """True when no single fact holds `place` as whole words. A place is matched as a name here
+    because `exact.unsupported` skips a capitalised first word."""
+    def spaced(text: str) -> str:
+        return " " + re.sub(r"[\W_]+", " ", text.lower()).strip() + " "
+
+    return not any(spaced(place) in spaced(fact) for fact in facts)
+
+
+def _check_spec(data: dict[str, Any], facts: list[str]) -> tuple[dict[str, Any], list[str]]:
+    """Drop the counter, grid or locate of a toon scene that the cited facts do not back."""
+    drop: list[str] = []
+    missing: list[str] = []
+    if data.get("counter_kind", "none") != "none":
+        if misses := _misses([data["counter_label"], data["counter_value"]], facts):
+            drop += ["counter_value", "counter_label", "counter_cue"]
+            missing += misses
+    if data.get("grid_fill") is not None:
+        if misses := _misses([str(data["grid_fill"])], facts):
+            drop += ["grid_rows", "grid_cols", "grid_fill"]
+            missing += misses
+    if data.get("locate") and _place_missing(data["locate"]["place"], facts):
+        drop.append("locate")
+        missing.append(data["locate"]["place"])
+    kept = {k: v for k, v in data.items() if k not in drop}
+    if "counter_value" in drop:
+        kept["counter_kind"] = "none"
+    return kept, missing
+
+
+def _check_toon(script: Script, source: SourceFile) -> tuple[Script, list[tuple[int | None, str]]]:
+    """Exact-check each toon scene's headline numbers and spec words, one flag per scene. A headline
+    miss keeps the text; a counter, grid or locate miss drops that part."""
+    texts = {fact.id: fact.text for fact in source.facts}
+    scenes: list[Scene] = []
+    flags: list[tuple[int | None, str]] = []
+    for index, scene in enumerate(script.scenes):
+        facts = [texts[i] for i in scene.source_fact_ids]
+        data, missing = _check_spec(scene.visual.data, facts)
+        # Spec misses first: a clipped flag must still name what was dropped.
+        missing += _statement_misses(scene.on_screen_text, facts)
+        if missing:
+            flags.append((index, "text or spec not in the cited facts: " + ", ".join(dict.fromkeys(missing))))
+        scenes.append(scene.model_copy(update={"visual": scene.visual.model_copy(update={"data": data})}))
+    return script.model_copy(update={"scenes": scenes}), flags
+
+
 def _check_visuals(script: Script, source: SourceFile) -> tuple[Script, list[tuple[int | None, str]]]:
     """Exact-check each overlay and diagram against the facts its scene cites, no Gemini call. A miss
     drops it from the returned script. Overlay misses are one flag per scene; all diagram misses of
     the script are one flag (scene None). In a DIAGRAM_TEMPLATES script the numbers of each
     on_screen_text are checked too: a miss keeps the text and joins that one diagram flag. A painted
-    script with too few image prompts gets one flag."""
+    script with too few image prompts gets one flag. A script with a cast is checked by
+    `_check_toon` instead."""
+    if script.cast:
+        return _check_toon(script, source)
     texts = {fact.id: fact.text for fact in source.facts}
     drawn = script.template in constants.DIAGRAM_TEMPLATES
     scenes: list[Scene] = []
@@ -316,16 +366,34 @@ def _visual_lines(data: dict[str, Any]) -> list[str]:
     return lines
 
 
+def _spec_line(data: dict[str, Any]) -> str:
+    """Ground, member ids, beat cues, counter, locate place and grid of one toon scene, one code
+    span per part. Camera, motion and member places stay out: the body is tight on room."""
+    parts = [data["ground"], "/".join(m["id"] for m in data["members"]),
+             " ".join(b["cue"] for b in data["beats"])]
+    if data.get("counter_kind", "none") != "none":
+        parts.append(" ".join(data[k] for k in ("counter_kind", "counter_value", "counter_label")))
+    if data.get("locate"):
+        parts.append(data["locate"]["place"])
+    if data.get("grid_rows"):
+        parts.append(f"{data['grid_rows']}x{data['grid_cols']} {data['grid_fill']}")
+    return "Spec: " + " ".join(_code(part, True) for part in parts)
+
+
 def _script_section(script: Script, source: SourceFile) -> str:
     facts = {fact.id: fact for fact in source.facts}
     shown: set[int] = set()
     drawn = script.template in constants.DIAGRAM_TEMPLATES
     lines = [f"## {script.id}", f"Hook: {_code(script.hook)}"]
+    if script.cast:
+        lines.append("Cast:")
+        lines += [f"- {_code(m.id, True)} {_code(m.prompt, True)}" for m in script.cast]
     for number, scene in enumerate(script.scenes, 1):
         lines.append(f"Scene {number}: {_code(scene.narration)}")
-        if drawn and scene.on_screen_text.strip():
+        if (drawn or script.cast) and scene.on_screen_text.strip():
             lines.append(f"Text: {_code(scene.on_screen_text, True)}")
-        lines += _visual_lines(scene.visual.data)
+        data = scene.visual.data
+        lines += [_spec_line(data)] if script.cast else _visual_lines(data)
         for fact_id in scene.source_fact_ids:
             if fact_id not in shown:
                 shown.add(fact_id)
@@ -366,6 +434,8 @@ def pr_body(
     code span (what the video draws; none for a blank one, and none in a painted script, which does
     not draw it). Then the scene's camera and motion, overlay (kind, label, value) and diagram
     (kind, items) as code spans; image prompts are not shown (they are in the queue JSON in the same PR).
+    A toon script (with a cast) lists its cast ids and prompts after the hook, shows every scene's
+    "Text: " line, and replaces the camera, overlay and diagram lines with one "Spec: " line.
     Raises ValueError when the body would exceed `PR_BODY_MAX_CHARS`; never truncates.
     """
     parts = ["# Weekly scripts for approval"]
