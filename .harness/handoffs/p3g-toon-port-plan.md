@@ -167,3 +167,9 @@ See section 7.
 - Round 10 numbers from `out/toon-r10/spike-toon/results.json` (run 47887594069 artifact): PA compose 151.57 s, share 0.505; B compose 151.18 s, share 0.504, 8 real sprites.
 - Grep of `tests/` for `queue/approved` and `validate.problems`: 10 files read the queue or validate it (among them `test_queue_scripts.py`, `test_render_default.py`, `test_weekly_images.py`), hence the both-shapes rule in section 2.
 - `python tests/docs_check.py`: docs check passed. `pytest .harness/tests -q`: 90 passed.
+
+## Owner decisions 2026-12-11 (after the clever-hans preview)
+- Tap: add a `tap` motion to the toon vocabulary and a hoof knock sound played at the cue word's time (one knock per count when the line counts). Sound design moves from the backlog into the port.
+- Colour: no orange on characters. The accent colour is for objects only.
+- Slide: remove the slide wedge trail entirely.
+- Writer: the cast prompt rules need more specific subjects (a "blindfold" came out as a bridled horse head); camera moves and edge strips need checks. These go into the wave 6 contracts after T8.
