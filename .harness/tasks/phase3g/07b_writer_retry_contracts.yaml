@@ -1,0 +1,27 @@
+id: p3g-writer-retry-contracts
+title: Lock the writer length fix, the feedback retry and the Pacific respec guard
+depends_on: [p3g-gen-check]
+role: test_author
+notes: |
+  Task 1 of .harness/handoffs/p3g-writer-retry-plan.md, owner approval 2026-12-12 with O1 (about
+  70 s, 20 words a scene) and O2 (Gemini timeout 180 s, generate job 60 minutes). Constants, the
+  `write_script` and `respec.run` docstrings, tests/script/test_writer_retry.py and
+  tests/script/test_respec_guard.py, and the task YAMLs of p3g-writer-retry and p3g-respec-guard.
+  No implementation.
+paths_allowed:
+  - pipeline/constants.py
+  - pipeline/script/generate.py
+  - pipeline/script/respec.py
+  - tests/script/test_writer_retry.py
+  - tests/script/test_respec_guard.py
+  - tests/script/test_respec.py
+  - tests/script/test_generate.py
+  - tests/script/test_generate_toon.py
+  - tests/test_schema_toon.py
+  - .harness/tasks/phase3g/**
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3g-writer-retry-plan.md
+  - lessons.md
+max_turns: 30

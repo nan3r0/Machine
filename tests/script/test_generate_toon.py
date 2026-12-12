@@ -24,9 +24,8 @@ Contract:
   2026-12-05); a label never repeats the headline (on_screen_text, at most ON_SCREEN_TEXT_MAX_CHARS);
   cast prompts name one subject with no text or letters; the caps CAST_MAX, TOON_MEMBERS_MAX,
   TOON_BEATS_MAX and CAST_PROMPT_MAX_CHARS.
-- The prompt gives a scene count and a word count per scene (task p3g-writer-length): TARGET_SCENES
-  scenes, whose per-scene counts (one for every scene, or one each) sum to TARGET_WORDS -
-  HOOK_MAX_WORDS - LOOP_LINE_WORDS within TARGET_SCENES - 1 words. The numbers come from constants.
+- The per-scene word budget (task p3g-writer-retry, replacing p3g-writer-length's sum, which was
+  the bug of run 48794407872) is tested in tests/script/test_writer_retry.py.
 - `rewrite_line` keeps the cast and every spec; its prompt names the scene's cue words so the new line
   keeps them, and a line that loses one fails validate (GenerateError after one call).
 - New `write_spec(script, source) -> Script` for p3g-respec: one call whose schema has top-level
@@ -148,7 +147,6 @@ def test_acceptance(monkeypatch: pytest.MonkeyPatch) -> None:
         assert [s.narration for s in script.scenes] == [s["narration"] for s in data["scenes"]]
     test_schema_asks_for_a_cast_and_flat_scene_specs(monkeypatch)
     test_an_answer_without_a_cast_keeps_todays_shape(monkeypatch)
-    test_prompt_gives_a_word_budget_per_scene(monkeypatch)
 
 
 def test_schema_asks_for_a_cast_and_flat_scene_specs(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -186,32 +184,6 @@ def test_prompt_carries_the_spec_rules(monkeypatch: pytest.MonkeyPatch) -> None:
     assert any("label" in s and ("headline" in s or "on_screen_text" in s) for s in lines), "label rule"
     assert any("cast" in s and "letters" in s for s in lines), "no text or letters in a sprite"
     assert "overlay" not in text.lower() and "image prompt" not in text.lower(), "painted rules are gone"
-
-
-def numbers(text: str) -> list[int]:
-    return [int(n) for n in re.findall(r"(?<![\d,.])\d+(?![\d,.]\d)", text)]
-
-
-def budget_fits(counts: list[int]) -> bool:
-    """One count for every scene, or TARGET_SCENES counts in a row, sums to the scene budget."""
-    budget = c.TARGET_WORDS - c.HOOK_MAX_WORDS - c.LOOP_LINE_WORDS
-    runs = [sum(counts[i:i + c.TARGET_SCENES]) for i in range(len(counts) - c.TARGET_SCENES + 1)]
-    totals = [n * c.TARGET_SCENES for n in counts] + runs
-    return any(abs(total - budget) <= c.TARGET_SCENES - 1 for total in totals)
-
-
-def test_prompt_gives_a_word_budget_per_scene(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Bug: weekly-scripts run 48398431452 wrote 87 to 126 words against the 137 minimum."""
-    lines = [s for s in sentences(rules(monkeypatch)) if "scene" in s]
-    assert any(c.TARGET_SCENES in numbers(s) for s in lines), "the prompt names TARGET_SCENES scenes"
-    counts = []
-    for s in lines:
-        if "word" in s:
-            found = numbers(s)
-            if c.TARGET_SCENES in found:
-                found.remove(c.TARGET_SCENES)
-            counts.append(found)
-    assert any(budget_fits(found) for found in counts), "per-scene words sum to the scene budget"
 
 
 def test_an_answer_without_a_cast_keeps_todays_shape(monkeypatch: pytest.MonkeyPatch) -> None:

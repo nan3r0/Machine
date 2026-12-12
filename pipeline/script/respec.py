@@ -28,8 +28,12 @@ def run(sources_dir: Path, queue_dir: Path, out_dir: Path, run_date: date) -> in
 
     A script with no matching source, or whose result is refused or fails, is left as it was and
     listed in the body. A GeminiQuotaError stops the run; scripts already done are kept. Returns 0
-    when at least one script was respecced, else 1 with no body. Returns 1 with no call at all on a
-    weekday in `RESPEC_BLOCKED_WEEKDAYS`.
+    when at least one script was respecced, else 1 with no body.
+
+    `run_date` becomes `now`, a timezone-aware UTC datetime (task p3g-respec-guard). Returns 1 with
+    no call at all when `now` minus either of `constants.GEMINI_QUOTA_LAG_HOURS` falls on a weekday
+    in `constants.RESPEC_BLOCKED_WEEKDAYS`: Gemini's quota day is the Pacific date, so the respec
+    never shares one with a writer run.
     """
     if run_date.weekday() in constants.RESPEC_BLOCKED_WEEKDAYS:
         log.error("the writer runs today, dispatch on another UTC day")
@@ -102,7 +106,8 @@ def _fixed_fields(script: Script) -> dict[str, Any]:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI entry point: parses SOURCES_DIR QUEUE_DIR OUT_DIR and calls `run` with today's UTC date."""
+    """CLI entry point: parses SOURCES_DIR QUEUE_DIR OUT_DIR and calls `run` with
+    `datetime.now(timezone.utc)` (task p3g-respec-guard)."""
     parser = argparse.ArgumentParser(prog="pipeline.script.respec")
     parser.add_argument("sources_dir", type=Path)
     parser.add_argument("queue_dir", type=Path)

@@ -74,11 +74,15 @@ TARGET_WORDS = 143  # the 65 s target at SPEECH_WPM: 65 s * 132 / 60 = 143
 # syllables, about 2.7 s at SPEECH_SYLLABLES_PER_MIN. Over it, a new batch flags the hook for the
 # owner (task p4f-loop-line); scripts already in queue/approved/ are not checked.
 HOOK_MAX_WORDS = 8
-# The writer's per-scene word budget (task p3g-writer-length), shaped on sample-65s (7 scenes, a
-# 20-word loop line). The scenes share TARGET_WORDS - HOOK_MAX_WORDS - LOOP_LINE_WORDS = 115 words,
-# about 16 a scene.
+# The writer's per-scene word budget (task p3g-writer-retry, owner O1 2026-12-12). The scenes alone
+# carry the floor: SCENE_WORDS * TARGET_SCENES >= TIKTOK_WORDS[0] - HOOK_MAX_WORDS, because a loop
+# line stops mid-sentence and runs 2 to 11 words in the approved queue (median 8). The old budget,
+# TARGET_WORDS minus the hook cap and a 20-word loop line, summed to 127 words for an answer that
+# followed it exactly (lessons 2026-12-12). WRITER_AIM_WORDS = 7 * 20 + 8 + 8 = 156, about 71 s.
 TARGET_SCENES = 7
-LOOP_LINE_WORDS = 20
+SCENE_WORDS = 20
+LOOP_LINE_WORDS = 8
+WRITER_AIM_WORDS = TARGET_SCENES * SCENE_WORDS + HOOK_MAX_WORDS + LOOP_LINE_WORDS
 # A size guide for the writer: TIKTOK_SECONDS and 65 s at k = 60 / 249.6 + 34.95 / 2052
 # = 0.2574 s a syllable (the seven texts have 2052 syllables and 129 sentence and 6 question
 # pauses, 34.95 s at pair A), rounded inwards.
@@ -310,10 +314,14 @@ SPRITE_STYLE_PREFIX = (
     "alone, fully visible with empty space around it, on a flat solid bright green background that fills "
     "the entire image edge to edge. No border, no card, no vignette, no ground shadow. Subject: "
 )
-# The respec job (p3g-respec) refuses these UTC days, the writer's Workflow A days, so the two never
-# share one day's Gemini quota (lessons 2026-12-05). Python date.weekday() numbers: Wednesday and
-# Saturday (shell `date +%u` calls them 3 and 6).
-RESPEC_BLOCKED_WEEKDAYS = (2, 5)
+# The respec job (p3g-respec-guard) refuses the Gemini quota days of the writer's Workflow A runs,
+# so the two never share one day's quota (lessons 2026-12-05). The quota day is the Pacific date:
+# UTC minus GEMINI_QUOTA_LAG_HOURS (summer and winter time). The 06:00 UTC crons on Wednesday and
+# Saturday land on Pacific Tuesday and Friday, and a late start on the UTC day itself, so all four
+# are blocked. A time is refused when either lag lands on a blocked day. Python date.weekday()
+# numbers: Tuesday, Wednesday, Friday, Saturday.
+RESPEC_BLOCKED_WEEKDAYS = (1, 2, 4, 5)
+GEMINI_QUOTA_LAG_HOURS = (7, 8)
 
 # Golden render: frames extracted at these times for the visual-qa reviewer, plus one frame
 # GOLDEN_END_OFFSET_S before the video ends. Fixed times stay below TIKTOK_SECONDS[0], so they fit
@@ -368,7 +376,7 @@ GEMINI_FREE_DAILY_REQUESTS = 20  # the writer model's free-tier limit (HTTP 429 
 GEMINI_THINKING_LEVELS = {WRITER_MODEL: "low"}
 # Bounds each blocking socket operation (connect, each read), not the whole call. The response is
 # not streamed, so in practice it bounds the time until Gemini answers.
-GEMINI_TIMEOUT_S = 120
+GEMINI_TIMEOUT_S = 180  # owner O2 2026-12-12: toon spec answers took up to 114 s
 GEMINI_RETRY_WAIT_S = 10  # wait before the single retry after HTTP 429, a 5xx or a timeout
 # Scripts in a row left out by GeminiError before the batch stops; an outage would burn the quota.
 GEMINI_MAX_CONSECUTIVE_ERRORS = 3

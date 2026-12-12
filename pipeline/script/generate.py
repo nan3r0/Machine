@@ -169,14 +169,20 @@ def write_script(source: SourceFile, script_id: str, publish_after: date) -> Scr
     can count every writer call against its budget.
 
     The prompt carries PLAN.md section 4: the tone rules (suspense, short sentences, a beat before
-    each reveal, eerie never graphic), the 65 s format (`constants.TARGET_WORDS` words, accepted
-    range `constants.TIKTOK_WORDS`, a hook in the first 2 to 3 s, a mandatory curiosity reset at
-    about 25 to 30 s, a loop ending) and the content rules (sourced resolution only, no speculation
-    as the answer, no private individuals, nothing graphic). It adds the hook rules (at most
-    `constants.HOOK_MAX_WORDS` spoken words, one concrete picture, one lever, no hedge) and the
-    loop rule (the loop line stops mid-sentence and the hook's first words finish it). It asks for
-    `constants.TARGET_SCENES` scenes with a word budget each, and carries the toon spec rules
-    (cast, members, beats, counters, grid, globe).
+    each reveal, eerie never graphic), the format (about `constants.WRITER_AIM_WORDS` words, owner
+    O1 2026-12-12, accepted range `constants.TIKTOK_WORDS`, a hook in the first 2 to 3 s, a
+    mandatory curiosity reset at about 25 to 30 s, a loop ending) and the content rules (sourced
+    resolution only, no speculation as the answer, no private individuals, nothing graphic). It
+    adds the hook rules (at most `constants.HOOK_MAX_WORDS` spoken words, one concrete picture, one
+    lever, no hedge) and the loop rule (the loop line stops mid-sentence and the hook's first words
+    finish it). It asks for
+    `constants.TARGET_SCENES` scenes of `constants.SCENE_WORDS` words each, and carries the toon
+    spec rules (cast, members, beats, counters, grid, globe).
+
+    `problem` is the reason the batch rejected an earlier draft (task p3g-writer-retry). When given,
+    the prompt adds it outside the data block, passed through `clean` and clipped to
+    `constants.REASON_MAX_CHARS` because it can quote model text, and asks for a new script that
+    fixes it (a draft that was too short makes every scene longer). None leaves the prompt as it is.
 
     Fills `id` (script_id), `topic` (source.topic), `platforms` (all three), `publish_after` and each
     scene's `visual` ({"type": template, "data": ...} built from the flat toon fields) itself.
