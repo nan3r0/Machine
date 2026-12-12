@@ -432,3 +432,7 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3g-contracts-spec | done (PR #330, fix #331) | toon spec models and constants, fixtures, world.json, locked tests for R23.1 to R23.5; the workflow shell tests are proven only in CI |
 | p3g-validate | done (PR #334, cue tests #332 and #333) | validate.py enforces the toon caps; the locked-test bug was fixed on main (#333) |
 | p3g-paint-sprites | done (PR #335) | paint job writes `<cast id>.jpg` sprites for scripts with a cast; paint report capped at PAINT_REPORT_MAX_CHARS | |
+| p3g-writer-length | done (contract fixes PRs #338, #341) | locked test: the writer prompt gives a scene count and a per-scene word budget, derived from constants |
+| p3g-writer | done (PR #339) | writer returns `cast` and flat toon fields per scene in one call, with the per-scene budget (`TARGET_SCENES` 7, 115 scene words). The weekly length bug is NOT fixed: weekly-scripts run 48794407872 left out all four scripts, and the batch's second attempt still resends the same prompt (backlog) |
+| p3g-batch | done (PR #340) | exact check of toon counter, grid, locate and headline numbers; PR body shows the cast and one `Spec:` line per scene |
+| p3g-respec | done (PR #342; scripts PR #343, 2026-12-12) | `respec` dispatch gives up to 4 approved scripts with no cast a toon spec; refused on Wednesday and Saturday UTC; a run that respecs nothing ends red (expected). weekly-scripts is disabled by hand (owner) |

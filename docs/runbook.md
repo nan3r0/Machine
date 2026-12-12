@@ -139,3 +139,15 @@ The repo is public, and `open-pr` pushes the `scripts/<date>` branch before you 
 1. If the pull request is not merged, close it and delete its branch. Its sources are not used on `main`, so the next Workflow A run can pick them again.
 2. If it is merged, delete the file by a pull request to `main` (previous section).
 3. To remove the image from history, ask GitHub Support to purge it (owner to confirm the request form). Nothing in the repo can do this.
+
+## 9. Give approved scripts a toon spec (respec)
+
+Approved scripts written before the toon port have no cast. Dispatching `weekly-scripts` with the `respec` input gives up to 4 of them a spec, in name order, and opens a `respec/<day>-<run id>` pull request for you to read. It spends the writer's quota and Flux like a normal run.
+
+1. Dispatch on a Monday, Thursday or Sunday (UTC). The workflow refuses Wednesday and Saturday, and section 5 step 4 keeps the writer's other days free of hand runs.
+2. Merge or close the previous respec pull request first. A run only sees scripts on `main`, so a second dispatch before the merge picks the same scripts and spends the same calls.
+3. In Actions, open `weekly-scripts`, choose Run workflow on `main`, tick `respec` and run it.
+4. In the pull request, read each script's cast and its `Spec:` line. Check the `Text:` lines like the narration (section 5, step 6). Merging the pull request approves the scripts and their sprites.
+5. Repeat from step 1 until a run ends red with "0 scripts respecced" in the generate job log. That red run means nothing is left, and it is expected.
+
+A script that fails every time keeps its place in name order, so a run can stop on the same four scripts. If the log shows the same scripts left as they were on two runs, read the reasons in the log before dispatching again.

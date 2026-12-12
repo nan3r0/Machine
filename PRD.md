@@ -126,7 +126,7 @@ Goal: every video shows the recurring host, flat parallax sets and, where the sc
 
 **R21. Writer and PR body.**
 - R21.1 The writer picks each scene's visual in the same single Gemini call; a broken visual falls back in code with no retry.
-- R21.2 (Phase 3c) The PR body shows each scene's camera and motion ("Shot:"), overlay ("Overlay:") and diagram with its items ("Diagram:") as same-line code spans and stays under `PR_BODY_MAX_CHARS` at every cap (R21c.4, R21d.3).
+- R21.2 (Phase 3c) [Painted and diagram scripts only; R23.4 covers toon scripts, 2026-12-12.] The PR body shows each scene's camera and motion ("Shot:"), overlay ("Overlay:") and diagram with its items ("Diagram:") as same-line code spans and stays under `PR_BODY_MAX_CHARS` at every cap (R21c.4, R21d.3).
 - R21.3 An item label or value that the scene's cited facts do not back is flagged and the scene becomes a story scene keeping its set (D4).
 
 **R22. Manual milestones.**
@@ -144,10 +144,10 @@ Rows locked by p3c-contracts-script (2026-12-01). Diagram videos ("chart" and "s
 - R19c.3 Overlay values: counter is digits with optional thousands commas and decimals, an optional leading `$` and an optional unit of up to `OVERLAY_UNIT_MAX_CHARS` letters; timer is whole seconds from 1 to `OVERLAY_TIMER_MAX_S` (shown as m:ss); percent is an integer 0 to 100 followed by `%`. Label at most `VISUAL_LABEL_MAX_CHARS`, value at most `VISUAL_VALUE_MAX_CHARS`. Prompts, labels and values pass the published-field text rules.
 
 **R21c. Writer and PR body.**
-- R21c.1 The writer asks for image prompts, camera, motion and an overlay in the same single Gemini call, as flat per-scene fields with no anyOf. A broken field is dropped in code with no retry; prompts and overlays past the caps are dropped in scene order. A "chart" or "steps" script keeps none of them.
-- R21c.2 The writer prompt asks for one continuous journey through the story's places with a recurring setting and palette, no recurring character, no named or real person, no text or signs, people only as distant silhouettes, and clear space in the upper third for an overlay's number. The style prefix is added by flux_cf.
+- R21c.1 [Superseded by R23.4, 2026-12-12: the writer no longer asks for these fields. The batch's checks for scripts with no cast stay until p3g-retire.] The writer asks for image prompts, camera, motion and an overlay in the same single Gemini call, as flat per-scene fields with no anyOf. A broken field is dropped in code with no retry; prompts and overlays past the caps are dropped in scene order. A "chart" or "steps" script keeps none of them.
+- R21c.2 [Superseded by R23.4, 2026-12-12: the writer prompt no longer asks for this.] The writer prompt asks for one continuous journey through the story's places with a recurring setting and palette, no recurring character, no named or real person, no text or signs, people only as distant silhouettes, and clear space in the upper third for an overlay's number. The style prefix is added by flux_cf.
 - R21c.3 Value matching: an overlay's label and value go through the exact check unchanged against the scene's cited facts, so "3219" matches "3,219" and "95%" matches "95 percent". A miss is a Flag and the overlay is dropped; the scene keeps its picture.
-- R21c.4 A painted script with fewer than `IMAGES_PER_VIDEO[0]` prompts gets a Flag. The PR body shows each scene's camera, motion and overlay as same-line code spans and stays under `PR_BODY_MAX_CHARS` at every cap. Image prompt text is not in the body; it is in the committed queue JSON in the same PR.
+- R21c.4 [Painted scripts only; R23.4 covers toon scripts, 2026-12-12.] A painted script with fewer than `IMAGES_PER_VIDEO[0]` prompts gets a Flag. The PR body shows each scene's camera, motion and overlay as same-line code spans and stays under `PR_BODY_MAX_CHARS` at every cap. Image prompt text is not in the body; it is in the committed queue JSON in the same PR.
 
 ### Phase 3c: diagram scenes (script side)
 
@@ -160,9 +160,9 @@ Rows locked by p3c-contracts-diagram-script (2026-12-01), after owner gate G6.
 - R19d.4 (2026-12-03, threat model P3c-1) Every scene's `on_screen_text`, any template, is at most `ON_SCREEN_TEXT_MAX_CHARS` (40) characters, and the writer is asked for that.
 
 **R21d. Writer and PR body.**
-- R21d.1 The writer asks for a flat per-scene `diagram` enum (with "none") and an `items` array (at most 4 label and value strings) in the same single Gemini call. A chart or steps script is asked for diagrams built from the numbers in each scene's cited facts, with labels in sentence case; a story or map script is asked for image prompts. A broken diagram is dropped in code with no retry; diagrams past the text cap are dropped in scene order.
+- R21d.1 [Superseded by R23.4, 2026-12-12: the writer no longer asks for these fields.] The writer asks for a flat per-scene `diagram` enum (with "none") and an `items` array (at most 4 label and value strings) in the same single Gemini call. A chart or steps script is asked for diagrams built from the numbers in each scene's cited facts, with labels in sentence case; a story or map script is asked for image prompts. A broken diagram is dropped in code with no retry; diagrams past the text cap are dropped in scene order.
 - R21d.2 The batch runs the exact check on every label and value against the scene's cited facts. A miss drops the scene's diagram, except a value miss on a steps diagram, which drops only that diagram's values. Every number of a scene's `on_screen_text` is checked against the same facts (2026-12-03); a miss keeps the text and is named in the flag. All misses of a script make one Flag. A diagram script without diagrams is not flagged (it falls back to the flat sets).
-- R21d.3 The PR body shows each scene's kind and items as code spans, and each non-blank `on_screen_text` of a diagram script as a "Text:" code span (2026-12-03), and stays under `PR_BODY_MAX_CHARS` with 7 diagram scripts at every cap.
+- R21d.3 [Diagram scripts only; R23.4 covers toon scripts, 2026-12-12.] The PR body shows each scene's kind and items as code spans, and each non-blank `on_screen_text` of a diagram script as a "Text:" code span (2026-12-03), and stays under `PR_BODY_MAX_CHARS` with 7 diagram scripts at every cap.
 
 ### Phase 3c: diagram scenes (render side)
 
@@ -183,7 +183,7 @@ Rows locked by p3g-contracts-spec (2026-12-09), plan `.harness/handoffs/p3g-toon
 - R23.2 Validate refuses a member outside the cast, a cue that is not a word of its scene's narration (the hook for scene 1, the loop line for the last scene), a place not in `assets/geo/world.json`, and anything past the toon caps in constants.py.
 - R23.3 Paint draws one sprite per cast member, `<script id>/<cast id>.jpg`, with `SPRITE_STYLE_PREFIX`; sprites and paintings share the per-batch Flux cap; the paint report appended to the PR body is capped at `PAINT_REPORT_MAX_CHARS`. Workflow A's open-pr accepts sprite names for a script the PR adds.
 - R23.4 The writer asks for the cast and the toon fields in the same single Gemini call and cleans bad parts in code, never with another call. The batch runs the exact check on counter, grid and headline numbers and matches a locate place in a cited fact; a miss drops that part with one flag per scene. The PR body shows the cast and one spec line per scene and stays under `PR_BODY_MAX_CHARS` with 4 scripts at every cap.
-- R23.5 A `respec` dispatch of Workflow A gives at most `SCRIPTS_PER_BATCH` approved painted scripts a toon spec (sample-65s and any script with a cast are skipped), changing nothing but `cast` and scene `visual.data`, and opens a `respec/` PR with their sprites. A second run on a merged first touches only what it changes.
+- R23.5 A `respec` dispatch of Workflow A gives at most `SCRIPTS_PER_BATCH` approved scripts with no cast a toon spec, in name order (sample-65s is skipped), changing nothing but `cast` and scene `visual.data`, and opens a `respec/<day>-<run id>` PR with their sprites. It is refused on Wednesday and Saturday UTC, and a run that respecs nothing fails. A second run on a merged first touches only what it changes. (2026-12-12: "painted" removed; a script with no cast is respecced whatever its template.)
 
 ### Phase 4: publishing (YouTube first)
 
