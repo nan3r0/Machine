@@ -5,9 +5,8 @@ Fix the writer length bug: a per-scene budget that carries the floor, a retry th
 rejection, and a 60 minute generate job.
 
 ## Status
-partial. Code is complete and `test_writer_retry.py` passes. One older locked test cannot pass with
-the new contract: see `CONTRACT_CHANGE.md`. CI will be red until the Architect rules on it.
-Session rotated at 76% context. A fresh implementer session has nothing to build until that ruling.
+done. The one older locked test was fixed under `p3g-writer-retry-tests` (PR #349), main is merged
+in and `CONTRACT_CHANGE.md` is removed. Gate 1 is green locally; CI runs on the PR.
 
 ## What changed (and why)
 - `pipeline/script/generate.py`: the prompt asks for `TARGET_SCENES` scenes of `SCENE_WORDS` words
@@ -33,8 +32,7 @@ Session rotated at 76% context. A fresh implementer session has nothing to build
 - No weekly-scripts or respec dispatch until both p3g-writer-retry and p3g-respec-guard merge.
 
 ## Next step
-Architect rules on `CONTRACT_CHANGE.md`, on a `plan/p3g-writer-retry-tests` branch merged to main
-first; then merge main into this branch. Then Gate 1, Gate 2 and the security review (workflow).
+Gate 3: PR, CI and owner merge.
 
 ## Docs
 - Applied here: the `batch` module and `run` docstrings; this handoff.
@@ -51,3 +49,5 @@ first; then merge main into this branch. Then Gate 1, Gate 2 and the security re
 - `ruff check` on the two changed files, `mypy --strict pipeline/` (36 files) and
   `python tests/docs_check.py`: clean.
 - Not run: `.harness/tests`, bandit, semgrep, actionlint (CI).
+- After merging main (orchestrator): `pytest` 2596 passed, 183 skipped; `.harness/tests` 90 passed;
+  ruff, `mypy --strict pipeline/`, docs check and scope check clean.
