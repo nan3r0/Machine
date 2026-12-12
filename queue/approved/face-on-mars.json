@@ -11,9 +11,39 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Wide shot of a desolate red Martian desert in Cydonia, bleak orange dunes beneath an ochre haze, long dramatic shadows cast across rocky plateaus.",
-          "camera": "push_in",
-          "motion": "dust"
+          "ground": "cracked",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "viking-orbiter",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "face-mesa",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "NASA",
+              "camera": "wide",
+              "subject": "viking-orbiter",
+              "motion": "drift",
+              "frame": "fact"
+            },
+            {
+              "cue": "Cydonia",
+              "camera": "detail",
+              "subject": "face-mesa",
+              "motion": "appear",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
         }
       },
       "source_fact_ids": [
@@ -26,9 +56,33 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Closer to the same red Martian desert, a massive solitary mesa rises abruptly from the dusty plains, cast in harsh low-angle sunlight, empty open sky filling the upper third of the picture",
-          "camera": "pan_left",
-          "motion": "dust"
+          "ground": "cracked",
+          "particles": "wind",
+          "members": [
+            {
+              "id": "rock-mound",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "illusion",
+              "camera": "wide",
+              "subject": "rock-mound",
+              "motion": "pulse",
+              "frame": "fact"
+            },
+            {
+              "cue": "shadows",
+              "camera": "detail",
+              "subject": "rock-mound",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
         }
       },
       "source_fact_ids": [
@@ -42,8 +96,42 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Closer to the same solitary mesa, now illuminated under steep direct sunlight, jagged ridges and shadows uncannily outlining eyes and a mouth.",
-          "camera": "still"
+          "ground": "cracked",
+          "particles": "none",
+          "members": [
+            {
+              "id": "face-mesa",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "sun-rays",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "Thirty-five",
+              "camera": "wide",
+              "subject": "sun-rays",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "mouth",
+              "camera": "detail",
+              "subject": "face-mesa",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "35",
+          "counter_label": "orbits later",
+          "counter_cue": "Thirty-five"
         }
       },
       "source_fact_ids": [
@@ -56,9 +144,33 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Further down on the same solitary mesa, grain and pixelation creeping over the eroded ridges of dark stone and reddish dust, eerie silence.",
-          "camera": "push_in",
-          "motion": "dust"
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "alien-monument",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "hands",
+              "camera": "wide",
+              "subject": "alien-monument",
+              "motion": "rise",
+              "frame": "theory"
+            },
+            {
+              "cue": "monument",
+              "camera": "detail",
+              "subject": "alien-monument",
+              "motion": "still",
+              "frame": "theory"
+            }
+          ],
+          "counter_kind": "none"
         }
       },
       "source_fact_ids": [
@@ -71,13 +183,42 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Back up at the same solitary mesa from orbital altitude, faint metallic probe drifting silently overhead across the vast rusty plains, empty open sky filling the upper third of the picture",
-          "camera": "pan_right",
-          "overlay": {
-            "kind": "counter",
-            "label": "Pixel resolution m",
-            "value": "50"
-          }
+          "ground": "flat",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "pixel-grid",
+              "place": "horizon",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "modern-orbiter",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "blurred",
+              "camera": "detail",
+              "subject": "pixel-grid",
+              "motion": "spread",
+              "frame": "fact"
+            },
+            {
+              "cue": "orbiters",
+              "camera": "wide",
+              "subject": "modern-orbiter",
+              "motion": "drift",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "50",
+          "counter_label": "meters per pixel",
+          "counter_cue": "fifty"
         }
       },
       "source_fact_ids": [
@@ -91,9 +232,33 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Down on the same solitary mesa in ultra crisp detail, revealing fractured natural bedrock, crumbling ravines, and wind-sculpted sand ripples without any human form.",
-          "camera": "push_in",
-          "motion": "dust"
+          "ground": "cracked",
+          "particles": "none",
+          "members": [
+            {
+              "id": "natural-hill",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "crystal-clear",
+              "camera": "wide",
+              "subject": "natural-hill",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "crumbling",
+              "camera": "detail",
+              "subject": "natural-hill",
+              "motion": "crack",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
         }
       },
       "source_fact_ids": [
@@ -107,8 +272,46 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Back up at the same red Martian desert, pulling high into the freezing Martian void as shadows slowly swallow the distant geological mound.",
-          "camera": "still"
+          "ground": "flat",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "natural-hill",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "face-mesa",
+              "place": "horizon",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "illusion",
+              "camera": "wide",
+              "subject": "face-mesa",
+              "motion": "pulse",
+              "frame": "fact"
+            },
+            {
+              "cue": "stone",
+              "camera": "detail",
+              "subject": "natural-hill",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "started",
+              "camera": "pull_out",
+              "subject": "face-mesa",
+              "motion": "drift",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
         }
       },
       "source_fact_ids": [
@@ -133,5 +336,39 @@
     "instagram",
     "tiktok"
   ],
-  "publish_after": "2026-12-09"
+  "publish_after": "2026-12-09",
+  "cast": [
+    {
+      "id": "viking-orbiter",
+      "prompt": "Space probe with solar panels and dish antenna orbiting above a planet"
+    },
+    {
+      "id": "face-mesa",
+      "prompt": "Martian mesa shaped like a human face with carved features and shadowy hollows"
+    },
+    {
+      "id": "rock-mound",
+      "prompt": "Elongated Martian rocky mound casting long jagged shadows"
+    },
+    {
+      "id": "sun-rays",
+      "prompt": "Angle of sharp geometric sunbeams hitting an arid surface"
+    },
+    {
+      "id": "alien-monument",
+      "prompt": "Symmetrical monumental stone face carved by ancient beings"
+    },
+    {
+      "id": "pixel-grid",
+      "prompt": "Low resolution pixelated sensor grid overlaying terrain"
+    },
+    {
+      "id": "modern-orbiter",
+      "prompt": "Modern sleek reconnaissance satellite with high resolution telescope optics"
+    },
+    {
+      "id": "natural-hill",
+      "prompt": "Eroded natural rocky plateau with gullies and weathered ridges"
+    }
+  ]
 }

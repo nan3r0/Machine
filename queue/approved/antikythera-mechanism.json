@@ -11,9 +11,42 @@
       "visual": {
         "type": "story",
         "data": {
-          "camera": "push_in",
-          "motion": "bubbles",
-          "image": "Closer to the same examination room table, glowing cross-sectional scans reveal concentric bronze cogwheels buried inside the stone. Eerie blue light and dim shadows across ancient metal edges. Empty open sky filling the upper third of the picture"
+          "ground": "water",
+          "particles": "bubbles",
+          "members": [
+            {
+              "id": "shipwreck",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "diver",
+              "place": "in_water",
+              "count": 2,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "divers",
+              "camera": "wide",
+              "subject": "diver",
+              "motion": "drift",
+              "frame": "fact"
+            },
+            {
+              "cue": "seabed",
+              "camera": "pull_out",
+              "subject": "shipwreck",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "1901",
+          "counter_label": "wreckage retrieved",
+          "counter_cue": "nineteen"
         }
       },
       "source_fact_ids": [
@@ -27,8 +60,36 @@
       "visual": {
         "type": "story",
         "data": {
-          "camera": "still",
-          "motion": "dust"
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "crusted-lump",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "ruins",
+              "camera": "detail",
+              "subject": "crusted-lump",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "rock",
+              "camera": "wide",
+              "subject": "crusted-lump",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "205",
+          "counter_label": "BC estimated start",
+          "counter_cue": "two"
         }
       },
       "source_fact_ids": [
@@ -41,8 +102,42 @@
       "visual": {
         "type": "story",
         "data": {
-          "camera": "pan_left",
-          "motion": "dust"
+          "ground": "flat",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "crusted-lump",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "magnifier",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "silence",
+              "camera": "wide",
+              "subject": "crusted-lump",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "historian",
+              "camera": "detail",
+              "subject": "magnifier",
+              "motion": "slide",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "1951",
+          "counter_label": "investigation began",
+          "counter_cue": "nineteen"
         }
       },
       "source_fact_ids": [
@@ -55,7 +150,39 @@
       "visual": {
         "type": "story",
         "data": {
-          "camera": "push_in"
+          "ground": "none",
+          "particles": "none",
+          "members": [
+            {
+              "id": "crusted-lump",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "xray-beam",
+              "place": "sky",
+              "count": 2,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "calcified",
+              "camera": "detail",
+              "subject": "crusted-lump",
+              "motion": "pulse",
+              "frame": "fact"
+            },
+            {
+              "cue": "scanning",
+              "camera": "wide",
+              "subject": "xray-beam",
+              "motion": "fall",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
         }
       },
       "source_fact_ids": [
@@ -68,12 +195,39 @@
       "visual": {
         "type": "story",
         "data": {
-          "camera": "still",
-          "overlay": {
-            "kind": "counter",
-            "label": "Bronze gears visible",
-            "value": "30"
-          }
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "bronze-gear",
+              "place": "ground",
+              "count": 30,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "thirty",
+              "camera": "detail",
+              "subject": "bronze-gear",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "wheels",
+              "camera": "pull_out",
+              "subject": "bronze-gear",
+              "motion": "pulse",
+              "frame": "theory"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "30",
+          "counter_label": "gears visible",
+          "counter_cue": "thirty",
+          "grid_rows": 5,
+          "grid_cols": 7,
+          "grid_fill": 30
         }
       },
       "source_fact_ids": [
@@ -86,9 +240,39 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Down on the same mechanical artifact, exposed brass teeth and interlocking astronomical dials reflect warm amber lamplight. The atmosphere is quiet, haunting, and scholarly, surrounded by dark shadow.",
-          "camera": "pan_right",
-          "motion": "dust"
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "rear-dial",
+              "place": "horizon",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "bronze-gear",
+              "place": "ground",
+              "count": 6,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "computer",
+              "camera": "wide",
+              "subject": "bronze-gear",
+              "motion": "pulse",
+              "frame": "fact"
+            },
+            {
+              "cue": "Games",
+              "camera": "detail",
+              "subject": "rear-dial",
+              "motion": "slide",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
         }
       },
       "source_fact_ids": [
@@ -102,8 +286,36 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Further down in the same dimly lit archive, a complete bronze reconstruction of the intricate calculating mechanism gleams silently under a solitary overhead light, framed by vast darkness.",
-          "camera": "push_in"
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "mechanism-model",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "reconstruction",
+              "camera": "wide",
+              "subject": "mechanism-model",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "assembled",
+              "camera": "detail",
+              "subject": "mechanism-model",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "2021",
+          "counter_label": "reconstruction published",
+          "counter_cue": "2021"
         }
       },
       "source_fact_ids": [
@@ -126,5 +338,39 @@
     "instagram",
     "tiktok"
   ],
-  "publish_after": "2026-12-08"
+  "publish_after": "2026-12-08",
+  "cast": [
+    {
+      "id": "diver",
+      "prompt": "Vintage deep sea diver in classic brass helmet and diving suit floating underwater."
+    },
+    {
+      "id": "shipwreck",
+      "prompt": "Ancient wooden shipwreck hull resting tilted on ocean floor."
+    },
+    {
+      "id": "crusted-lump",
+      "prompt": "Heavily corroded calcified lump of rock with embedded metallic bronze shapes."
+    },
+    {
+      "id": "magnifier",
+      "prompt": "Vintage desk magnifying glass resting beside handwritten research notes."
+    },
+    {
+      "id": "xray-beam",
+      "prompt": "Luminescent geometric cross-sectional tomography scan beams slicing through matter."
+    },
+    {
+      "id": "bronze-gear",
+      "prompt": "Intricate ancient bronze gear with triangular teeth and spoke cutouts."
+    },
+    {
+      "id": "rear-dial",
+      "prompt": "Engraved ancient bronze astronomical dial with concentric circular tracks."
+    },
+    {
+      "id": "mechanism-model",
+      "prompt": "Complete reconstructed mechanical device with interlocking gear trains in wooden frame."
+    }
+  ]
 }

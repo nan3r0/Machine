@@ -11,9 +11,37 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "A desolate expanse in Taylor Valley Antarctica with pale rocky ground, surrounded by towering icy ridges under a pale overcast sky. Distant shadows stretch across cold gravel. Atmospheric dim lighting.",
-          "camera": "pan_right",
-          "motion": "fog"
+          "ground": "cracked",
+          "particles": "wind",
+          "members": [
+            {
+              "id": "glacier-valley",
+              "place": "horizon",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "glacier",
+              "camera": "wide",
+              "subject": "glacier-valley",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "silence",
+              "camera": "wide",
+              "subject": "glacier-valley",
+              "motion": "drift",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none",
+          "locate": {
+            "place": "Antarctica",
+            "cue": "Antarctica"
+          }
         }
       },
       "source_fact_ids": [
@@ -26,9 +54,39 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Closer to the same desolate expanse, a massive white glacier face looms ahead. A vivid rust-red saltwater plume seeps down the glacier snout onto a frozen lake below, cutting through stark white ice.",
-          "camera": "push_in",
-          "motion": "snow"
+          "ground": "ice",
+          "particles": "none",
+          "members": [
+            {
+              "id": "glacier-tongue",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "blood-plume",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "tongue",
+              "camera": "wide",
+              "subject": "glacier-tongue",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "creeps",
+              "camera": "detail",
+              "subject": "blood-plume",
+              "motion": "spread",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
         }
       },
       "source_fact_ids": [
@@ -41,14 +99,42 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Down on the same glacier edge, the deep red deposit pools over cracked white ice, showing intricate rust-colored veins under heavy gray polar clouds. Distant tiny silhouette of an explorer on the far ridge.",
-          "camera": "still",
-          "motion": "snow",
-          "overlay": {
-            "kind": "counter",
-            "label": "Discovered",
-            "value": "1911"
-          }
+          "ground": "ice",
+          "particles": "snow",
+          "members": [
+            {
+              "id": "early-explorer",
+              "place": "ground",
+              "count": 2,
+              "accent": true
+            },
+            {
+              "id": "red-algae",
+              "place": "ground",
+              "count": 5,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "explorers",
+              "camera": "wide",
+              "subject": "early-explorer",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "blamed",
+              "camera": "detail",
+              "subject": "red-algae",
+              "motion": "pulse",
+              "frame": "theory"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "1911",
+          "counter_label": "year found",
+          "counter_cue": "nineteen"
         }
       },
       "source_fact_ids": [
@@ -62,8 +148,33 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Closer to the same rust-colored pool, macro view of dark liquid oozing between sheer slabs of glacial ice, cold ambient light catching frozen droplets.",
-          "camera": "push_in"
+          "ground": "ice",
+          "particles": "none",
+          "members": [
+            {
+              "id": "red-algae",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "wrong",
+              "camera": "detail",
+              "subject": "red-algae",
+              "motion": "shake",
+              "frame": "fact"
+            },
+            {
+              "cue": "crushing",
+              "camera": "pull_out",
+              "subject": "red-algae",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
         }
       },
       "source_fact_ids": [
@@ -76,9 +187,33 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Further down in the same glacial cavern beneath Taylor Glacier, walls of ancient compressed blue ice surround an eerie dark pocket of hyper-saline liquid, dim subterranean twilight.",
-          "camera": "pan_left",
-          "motion": "fog"
+          "ground": "ice",
+          "particles": "bubbles",
+          "members": [
+            {
+              "id": "subglacial-pocket",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "locked",
+              "camera": "detail",
+              "subject": "subglacial-pocket",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "rests",
+              "camera": "pull_out",
+              "subject": "subglacial-pocket",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
         }
       },
       "source_fact_ids": [
@@ -91,8 +226,33 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Closer to the same icy fissure inside the glacier, clear liquid heavily saturated with minerals seep upward through a narrow crevasse in deep blue ice.",
-          "camera": "push_in"
+          "ground": "ice",
+          "particles": "none",
+          "members": [
+            {
+              "id": "rising-brine",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "iron",
+              "camera": "detail",
+              "subject": "rising-brine",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "forces",
+              "camera": "follow",
+              "subject": "rising-brine",
+              "motion": "rise",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
         }
       },
       "source_fact_ids": [
@@ -106,9 +266,46 @@
       "visual": {
         "type": "story",
         "data": {
-          "image": "Back up at the same glacier face outside, the liquid hits surface air, turning instantly into a stark red flow across the blinding white snowfield under an empty open sky filling the upper third of the picture.",
-          "camera": "still",
-          "motion": "snow"
+          "ground": "ice",
+          "particles": "wind",
+          "members": [
+            {
+              "id": "glacier-tongue",
+              "place": "horizon",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "oxidized-stain",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "touches",
+              "camera": "detail",
+              "subject": "oxidized-stain",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "rusts",
+              "camera": "detail",
+              "subject": "oxidized-stain",
+              "motion": "spread",
+              "frame": "fact"
+            },
+            {
+              "cue": "frozen",
+              "camera": "pull_out",
+              "subject": "glacier-tongue",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
         }
       },
       "source_fact_ids": [
@@ -133,5 +330,39 @@
     "instagram",
     "tiktok"
   ],
-  "publish_after": "2026-12-10"
+  "publish_after": "2026-12-10",
+  "cast": [
+    {
+      "id": "glacier-valley",
+      "prompt": "wide glacial valley surrounded by barren rocky slopes and desolate polar ground"
+    },
+    {
+      "id": "glacier-tongue",
+      "prompt": "massive glacier snout terminating abruptly over a frozen lake surface"
+    },
+    {
+      "id": "blood-plume",
+      "prompt": "dark reddish liquid plume spreading slowly across white ice crust"
+    },
+    {
+      "id": "early-explorer",
+      "prompt": "vintage polar explorer bundled in heavy parka inspecting ice"
+    },
+    {
+      "id": "red-algae",
+      "prompt": "microscopic red algae cells floating in droplets"
+    },
+    {
+      "id": "subglacial-pocket",
+      "prompt": "cross section of ancient saline water pocket locked beneath dense ice sheets"
+    },
+    {
+      "id": "rising-brine",
+      "prompt": "vertical stream of mineral brine forcing upward through narrow ice fissures"
+    },
+    {
+      "id": "oxidized-stain",
+      "prompt": "deep crimson iron oxide staining across an exposed glacier wall"
+    }
+  ]
 }
