@@ -661,3 +661,11 @@ How it was caught: the owner's run log, read after the batch finished; the orche
 Fix: not built yet. The owner is deciding whether per-scene word budgets go into p3g-writer.
 Rule going forward: the writer prompt states a word budget for each scene that adds up to the minimum, and a retry changes the prompt (the budget or the failing reason), never sends the same prompt again.
 Test added: none yet; the p3g-writer task owes a regression test that fails on the current prompt.
+
+### 2026-12-12: writer-filled toon specs passed validate but showed empty shots
+What happened: the gen-check ran the four respec'd scripts through the spike renderer. 4 of 30 sprites failed the key, and many detail and pull-out shots showed no subject.
+Why it happened (root cause, not symptom): validate checks that a cue is spoken, not beat order or camera sense, and no key check runs before approval.
+How it was caught: the p3g-gen-check preview frames and key reports, before the renderer port.
+Fix: not built yet. Waits for the owner's T8 decision.
+Rule going forward: each spike check that guards meaning (beat order, camera on a moving subject, subject in frame) gets a validate check, and sprites are keyed in the scripts PR.
+Test added: none yet; the wave 6 tasks owe them.
