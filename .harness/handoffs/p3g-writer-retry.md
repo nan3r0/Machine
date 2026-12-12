@@ -7,6 +7,7 @@ rejection, and a 60 minute generate job.
 ## Status
 partial. Code is complete and `test_writer_retry.py` passes. One older locked test cannot pass with
 the new contract: see `CONTRACT_CHANGE.md`. CI will be red until the Architect rules on it.
+Session rotated at 76% context. A fresh implementer session has nothing to build until that ruling.
 
 ## What changed (and why)
 - `pipeline/script/generate.py`: the prompt asks for `TARGET_SCENES` scenes of `SCENE_WORDS` words
