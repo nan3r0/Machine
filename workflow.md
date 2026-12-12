@@ -436,3 +436,4 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3g-writer | done (PR #339) | writer returns `cast` and flat toon fields per scene in one call, with the per-scene budget (`TARGET_SCENES` 7, 115 scene words). The weekly length bug is NOT fixed: weekly-scripts run 48794407872 left out all four scripts, and the batch's second attempt still resends the same prompt (backlog) |
 | p3g-batch | done (PR #340) | exact check of toon counter, grid, locate and headline numbers; PR body shows the cast and one `Spec:` line per scene |
 | p3g-respec | done (PR #342; scripts PR #343, 2026-12-12) | `respec` dispatch gives up to 4 approved scripts with no cast a toon spec; refused on Wednesday and Saturday UTC; a run that respecs nothing ends red (expected). weekly-scripts is disabled by hand (owner) |
+| p3g-gen-check | done | handoff `.harness/handoffs/p3g-gen-check.md`; T8 waits for the owner |
