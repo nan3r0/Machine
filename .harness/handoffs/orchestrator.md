@@ -27,24 +27,18 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
 ## State (2026-12-12, 53rd session, replaces all earlier State blocks)
-- Phases 1 and 2 closed. Phase 3 open. Owner goal: Phase 6 standalone long-form videos (docs/longform-goal, needs push and PR if not done). The owner will not go live until they have watched videos and are satisfied.
-- **Phase 3g toon port is the go-live blocker** (plan `.harness/handoffs/p3g-toon-port-plan.md`). Waves 1 to 5 done, including p3g-gen-check. **Owner gate T8 is open**: handoff `p3g-gen-check.md` recommends no-go on a pure parity port; go only with its writer, validate and renderer rules. On go, a fresh Architect writes the wave 6 contracts.
-- Close-out for wave 5 and gen-check is on `docs/p3g-wave5-closeout` (PR #345). It includes the gen-check handoff.
-- Keep worktree `.claude/worktrees/gen-check` until T8 is decided: its gitignored `out/spike/` holds the only frames and contact sheets.
-- Writer length plan needs the owner's go-ahead. Fix with it: the respec weekday guard allows Tuesday and Friday UTC, which share a Pacific quota day with a scheduled run.
-- **Writer length bug is NOT fixed.** weekly-scripts run 48794407872 (2026-12-11, with the per-scene budget) again left out all four scripts (80 to 129 words, minimum 137), and attempt 2 resends the same prompt. `weekly-scripts` is disabled by hand; do not re-enable until a fix lands (ideas: feed the failure reason to the retry, a separate narration call, more thinking). Gemini 503s and one 120 s timeout also showed.
-- Respec PR #343 merged 2026-12-12. Flux was last used 2026-12-11; next allowed UTC day is Sunday (never Wednesday or Saturday).
-- **Toon preview:** throwaway branch `preview/toon-clever-hans` (spike renderer e2c22e7, no secrets, never open a PR from it, CI runs on PRs); run 48868399620; mp4 in the owner's Downloads folder. Hand edits to the writer's spec: scene 3 counter dropped, scene 4 horse bob and fact frames, three cameras to detail. Owner decisions 2026-12-11 (memory `toon-preview-feedback`) for the renderer and writer contracts: add a tap motion and a hoof knock sound (sound design leaves the backlog for this); no orange on characters, only on objects; no slide wedge. Also: weak sprite prompts, black edge strip on camera moves, empty gap under the headline.
-- Later note from visual QA: a cast prompt naming a green subject would key out against the green background; handle it in the key-check wave.
+- Phases 1 and 2 closed. Phase 3 open. The owner will not go live until they have watched videos and are satisfied.
+- **Writer length fix merged:** p3g-writer-retry (PR #350), with p3g-writer-retry-contracts (PR #347), p3g-respec-guard (PR #348) and p3g-writer-retry-tests (PR #349). Close-out docs are in worktree `closeout-writer-retry`, not yet committed.
+- **Test run 49035646345 (2026-12-12) missed the pass mark:** 2 of 4 written, 9 requests. blc1 and hubble-mirror reached 134 words (minimum 137) on the retry; first answers 114 to 124. Proposed next: SCENE_WORDS 20 to 23 (waiting on the owner), option D of the retry plan if that still falls short. Scripts PR #351 (mechanical-turk, perytons) awaits the owner.
+- Next after the result: p3g-spec-rules-contracts (task 4 of `.harness/handoffs/p3g-writer-retry-plan.md`).
+- **T8 decided go (2026-12-12):** build with the plan's writer, validate and renderer rules and the M3 pass bar (`p3g-writer-retry-plan.md`, "T8 decision folded in"; `p3g-toon-port-plan.md`).
+- Keep worktree `.claude/worktrees/gen-check` until M3: its gitignored `out/spike/` holds the only frames and contact sheets.
 - Owner feedback 2026-12-09 (binding for the port, memory `toon-style-not-template`): toon is an art style, not the Bloop template; every shot shows what its line says.
-- Spike archive: tag `archive/p3d-toon` at e2c22e7; read spike code by SHA. Never push a ref named spike/p3d-toon. A toon one-off needs owner approval and the CSO rules (Flux at most once per UTC day, never Wednesday or Saturday UTC).
+- Toon preview branch `preview/toon-clever-hans` is throwaway: never open a PR from it. Spike archive: tag `archive/p3d-toon`; never push a ref named spike/p3d-toon. A toon one-off needs owner approval and the CSO rules (Flux at most once per UTC day, never Wednesday or Saturday UTC).
+- Go-live (R17) waits for p3g-wire, owner check M3 and a green toon render.yml on main. `daily-publish` stays disabled until after R17. Do NOT revoke shorts-uploader at Third-party access. Ask the owner to confirm the `main` and `ledger` rulesets so the CSO can close P1-2.
 - Owner's agent deny rules are an uncommitted diff in the main checkout's `.claude/settings.json`. Never touch that file.
-- Owner did 2026-12-08: agent deny rules; main ruleset has "require up to date" off. Ask the owner to confirm the `main` and `ledger` rulesets so the CSO can close P1-2.
-- Go-live (R17) waits for p3g-wire, owner check M3 and a green toon render.yml on main. YouTube token fresh (2026-12-07). Do NOT revoke shorts-uploader at Third-party access. `daily-publish` stays disabled until after R17.
-- TikTok: posting by hand until Phase 7; owner approves the Phase 7 plan, then p7-cso-design.
-- Backlog: sound design; account label (after the port); CSO P3c-4 optional; runbook section 8 Cloudflare placeholders.
 - I cannot run `gh workflow run` or `git push`; the owner types `!cmd` with no space before `!`; give pushes with `git -C "<absolute worktree path>"`.
-- Process notes: Architect sessions rotate often on big test files, so ask for small turns. Locked-test fixes go to the Architect on `plan/<id>`; keep review round files out of task diffs (scope check fails). Check pushes happened before the owner merges (#330 merged without its fix).
+- Process notes: Architect sessions rotate often on big test files, so ask for small turns. Locked-test fixes go to the Architect on `plan/<id>`; keep review round files out of task diffs (scope check fails).
 
 ## Open items
 Owner:
