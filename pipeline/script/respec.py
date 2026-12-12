@@ -9,7 +9,7 @@ text or the key.
 import argparse
 import logging
 from collections.abc import Mapping
-from datetime import date, datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +22,7 @@ log = logging.getLogger(__name__)
 PUBLISHED = frozenset({"sample-65s"})  # already published, and a locked fixture
 
 
-def run(sources_dir: Path, queue_dir: Path, out_dir: Path, run_date: date) -> int:
+def run(sources_dir: Path, queue_dir: Path, out_dir: Path, now: datetime) -> int:
     """Respec up to `SCRIPTS_PER_BATCH` approved scripts that have no cast, in name order: one
     `generate.write_spec` call each, written back in place, plus `out_dir/pr_body.md`.
 
@@ -30,13 +30,13 @@ def run(sources_dir: Path, queue_dir: Path, out_dir: Path, run_date: date) -> in
     listed in the body. A GeminiQuotaError stops the run; scripts already done are kept. Returns 0
     when at least one script was respecced, else 1 with no body.
 
-    `run_date` becomes `now`, a timezone-aware UTC datetime (task p3g-respec-guard). Returns 1 with
-    no call at all when `now` minus either of `constants.GEMINI_QUOTA_LAG_HOURS` falls on a weekday
-    in `constants.RESPEC_BLOCKED_WEEKDAYS`: Gemini's quota day is the Pacific date, so the respec
-    never shares one with a writer run.
+    `now` is a timezone-aware UTC datetime. Returns 1 with no call at all when `now` minus either of
+    `constants.GEMINI_QUOTA_LAG_HOURS` falls on a weekday in `constants.RESPEC_BLOCKED_WEEKDAYS`:
+    Gemini's quota day is the Pacific date, so the respec never shares one with a writer run.
     """
-    if run_date.weekday() in constants.RESPEC_BLOCKED_WEEKDAYS:
-        log.error("the writer runs today, dispatch on another UTC day")
+    if any((now - timedelta(hours=lag)).weekday() in constants.RESPEC_BLOCKED_WEEKDAYS
+           for lag in constants.GEMINI_QUOTA_LAG_HOURS):
+        log.error("this Pacific quota day belongs to the writer, dispatch on another Pacific day")
         return 1
     loaded = sources.load_sources(sources_dir)
     done: list[tuple[Script, SourceFile]] = []
@@ -107,14 +107,14 @@ def _fixed_fields(script: Script) -> dict[str, Any]:
 
 def main(argv: list[str] | None = None) -> int:
     """CLI entry point: parses SOURCES_DIR QUEUE_DIR OUT_DIR and calls `run` with
-    `datetime.now(timezone.utc)` (task p3g-respec-guard)."""
+    `datetime.now(timezone.utc)`."""
     parser = argparse.ArgumentParser(prog="pipeline.script.respec")
     parser.add_argument("sources_dir", type=Path)
     parser.add_argument("queue_dir", type=Path)
     parser.add_argument("out_dir", type=Path)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO)
-    return run(args.sources_dir, args.queue_dir, args.out_dir, datetime.now(timezone.utc).date())
+    return run(args.sources_dir, args.queue_dir, args.out_dir, datetime.now(timezone.utc))
 
 
 if __name__ == "__main__":
