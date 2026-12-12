@@ -42,12 +42,6 @@ from pipeline.script.prompt_data import DATA_END as DATA_END
 from pipeline.script.prompt_data import DATA_START as DATA_START
 from pipeline.script.prompt_data import clean, data_block
 
-# The loop line and the hook take their own share of the target; the scenes split the rest.
-_SCENE_WORDS = (
-    (constants.TARGET_WORDS - constants.HOOK_MAX_WORDS - constants.LOOP_LINE_WORDS)
-    // constants.TARGET_SCENES
-)
-
 _TONE_RULES = (
     "Tone: suspense. Short sentences. Leave a beat before each reveal. Eerie, never graphic."
 )
@@ -56,14 +50,14 @@ _CONTENT_RULES = (
     "No private individuals. Nothing graphic. No URLs in any field."
 )
 _FORMAT_RULES = (
-    f"Format: a video of about 65 seconds. Aim for {constants.TARGET_WORDS} spoken words in total "
+    f"Format: aim for {constants.WRITER_AIM_WORDS} spoken words in total "
     f"(hook, every scene narration and the loop line); the accepted range is {constants.TIKTOK_WORDS[0]} "
     f"to {constants.TIKTOK_WORDS[1]} words. Open with a hook that grabs in the first 2 to 3 seconds. "
     "Add a curiosity reset at about 25 to 30 seconds: a new question or twist that holds attention. "
     "End with a loop line that leads back into the hook. Every scene cites the fact ids it rests on "
     "in source_fact_ids, using only ids from the facts block. Write each scene's on_screen_text in "
     f"sentence case, at most {constants.ON_SCREEN_TEXT_MAX_CHARS} characters. "
-    f"Write {constants.TARGET_SCENES} scenes. Each scene narration is about {_SCENE_WORDS} words "
+    f"Write {constants.TARGET_SCENES} scenes. Each scene narration is about {constants.SCENE_WORDS} words "
     f"and the loop line about {constants.LOOP_LINE_WORDS}."
 )
 _HOOK_RULES = (
@@ -163,7 +157,9 @@ class GenerateError(Exception):
     """The writer's output was still invalid after the allowed calls."""
 
 
-def write_script(source: SourceFile, script_id: str, publish_after: date) -> Script:
+def write_script(
+    source: SourceFile, script_id: str, publish_after: date, problem: str | None = None,
+) -> Script:
     """A new script about `source`, from exactly one call to
     `gemini.generate_json(constants.WRITER_MODEL, prompt, schema)`. The batch owns the retry, so it
     can count every writer call against its budget.
@@ -192,12 +188,18 @@ def write_script(source: SourceFile, script_id: str, publish_after: date) -> Scr
     GenerateError. A hook over the word cap is accepted: the batch flags it. Keys the answer
     should not hold (id, topic, ...) are ignored. GeminiError propagates.
     """
-    prompt = "\n\n".join([
+    parts = [
         "Write a short video script about the topic below.",
         _TONE_RULES, _FORMAT_RULES, _HOOK_RULES, _LOOP_RULES, _SPEC_RULES, _CONTENT_RULES, _DATA_RULE,
         f"Topic: {clean(source.topic)}",
         data_block(f"{fact.id}:{fact.text}" for fact in source.facts),
-    ])
+    ]
+    if problem:
+        # One line: the problem can quote model text, which must not look like new prompt rules.
+        quoted = " ".join(clean(problem).split())[: constants.REASON_MAX_CHARS]
+        parts.append(f"Your previous draft was rejected: {quoted}. Write a new script that fixes it; "
+                     "if it was too short, make every scene longer.")
+    prompt = "\n\n".join(parts)
     answer = gemini.generate_json(constants.WRITER_MODEL, prompt, _WRITER_SCHEMA)
     try:
         template = answer["template"]
