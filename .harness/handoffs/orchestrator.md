@@ -28,8 +28,10 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 
 ## State (2026-12-12, 53rd session, replaces all earlier State blocks)
 - Phases 1 and 2 closed. Phase 3 open. The owner will not go live until they have watched videos and are satisfied.
-- **Writer length fix merged:** p3g-writer-retry (PR #350), with p3g-writer-retry-contracts (PR #347), p3g-respec-guard (PR #348) and p3g-writer-retry-tests (PR #349). Close-out merged (PR #352). The 23-word change is PR #353; after it merges, the owner dispatches weekly-scripts once more (away from the Wednesday and Saturday 06:00 UTC runs, pass: at least 3 of 4). Stale worktrees under `.claude/worktrees/` can be removed, except gen-check.
-- **Test run 49035646345 (2026-12-12) missed the pass mark:** 2 of 4 written, 9 requests. blc1 and hubble-mirror reached 134 words (minimum 137) on the retry; first answers 114 to 124. Owner approved SCENE_WORDS 20 to 23 (2026-12-12, branch plan/p3g-scene-words, aim 177 words); option D of the retry plan if that still falls short. Scripts PR #351 (mechanical-turk, perytons) awaits the owner.
+- **Writer length fix merged** (PR #350) and SCENE_WORDS raised to 23 (PR #353). Merged worktrees removed; `.claude/worktrees/p3g-paint-sprites` is an empty orphan folder.
+- **Next, owner:** approve CI on scripts PR #351 (mechanical-turk, perytons) and merge it BEFORE the re-test, or the run writes the same two again. Then dispatch weekly-scripts between Sunday 2026-12-13 08:00 UTC and Tuesday 2026-12-15 07:00 UTC (Pacific quota day). Pass: at least 3 of 4, each 137 words and 62 s or more, 16 requests or fewer; read over-length rejections too (ceiling about 198). After it only about 2 sources stay unused: ask the owner about pausing the Wednesday run.
+- Test run 49035646345 (2026-12-12) wrote 2 of 4 (134 words, minimum 137). Option D of the retry plan if the re-test still falls short.
+- Roadmap page for the owner (M3 and what is left): https://claude.ai/artifact/NsQ87HCeD2skcvR7zbXxfp
 - Next after the result: p3g-spec-rules-contracts (task 4 of `.harness/handoffs/p3g-writer-retry-plan.md`).
 - **T8 decided go (2026-12-12):** build with the plan's writer, validate and renderer rules and the M3 pass bar (`p3g-writer-retry-plan.md`, "T8 decision folded in"; `p3g-toon-port-plan.md`).
 - Keep worktree `.claude/worktrees/gen-check` until M3: its gitignored `out/spike/` holds the only frames and contact sheets.
