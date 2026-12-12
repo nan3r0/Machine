@@ -43,6 +43,7 @@ first; then merge main into this branch. Then Gate 1, Gate 2 and the security re
   101 and 103; CLAUDE.md Status.
 
 ## Evidence
+- `test_writer_retry.py` alone, same env: 8 passed.
 - Full suite, `LOOM_TASK=p3g-writer-retry`, `pytest tests -m "not heavy"`: 2595 passed, 1 failed
   (the test above), 152 skipped, 31 deselected.
 - Run through `python -c` that puts the repo's `tests` into `sys.modules` first (lessons 2026-11-27).
