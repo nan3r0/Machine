@@ -1,0 +1,26 @@
+id: p3g-respec-guard
+title: Refuse a respec on a Gemini quota day of the writer, read as the Pacific date
+depends_on: [p3g-writer-retry-contracts]
+role: implementer
+notes: |
+  Plan: .harness/handoffs/p3g-writer-retry-plan.md ("Respec quota guard"). The 13:40 UTC batch and
+  the 19:48 UTC respec of 2026-12-11 shared one Pacific quota day. `run` takes `now`, an aware UTC
+  datetime, in place of `run_date`, and refuses (1, no call, no file change) when `now` minus
+  either of GEMINI_QUOTA_LAG_HOURS falls on a weekday in RESPEC_BLOCKED_WEEKDAYS. `main` passes
+  `datetime.now(timezone.utc)`. No zoneinfo (tzdata is only in the render requirements). Update the
+  log line to say the day is a Pacific quota day. Contract in the docstring of
+  tests/script/test_respec_guard.py and of `run`; tests/script/test_respec.py must stay green. Runs in parallel with p3g-writer-retry: no shared path.
+  If a locked test cannot be passed as written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/script/respec.py
+tests:
+  - tests/script/test_respec_guard.py
+acceptance: tests/script/test_respec_guard.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-writer-retry-plan.md
+  - .harness/handoffs/p3g-writer-retry-contracts.md
+  - pipeline/script/respec.py
+  - tests/script/test_respec_guard.py
+  - tests/script/test_respec.py
+  - lessons.md
+max_turns: 15

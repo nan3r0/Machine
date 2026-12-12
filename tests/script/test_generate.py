@@ -75,9 +75,10 @@ def test_prompt_carries_tone_format_and_content_rules(monkeypatch: pytest.Monkey
     assert model == constants.WRITER_MODEL
     rules = outside_block(prompt).lower()
     for phrase in ("suspense", "hook", "curiosity reset", "loop", "speculation", "private individual",
-                   "graphic", str(constants.TARGET_WORDS), str(constants.TIKTOK_WORDS[0]),
+                   "graphic", str(constants.TIKTOK_WORDS[0]),
                    str(constants.TIKTOK_WORDS[1])):
         assert phrase in rules, phrase
+    # The total the prompt aims at is tested in test_writer_retry.py (p3g-writer-retry, owner O1).
     assert WRITER_KEYS <= set(schema["properties"]), "p3g-writer adds cast (test_generate_toon.py)"
 
 

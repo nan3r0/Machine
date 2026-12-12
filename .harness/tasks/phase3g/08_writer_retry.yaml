@@ -1,0 +1,36 @@
+id: p3g-writer-retry
+title: Give the writer a per-scene budget that carries the floor, and retry with the first reason
+depends_on: [p3g-writer-retry-contracts]
+role: implementer
+notes: |
+  Plan: .harness/handoffs/p3g-writer-retry-plan.md (options B and C, owner O1 and O2 2026-12-12).
+  Run 48794407872 wrote 0 of 4: the per-scene budget summed to 112 words plus a short hook and loop
+  line, under the 137 floor, and the retry resent the identical prompt with no logged reason.
+  - generate.py: the prompt asks for TARGET_SCENES scenes of SCENE_WORDS words and aims at
+    WRITER_AIM_WORDS in total (about 70 seconds, not 65); it no longer names TARGET_WORDS. Drop
+    `_SCENE_WORDS`. `write_script` gains `problem: str | None = None` as its docstring says: the
+    problem goes outside the data block, through `clean`, clipped to REASON_MAX_CHARS.
+  - batch.py: `_write` passes the first GenerateError's text to the second call and logs
+    "writer answer rejected for <id>: <reason>, asking again" with the reason clipped like the
+    left-out warning (reuse the existing clipping, no second helper). SCRIPT_ATTEMPTS is unchanged.
+  - weekly_scripts.yml: the generate job's timeout-minutes goes from 30 to 60 (owner O2). No other
+    workflow change. Security review applies (workflow).
+  tests/script/test_generate.py, test_generate_toon.py and test_batch*.py must stay green.
+  Numbers only from constants. If a locked test cannot be passed as written, write
+  CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/script/generate.py
+  - pipeline/script/batch.py
+  - .github/workflows/weekly_scripts.yml
+tests:
+  - tests/script/test_writer_retry.py
+acceptance: tests/script/test_writer_retry.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-writer-retry-plan.md
+  - .harness/handoffs/p3g-writer-retry-contracts.md
+  - pipeline/script/generate.py
+  - pipeline/script/batch.py
+  - pipeline/script/prompt_data.py
+  - tests/script/test_writer_retry.py
+  - lessons.md
+max_turns: 25

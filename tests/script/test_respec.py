@@ -2,11 +2,11 @@
 .harness/handoffs/p3g-toon-port-plan.md, wave 4).
 
 Contract of `pipeline.script.respec`:
-- `run(sources_dir, queue_dir, out_dir, run_date) -> int`; `main(argv)` takes SOURCES_DIR QUEUE_DIR
-  OUT_DIR and calls `run` with today's UTC date, like `pipeline.script.batch` (Workflow A runs
-  `python -m pipeline.script.respec sources queue out/batch`).
-- On a weekday in `constants.RESPEC_BLOCKED_WEEKDAYS` (`date.weekday()` numbers; the writer runs
-  then) it returns non-zero before any Gemini call and changes no file (lessons 2026-12-05).
+- `run(sources_dir, queue_dir, out_dir, now) -> int`, `now` a timezone-aware UTC datetime;
+  `main(argv)` takes SOURCES_DIR QUEUE_DIR OUT_DIR and calls `run` with `datetime.now(timezone.utc)`
+  (Workflow A runs `python -m pipeline.script.respec sources queue out/batch`).
+- On a Gemini quota day of the writer it returns non-zero before any Gemini call and changes no
+  file (lessons 2026-12-05); the Pacific-date rule is tested in test_respec_guard.py.
 - Candidates: the scripts in `queue_dir/approved/*.json`, in file name order, with an empty cast,
   except `sample-65s` (published, a locked fixture). At most `SCRIPTS_PER_BATCH` a run, so one run
   stays inside the batch's PR body test and Flux cap (CAST_MAX sprites each); a later dispatch takes
@@ -30,7 +30,7 @@ Contract of `pipeline.script.respec`:
 
 import importlib
 import shutil
-from datetime import date, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import ModuleType
 from typing import Any
@@ -46,7 +46,7 @@ from tests.script.test_generate_toon import PAINTED, parsed, spec_answer
 from tests.script.test_validate_toon import PAINT_DEMO, ROOT, SAMPLE
 
 SOURCES = ROOT / "sources"
-MONDAY = date(2026, 12, 7)
+MONDAY = datetime(2026, 12, 7, 12, tzinfo=timezone.utc)  # Pacific Monday at either lag
 TOON = parsed(PAINT_DEMO)
 
 
@@ -93,7 +93,7 @@ class FakeSpec:
 
 
 def run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path, queue_dir: Path, fake: FakeSpec,
-        day: date = MONDAY) -> int:
+        day: datetime = MONDAY) -> int:
     monkeypatch.setattr(generate, "write_spec", fake, raising=False)
     code: int = respec().run(SOURCES, queue_dir, tmp_path / "out", day)
     return code
@@ -125,20 +125,6 @@ def test_acceptance(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     text = body(tmp_path)
     assert "paint-demo" in text and all(member.id in text for member in TOON.cast)
     assert len(text) <= c.PR_BODY_MAX_CHARS
-
-
-@pytest.mark.parametrize("offset", range(7))
-def test_blocked_weekdays_make_no_call(offset: int, monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    day = MONDAY + timedelta(days=offset)
-    queue_dir = queue(tmp_path, "case-a")
-    before = snapshot(queue_dir)
-    fake = FakeSpec()
-    code = run(monkeypatch, tmp_path, queue_dir, fake, day)
-    if day.weekday() in c.RESPEC_BLOCKED_WEEKDAYS:
-        assert code != 0 and fake.calls == [] and snapshot(queue_dir) == before
-        assert not (tmp_path / "out" / "pr_body.md").exists()
-    else:
-        assert code == 0 and len(fake.calls) == 1
 
 
 def test_nothing_to_respec_is_a_failed_run(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

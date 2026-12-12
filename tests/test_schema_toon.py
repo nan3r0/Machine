@@ -83,7 +83,11 @@ def test_sprite_prefix_asks_for_line_art_on_a_green_key_without_text() -> None:
 
 
 def test_respec_is_blocked_on_the_writer_days() -> None:
-    assert set(c.RESPEC_BLOCKED_WEEKDAYS) == {calendar.WEDNESDAY, calendar.SATURDAY}
+    """Pacific quota days of the Wednesday and Saturday 06:00 UTC runs, and the UTC days themselves
+    for a late start (p3g-respec-guard)."""
+    assert set(c.RESPEC_BLOCKED_WEEKDAYS) == {calendar.TUESDAY, calendar.WEDNESDAY, calendar.FRIDAY,
+                                              calendar.SATURDAY}
+    assert set(c.GEMINI_QUOTA_LAG_HOURS) == {7, 8}, "Pacific daylight and standard time"
 
 
 def test_batch_body_plus_paint_report_fit_a_github_pr_body() -> None:
