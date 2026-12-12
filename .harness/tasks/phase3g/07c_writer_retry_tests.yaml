@@ -1,0 +1,18 @@
+id: p3g-writer-retry-tests
+title: Let the always-failing fake writer in test_survivors.py take the retry reason
+depends_on: [p3g-writer-retry-contracts]
+role: test_author
+notes: |
+  Contract change from p3g-writer-retry: in tests/script/test_survivors.py,
+  test_writer_that_always_fails_is_asked_script_attempts_times replaces generate.write_script with a
+  three-argument fake, so the second call (`problem=...`) raises TypeError. The fake accepts and
+  forwards `problem: str | None = None`. Nothing else in the test changes. The test must still pass
+  against main, where no caller passes `problem` yet: forward it only when it is given, or the
+  three-argument real function raises.
+paths_allowed:
+  - tests/script/test_survivors.py
+tests: []
+acceptance: null
+context_files:
+  - lessons.md
+max_turns: 15

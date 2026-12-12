@@ -154,11 +154,15 @@ def test_writer_that_always_fails_is_asked_script_attempts_times(tmp_path: Path,
     calls: list[str] = []
     real = generate.write_script
 
-    def writer(source: SourceFile, script_id: str, publish_after: Any) -> Script:
+    def writer(source: SourceFile, script_id: str, publish_after: Any,
+               problem: str | None = None) -> Script:
         calls.append(script_id)
         if script_id == slug(1):
             raise generate.GenerateError("writer output invalid")
-        return real(source, script_id, publish_after)
+        # main's write_script takes no problem argument yet, so forward it only when given.
+        if problem is None:
+            return real(source, script_id, publish_after)
+        return real(source, script_id, publish_after, problem=problem)
 
     monkeypatch.setattr(generate, "write_script", writer)
     assert run_batch(dirs) == 0
