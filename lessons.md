@@ -658,14 +658,22 @@ Test added: none (process rule; feeds T8 in p3g-gen-check).
 What happened: weekly-scripts run 48398431452 (the 2026-12-09 schedule, started late at 20:30 UTC) wrote no scripts. All four were under the 137-word minimum (87 to 126 words). The batch's second writer attempt resent the same prompt, so it failed the same way.
 Why it happened (root cause, not symptom): the writer prompt gives a total length target but no per-scene word budget, so the model writes too few words in each scene and the total falls short. A retry with an identical prompt cannot change that.
 How it was caught: the owner's run log, read after the batch finished; the orchestrator state had first read the empty run as "did not fire".
-Fix: not built yet. The owner is deciding whether per-scene word budgets go into p3g-writer.
+Fix: per-scene budget in p3g-writer (PR #339), still too low; see the 2026-12-12 budget entry (PR #350).
 Rule going forward: the writer prompt states a word budget for each scene that adds up to the minimum, and a retry changes the prompt (the budget or the failing reason), never sends the same prompt again.
-Test added: none yet; the p3g-writer task owes a regression test that fails on the current prompt.
+Test added: `tests/script/test_writer_retry.py` (p3g-writer-retry).
 
 ### 2026-12-12: writer-filled toon specs passed validate but showed empty shots
 What happened: the gen-check ran the four respec'd scripts through the spike renderer. 4 of 30 sprites failed the key, and many detail and pull-out shots showed no subject.
 Why it happened (root cause, not symptom): validate checks that a cue is spoken, not beat order or camera sense, and no key check runs before approval.
 How it was caught: the p3g-gen-check preview frames and key reports, before the renderer port.
-Fix: not built yet. Waits for the owner's T8 decision.
+Fix: not built yet. T8 is go (2026-12-12); tasks 4 to 9 of the writer retry plan.
 Rule going forward: each spike check that guards meaning (beat order, camera on a moving subject, subject in frame) gets a validate check, and sprites are keyed in the scripts PR.
 Test added: none yet; the wave 6 tasks owe them.
+
+### 2026-12-12: the per-scene word budget summed below the floor
+What happened: weekly-scripts run 48794407872 left out all four scripts (80 to 129 words, minimum 137) with the per-scene budget in the prompt.
+Why it happened (root cause, not symptom): the budget was derived from the target minus maximums (hook cap, a 20-word loop line), not from the floor and real line lengths, and the retry resent the same prompt.
+How it was caught: the owner's run log, then arithmetic on the prompt.
+Fix: p3g-writer-retry (PR #350): 20 words a scene, and the retry names the rejection.
+Rule going forward: a length budget is checked against the floor for an answer that follows it exactly, using real queue lengths.
+Test added: `tests/script/test_writer_retry.py`.

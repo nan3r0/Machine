@@ -433,7 +433,11 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3g-validate | done (PR #334, cue tests #332 and #333) | validate.py enforces the toon caps; the locked-test bug was fixed on main (#333) |
 | p3g-paint-sprites | done (PR #335) | paint job writes `<cast id>.jpg` sprites for scripts with a cast; paint report capped at PAINT_REPORT_MAX_CHARS | |
 | p3g-writer-length | done (contract fixes PRs #338, #341) | locked test: the writer prompt gives a scene count and a per-scene word budget, derived from constants |
-| p3g-writer | done (PR #339) | writer returns `cast` and flat toon fields per scene in one call, with the per-scene budget (`TARGET_SCENES` 7, 115 scene words). The weekly length bug is NOT fixed: weekly-scripts run 48794407872 left out all four scripts, and the batch's second attempt still resends the same prompt (backlog) |
+| p3g-writer | done (PR #339) | writer returns `cast` and flat toon fields per scene in one call, with a per-scene budget (superseded by p3g-writer-retry: 20 words a scene). Its length bug (weekly-scripts run 48794407872, four scripts left out) is fixed by p3g-writer-retry; the real run is still owed (backlog) |
 | p3g-batch | done (PR #340) | exact check of toon counter, grid, locate and headline numbers; PR body shows the cast and one `Spec:` line per scene |
-| p3g-respec | done (PR #342; scripts PR #343, 2026-12-12) | `respec` dispatch gives up to 4 approved scripts with no cast a toon spec; refused on Wednesday and Saturday UTC; a run that respecs nothing ends red (expected). weekly-scripts is disabled by hand (owner) |
-| p3g-gen-check | done | handoff `.harness/handoffs/p3g-gen-check.md`; T8 waits for the owner |
+| p3g-respec | done (PR #342; scripts PR #343, 2026-12-12) | `respec` dispatch gives up to 4 approved scripts with no cast a toon spec; a run that respecs nothing ends red (expected). Its weekday rule is replaced by p3g-respec-guard |
+| p3g-gen-check | done | handoff `.harness/handoffs/p3g-gen-check.md`; T8 decided go on 2026-12-12 (plan rules and M3 pass bar) |
+| p3g-writer-retry-contracts | done (PR #347) | locked constants and tests for the writer length fix and the Pacific respec guard (`.harness/handoffs/p3g-writer-retry-plan.md`) |
+| p3g-respec-guard | done (PR #348) | respec refused on the writer's Pacific quota days (`RESPEC_BLOCKED_WEEKDAYS`, `GEMINI_QUOTA_LAG_HOURS`) |
+| p3g-writer-retry-tests | done (PR #349) | the always-failing fake writer in `test_survivors.py` accepts the retry reason |
+| p3g-writer-retry | done (PR #350) | per-scene budget (`SCENE_WORDS` 20) that clears the floor, retry with the first rejection's reason, reason logged, generate job 60 minutes. Owner's real weekly-scripts run still owed (backlog row 101) |

@@ -144,7 +144,7 @@ The repo is public, and `open-pr` pushes the `scripts/<date>` branch before you 
 
 Approved scripts written before the toon port have no cast. Dispatching `weekly-scripts` with the `respec` input gives up to 4 of them a spec, in name order, and opens a `respec/<day>-<run id>` pull request for you to read. It spends the writer's quota and Flux like a normal run.
 
-1. Dispatch on a Monday, Thursday or Sunday (UTC). The workflow refuses Wednesday and Saturday, and section 5 step 4 keeps the writer's other days free of hand runs.
+1. Dispatch in a safe window: from Sunday 08:00 UTC until Tuesday 07:00 UTC, or from Thursday 08:00 UTC until Friday 07:00 UTC (the end is not included). The workflow refuses the other times, because the writer's quota day is the Pacific date. Section 5 step 4 keeps the writer's other days free of hand runs.
 2. Merge or close the previous respec pull request first. A run only sees scripts on `main`, so a second dispatch before the merge picks the same scripts and spends the same calls.
 3. In Actions, open `weekly-scripts`, choose Run workflow on `main`, tick `respec` and run it.
 4. In the pull request, read each script's cast and its `Spec:` line. Check the `Text:` lines like the narration (section 5, step 6). Merging the pull request approves the scripts and their sprites.
