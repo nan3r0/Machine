@@ -173,3 +173,12 @@ See section 7.
 - Colour: no orange on characters. The accent colour is for objects only.
 - Slide: remove the slide wedge trail entirely.
 - Writer: the cast prompt rules need more specific subjects (a "blindfold" came out as a bridled horse head); camera moves and edge strips need checks. These go into the wave 6 contracts after T8.
+
+## Owner decision T8, 2026-12-12 (after p3g-gen-check)
+- Go. The owner's words: match the Bloop video's theme, not 1-1; every story differs, so its animations are not copied; no more back and forth.
+- The port follows the rules in `.harness/handoffs/p3g-gen-check.md` ("What T8 needs"): the same art style and no Blender. The Architect picks the motions per story.
+- First extra motions: `tap` with a synthesised knock, `spin` and `colour`. Blur to sharp and text on props come after M3.
+- `CastMember.kind` (object or character) is added, so "no orange on people or animals" can be checked.
+- The sprite key check moves into the scripts PR (task p3g-key-check), and out of p3g-wire.
+- M3 gets a written pass bar: every shot shows what its line says, no empty frames, no orange on people or animals, and one real mp4.
+- The task list and the pass bar are in `.harness/handoffs/p3g-writer-retry-plan.md`. Wave 6 YAMLs follow owner approval of that plan.
