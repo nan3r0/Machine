@@ -29,7 +29,7 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 ## State (2026-12-12, 53rd session, replaces all earlier State blocks)
 - Phases 1 and 2 closed. Phase 3 open. The owner will not go live until they have watched videos and are satisfied.
 - **Writer length fix merged:** p3g-writer-retry (PR #350), with p3g-writer-retry-contracts (PR #347), p3g-respec-guard (PR #348) and p3g-writer-retry-tests (PR #349). Close-out docs are in worktree `closeout-writer-retry`, not yet committed.
-- **Test run 49035646345 (2026-12-12) missed the pass mark:** 2 of 4 written, 9 requests. blc1 and hubble-mirror reached 134 words (minimum 137) on the retry; first answers 114 to 124. Proposed next: SCENE_WORDS 20 to 23 (waiting on the owner), option D of the retry plan if that still falls short. Scripts PR #351 (mechanical-turk, perytons) awaits the owner.
+- **Test run 49035646345 (2026-12-12) missed the pass mark:** 2 of 4 written, 9 requests. blc1 and hubble-mirror reached 134 words (minimum 137) on the retry; first answers 114 to 124. Owner approved SCENE_WORDS 20 to 23 (2026-12-12, branch plan/p3g-scene-words, aim 177 words); option D of the retry plan if that still falls short. Scripts PR #351 (mechanical-turk, perytons) awaits the owner.
 - Next after the result: p3g-spec-rules-contracts (task 4 of `.harness/handoffs/p3g-writer-retry-plan.md`).
 - **T8 decided go (2026-12-12):** build with the plan's writer, validate and renderer rules and the M3 pass bar (`p3g-writer-retry-plan.md`, "T8 decision folded in"; `p3g-toon-port-plan.md`).
 - Keep worktree `.claude/worktrees/gen-check` until M3: its gitignored `out/spike/` holds the only frames and contact sheets.

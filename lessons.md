@@ -675,5 +675,6 @@ What happened: weekly-scripts run 48794407872 left out all four scripts (80 to 1
 Why it happened (root cause, not symptom): the budget was derived from the target minus maximums (hook cap, a 20-word loop line), not from the floor and real line lengths, and the retry resent the same prompt.
 How it was caught: the owner's run log, then arithmetic on the prompt.
 Fix: p3g-writer-retry (PR #350): 20 words a scene, and the retry names the rejection.
+Follow-up: run 49035646345 still left out two scripts at 134 words; the writer delivers about 80% of the scene budget, so SCENE_WORDS went to 23 (aim 177).
 Rule going forward: a length budget is checked against the floor for an answer that follows it exactly, using real queue lengths.
 Test added: `tests/script/test_writer_retry.py`.
