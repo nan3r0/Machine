@@ -48,6 +48,13 @@ done. The new tests fail today for the right reason; the rest of the suite is gr
 - `test_prompt_gives_a_word_budget_per_scene` finds SCENE_WORDS (20) by number in a sentence that mentions both scenes and words. Another 20 in such a sentence would also satisfy it.
 - `test_problem_text_is_cleaned` accepts clipping either before or after cleaning: it needs 105 or more of the problem's characters and never more than 120.
 
+- `test_no_problem_keeps_todays_prompt` asserts that "rejected" is not in a prompt with no problem. No prompt rule uses the word today. p3g-spec-writer's T8 rules must not use it either.
+- Between this merge and the merge of both implementer tasks, main is in a mixed state:
+  - `GEMINI_TIMEOUT_S` is 180 against a 30-minute generate job (worst case about 51 minutes).
+  - The old UTC-date guard reads the new blocked days, so respec is also refused on UTC Tuesday and Friday.
+  - The live prompt asks for 18 words a scene.
+  - Rule: no weekly-scripts or respec dispatch until both implementer tasks have merged.
+
 ## Next step
 The orchestrator merges this. Then it launches p3g-writer-retry and p3g-respec-guard in parallel. After that comes the owner's real run (plan, "How to verify with a real run").
 
@@ -64,6 +71,6 @@ The orchestrator merges this. Then it launches p3g-writer-retry and p3g-respec-g
 
 ## Evidence
 - `ruff check .`: clean. `mypy --strict pipeline/`: no issues (36 files). `python tests/docs_check.py`: passed.
-- `pytest -m "not heavy" tests .harness/tests`: 2660 passed, 178 skipped, 0 failed.
+- `pytest -m "not heavy" tests`: 2588 passed, 160 skipped, 0 failed (with .harness/tests: 2660 passed, 178 skipped).
 - `LOOM_TASK=p3g-writer-retry pytest tests/script/test_writer_retry.py`: 7 failed, 1 passed (the constants check). The failures are: the prompt lacks SCENE_WORDS; job limit 30 below 51 minutes; identical retry prompts; no reason in the log; `write_script() got an unexpected keyword argument 'problem'`.
 - `LOOM_TASK=p3g-respec-guard pytest tests/script/test_respec_guard.py tests/script/test_respec.py`: 10 failed (the 8 cross-day times, `main`, acceptance), 30 passed.
