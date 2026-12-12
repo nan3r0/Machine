@@ -95,6 +95,18 @@ def test_scene_budget_carries_the_floor() -> None:
     assert c.TIKTOK_WORDS[0] <= c.WRITER_AIM_WORDS <= c.TIKTOK_WORDS[1]
 
 
+# Run 49035646345 (2026-12-12): blc1 and hubble-mirror reached 134 words when asked for 20 a scene,
+# about 80% of the scene budget. Fails at SCENE_WORDS 20 (0.8 * 140 + 16 = 128 < 137).
+WRITER_DELIVERY = 0.8
+
+
+def test_scene_budget_survives_a_writer_that_falls_short() -> None:
+    extras = c.HOOK_MAX_WORDS + c.LOOP_LINE_WORDS
+    delivered = WRITER_DELIVERY * c.SCENE_WORDS * c.TARGET_SCENES + extras
+    assert delivered >= c.TIKTOK_WORDS[0], f"80% of the scene budget gives {delivered:.0f} words"
+    assert c.SCENE_WORDS * c.TARGET_SCENES + extras <= c.TIKTOK_WORDS[1], "full budget over the cap"
+
+
 def test_prompt_gives_a_word_budget_per_scene(monkeypatch: pytest.MonkeyPatch) -> None:
     text = rules(monkeypatch)
     lines = [s for s in sentences(text) if "scene" in s]

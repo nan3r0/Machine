@@ -78,9 +78,11 @@ HOOK_MAX_WORDS = 8
 # carry the floor: SCENE_WORDS * TARGET_SCENES >= TIKTOK_WORDS[0] - HOOK_MAX_WORDS, because a loop
 # line stops mid-sentence and runs 2 to 11 words in the approved queue (median 8). The old budget,
 # TARGET_WORDS minus the hook cap and a 20-word loop line, summed to 127 words for an answer that
-# followed it exactly (lessons 2026-12-12). WRITER_AIM_WORDS = 7 * 20 + 8 + 8 = 156, about 71 s.
+# followed it exactly (lessons 2026-12-12). The writer delivers about 80% of the scene budget (run
+# 49035646345: 134 words at 20 a scene), so 23 (owner, 2026-12-12) leaves the floor clear at 80%.
+# WRITER_AIM_WORDS = 7 * 23 + 8 + 8 = 177, about 80 s at SPEECH_WPM.
 TARGET_SCENES = 7
-SCENE_WORDS = 20
+SCENE_WORDS = 23
 LOOP_LINE_WORDS = 8
 WRITER_AIM_WORDS = TARGET_SCENES * SCENE_WORDS + HOOK_MAX_WORDS + LOOP_LINE_WORDS
 # A size guide for the writer: TIKTOK_SECONDS and 65 s at k = 60 / 249.6 + 34.95 / 2052
