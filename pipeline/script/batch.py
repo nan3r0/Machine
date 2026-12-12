@@ -4,8 +4,9 @@ Usage: python -m pipeline.script.batch SOURCES_DIR QUEUE_DIR OUT_DIR
 
 Steps are called through their modules (`sources.load_sources`, `generate.write_script`,
 `exact.unsupported`, `semantic.check_script`, ...), never imported by name, so tests can fake them.
-Logs counts, script ids and the clipped reason a script was left out (the same text the PR body
-shows, which can quote up to REASON_MAX_CHARS of model output); never prompts, fact text or the key.
+Logs counts, script ids and the clipped reason a writer answer was rejected or a script was left
+out (the latter is what the PR body shows; either can quote up to REASON_MAX_CHARS of model
+output); never prompts, fact text or the key.
 """
 
 import argparse
@@ -45,9 +46,10 @@ def run(sources_dir: Path, queue_dir: Path, out_dir: Path, run_date: date) -> in
     1. The first SCRIPTS_PER_BATCH unused sources (`sources.unused_sources`), in slug order. The
        script id is the source slug. publish_after is one day each, in order, starting
        `PUBLISH_LEAD_DAYS` days after `run_date`.
-    2. Each script: `generate.write_script` (one writer call; on GenerateError asked again, up to
-       `SCRIPT_ATTEMPTS` calls in all); then each scene through `exact.unsupported` against its
-       linked fact texts, and the script once through `semantic.check_script`. A scene that fails
+    2. Each script: `generate.write_script` (one writer call; on GenerateError asked again with that
+       reason as `problem`, up to `SCRIPT_ATTEMPTS` calls in all); then each scene through
+       `exact.unsupported` against its linked fact texts, and the script once through
+       `semantic.check_script`. A scene that fails
        either layer (exact tokens, UNSUPPORTED or PARTIAL) is rewritten once (`generate.rewrite_line`)
        and re-checked (exact for that scene, the meaning check again once for the script). Still
        failing, or a rewrite that raises GenerateError: the script stays and gets a Flag for that
@@ -140,15 +142,19 @@ def _flag(script_id: str, scene: int | None, reason: str) -> Flag:
 
 
 def _write(source: SourceFile, script_id: str, publish_after: date, budget: _Budget) -> Script:
-    """One writer call, asked once more if the answer was rejected. GenerateError after the last."""
+    """One writer call, asked once more, with the reason, if the answer was rejected.
+    GenerateError after the last."""
+    retry: dict[str, str] = {}
     for _ in range(constants.SCRIPT_ATTEMPTS - 1):
         budget.writes += 1
         try:
-            return generate.write_script(source, script_id, publish_after)
-        except generate.GenerateError:
-            log.info("writer answer rejected for %s, asking again", script_id)
+            return generate.write_script(source, script_id, publish_after, **retry)
+        except generate.GenerateError as error:
+            retry = {"problem": str(error)}
+            reason = _flag(script_id, None, str(error)).reason
+            log.info("writer answer rejected for %s: %s, asking again", script_id, reason)
     budget.writes += 1
-    return generate.write_script(source, script_id, publish_after)
+    return generate.write_script(source, script_id, publish_after, **retry)
 
 
 def _check(script: Script, source: SourceFile, budget: _Budget) -> dict[int, str]:
