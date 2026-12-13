@@ -82,10 +82,10 @@ p3g-contracts-render (plan task 7) can start after this merge.
 - Applied here: this handoff, and the task YAMLs 10, 11 and 12.
 - Owed at close-out (orchestrator):
   - `.harness/status.yaml`: p3g-spec-rules-contracts done.
-  - `.harness/handoffs/orchestrator.md` and CLAUDE.md Status: T8 contracts merged, the strip PR before p3g-spec-rules, the respec after p3g-spec-writer.
+  - `.harness/handoffs/orchestrator.md` and CLAUDE.md Status: T8 contracts merged, the queue strip inside p3g-spec-rules, the respec after p3g-spec-writer.
   - spec.md: `CastMember.kind` in the data model, and the T8 numbers (`TOON_CAST_KINDS`, `TOON_YEAR_RANGE`, `TOON_THEORY_WORDS`).
   - PRD.md: writer and validate rows (T8 rules).
-  - `.harness/handoffs/p3g-writer-retry-plan.md`: tasks 4 to 6 as built (no respec widening; the strip PR comes first).
+  - `.harness/handoffs/p3g-writer-retry-plan.md`: tasks 4 to 6 as built (no respec widening; the queue strip is part of p3g-spec-rules).
   - `.harness/backlog.md`: a row for orphan sprites in `queue/images/` after the strip.
   - lessons.md: "2026-12-13: the plan widened respec candidates to scripts that fail validate, but R12.3 (test_queue_scripts) keeps every queue file valid on main, so the rule could never fire and the validate change would have turned main red. Rule: a validate tightening cleans the queue in the same PR or before it, and a plan checks the queue test before relying on invalid queue files."
   - lessons.md (environment): a site-packages `tests` package shadows the repo's tests namespace locally. The shim command is in this handoff's Known risks.
