@@ -26,6 +26,17 @@ def key_flags(scripts: Sequence[Script], images_dir: Path) -> list[Flag]:
     raise NotImplementedError("p3g-key-check")
 
 
+def dry_flags(scripts: Sequence[Script], images_dir: Path) -> list[Flag]:
+    """The dry build (contract; p3g-wire implements it and adds it to `main`): for each script with a
+    cast, scripts in order, `toon.load_sprites(script, images_dir/<script id>)`, `toon.dry_timings`,
+    `scene.build` over `toon.windows` ending at the dry voice length, `captions_ass.build_toon_ass` of
+    the dry timings and `checks.check`, every step called through its module. A ToonError from any
+    step gives one Flag (scene None) with the reason "rejected, dry build: " + its text, clipped to
+    REASON_MAX_CHARS, and the next script goes on. A script without a cast gives no flag. Once wired,
+    `main` calls it on the scripts that got no key flag and writes its flags after the key flags."""
+    raise NotImplementedError("p3g-wire")
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI: key the sprites of every *.json script in SCRIPTS_DIR and write REPORT_MD, one markdown
     line "- <script id>: <reason>" per flag (also printed to stdout); an empty file when every sprite
