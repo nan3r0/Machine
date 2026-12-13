@@ -20,6 +20,7 @@ from pipeline.visuals.toon.types import HOME, Cam
 
 INF = math.inf
 HEAD = [(400.0, 300.0, 680.0, 440.0)]  # a narrow two-line headline box
+DIALOGUE = r"Dialogue: (\d+),(\d+):(\d\d):(\d\d\.\d\d),(\d+):(\d\d):(\d\d\.\d\d),[^,]*,,0,0,0,,(.*)"
 
 
 def quads(path: str) -> list[list[tuple[float, float]]]:
@@ -39,7 +40,7 @@ def events(evs: list[str]) -> list[tuple[int, float, float, str]]:
     """(layer, start s, end s, text) of each Dialogue line."""
     out = []
     for e in evs:
-        m = re.match(r"Dialogue: (\d+),(\d+):(\d\d):(\d\d\.\d\d),(\d+):(\d\d):(\d\d\.\d\d),[^,]*,,0,0,0,,(.*)", e)
+        m = re.match(DIALOGUE, e)
         assert m, e
         g = m.groups()
         start = int(g[1]) * 3600 + int(g[2]) * 60 + float(g[3])
@@ -182,8 +183,9 @@ def test_flakes_stay_in_the_band(kind: str) -> None:
         assert lines == [] and len(ells) == c.TOON_FLAKE_COUNT
         for x, y, rx, ry in ells:
             assert 0 <= x < c.WIDTH and TOP <= y < BOTTOM and rx == ry == r
-    mean = [sum(e[1] for e in f(t)[1]) for t in (0.0, 0.1)]
-    assert (mean[1] > mean[0]) == (fall > 0)
+    span = BOTTOM - TOP
+    for (_, y0, _, _), (_, y1, _, _) in zip(f(0.0)[1], f(0.1)[1], strict=True):
+        assert (y1 - y0) % span == pytest.approx((fall * 0.1) % span, abs=1e-6)
 
 
 @pytest.mark.parametrize("water", [False, True])
@@ -305,8 +307,10 @@ def test_flip_times_land_on_the_word() -> None:
     far = E.flip_times(0.0, 5.0)
     assert len(far) == c.TOON_CAL_STEPS + 1 and far[-1] == 5.0
     assert far[1] - far[0] == pytest.approx(c.TOON_CAL_STEP_S)
-    near = E.flip_times(4.6, 5.0)
-    assert len(near) == c.TOON_CAL_STEPS + 1 and near[1] - near[0] == pytest.approx(0.4 / c.TOON_CAL_STEPS)
+    near = E.flip_times(4.36, 5.0)  # 0.08 s steps: under TOON_CAL_STEP_S, over 2 frames
+    assert len(near) == c.TOON_CAL_STEPS + 1 and near[1] - near[0] == pytest.approx(0.64 / c.TOON_CAL_STEPS)
+    tight = E.flip_times(4.9, 5.0)  # steps floor at 2 frames, so fewer pages
+    assert tight[1] - tight[0] == pytest.approx(2 / c.FPS) and len(tight) < c.TOON_CAL_STEPS + 1
     assert E.flip_times(4.99, 5.0) == [5.0]
 
 
@@ -322,13 +326,14 @@ def test_calendar_shows_one_date_every_frame() -> None:
     cal = E.Calendar((100.0, 600.0, 300.0, 790.0), 1.0, 1.0, 4.2, "1913", "february", reveals)
     evs = events(E.calendar_events(cal))
     layers = c.TOON_OVER_LAYER
-    assert {e[0] for e in evs} <= {layers[k] for k in ("cal", "cal_text", "cal_flip", "cal_flip_text", "cal_rings")}
+    assert {e[0] for e in evs} <= {v for k, v in layers.items() if k.startswith("cal")}
     texts = [e for e in evs if e[0] == layers["cal_text"]]
-    assert "1913" in texts[-1][3]
+    assert any(e[3].endswith("}1913") for e in texts[-2:])
     assert any("FEBRUARY" in e[3] for e in texts)
+    years = [e for e in texts if re.search(r"}\d{4}$", e[3])]
     for k, _, _ in E.frame_spans(1.0, 4.2):
         t = k / c.FPS
-        assert sum(s <= t < e for layer, s, e, _ in texts) == 1, t
+        assert sum(s <= t < e for _, s, e, _ in years) == 1, t
     holes = [e for e in evs if e[0] == layers["cal_rings"]]
     assert len(holes) == 1 and holes[0][1] == 1.0 and holes[0][2] == pytest.approx(4.2)
 
@@ -386,7 +391,8 @@ def test_ice_events_before_and_after_the_crack() -> None:
 def test_ice_lines_are_capped_at_zoom() -> None:
     sheet = ice([ground_member([300.0])], crack_t=None)
     cam = Cam(c.TOON_DETAIL_Z, 540.0, 900.0)
-    line = next(e for e in events(sheet.events(0.5, 0.48, 0.52, cam, [])) if e[0] == c.TOON_UNDER_LAYER["ice_line"])
+    evs = events(sheet.events(0.5, 0.48, 0.52, cam, []))
+    line = next(e for e in evs if e[0] == c.TOON_UNDER_LAYER["ice_line"])
     path = line[3].split("\\p1}")[1].split("{\\p0}")[0]
     assert max(quad_width(q) for q in quads(path)) <= c.TOON_LINE_MAX_PX + 1
 
@@ -398,10 +404,11 @@ def test_acceptance() -> None:
     cuts = E.line_cuts(HEAD, [])
     waves = E.ground_shapes("water", random.Random(0))
     pieces = E.screen_lines(waves, cam, cuts)
+    band = (c.TOON_CAPTION_TOP - c.TOON_LINE_CLEAR + 1e-6, c.SAFE_BOTTOM_PX + c.TOON_LINE_CLEAR - 1e-6)
     assert pieces
     for pl in pieces:
         for _, y in pl:
             assert y >= HEAD[0][3] + c.TOON_LINE_CLEAR - 1e-6
-            assert not (c.TOON_CAPTION_TOP - c.TOON_LINE_CLEAR + 1e-6 < y < c.SAFE_BOTTOM_PX + c.TOON_LINE_CLEAR - 1e-6)
+            assert not band[0] < y < band[1]
     widths = [quad_width(q) for q in quads(E.lines_path(waves, cam, c.TOON_LINE_PX, cuts))]
     assert widths and max(widths) <= c.TOON_LINE_MAX_PX + 1

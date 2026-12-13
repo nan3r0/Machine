@@ -507,9 +507,9 @@ GLOBE_MARINE_ALPHA = 0xE6
 GLOBE_MARINE_SOFT = 2.5
 GLOBE_SHORE_DEG = 12.0
 GLOBE_MARINE_MIN_ZOOM = 1.3
-# Effects (toon/effects.py): backdrop lines, particles, rings, the flip calendar and ice, the spike's render.py
-# at e2c22e7 with its inline numbers named. Layers: under.ass (under the sprites) and over.ass (over them);
-# the slide trail's layer is gone with the trail (owner 2026-12-11).
+# Effects (toon/effects.py): backdrop lines, particles, rings, the flip calendar and ice, the spike's
+# render.py at e2c22e7 with its inline numbers named. Layers: under.ass (under the sprites) and over.ass
+# (over them); the slide trail's layer is gone with the trail (owner 2026-12-11).
 TOON_UNDER_LAYER = {"ground": 1, "grid": 2, "ice": 3, "ice_moving": 4, "ice_line": 5, "ring": 6}
 TOON_OVER_LAYER = {
     "part": 1, "ring": 2, "globe_bg": 3, "globe": 4, "globe_mask": 5,

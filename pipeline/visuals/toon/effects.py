@@ -87,8 +87,9 @@ def frame_spans(t0: float, t1: float) -> list[tuple[int, float, float]]:
 def ground_shapes(ground: str, rng: random.Random) -> list[list[Pt]]:
     """The backdrop polylines of a TOON_GROUNDS value, world px ("Ground" in constants.py).
     "none" and "sky": none. "water": the far shore (no draws), then per wave row one rng.uniform x0 in
-    TOON_WAVE_X0, the row's x running range(int(x0), int(x0) + TOON_WAVE_LEN, TOON_WAVE_STEP). Land ("plain", "cracked", "ice"): the horizon line, then per mark rng.uniform x then y,
-    and for a cracked mark per step rng.uniform x step then y step."""
+    TOON_WAVE_X0, the row's x running range(int(x0), int(x0) + TOON_WAVE_LEN, TOON_WAVE_STEP).
+    Land ("plain", "cracked", "ice"): the horizon line, then per mark rng.uniform x then y, and for a
+    cracked mark per step rng.uniform x step then y step."""
     raise NotImplementedError("p3g-effects")
 
 
