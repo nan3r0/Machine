@@ -52,15 +52,16 @@ def test_safe_with_this_files_allowlist() -> None:
 
 def test_jobs_split_secrets_from_write() -> None:
     wf = workflow()
-    # p3c-weekly-images adds the `paint` job, which holds only the Cloudflare secrets (G4 a).
-    assert set(wf["jobs"]) == {"generate", "validate", "paint", "open-pr"}
+    # p3c-weekly-images adds the `paint` job, which holds only the Cloudflare secrets (G4 a);
+    # p3g-key-check adds `key-check`, which holds none (tests/test_weekly_keys.py).
+    assert set(wf["jobs"]) - {"key-check"} == {"generate", "validate", "paint", "open-pr"}
     assert wf["permissions"] == {"contents": "read"}
     for job in ("generate", "paint"):
         assert wf["jobs"][job].get("permissions", rules.READ_ONLY) == rules.READ_ONLY, job
     assert wf["jobs"]["open-pr"]["permissions"] == {"contents": "write", "pull-requests": "write"}
     needs = wf["jobs"]["open-pr"]["needs"]
     needs = [needs] if isinstance(needs, str) else needs
-    assert set(needs) == {"generate", "validate", "paint"}
+    assert set(needs) - {"key-check"} == {"generate", "validate", "paint"}
 
 
 def test_generate_job() -> None:
