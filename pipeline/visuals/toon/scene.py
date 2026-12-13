@@ -115,8 +115,11 @@ class Scene:
     Public state the checks and the sprite layer read: `a`, `b`, `spec`, `members`, `water`, `grid`,
     `cells` ((x, y, side) per grid cell), `counter`, `counter_t`, `head_rects`, `top_line`, `region`,
     `right`, `tag_rect`, `home`, `shots`, `cams` (a Cam per frame index of [a, b), frame_spans'
-    rounding), `locate` ((Place, (g0, g1)) or None), `globe_view` ((cx, cy, r0) or None), `calendars`,
-    `keep_out` ((start, end, rect) list), `ice`, `beat_times`, `headline`, `counter_events`."""
+    rounding), `locate` ((Place, (g0, g1)) or None), `locate_t` (the locate cue's time or None),
+    `globe_view` ((cx, cy, r0) or None), `dates` (the spoken dates shown as calendars: CueTimes.dates
+    before the counter shows), `calendars` (one per date, None when no room was found even after the
+    re-frame; p3g-wire reports those, as the spike's info did), `keep_out` ((start, end, rect) list),
+    `ice`, `beat_times`, `headline`, `label` (counter_label's result) and `counter_events`."""
 
     a: float
     b: float
@@ -136,12 +139,15 @@ class Scene:
     shots: list[Shot]
     cams: dict[int, Cam]
     locate: tuple[Place, tuple[float, float]] | None
+    locate_t: float | None
     globe_view: tuple[float, float, float] | None
-    calendars: list[Calendar]
+    dates: list[tuple[str, str, float]]
+    calendars: list[Calendar | None]
     keep_out: list[tuple[float, float, Rect]]
     ice: Ice | None
     beat_times: list[float]
     headline: list[str]
+    label: str
     counter_events: list[str]
 
     def __init__(self, spec: ToonScene, text: str, a: float, b: float, times: CueTimes,

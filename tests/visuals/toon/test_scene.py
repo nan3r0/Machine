@@ -239,6 +239,7 @@ def test_grid_counter_label_sits_beside_the_number() -> None:
     assert S.text_rects(counts[-1])[0][2] + c.TOON_ROW_GAP == pytest.approx(lr[0], abs=1)
     assert numbers and all(r[2] < lr[0] for r in numbers)
     assert c.SAFE_LEFT_PX <= min(r[0] for r in numbers) and lr[2] <= c.SAFE_RIGHT_PX
+    assert max(r[3] for r in [*numbers, lr]) <= min(y for _, y, _ in scene.cells)
 
 
 def test_counter_label_never_repeats_the_headline() -> None:
