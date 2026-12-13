@@ -1,0 +1,32 @@
+id: p3g-scene
+title: Toon scene assembly, counter, headline, THEORY, keep-out and events (wave 9)
+depends_on: [p3g-contracts-render, p3g-sprites, p3g-globe, p3g-layout, p3g-effects]
+role: implementer
+notes: |
+  Wave 9 of .harness/handoffs/p3g-toon-port-plan.md. Implement pipeline/visuals/toon/scene.py to its
+  docstrings. Spike reference: `git show archive/p3d-toon:spike/toon/render.py`, lines 241 to 345
+  (norm, word_ranges, resolve, cue_times), 730 to 751 (cameras), 1150 to 1740 (Scene, without
+  draw_layer and its helpers, which are p3g-compose-toon's layer.py), 1789 to 1835 (theory_tag,
+  counter_label, statement), 1938 to 1965 (shown_subjects, text_of, text_rects) and 2271 to 2315
+  (build). Port it with the deltas in the module docstring: no trail, no glow (the number keeps
+  overlays' OVERLAY_HALO_BLUR halo), cuts through effects.line_cuts, no glyphs and no dropped members,
+  tap knock times into Member.taps, build runs no checks (p3g-checks owns them). Keep the spike's
+  random draw order (golden plans replay it). Every number from constants.py ("Scene" and the layout
+  and effects blocks); reuse diagram's statement and width helpers, overlays.count_up_events and
+  ass_kit, never a second copy. Gate 2 plus visual QA on a dry-build frame strip of every scene of
+  sample-65s and paint-demo (lessons 2026-12-07). If a locked test cannot be passed as written,
+  write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/visuals/toon/scene.py
+tests:
+  - tests/visuals/toon/test_scene.py
+acceptance: tests/visuals/toon/test_scene.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-contracts-render.md
+  - pipeline/visuals/toon/scene.py
+  - pipeline/visuals/toon/layout.py
+  - pipeline/visuals/toon/effects.py
+  - pipeline/visuals/toon/globe.py
+  - tests/visuals/toon/test_scene.py
+  - lessons.md
+max_turns: 30

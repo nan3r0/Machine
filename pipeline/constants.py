@@ -596,6 +596,54 @@ TOON_ICE_COLLAR = 0.07
 TOON_GLINTS, TOON_GLINT_MIN = 2, 80
 TOON_GLINT_INSET = (20, 40, 40, 60)
 TOON_GLINT_VEC = (22, -12)
+# Scene (toon/scene.py), the spike's render.py at e2c22e7 with its inline numbers named. The headline is the
+# statement in capitals at up to TOON_HEADLINE_SIZE, outlined TOON_HEAD_BORD px in the background colour;
+# with no counter the subjects start TOON_HEAD_GAP under its lowest box. A counter shows TOON_COUNTER_DELAY_S
+# into the scene (or on its cue): the number at TOON_COUNTER_POS, TOON_COUNTER_SIZE px, the label under it at
+# TOON_COUNTER_LABEL_POS (up to TOON_COUNTER_LABEL_SIZE px, at most TOON_COUNTER_LABEL_W wide, outlined
+# TOON_LABEL_BORD px), and the subjects start under TOON_COUNTER_CLEAR_Y. In a grid scene the label sits
+# beside the number, TOON_ROW_GAP px apart, and the grid starts TOON_GRID_GAP under the number's box with its
+# halo. The spike's halo was max(glow, OVERLAY_HALO_BLUR) = 10; palette A has no glow, so it is
+# OVERLAY_HALO_BLUR and TOON_GRID_COUNTER_CLEAR_Y is 2 px higher than the spike's.
+TOON_HEADLINE_SIZE = 76
+TOON_HEAD_BORD, TOON_LABEL_BORD = 5, 3
+TOON_HEAD_GAP = 30
+TOON_COUNTER_POS, TOON_COUNTER_SIZE, TOON_COUNTER_DELAY_S = (540, 560), 170, 0.4
+TOON_COUNTER_LABEL_POS, TOON_COUNTER_LABEL_SIZE, TOON_COUNTER_LABEL_W = (540, 702), 44, 820
+TOON_COUNTER_CLEAR_Y = 740
+TOON_ROW_GAP, TOON_GRID_GAP = 40, 10
+TOON_NUMBER_HALF_H = TOON_COUNTER_SIZE * TOON_CAP_LINE / 2 + OVERLAY_HALO_BLUR
+TOON_GRID_COUNTER_CLEAR_Y = TOON_COUNTER_POS[1] + TOON_NUMBER_HALF_H + TOON_GRID_GAP
+# A grid: cells on a pitch that fits the cols across TOON_X_RANGE and the rows (TOON_GRID_ROOM_PX short)
+# from the top line to TOON_SUBJECT_BOTTOM; a cell is TOON_GRID_CELL of the pitch, its icon's longer side
+# TOON_GRID_ICON of the cell, its outline TOON_GRID_OUTLINE_PX. The filled cells turn accent one by one
+# over TOON_GRID_FILL_SHARE of the time from the counter to the scene's end, at least TOON_GRID_FILL_MIN_S.
+TOON_GRID_CELL, TOON_GRID_ICON, TOON_GRID_ROOM_PX, TOON_GRID_OUTLINE_PX = 0.9, 0.88, 10, 2
+TOON_GRID_FILL_SHARE, TOON_GRID_FILL_MIN_S = 0.7, 0.5
+# THEORY shows at TOON_THEORY_POS, TOON_THEORY_SIZE px, spacing TOON_THEORY_SPACING, while a ghost does.
+TOON_THEORY_POS, TOON_THEORY_SIZE, TOON_THEORY_SPACING = (790, 530), 46, 8
+# Ripples: rings from the ends of what floats (else TOON_RIPPLE_N spots across TOON_X_RANGE) at most
+# TOON_RIPPLE_RX world px, a ring's ry TOON_RIPPLE_RY x its rx and its inner rx TOON_RIPPLE_INNER x the
+# largest, one cycle each TOON_RIPPLE_S, source j phased j x TOON_RIPPLE_PHASE. A spread: rings up to
+# TOON_SPREAD_R x the instance height, from a quarter of its body's longer side, one cycle each TOON_SPREAD_S.
+TOON_RIPPLE_N, TOON_RIPPLE_RX, TOON_RIPPLE_RY, TOON_RIPPLE_S = 3, 130.0, 0.18, 2.4
+TOON_RIPPLE_INNER, TOON_RIPPLE_PHASE = 0.1, 1 / 7
+TOON_SPREAD_R, TOON_SPREAD_S = 1.9, 1.8
+# A splash shows for TOON_SPLASH_S after a crack piece starts to drop into water, from TOON_SPLASH_X of
+# the sprite's width (x its height scale) right of the instance. On ice, a collar lens over each ground
+# foot: TOON_COLLAR_RX x the foot width wide, TOON_ICE_COLLAR x height tall, lifted TOON_COLLAR_LIFT x its
+# ry, TOON_COLLAR_PTS points.
+TOON_SPLASH_S, TOON_SPLASH_X = 1.6, 0.25
+TOON_COLLAR_RX, TOON_COLLAR_LIFT, TOON_COLLAR_PTS = 0.6, 0.4, 12
+# The globe zooms inside a round window between the text over it and the caption band, TOON_LINE_CLEAR px
+# clear; a mask over the rest of the frame (TOON_GLOBE_MASK_PAD px past its edges) has the window's
+# TOON_GLOBE_RIM_PTS-point rim as its edge. Land, country and state outlines are TOON_GLOBE_EDGE_PX.
+TOON_GLOBE_RIM_PTS, TOON_GLOBE_MASK_PAD, TOON_GLOBE_EDGE_PX = 96, 20, 1.5
+# While a crack piece still tilts and drops, the camera shakes (x px, x rad/s, y px, y rad/s): sines of t.
+TOON_CRACK_SHAKE = (4, 71, 3, 53)
+# A dry build (Workflow A's validate job, the golden plans) times word i at i x TOON_DRY_WORD_S and ends
+# the voice TOON_DRY_TAIL_S after the last word (spike FAKE_WORD_S).
+TOON_DRY_WORD_S, TOON_DRY_TAIL_S = 0.42, 0.5
 # The respec job (p3g-respec-guard) refuses the Gemini quota days of the writer's Workflow A runs,
 # so the two never share one day's quota (lessons 2026-12-05). The quota day is the Pacific date:
 # UTC minus GEMINI_QUOTA_LAG_HOURS (summer and winter time). The 06:00 UTC crons on Wednesday and
