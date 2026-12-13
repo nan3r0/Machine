@@ -26,21 +26,16 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-12, 53rd session, replaces all earlier State blocks)
-- Phases 1 and 2 closed. Phase 3 open. The owner will not go live until they have watched videos and are satisfied.
-- **Writer length fix merged** (PR #350) and SCENE_WORDS raised to 23 (PR #353). Merged worktrees removed; `.claude/worktrees/p3g-paint-sprites` is an empty orphan folder.
-- **Next, owner:** approve CI on scripts PR #351 (mechanical-turk, perytons) and merge it BEFORE the re-test, or the run writes the same two again. Then dispatch weekly-scripts between Sunday 2026-12-13 08:00 UTC and Tuesday 2026-12-15 07:00 UTC (Pacific quota day). Pass: at least 3 of 4, each 137 words and 62 s or more, 16 requests or fewer; read over-length rejections too (ceiling about 198). After it only about 2 sources stay unused: ask the owner about pausing the Wednesday run.
-- Test run 49035646345 (2026-12-12) wrote 2 of 4 (134 words, minimum 137). Option D of the retry plan if the re-test still falls short.
-- Roadmap page for the owner (M3 and what is left): https://claude.ai/artifact/NsQ87HCeD2skcvR7zbXxfp
-- Next after the result: p3g-spec-rules-contracts (task 4 of `.harness/handoffs/p3g-writer-retry-plan.md`).
-- **T8 decided go (2026-12-12):** build with the plan's writer, validate and renderer rules and the M3 pass bar (`p3g-writer-retry-plan.md`, "T8 decision folded in"; `p3g-toon-port-plan.md`).
-- Keep worktree `.claude/worktrees/gen-check` until M3: its gitignored `out/spike/` holds the only frames and contact sheets.
-- Owner feedback 2026-12-09 (binding for the port, memory `toon-style-not-template`): toon is an art style, not the Bloop template; every shot shows what its line says.
-- Toon preview branch `preview/toon-clever-hans` is throwaway: never open a PR from it. Spike archive: tag `archive/p3d-toon`; never push a ref named spike/p3d-toon. A toon one-off needs owner approval and the CSO rules (Flux at most once per UTC day, never Wednesday or Saturday UTC).
-- Go-live (R17) waits for p3g-wire, owner check M3 and a green toon render.yml on main. `daily-publish` stays disabled until after R17. Do NOT revoke shorts-uploader at Third-party access. Ask the owner to confirm the `main` and `ledger` rulesets so the CSO can close P1-2.
+## State (2026-12-13, 54th session, replaces all earlier State blocks)
+- Phases 1 and 2 closed. Phase 3 open. The owner will not go live until they have watched videos and are satisfied. The first toon video is gate M3 (roadmap page: https://claude.ai/artifact/NsQ87HCeD2skcvR7zbXxfp).
+- **Parked by the owner on 2026-12-13.** Merged today: p3g-spec-rules-contracts (PR #355), the strip of mechanical-turk and perytons (PR #356), p3g-spec-rules (PR #357).
+- **weekly-scripts is disabled** (owner, 2026-12-13). Turn it on again only after p3g-spec-writer merges. The writer re-test (length fix, pass: at least 3 of 4) no longer blocks the build and has not run.
+- **Next:** (1) launch p3g-spec-writer (`.harness/tasks/phase3g/12_spec_writer.yaml`, Sonnet, branch `task/p3g-spec-writer`), then one owner respec dispatch on a Pacific Sunday, Monday or Thursday (7 scripts have no cast, 4 per run; M3 needs only two). (2) Continue p3g-contracts-render: worktree `.claude/worktrees/contracts-render`, branch `plan/p3g-contracts-render`, task YAML `13_contracts_render.yaml`. Sessions 1 to 3 done (types, sprites, globe, key check, layout, motions); session 4 (effects) done too, at e3197e3; its window is closed. Session 5 is scene, checks, layer, compose, captions, wire and golden plans. Then Gate 2 and security review, PR, and waves 7 to 11.
+- Keep worktree `.claude/worktrees/gen-check` until M3 (its `out/spike/` holds the only frames). Toon preview branch `preview/toon-clever-hans` is throwaway: never open a PR from it. Spike archive: tag `archive/p3d-toon`.
+- Go-live (R17) waits for p3g-wire, M3 and a green toon render.yml on main. `daily-publish` stays disabled until after R17. Do NOT revoke shorts-uploader at Third-party access. Ask the owner to confirm the `main` and `ledger` rulesets so the CSO can close P1-2.
 - Owner's agent deny rules are an uncommitted diff in the main checkout's `.claude/settings.json`. Never touch that file.
-- I cannot run `gh workflow run` or `git push`; the owner types `!cmd` with no space before `!`; give pushes with `git -C "<absolute worktree path>"`.
-- Process notes: Architect sessions rotate often on big test files, so ask for small turns. Locked-test fixes go to the Architect on `plan/<id>`; keep review round files out of task diffs (scope check fails).
+- I cannot run `gh workflow run`, `gh workflow disable` or `git push`; the owner sends `!cmd` as its own message, one command per message; give pushes with `git -C "<absolute worktree path>"`.
+- Local pytest needs no shim in the worktree venvs built from requirements files.
 
 ## Open items
 Owner:

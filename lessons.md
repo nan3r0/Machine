@@ -678,3 +678,5 @@ Fix: p3g-writer-retry (PR #350): 20 words a scene, and the retry names the rejec
 Follow-up: run 49035646345 still left out two scripts at 134 words; the writer delivers about 80% of the scene budget, so SCENE_WORDS went to 23 (aim 177).
 Rule going forward: a length budget is checked against the floor for an answer that follows it exactly, using real queue lengths.
 Test added: `tests/script/test_writer_retry.py`.
+- 2026-12-13: the plan widened respec candidates to scripts that fail validate, but R12.3 (test_queue_scripts) keeps every queue file valid on main, so the rule could never fire and the validate change would have turned main red. Rule: a validate tightening cleans the queue in the same PR or before it, and a plan checks the queue test before relying on invalid queue files.
+- 2026-12-13: a task YAML named the queue files to strip, but a weekly-scripts run had already added two more, so the task could not pass R12.3. Rule: list the failing queue files at launch time, and pause weekly-scripts while a validate tightening is in flight.

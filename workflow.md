@@ -441,3 +441,5 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3g-respec-guard | done (PR #348) | respec refused on the writer's Pacific quota days (`RESPEC_BLOCKED_WEEKDAYS`, `GEMINI_QUOTA_LAG_HOURS`) |
 | p3g-writer-retry-tests | done (PR #349) | the always-failing fake writer in `test_survivors.py` accepts the retry reason |
 | p3g-writer-retry | done (PR #350) | per-scene budget (`SCENE_WORDS` 20) that clears the floor, retry with the first rejection's reason, reason logged, generate job 60 minutes. Owner's real weekly-scripts run still owed (backlog row 101) |
+| p3g-spec-rules-contracts | done (PR #355) | locked T8 writer and validate rules, `CastMember.kind`; respec widening dropped |
+| p3g-spec-rules | done (PR #357, strip #356) | validate rejects the T8 faults; six queued toon specs stripped until a respec |
