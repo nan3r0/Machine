@@ -389,7 +389,8 @@ TOON_WORLD_BOTTOM = HEIGHT + 400
 # over the ground band's foot (a grid spreads rows down the band).
 TOON_HEADLINE_BOTTOM = 470
 TOON_CAP_LINE = 1.2
-TOON_CAPTION_TOP = int(SAFE_BOTTOM_PX - TOON_CAP_LINE * CAPTION_FONT_SIZE) - TOON_CAP_LINE * CAPTION_FONT_SIZE
+TOON_CAPTION_Y = int(SAFE_BOTTOM_PX - TOON_CAP_LINE * CAPTION_FONT_SIZE)  # a caption's \pos y (spike CAP_Y)
+TOON_CAPTION_TOP = TOON_CAPTION_Y - TOON_CAP_LINE * CAPTION_FONT_SIZE
 TOON_SUBJECT_BOTTOM = 1200
 TOON_X_RANGE = (90.0, 990.0)
 TOON_HORIZON_Y, TOON_WATER_Y = 740, 780
@@ -644,6 +645,14 @@ TOON_CRACK_SHAKE = (4, 71, 3, 53)
 # A dry build (Workflow A's validate job, the golden plans) times word i at i x TOON_DRY_WORD_S and ends
 # the voice TOON_DRY_TAIL_S after the last word (spike FAKE_WORD_S).
 TOON_DRY_WORD_S, TOON_DRY_TAIL_S = 0.42, 0.5
+# Checks (toon/checks.py), the spike's render.py at e2c22e7 with its inline numbers named. A line may enter
+# a text box by TOON_LINE_ALLOW px. Between two frames of one shot the camera has moved when |dz| x
+# TOON_CAM_ZOOM_WEIGHT + |dcx| + |dcy| is over TOON_CAM_EPS; then some subject must have moved in the
+# TOON_STILL_LOOKBACK_S before it. A pull_out or follow needs its target moving in its first
+# TOON_STILL_LOOKBACK_S.
+TOON_LINE_ALLOW = 4
+TOON_CAM_EPS, TOON_CAM_ZOOM_WEIGHT = 1.0, 500
+TOON_STILL_LOOKBACK_S = 0.5
 # The respec job (p3g-respec-guard) refuses the Gemini quota days of the writer's Workflow A runs,
 # so the two never share one day's quota (lessons 2026-12-05). The quota day is the Pacific date:
 # UTC minus GEMINI_QUOTA_LAG_HOURS (summer and winter time). The 06:00 UTC crons on Wednesday and

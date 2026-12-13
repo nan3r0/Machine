@@ -1,0 +1,31 @@
+id: p3g-checks
+title: Toon render checks over the built scenes and captions (wave 10)
+depends_on: [p3g-contracts-render, p3g-scene]
+role: implementer
+notes: |
+  Wave 10 of .harness/handoffs/p3g-toon-port-plan.md. Implement pipeline/visuals/toon/checks.py to its
+  docstrings. Spike reference: `git show archive/p3d-toon:spike/toon/render.py`, lines 1836 to 2237
+  (secs, check_events, check_camera, check_cues, check_lines, check_overlays, check_globe,
+  check_calendars and their helpers) and 2489 to 2504 (caption_rects). Port it with the deltas in the
+  module docstring: ToonError instead of assert, layers from TOON_UNDER_LAYER and TOON_OVER_LAYER, no
+  trail rule, lines checked against the headline's full-width band (subjects against its text boxes),
+  calendars paired with Scene.dates, and the new check_shown (M3 bar 2). Reuse layout, scene and
+  effects helpers (union, body_rect, silhouette, entering, moving, shown_subjects, text_of,
+  text_rects, frame_spans); never a second copy. Every number from constants.py ("Checks"). Gate 2
+  only; no visual QA (no drawing changes). If a locked test cannot be passed as written, write
+  CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/visuals/toon/checks.py
+tests:
+  - tests/visuals/toon/test_checks.py
+acceptance: tests/visuals/toon/test_checks.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-contracts-render.md
+  - pipeline/visuals/toon/checks.py
+  - pipeline/visuals/toon/scene.py
+  - pipeline/visuals/toon/layout.py
+  - pipeline/visuals/toon/effects.py
+  - tests/visuals/toon/test_checks.py
+  - tests/visuals/toon/toon_kit.py
+  - lessons.md
+max_turns: 30
