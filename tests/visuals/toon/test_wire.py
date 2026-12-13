@@ -105,7 +105,7 @@ class Steps:
         return next(args for name, args in self.calls if name == step)
 
 
-def render(tmp_path: Path, voice_s: float = 3.0) -> tuple[Script, Any, Path]:
+def render(tmp_path: Path, voice_s: float = 99.0) -> tuple[Script, Any, Path]:
     sc = script("sample-65s")
     timings, _ = toon.dry_timings(sc)
     voice = write_wav(tmp_path / "voice.wav", voice_s, c.VOICE_SAMPLE_RATE)
@@ -124,7 +124,7 @@ def test_render_runs_the_steps_in_order(monkeypatch: pytest.MonkeyPatch, tmp_pat
     assert steps.args("sprites") == (sc, tmp_path / "images")
     b_script, b_timings, wins, b_sprites = steps.args("build")
     assert (b_script, b_timings, b_sprites) == (sc, timings, {"rock": "sprite"})
-    assert wins == toon.windows(sc, timings, 3.0) and wins[-1][1] == 3.0  # the wav length
+    assert wins == toon.windows(sc, timings, 99.0) and wins[-1][1] == 99.0  # the wav, past the last start
     assert steps.args("captions") == (timings, c.CAPTION_MAX_WORDS_PER_LINE)
     assert steps.args("check") == (steps.build, "CAPTIONS")
     assert steps.args("knocks") == (["scene"],)
