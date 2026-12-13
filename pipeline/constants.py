@@ -380,6 +380,44 @@ SPRITE_CRACK_BAND = 1 / 120
 # camera is zoom 1, world equals screen. Ground, water and ice run down to TOON_WORLD_BOTTOM.
 TOON_FOCUS = (540.0, 810.0)
 TOON_WORLD_BOTTOM = HEIGHT + 400
+# Globe locator (toon/globe.py). Natural Earth outlines in GEO_WORLD_PATH, coordinates in 1/GEO_UNITS_PER_DEG
+# degrees. The globe shows GLOBE_S: it spins GLOBE_SPIN_S from GLOBE_SPIN_FROM (lon offset east of the
+# place, start lat), lights the country at GLOBE_COUNTRY_AT and a state at GLOBE_STATE_AT (its country's
+# state outlines GLOBE_STATE_LEAD_S earlier, the country at GLOBE_UNDER_STATE_ALPHA), then zooms over
+# GLOBE_ZOOM_S from GLOBE_ZOOM_AT until the place is about GLOBE_VIEW_HALF_PX either side of its centre,
+# within GLOBE_ZOOM. GLOBE_R0 is the radius before the zoom. Ring points within GLOBE_POLE_LAT of a pole
+# or on the 180 meridian are dropped from a ring round a pole (Antarctica's seam spoke).
+GEO_WORLD_PATH = "assets/geo/world.json"
+GEO_UNITS_PER_DEG = 10
+GLOBE_S = 3.4
+GLOBE_SPIN_S = 1.2
+GLOBE_SPIN_FROM = (110.0, 15.0)
+GLOBE_COUNTRY_AT = 1.25
+GLOBE_STATE_AT = 1.6
+GLOBE_STATE_LEAD_S = 0.5
+GLOBE_UNDER_STATE_ALPHA = 0x80  # ASS alpha: 0 opaque, 255 clear
+GLOBE_ZOOM_AT = 2.0
+GLOBE_ZOOM_S = 1.2
+GLOBE_R0 = 360  # px: the disc fills the middle of the frame, inside the safe width
+GLOBE_VIEW_HALF_PX = 380
+GLOBE_ZOOM = (1.5, 9.0)  # (min, max): a place too big to frame still gets a visible zoom in
+GLOBE_RADIUS_DEG = (2.0, 89.0)  # a place's angular radius is clamped into this
+GLOBE_POLE_LAT = 89.9
+GLOBE_DISC_PTS = 64
+# An ocean (a marine area) has straight Natural Earth edges, so its highlight is GLOBE_MARINE_RINGS evenly
+# spaced nested caps round its area-weighted middle (sampled on a GLOBE_GRID_DEG grid), the outer one
+# holding GLOBE_CAP_SHARE of its area, each GLOBE_CAP_PTS points at ASS fill alpha GLOBE_MARINE_ALPHA
+# (about 0.1 opacity) and blurred by GLOBE_MARINE_SOFT ring gaps on screen. Its zoom stops with
+# GLOBE_SHORE_DEG of globe past the outer cap in view, so a coast shows, and is at least
+# GLOBE_MARINE_MIN_ZOOM.
+GLOBE_GRID_DEG = 1.0
+GLOBE_CAP_SHARE = 0.6
+GLOBE_MARINE_RINGS = 10
+GLOBE_CAP_PTS = 120
+GLOBE_MARINE_ALPHA = 0xE6
+GLOBE_MARINE_SOFT = 2.5
+GLOBE_SHORE_DEG = 12.0
+GLOBE_MARINE_MIN_ZOOM = 1.3
 # The respec job (p3g-respec-guard) refuses the Gemini quota days of the writer's Workflow A runs,
 # so the two never share one day's quota (lessons 2026-12-05). The quota day is the Pacific date:
 # UTC minus GEMINI_QUOTA_LAG_HOURS (summer and winter time). The 06:00 UTC crons on Wednesday and

@@ -42,6 +42,12 @@ class Cam:
 HOME = Cam(1.0, *TOON_FOCUS)
 
 
+def ease(u: float) -> float:
+    """Smoothstep of `u` clamped to 0 to 1: 0 at 0, 1 at 1, flat at both ends."""
+    u = min(1.0, max(0.0, u))
+    return u * u * (3 - 2 * u)
+
+
 def blend(a: Cam, b: Cam, e: float) -> Cam:
     """The camera a share `e` (0 to 1) of the way from `a` to `b`, each field linear."""
     return Cam(a.z + (b.z - a.z) * e, a.cx + (b.cx - a.cx) * e, a.cy + (b.cy - a.cy) * e)

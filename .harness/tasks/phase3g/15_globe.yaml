@@ -1,0 +1,26 @@
+id: p3g-globe
+title: Toon globe locator on the Natural Earth data (wave 7)
+depends_on: [p3g-contracts-render]
+role: implementer
+notes: |
+  Wave 7 of .harness/handoffs/p3g-toon-port-plan.md. Implement pipeline/visuals/toon/globe.py to its
+  docstrings. Spike reference: `git show archive/p3d-toon:spike/toon/globe.py`. Port it with three
+  changes, all in the docstrings: `find` returns a frozen `Place` and raises ToonError (not assert)
+  for an unknown name; `paths` returns a frozen `GlobeFrame` with every field set for every place
+  (the radius `r` too, and `marine` as plain drawings, the alpha being GLOBE_MARINE_ALPHA); the disc
+  is one "m ... l ..." ring like the others. Every number from constants (GLOBE_*, GEO_*), the
+  world.json path from GEO_WORLD_PATH; `ease` comes from toon/types.py. The scene's globe window and
+  mask, and the globe check, are p3g-scene and p3g-checks work, not this task. If a locked test
+  cannot be passed as written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/visuals/toon/globe.py
+tests:
+  - tests/visuals/toon/test_globe.py
+acceptance: tests/visuals/toon/test_globe.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-contracts-render.md
+  - pipeline/visuals/toon/globe.py
+  - pipeline/visuals/toon/types.py
+  - tests/visuals/toon/test_globe.py
+  - lessons.md
+max_turns: 15
