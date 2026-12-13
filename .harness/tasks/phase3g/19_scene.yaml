@@ -20,6 +20,7 @@ paths_allowed:
   - pipeline/visuals/toon/scene.py
 tests:
   - tests/visuals/toon/test_scene.py
+  - tests/visuals/toon/test_golden.py
 acceptance: tests/visuals/toon/test_scene.py::test_acceptance
 context_files:
   - .harness/handoffs/p3g-contracts-render.md
