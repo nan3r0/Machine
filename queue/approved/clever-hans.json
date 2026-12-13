@@ -10,41 +10,7 @@
       "on_screen_text": "A prodigy in Berlin",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "none",
-          "members": [
-            {
-              "id": "teacher",
-              "place": "ground",
-              "count": 1,
-              "accent": false
-            },
-            {
-              "id": "horse",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "stepped",
-              "camera": "wide",
-              "subject": "teacher",
-              "motion": "slide",
-              "frame": "fact"
-            },
-            {
-              "cue": "Clever",
-              "camera": "detail",
-              "subject": "horse",
-              "motion": "appear",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         1201,
@@ -56,38 +22,7 @@
       "on_screen_text": "Tapping out answers",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "dust",
-          "members": [
-            {
-              "id": "horse",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "tapped",
-              "camera": "detail",
-              "subject": "horse",
-              "motion": "shake",
-              "frame": "fact"
-            },
-            {
-              "cue": "eleven",
-              "camera": "wide",
-              "subject": "horse",
-              "motion": "still",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "counter",
-          "counter_value": "11",
-          "counter_label": "taps",
-          "counter_cue": "Eleven"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         1202,
@@ -99,44 +34,7 @@
       "on_screen_text": "No fraud detected",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "none",
-          "members": [
-            {
-              "id": "investigator",
-              "place": "ground",
-              "count": 3,
-              "accent": false
-            },
-            {
-              "id": "scroll",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "investigated",
-              "camera": "wide",
-              "subject": "investigator",
-              "motion": "still",
-              "frame": "fact"
-            },
-            {
-              "cue": "verdict",
-              "camera": "detail",
-              "subject": "scroll",
-              "motion": "rise",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "counter",
-          "counter_value": "1904",
-          "counter_label": "September",
-          "counter_cue": "nineteen-o-four"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         1204
@@ -147,35 +45,7 @@
       "on_screen_text": "True intelligence?",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "none",
-          "members": [
-            {
-              "id": "horse",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "thinking",
-              "camera": "detail",
-              "subject": "horse",
-              "motion": "pulse",
-              "frame": "theory"
-            },
-            {
-              "cue": "hidden",
-              "camera": "pull_out",
-              "subject": "horse",
-              "motion": "still",
-              "frame": "theory"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         1202,
@@ -187,41 +57,7 @@
       "on_screen_text": "The blindfold test",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "none",
-          "members": [
-            {
-              "id": "horse",
-              "place": "ground",
-              "count": 1,
-              "accent": false
-            },
-            {
-              "id": "blindfold",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "devised",
-              "camera": "wide",
-              "subject": "horse",
-              "motion": "still",
-              "frame": "fact"
-            },
-            {
-              "cue": "blinders",
-              "camera": "detail",
-              "subject": "blindfold",
-              "motion": "slide",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         1205
@@ -232,41 +68,7 @@
       "on_screen_text": "The power of sight",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "none",
-          "members": [
-            {
-              "id": "horse",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            },
-            {
-              "id": "teacher",
-              "place": "ground",
-              "count": 1,
-              "accent": false
-            }
-          ],
-          "beats": [
-            {
-              "cue": "failed",
-              "camera": "wide",
-              "subject": "horse",
-              "motion": "shake",
-              "frame": "fact"
-            },
-            {
-              "cue": "see",
-              "camera": "follow",
-              "subject": "teacher",
-              "motion": "still",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         1206
@@ -277,41 +79,7 @@
       "on_screen_text": "Reading the room",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "none",
-          "members": [
-            {
-              "id": "teacher",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            },
-            {
-              "id": "horse",
-              "place": "ground",
-              "count": 1,
-              "accent": false
-            }
-          ],
-          "beats": [
-            {
-              "cue": "arithmetic",
-              "camera": "detail",
-              "subject": "horse",
-              "motion": "still",
-              "frame": "fact"
-            },
-            {
-              "cue": "posture",
-              "camera": "follow",
-              "subject": "teacher",
-              "motion": "sway",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         1207
@@ -322,35 +90,7 @@
       "on_screen_text": "The Clever Hans effect",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "none",
-          "members": [
-            {
-              "id": "audience",
-              "place": "ground",
-              "count": 8,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "effect",
-              "camera": "wide",
-              "subject": "audience",
-              "motion": "pulse",
-              "frame": "fact"
-            },
-            {
-              "cue": "room",
-              "camera": "pull_out",
-              "subject": "audience",
-              "motion": "still",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         1208
@@ -373,30 +113,5 @@
     "tiktok"
   ],
   "publish_after": "2026-12-11",
-  "cast": [
-    {
-      "id": "horse",
-      "prompt": "Minimalist line art of a calm domestic horse standing in profile"
-    },
-    {
-      "id": "teacher",
-      "prompt": "Outline sketch of an elderly nineteenth-century gentleman wearing a suit"
-    },
-    {
-      "id": "investigator",
-      "prompt": "Clean line drawing of an academic investigator in formal overcoat holding notes"
-    },
-    {
-      "id": "blindfold",
-      "prompt": "Simple line illustration of leather equine blinders on a horse bridle"
-    },
-    {
-      "id": "audience",
-      "prompt": "Silhouetted line art group of Victorian spectators watching intently"
-    },
-    {
-      "id": "scroll",
-      "prompt": "Contour drawing of an official sealed investigation parchment report"
-    }
-  ]
+  "cast": []
 }

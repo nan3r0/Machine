@@ -10,39 +10,7 @@
       "on_screen_text": "A frozen desert in East Antarctica",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "cracked",
-          "particles": "wind",
-          "members": [
-            {
-              "id": "glacier-valley",
-              "place": "horizon",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "glacier",
-              "camera": "wide",
-              "subject": "glacier-valley",
-              "motion": "still",
-              "frame": "fact"
-            },
-            {
-              "cue": "silence",
-              "camera": "wide",
-              "subject": "glacier-valley",
-              "motion": "drift",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none",
-          "locate": {
-            "place": "Antarctica",
-            "cue": "Antarctica"
-          }
-        }
+        "data": {}
       },
       "source_fact_ids": [
         302
@@ -53,41 +21,7 @@
       "on_screen_text": "A red plume emerges on the ice",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "ice",
-          "particles": "none",
-          "members": [
-            {
-              "id": "glacier-tongue",
-              "place": "ground",
-              "count": 1,
-              "accent": false
-            },
-            {
-              "id": "blood-plume",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "tongue",
-              "camera": "wide",
-              "subject": "glacier-tongue",
-              "motion": "still",
-              "frame": "fact"
-            },
-            {
-              "cue": "creeps",
-              "camera": "detail",
-              "subject": "blood-plume",
-              "motion": "spread",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         301
@@ -98,44 +32,7 @@
       "on_screen_text": "First discovered in 1911",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "ice",
-          "particles": "snow",
-          "members": [
-            {
-              "id": "early-explorer",
-              "place": "ground",
-              "count": 2,
-              "accent": true
-            },
-            {
-              "id": "red-algae",
-              "place": "ground",
-              "count": 5,
-              "accent": false
-            }
-          ],
-          "beats": [
-            {
-              "cue": "explorers",
-              "camera": "wide",
-              "subject": "early-explorer",
-              "motion": "slide",
-              "frame": "fact"
-            },
-            {
-              "cue": "blamed",
-              "camera": "detail",
-              "subject": "red-algae",
-              "motion": "pulse",
-              "frame": "theory"
-            }
-          ],
-          "counter_kind": "counter",
-          "counter_value": "1911",
-          "counter_label": "year found",
-          "counter_cue": "nineteen"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         303,
@@ -147,35 +44,7 @@
       "on_screen_text": "What causes the crimson color?",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "ice",
-          "particles": "none",
-          "members": [
-            {
-              "id": "red-algae",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "wrong",
-              "camera": "detail",
-              "subject": "red-algae",
-              "motion": "shake",
-              "frame": "fact"
-            },
-            {
-              "cue": "crushing",
-              "camera": "pull_out",
-              "subject": "red-algae",
-              "motion": "still",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         304
@@ -186,35 +55,7 @@
       "on_screen_text": "Ancient seawater trapped below",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "ice",
-          "particles": "bubbles",
-          "members": [
-            {
-              "id": "subglacial-pocket",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "locked",
-              "camera": "detail",
-              "subject": "subglacial-pocket",
-              "motion": "still",
-              "frame": "fact"
-            },
-            {
-              "cue": "rests",
-              "camera": "pull_out",
-              "subject": "subglacial-pocket",
-              "motion": "pulse",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         306
@@ -225,35 +66,7 @@
       "on_screen_text": "Iron-rich brine rises",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "ice",
-          "particles": "none",
-          "members": [
-            {
-              "id": "rising-brine",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "iron",
-              "camera": "detail",
-              "subject": "rising-brine",
-              "motion": "still",
-              "frame": "fact"
-            },
-            {
-              "cue": "forces",
-              "camera": "follow",
-              "subject": "rising-brine",
-              "motion": "rise",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         305,
@@ -265,48 +78,7 @@
       "on_screen_text": "Air turns the liquid red",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "ice",
-          "particles": "wind",
-          "members": [
-            {
-              "id": "glacier-tongue",
-              "place": "horizon",
-              "count": 1,
-              "accent": false
-            },
-            {
-              "id": "oxidized-stain",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "touches",
-              "camera": "detail",
-              "subject": "oxidized-stain",
-              "motion": "appear",
-              "frame": "fact"
-            },
-            {
-              "cue": "rusts",
-              "camera": "detail",
-              "subject": "oxidized-stain",
-              "motion": "spread",
-              "frame": "fact"
-            },
-            {
-              "cue": "frozen",
-              "camera": "pull_out",
-              "subject": "glacier-tongue",
-              "motion": "still",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         305,
@@ -331,38 +103,5 @@
     "tiktok"
   ],
   "publish_after": "2026-12-10",
-  "cast": [
-    {
-      "id": "glacier-valley",
-      "prompt": "wide glacial valley surrounded by barren rocky slopes and desolate polar ground"
-    },
-    {
-      "id": "glacier-tongue",
-      "prompt": "massive glacier snout terminating abruptly over a frozen lake surface"
-    },
-    {
-      "id": "blood-plume",
-      "prompt": "dark reddish liquid plume spreading slowly across white ice crust"
-    },
-    {
-      "id": "early-explorer",
-      "prompt": "vintage polar explorer bundled in heavy parka inspecting ice"
-    },
-    {
-      "id": "red-algae",
-      "prompt": "microscopic red algae cells floating in droplets"
-    },
-    {
-      "id": "subglacial-pocket",
-      "prompt": "cross section of ancient saline water pocket locked beneath dense ice sheets"
-    },
-    {
-      "id": "rising-brine",
-      "prompt": "vertical stream of mineral brine forcing upward through narrow ice fissures"
-    },
-    {
-      "id": "oxidized-stain",
-      "prompt": "deep crimson iron oxide staining across an exposed glacier wall"
-    }
-  ]
+  "cast": []
 }

@@ -49,6 +49,8 @@ from pipeline.constants import (
     TOON_GRID_CELLS_MAX,
     TOON_MEMBERS_MAX,
     TOON_PLACE_MAX_CHARS,
+    TOON_THEORY_WORDS,
+    TOON_YEAR_RANGE,
     VISUAL_DATA_SCENES_MAX,
     VISUAL_ITEMS_MAX,
     VISUAL_LABEL_MAX_CHARS,
@@ -82,6 +84,8 @@ _SENTENCE_END = re.compile(r"(?<![.!?])[.!?]+[\"')”’]*(?=\s|$)")
 # Looked through at the end of a loop line: whitespace, closing quotes and brackets.
 _LOOP_TAIL = re.compile(r"[\s\"')\]”’]+$")
 _VOWELS = re.compile(r"[aeiouy]+")
+# A counter value that could be a year: no unit, no "$", no decimals.
+_BARE_COUNT = re.compile(r"[0-9][0-9,]*")
 _ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
          "fifteen sixteen seventeen eighteen nineteen").split()
 _TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
@@ -384,6 +388,8 @@ def _cast_problems(script: Script) -> Iterator[str]:
                    f"at most {CAST_PROMPT_MAX_CHARS}")
         if message := _text_problem(f"{label} prompt", member.prompt):
             yield message
+        if member.kind is None:
+            yield f"{label} kind: missing"
 
 
 def _cue_problems(where: str, scene: ToonScene, spoken: str) -> Iterator[str]:
@@ -428,9 +434,52 @@ def _toon_scene_problems(where: str, scene: ToonScene, cast_ids: set[str]) -> It
             yield message
 
 
+def _beat_problems(where: str, scene: ToonScene, words: list[str]) -> Iterator[str]:
+    """Beat order and camera sense; `words` are the scene's word keys in spoken order."""
+    at = 0
+    for number, beat in enumerate(scene.beats, 1):
+        key = _word_key(beat.cue)
+        if key in words[at:]:
+            at = words.index(key, at)
+        elif key in words:  # a word the scene never says is the cue rule's problem
+            yield f"{where} beat {number} cue: out of spoken order"
+        if beat.camera in ("pull_out", "follow") and beat.motion == "still":
+            yield f"{where} beat {number} camera: {beat.camera} needs a moving subject"
+
+
+def _counter_problems(where: str, scene: ToonScene, words: list[str], headline: str) -> Iterator[str]:
+    if scene.counter_kind == "none":
+        return
+    low, high = TOON_YEAR_RANGE
+    value = scene.counter_value
+    if (scene.counter_kind == "counter" and _BARE_COUNT.fullmatch(value)
+            and low <= int(value.replace(",", "")) <= high):
+        yield f"{where} counter value: a year, not a count"
+    label = [key for word in scene.counter_label.split() if (key := _word_key(word))]
+    if set(label) - set(words):
+        yield f"{where} counter label: uses a word the scene does not say"
+    if label and label == [key for word in headline.split() if (key := _word_key(word))]:
+        yield f"{where} counter label: repeats the headline"
+
+
+def _meaning_problems(
+    where: str, scene: ToonScene, spoken: str, headline: str, kinds: dict[str, str | None],
+) -> Iterator[str]:
+    """The T8 rules on one toon scene: what is shown must follow what is said."""
+    words = [key for word in spoken.split() if (key := _word_key(word))]
+    for member in scene.members:
+        if member.accent and kinds.get(member.id) == "character":
+            yield f"{where} member {member.id!r}: a character is never the accent"
+    yield from _beat_problems(where, scene, words)
+    yield from _counter_problems(where, scene, words, headline)
+    theory = any(beat.frame == "theory" for beat in scene.beats)
+    if theory and "?" not in spoken and not set(words) & set(TOON_THEORY_WORDS):
+        yield f"{where} theory beat: the scene names no theory and asks no question"
+
+
 def _toon_problems(script: Script) -> Iterator[str]:
     yield from _cast_problems(script)
-    cast_ids = {member.id for member in script.cast}
+    kinds: dict[str, str | None] = {member.id: member.kind for member in script.cast}
     for number, scene in enumerate(script.scenes, 1):
         where = f"scene {number}"
         try:
@@ -440,13 +489,12 @@ def _toon_problems(script: Script) -> Iterator[str]:
             field = ".".join(str(part) for part in first["loc"])
             yield f"{where}: not a toon scene, {field!r}: {first['msg']}"
             continue
-        spoken = [scene.narration]
-        if number == 1:
-            spoken.append(script.hook)
-        if number == len(script.scenes):
-            spoken.append(script.loop_line)
-        yield from _cue_problems(where, toon, " ".join(spoken))
-        yield from _toon_scene_problems(where, toon, cast_ids)
+        hook = [script.hook] if number == 1 else []
+        loop = [script.loop_line] if number == len(script.scenes) else []
+        spoken = " ".join([*hook, scene.narration, *loop])
+        yield from _cue_problems(where, toon, spoken)
+        yield from _toon_scene_problems(where, toon, set(kinds))
+        yield from _meaning_problems(where, toon, spoken, scene.on_screen_text, kinds)
 
 
 def problems(script: Script) -> list[str]:
