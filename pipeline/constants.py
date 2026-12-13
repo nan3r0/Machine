@@ -425,10 +425,15 @@ TOON_STAGGER_GAP = 30
 # region's height, at most TOON_FIT_TRIES times, and centres it. New (writer-retry plan, wave 6): after fit
 # the laid-out subjects fill at least TOON_FILL_MIN of the region's height or of TOON_X_RANGE's width, or
 # the scene is refused. Not in the spike; set under the spike's FIT_FILL so a width-capped row passes.
+# Calibrated on the sample-65s and paint-demo dry builds (glyphs and the test blobs): every fitted scene's
+# better axis is at least 0.68 (paint-demo "Ice shove", height 0.36, width 0.68). A grid scene is not fitted.
 TOON_FIT_FILL = 0.95
 TOON_FIT_SIZE = (0.5, 2.0)
 TOON_FIT_TRIES = 6
 TOON_FILL_MIN = 0.5
+# In a counter scene the fit region starts TOON_FIT_PAD under the counter's clear line, so a pulsing,
+# bobbing or tapping hero at fit size stays under the number and its label (spike FIT_PAD).
+TOON_FIT_PAD = 40
 # Motions (layout.state). A slider keeps TOON_SLIDE_ROOM of its span free on its right and stops with its
 # front edge TOON_EDGE_PX inside TOON_X_RANGE at the scene's end; no trail (owner 2026-12-11). Entering
 # motions (fall, rise) come from off frame over TOON_ENTERS seconds, TOON_FALL_PX and TOON_RISE_PX away.
