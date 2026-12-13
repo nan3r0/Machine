@@ -10,41 +10,7 @@
       "on_screen_text": "Mysterious signals at Parkes",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "none",
-          "members": [
-            {
-              "id": "radio-dish",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            },
-            {
-              "id": "signal-wave",
-              "place": "sky",
-              "count": 1,
-              "accent": false
-            }
-          ],
-          "beats": [
-            {
-              "cue": "Astronomers",
-              "camera": "wide",
-              "subject": "radio-dish",
-              "motion": "still",
-              "frame": "fact"
-            },
-            {
-              "cue": "cosmic",
-              "camera": "detail",
-              "subject": "signal-wave",
-              "motion": "pulse",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         201
@@ -55,35 +21,7 @@
       "on_screen_text": "Hidden in the data",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "dust",
-          "members": [
-            {
-              "id": "signal-wave",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "occurred",
-              "camera": "detail",
-              "subject": "signal-wave",
-              "motion": "appear",
-              "frame": "fact"
-            },
-            {
-              "cue": "later",
-              "camera": "pull_out",
-              "subject": "signal-wave",
-              "motion": "drift",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         202
@@ -94,31 +32,7 @@
       "on_screen_text": "Forty-six events detected",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "none",
-          "members": [
-            {
-              "id": "signal-wave",
-              "place": "sky",
-              "count": 46,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "confirmed",
-              "camera": "wide",
-              "subject": "signal-wave",
-              "motion": "pulse",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "counter",
-          "counter_value": "46",
-          "counter_label": "perytons",
-          "counter_cue": "forty-six"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         203
@@ -129,41 +43,7 @@
       "on_screen_text": "Unexpected radio emission",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "none",
-          "members": [
-            {
-              "id": "radio-dish",
-              "place": "ground",
-              "count": 1,
-              "accent": false
-            },
-            {
-              "id": "signal-wave",
-              "place": "horizon",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "Oddly",
-              "camera": "detail",
-              "subject": "signal-wave",
-              "motion": "slide",
-              "frame": "fact"
-            },
-            {
-              "cue": "outside",
-              "camera": "pull_out",
-              "subject": "radio-dish",
-              "motion": "still",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         204
@@ -174,35 +54,7 @@
       "on_screen_text": "The source discovered",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "none",
-          "members": [
-            {
-              "id": "microwave-oven",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "alien",
-              "camera": "wide",
-              "subject": "microwave-oven",
-              "motion": "still",
-              "frame": "theory"
-            },
-            {
-              "cue": "doors",
-              "camera": "detail",
-              "subject": "microwave-oven",
-              "motion": "shove",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         205
@@ -213,41 +65,7 @@
       "on_screen_text": "Premature door openings",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "none",
-          "members": [
-            {
-              "id": "microwave-oven",
-              "place": "ground",
-              "count": 1,
-              "accent": false
-            },
-            {
-              "id": "spark",
-              "place": "ground",
-              "count": 3,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "timer",
-              "camera": "detail",
-              "subject": "microwave-oven",
-              "motion": "shake",
-              "frame": "fact"
-            },
-            {
-              "cue": "leaked",
-              "camera": "follow",
-              "subject": "spark",
-              "motion": "spread",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         206
@@ -258,28 +76,7 @@
       "on_screen_text": "Mystery solved",
       "visual": {
         "type": "story",
-        "data": {
-          "ground": "flat",
-          "particles": "none",
-          "members": [
-            {
-              "id": "radio-dish",
-              "place": "ground",
-              "count": 1,
-              "accent": true
-            }
-          ],
-          "beats": [
-            {
-              "cue": "published",
-              "camera": "wide",
-              "subject": "radio-dish",
-              "motion": "still",
-              "frame": "fact"
-            }
-          ],
-          "counter_kind": "none"
-        }
+        "data": {}
       },
       "source_fact_ids": [
         207
@@ -302,22 +99,5 @@
     "tiktok"
   ],
   "publish_after": "2026-12-18",
-  "cast": [
-    {
-      "id": "radio-dish",
-      "prompt": "Line art of a massive parabolic radio telescope pointed toward the sky."
-    },
-    {
-      "id": "signal-wave",
-      "prompt": "Line art of oscillating radio waveform pulses sweeping across space."
-    },
-    {
-      "id": "microwave-oven",
-      "prompt": "Line art of a kitchen microwave oven with an open door."
-    },
-    {
-      "id": "spark",
-      "prompt": "Line art of tiny electromagnetic leakage bursts."
-    }
-  ]
+  "cast": []
 }
