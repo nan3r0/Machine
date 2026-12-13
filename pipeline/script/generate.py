@@ -5,7 +5,7 @@ module constants here (owner decision D8: no prompts folder).
 
 The writer is asked for JSON in this shape (the `schema` argument describes it as a JSON Schema
 object whose top-level `properties` are exactly these keys):
-`{"template": "chart" | "map" | "steps" | "story", "hook": str, "cast": [{"id", "prompt"}],
+`{"template": "chart" | "map" | "steps" | "story", "hook": str, "cast": [{"id", "prompt", "kind"}],
 "scenes": [{"narration": str, "on_screen_text": str, "source_fact_ids": [int], plus the flat toon
 fields of `_TOON_PROPERTIES`}], "loop_line": str, "title": str, "description": str,
 "tags": [str]}`.
@@ -173,7 +173,17 @@ def write_script(
     lever, no hedge) and the loop rule (the loop line stops mid-sentence and the hook's first words
     finish it). It asks for
     `constants.TARGET_SCENES` scenes of `constants.SCENE_WORDS` words each, and carries the toon
-    spec rules (cast, members, beats, counters, grid, globe).
+    spec rules (cast, members, beats, counters, grid, globe) with the T8 rules (task
+    p3g-spec-writer): every cast member's `kind` ("object" or "character", a required enum of
+    `constants.TOON_CAST_KINDS` in the schema), the accent only on an object, beats in the order the
+    scene says them, pull_out and follow only on a moving subject, no year as a counter, counter
+    labels from words the scene says, and cast prompts of one isolated object on a plain ground
+    (never a landscape or a green subject) that name the visible feature the line needs.
+    The cleaning drops what the T8 rules of `validate.problems` reject: a cast member without a
+    valid kind goes with its members and beats; a character's accent becomes false; a beat out of
+    spoken order, or a still pull_out or follow, goes; a year counter, or a label with an unsaid
+    word or equal to the headline, turns the counter off; a theory beat in a scene with no theory
+    word or question becomes a fact.
 
     `problem` is the reason the batch rejected an earlier draft (task p3g-writer-retry). When given,
     the prompt adds it outside the data block, passed through `clean` and clipped to
@@ -265,7 +275,8 @@ def write_spec(script: Script, source: SourceFile) -> Script:
     """`script` with a cast and a toon spec per scene, from exactly one
     `gemini.generate_json(constants.WRITER_MODEL, prompt, schema)` call (task p3g-respec).
 
-    Only `cast` and each scene's `visual.data` change, cleaned as in `write_script`. A different
+    Only `cast` and each scene's `visual.data` change, cleaned as in `write_script` (T8 rules and
+    the `kind` schema included). A different
     scene count, or a result that fails Script or `validate.problems`, raises GenerateError.
     GeminiError propagates. The loop line rule is not applied: old scripts may end on a full stop.
     """

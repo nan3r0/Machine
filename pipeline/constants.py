@@ -306,6 +306,14 @@ TOON_COUNT = (1, 60)  # (min, max) copies of one member in a scene; paint-demo s
 TOON_GRID_CELLS_MAX = 100  # grid_rows * grid_cols
 TOON_CUE_MAX_CHARS = 24  # a cue is one narration word
 TOON_PLACE_MAX_CHARS = 40  # a Natural Earth name in assets/geo/world.json (the longest is 28)
+# T8 rules (owner 2026-12-12, p3g-gen-check "What T8 needs"). Only an object may be the accent.
+TOON_CAST_KINDS = ("object", "character")
+# A bare count in this range reads as a year; years belong to the calendar, never a counter.
+TOON_YEAR_RANGE = (1000, 2100)
+# A theory beat needs one of these words, or a question, in what its scene says.
+TOON_THEORY_WORDS = ("theory", "theories", "guess", "guesses", "maybe", "perhaps", "might", "could",
+                     "possibly", "believed", "thought", "claimed", "suspected", "blamed", "rumour",
+                     "rumours", "rumor", "rumors", "legend")
 # A counter's value and label use VISUAL_VALUE_MAX_CHARS and VISUAL_LABEL_MAX_CHARS and the overlay
 # value formats of the same kind (counter or percent).
 # Sent in front of every cast prompt in place of FLUX_STYLE_PREFIX: black line art on a green key, the

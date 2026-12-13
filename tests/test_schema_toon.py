@@ -55,6 +55,11 @@ def test_schema_enums_equal_the_constants(model: type, field: str, expected: tup
     assert literal(model, field) == expected
 
 
+def test_cast_kinds_equal_the_constants() -> None:
+    """kind is optional (None for files written before p3g-spec-rules-contracts); its values are these."""
+    assert get_args(get_args(CastMember.model_fields["kind"].annotation)[0]) == c.TOON_CAST_KINDS
+
+
 def test_enums_are_the_spike_spec_enums() -> None:
     assert set(c.TOON_GROUNDS) == {"flat", "water", "ice", "cracked", "sky", "none"}
     assert set(c.TOON_PARTICLES) == {"none", "wind", "snow", "dust", "bubbles", "splash", "ripples"}

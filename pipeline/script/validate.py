@@ -487,6 +487,16 @@ def problems(script: Script) -> list[str]:
       scene also the loop line), lower-cased with all but letters and digits dropped. A locate place
       is a name in assets/geo/world.json, any case. A counter's value and label follow the overlay
       caps, value formats and text checks. Facts are matched by the batch, not here.
+    - T8 rules on a toon script (task p3g-spec-rules, owner 2026-12-12). What a scene says is the
+      hook (scene 1 only), then its narration, then the loop line (last scene only); words compare
+      as the cue rule's do. Every cast member has a `kind` (None is a problem naming the cast
+      member). A member whose cast kind is "character" is never the accent. Beats follow what the
+      scene says: each cue matches the first word at or after the previous beat's matched word (two
+      beats may share one). A pull_out or follow beat's motion is not "still". A "counter" value of
+      digits and commas only that reads as a whole number inside `TOON_YEAR_RANGE` (inclusive) is a
+      year and a problem. Every word of a counter label is a word the scene says, and the label's
+      words never equal the headline's (on_screen_text). A scene with a theory beat says a word of
+      `TOON_THEORY_WORDS` or holds a "?".
     - Without a cast: scene `visual.data` keys are all optional.
       A `PAINTED_TEMPLATES` script allows image (non-blank
       prompt, at most `IMAGE_PROMPT_MAX_CHARS`, at most `IMAGES_PER_VIDEO[1]` per script, scene 1
