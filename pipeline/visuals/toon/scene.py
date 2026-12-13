@@ -246,7 +246,8 @@ class Build:
 
 def build(script: Script, timings: list[WordTiming], windows: list[tuple[float, float]],
           sprites: dict[str, Sprite]) -> Build:
-    """Every scene of a toon `script` (each scene's visual.data a ToonScene) over its window, scene i
+    """Every scene of a toon `script` (each scene's visual.data, a dict, read through
+    `ToonScene.model_validate`) over its window, scene i
     seeded i, kinds from `script.cast` (None counts as "object"). No checks run here: checks.py runs
     them on the result. Raises ToonError for a scene that cannot be built."""
     raise NotImplementedError("p3g-scene")

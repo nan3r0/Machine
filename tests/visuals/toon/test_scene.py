@@ -17,7 +17,7 @@ import numpy as np
 import pytest
 
 from pipeline import constants as c
-from pipeline.schema import Script, WordTiming
+from pipeline.schema import Script, ToonScene, WordTiming
 from pipeline.visuals.toon import layout as L
 from pipeline.visuals.toon import scene as S
 from pipeline.visuals.toon import sprites
@@ -38,6 +38,10 @@ def blob(cast_id: str) -> sprites.Sprite:
 
 def script(name: str) -> Script:
     return Script.model_validate_json((FIXTURES / f"{name}.json").read_text(encoding="utf-8"))
+
+
+def spec_of(sc: Script, i: int) -> ToonScene:
+    return ToonScene.model_validate(sc.scenes[i].visual.data)
 
 
 def dry(sc: Script) -> tuple[list[WordTiming], list[tuple[float, float]]]:
@@ -83,10 +87,10 @@ def test_cue_times_follow_the_spoken_order() -> None:
     timings, _ = dry(sc)
     words = [S.norm(w) for w in sc.narration_words()]
     span = S.word_ranges(sc)[1]
-    spec = sc.scenes[1].visual.data
-    times = S.cue_times(spec, words, span, timings, "scene 2")  # type: ignore[arg-type]
+    spec = spec_of(sc, 1)
+    times = S.cue_times(spec, words, span, timings, "scene 2")
     idx, after = [], span[0]
-    for b in spec.beats:  # type: ignore[union-attr]
+    for b in spec.beats:
         after = words.index(S.norm(b.cue), after) + 1
         idx.append(after - 1)
     assert times.beats == [timings[i].start for i in idx]
@@ -99,8 +103,8 @@ def test_cue_times_refuse_a_cue_spoken_out_of_order() -> None:
     sc = script("sample-65s")
     timings, _ = dry(sc)
     words = [S.norm(w) for w in sc.narration_words()]
-    spec = sc.scenes[1].visual.data.model_copy(deep=True)  # type: ignore[union-attr]
-    spec.beats = list(reversed(spec.beats))
+    spec = spec_of(sc, 1)
+    spec = spec.model_copy(update={"beats": list(reversed(spec.beats))})
     with pytest.raises(ToonError, match="scene 2"):
         S.cue_times(spec, words, S.word_ranges(sc)[1], timings, "scene 2")
 
@@ -109,13 +113,13 @@ def test_spoken_years_are_dates_with_their_month() -> None:
     sc = script("sample-65s")
     timings, _ = dry(sc)
     words = [S.norm(w) for w in sc.narration_words()]
-    first = S.cue_times(sc.scenes[0].visual.data, words, S.word_ranges(sc)[0], timings, "s1")  # type: ignore[arg-type]
+    first = S.cue_times(spec_of(sc, 0), words, S.word_ranges(sc)[0], timings, "s1")
     i = words.index("1997")
     assert first.dates == [("1997", "", timings[i].start)]
     assert first.locate is not None
     months = [WordTiming(word=w, start=k * WORD_S, end=(k + 1) * WORD_S)
               for k, w in enumerate("in late March of 1997, then".split())]
-    got = S.cue_times(sc.scenes[3].visual.data.model_copy(update={"beats": []}),  # type: ignore[union-attr]
+    got = S.cue_times(spec_of(sc, 3).model_copy(update={"beats": []}),
                       [S.norm(t.word) for t in months], (0, len(months)), months, "m")
     assert got.dates == [("1997", "march", months[4].start)]
 
@@ -164,10 +168,8 @@ def test_theory_tag_shows_the_word_at_its_place() -> None:
 
 def test_counter_label_is_dropped_when_the_headline_shows_it() -> None:
     sc = script("sample-65s")
-    apart = sc.scenes[1].visual.data
-    assert S.counter_label(apart, S.statement(sc.scenes[1].on_screen_text, 0, 1)) == ""  # type: ignore[arg-type]
-    grid = sc.scenes[6].visual.data
-    assert S.counter_label(grid, S.statement("Just ice", 0, 1)) == "STILL UNEXPLORED"  # type: ignore[arg-type]
+    assert S.counter_label(spec_of(sc, 1), S.statement(sc.scenes[1].on_screen_text, 0, 1)) == ""
+    assert S.counter_label(spec_of(sc, 6), S.statement("Just ice", 0, 1)) == "STILL UNEXPLORED"
 
 
 # Whole build -------------------------------------------------------------------------------------
@@ -210,8 +212,9 @@ def test_grid_counter_line_is_two_px_over_the_spike() -> None:
 
 def test_grid_is_centred_whole_and_under_the_counter() -> None:
     scene = scene_no("sample-65s", 7)
-    data = script("sample-65s").scenes[6].visual.data
-    assert len(scene.cells) == data.grid_rows * data.grid_cols  # type: ignore[union-attr, operator]
+    data = spec_of(script("sample-65s"), 6)
+    assert data.grid_rows and data.grid_cols and data.grid_fill is not None
+    assert len(scene.cells) == data.grid_rows * data.grid_cols
     x0 = min(x for x, _, _ in scene.cells)
     x1 = max(x + s for x, _, s in scene.cells)
     assert x0 >= c.TOON_X_RANGE[0] - 1e-6 and x1 <= c.TOON_X_RANGE[1] + 1e-6
@@ -220,7 +223,7 @@ def test_grid_is_centred_whole_and_under_the_counter() -> None:
     assert max(y + s for _, y, s in scene.cells) <= c.TOON_SUBJECT_BOTTOM + 1e-6
     (m,) = scene.members
     assert len(m.insts) == len(scene.cells) and not m.accent
-    assert sum(math.isfinite(t) for t in m.fill_at) == data.grid_fill  # type: ignore[union-attr]
+    assert sum(math.isfinite(t) for t in m.fill_at) == data.grid_fill
     assert all(scene.counter_t <= t < scene.b for t in m.fill_at if math.isfinite(t))
 
 
@@ -230,8 +233,11 @@ def test_grid_counter_label_sits_beside_the_number() -> None:
     assert label
     (lr,) = S.text_rects(label[0])
     assert (lr[1] + lr[3]) / 2 == pytest.approx(c.TOON_COUNTER_POS[1])
-    numbers = [r for e in scene.counter_events if e not in label for r in S.text_rects(e)]
-    assert numbers and all(r[2] + c.TOON_ROW_GAP <= lr[0] + c.TOON_LABEL_BORD + 1 for r in numbers)
+    counts = [e for e in scene.counter_events if e not in label]
+    numbers = [r for e in counts for r in S.text_rects(e)]
+    # the pair is spaced on the final value; a wider value mid count-up may take some of the gap
+    assert S.text_rects(counts[-1])[0][2] + c.TOON_ROW_GAP == pytest.approx(lr[0], abs=1)
+    assert numbers and all(r[2] < lr[0] for r in numbers)
     assert c.SAFE_LEFT_PX <= min(r[0] for r in numbers) and lr[2] <= c.SAFE_RIGHT_PX
 
 
@@ -303,7 +309,7 @@ def test_tap_knocks_follow_the_counter_value() -> None:
     raw = json.loads((FIXTURES / "paint-demo.json").read_text(encoding="utf-8"))
     tapped = copy.deepcopy(raw)
     tapped["scenes"][4]["visual"]["data"]["beats"][0]["motion"] = "tap"  # "60 rocks at once", counter 60
-    sc = Script.model_validate(tapped)
+    sc = Script.model_validate_json(json.dumps(tapped))  # strict: a date only parses from JSON
     scene = build_of(sc).scenes[4]
     (rock,) = scene.members
     t0, t1 = scene.beat_times[0], scene.beat_times[1]
