@@ -14,8 +14,9 @@ notes: |
   must stay green. Numbers only from constants. If a locked test cannot be passed as written, write
   CONTRACT_CHANGE.md and stop.
   After merge (owner): one respec dispatch on a Pacific Sunday, Monday or Thursday respecs the four
-  stripped scripts (linear-b, also without a cast, waits for the next dispatch: the cap is 4). No
-  respec dispatch before this task merges: it would write casts without a kind and turn main red.
+  scripts p3g-spec-rules stripped (linear-b, also without a cast, waits for the next dispatch: the
+  cap is 4). A respec before this task merges writes nothing for them (validate refuses a cast
+  without a kind) and wastes up to 8 Gemini requests.
 paths_allowed:
   - pipeline/script/generate.py
 tests:

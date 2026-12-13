@@ -18,9 +18,8 @@ Contract:
   is "still" goes; a year counter, a label with a word the scene does not say, or a label that
   equals the headline turns the counter off (counter_kind "none"); a theory beat in a scene with no
   theory word and no question gets frame "fact". Everything else is kept as the writer gave it.
-- Respec candidates do not change: the toon scripts in queue/approved/ are stripped back to no cast
-  before p3g-spec-rules (every queue file must pass validate, R12.3), so respec picks them up as it
-  is.
+- Respec candidates do not change: p3g-spec-rules strips the toon scripts in queue/approved/ back to
+  no cast (every queue file must pass validate, R12.3), so respec picks them up as it is.
 """
 
 from typing import Any

@@ -11,13 +11,19 @@ notes: |
   label words are words the scene says and the label never equals the headline; a theory beat needs
   a TOON_THEORY_WORDS word or a question in its scene.
   Reuse `_word_key` for every word comparison; no second normaliser. Numbers only from constants.
-  Starts only after the owner's strip PR has merged: the four toon scripts in queue/approved/ go back
-  to no cast and empty visual.data, because every queue file must pass validate (R12.3,
-  tests/test_queue_scripts.py). tests/test_queue_scripts.py and tests/script/test_validate_toon.py
-  must stay green.
+  Strip the four toon scripts in queue/approved/ in the same PR: `cast` becomes [] and every scene's
+  `visual.data` becomes {}, nothing else changes (words, facts, dates). Every queue file must pass
+  validate (R12.3, tests/test_queue_scripts.py), and their kind-less specs would not; stripped, they
+  pass and respec takes them again after p3g-spec-writer. Write the JSON as the files are written
+  (indent 2, UTF-8, trailing newline). tests/test_queue_scripts.py, tests/voice/test_kokoro_pauses.py
+  (reads their narration) and tests/script/test_validate_toon.py must stay green.
   If a locked test cannot be passed as written, write CONTRACT_CHANGE.md and stop.
 paths_allowed:
   - pipeline/script/validate.py
+  - queue/approved/antikythera-mechanism.json
+  - queue/approved/blood-falls.json
+  - queue/approved/clever-hans.json
+  - queue/approved/face-on-mars.json
 tests:
   - tests/script/test_spec_rules.py
 acceptance: tests/script/test_spec_rules.py::test_acceptance

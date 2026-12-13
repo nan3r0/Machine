@@ -78,14 +78,14 @@ def test_the_gen_check_faults_are_found() -> None:
     a still subject, and no cast member has a kind. Once the kinds are set, scene 1, scene 5 (a
     pull_out on a pulsing subject) and scene 6 pass."""
     found = problems(raw(GEN_CHECK))
-    assert any("cast" in message for message in found)
+    assert any(message.startswith("cast") for message in found)
     for number in (2, 3, 4, 7):
         assert names_scene(found, number), number
     data = raw(GEN_CHECK)
     for member in data["cast"]:
         member["kind"] = "character" if member["id"] == "early-explorer" else "object"
     found = problems(data)
-    assert not any("cast" in message for message in found)
+    assert not any(message.startswith("cast") for message in found)
     assert not names_scene(found, 1) and not names_scene(found, 5) and not names_scene(found, 6)
 
 
@@ -94,7 +94,7 @@ def test_the_gen_check_faults_are_found() -> None:
 def test_a_cast_member_without_a_kind_is_a_problem() -> None:
     data = raw()
     del data["cast"][0]["kind"]
-    assert any("cast" in message for message in problems(data))
+    assert any(message.startswith("cast") for message in problems(data))
 
 
 def test_a_script_without_a_cast_needs_no_kind() -> None:
