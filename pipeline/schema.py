@@ -32,10 +32,13 @@ CastId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")]
 
 
 class CastMember(_Strict):
-    """One subject of a toon script: Flux draws `prompt` once as a line-art sprite (Phase 3g)."""
+    """One subject of a toon script: Flux draws `prompt` once as a line-art sprite (Phase 3g).
+    `kind` says whether it is an object or a character (a person or an animal); only an object may
+    be a scene's accent. None, the default, keeps older files parsing; validate rejects it."""
 
     id: CastId
     prompt: NonBlank
+    kind: Literal["object", "character"] | None = None
 
 
 class ToonMember(_Strict):

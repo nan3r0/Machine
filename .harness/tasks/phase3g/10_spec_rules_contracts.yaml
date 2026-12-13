@@ -1,0 +1,28 @@
+id: p3g-spec-rules-contracts
+title: Lock the toon writer and validate rules from the T8 decision
+depends_on: [p3g-writer-retry]
+role: test_author
+notes: |
+  Task 4 of .harness/handoffs/p3g-writer-retry-plan.md: `CastMember.kind`, validate and writer rule
+  tests, the respec candidate test, and the task YAMLs of p3g-spec-rules and p3g-spec-writer
+  (tasks 5 and 6). Rules: "T8 decision folded in" in the plan and "What T8 needs" in
+  p3g-gen-check.md. No implementation. Owner decision 2026-12-12: this no longer waits for the
+  writer re-test (task 3); record that in the handoff. Approved scripts in queue/ have no `kind`
+  and must still parse.
+paths_allowed:
+  - pipeline/schema.py
+  - pipeline/constants.py
+  - pipeline/script/validate.py
+  - pipeline/script/generate.py
+  - pipeline/script/respec.py
+  - tests/script/**
+  - tests/test_schema_toon.py
+  - tests/fixtures/toon/**
+  - .harness/tasks/phase3g/**
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3g-writer-retry-plan.md
+  - .harness/handoffs/p3g-gen-check.md
+  - lessons.md
+max_turns: 30

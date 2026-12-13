@@ -58,8 +58,8 @@ FACTS = [
 ]
 SOURCE = SourceFile.model_validate({"topic": "Mystery number 1", "facts": [
     {"id": 101 + i, "text": text, "url": f"https://example.org/{i}"} for i, text in enumerate(FACTS)]})
-CAST = [{"id": "buoy", "prompt": "a yellow ocean buoy, side view"},
-        {"id": "ship", "prompt": "a small research ship, side view"}]
+CAST = [{"id": "buoy", "prompt": "a yellow ocean buoy, side view", "kind": "object"},
+        {"id": "ship", "prompt": "a small research ship, side view", "kind": "object"}]
 BASE: dict[str, Any] = {
     "ground": "water", "particles": "ripples",
     "members": [{"id": "buoy", "place": "on_water", "count": 1, "accent": False},
@@ -231,7 +231,8 @@ def capped_toon(n: int, src: SourceFile) -> Script:
     counter at the value and label caps, a locate place of TOON_PLACE_MAX_CHARS and a full grid."""
     data = json.loads(capped_script(n, src).model_dump_json())
     ids = [f"{chr(97 + k)}" * c.CAST_ID_MAX_CHARS for k in range(c.CAST_MAX)]
-    data["cast"] = [{"id": i, "prompt": f"{n}" + "p" * (c.CAST_PROMPT_MAX_CHARS - 1)} for i in ids]
+    data["cast"] = [{"id": i, "prompt": f"{n}" + "p" * (c.CAST_PROMPT_MAX_CHARS - 1), "kind": "character"}
+                    for i in ids]
     longest = {key: max(values, key=len) for key, values in (
         ("ground", c.TOON_GROUNDS), ("particles", c.TOON_PARTICLES), ("place", c.TOON_PLACES),
         ("camera", c.TOON_CAMERAS), ("motion", c.TOON_MOTIONS), ("frame", c.TOON_FRAMES))}

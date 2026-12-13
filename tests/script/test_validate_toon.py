@@ -93,7 +93,7 @@ def test_a_member_outside_the_cast_is_a_problem() -> None:
 
 def test_a_cast_member_no_scene_uses_is_allowed() -> None:
     data = raw(PAINT_DEMO)
-    data["cast"].append({"id": "lighthouse", "prompt": "a lighthouse, side view"})
+    data["cast"].append({"id": "lighthouse", "prompt": "a lighthouse, side view", "kind": "object"})
     assert problems(data) == []
 
 
@@ -127,7 +127,7 @@ def test_a_hook_word_cues_scene_1_only() -> None:
 
 def test_a_loop_line_word_cues_the_last_scene_only() -> None:
     last, first = raw(), raw()
-    set_first_cue(last, len(last["scenes"]) - 1, "closely")
+    scene_data(last, len(last["scenes"]) - 1)["beats"][-1]["cue"] = "closely"  # beats keep spoken order
     set_first_cue(first, 0, "closely")
     assert problems(last) == []
     assert names_scene(problems(first), 1)
@@ -166,7 +166,7 @@ def test_cue_length_cap() -> None:
         data = raw()
         item = data["scenes"][0]
         item["narration"] = item["narration"].replace("something else.", f"something {word}.")
-        set_first_cue(data, 0, word)
+        item["visual"]["data"]["beats"][-1]["cue"] = word  # the last beat, so beats keep spoken order
         return data
 
     assert problems(with_word("a" * c.TOON_CUE_MAX_CHARS)) == []
@@ -218,12 +218,14 @@ def test_a_counter_value_in_format_at_the_cap_passes(kind: str, value: str) -> N
 
 
 def test_counter_label_cap_and_text_checks() -> None:
-    def with_label(label: str) -> list[str]:
+    def with_label(label: str, narrated: bool = False) -> list[str]:
         data = raw()
         scene_data(data, 1)["counter_label"] = label
+        if narrated:  # a label uses narrated words only (p3g-spec-rules)
+            data["scenes"][1]["narration"] = data["scenes"][1]["narration"].replace("apart", label)
         return problems(data)
 
-    assert with_label("a" * c.VISUAL_LABEL_MAX_CHARS) == []
+    assert with_label("a" * c.VISUAL_LABEL_MAX_CHARS, narrated=True) == []
     assert names_scene(with_label("a" * (c.VISUAL_LABEL_MAX_CHARS + 1)), 2)
     assert names_scene(with_label("see <b>"), 2)
     assert names_scene(with_label("bloop.com"), 2)
@@ -250,7 +252,7 @@ def test_beats_cap() -> None:
     def with_beats(count: int) -> dict[str, Any]:
         data = raw()
         item = scene_data(data, 0)
-        item["beats"] = [copy.deepcopy(item["beats"][n % len(item["beats"])]) for n in range(count)]
+        item["beats"] = [copy.deepcopy(item["beats"][0]) for _ in range(count)]  # one cue keeps spoken order
         return data
 
     assert problems(with_beats(c.TOON_BEATS_MAX)) == []
@@ -288,7 +290,7 @@ def test_cast_size_cap() -> None:
     def with_extra(count: int) -> dict[str, Any]:
         data = raw()
         data["cast"] = data["cast"][:c.CAST_MAX]
-        data["cast"] += [{"id": f"extra{n}", "prompt": "a rock"} for n in range(count)]
+        data["cast"] += [{"id": f"extra{n}", "prompt": "a rock", "kind": "object"} for n in range(count)]
         return data
 
     assert len(raw()["cast"]) == c.CAST_MAX

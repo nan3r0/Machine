@@ -1,0 +1,30 @@
+id: p3g-spec-writer
+title: Put the T8 rules in the writer prompt and cleaning
+depends_on: [p3g-spec-rules]
+role: implementer
+notes: |
+  Task 6 of .harness/handoffs/p3g-writer-retry-plan.md (T8 go, owner 2026-12-12). Contract in the
+  docstring of tests/script/test_spec_writer.py and of `generate.write_script` and `write_spec`.
+  - generate.py: `kind` in the cast schema (enum TOON_CAST_KINDS, required); the T8 rules in
+    `_SPEC_RULES`; the cleaning in `_toon`/`_spec`. Clean with validate's own checks where one exists
+    (as `_said` does), so the writer and validate cannot disagree; `_spec` needs the scene's headline
+    for the label rule. Never use the word "rejected" in a prompt rule (test_writer_retry).
+  - respec.py does not change: the stripped toon scripts have no cast, so respec already takes them.
+  tests/script/test_generate_toon.py, test_respec.py, test_batch_toon.py and test_writer_retry.py
+  must stay green. Numbers only from constants. If a locked test cannot be passed as written, write
+  CONTRACT_CHANGE.md and stop.
+  After merge (owner): one respec dispatch on a Pacific Sunday, Monday or Thursday respecs the four
+  stripped scripts (linear-b, also without a cast, waits for the next dispatch: the cap is 4). No
+  respec dispatch before this task merges: it would write casts without a kind and turn main red.
+paths_allowed:
+  - pipeline/script/generate.py
+tests:
+  - tests/script/test_spec_writer.py
+acceptance: tests/script/test_spec_writer.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-spec-rules-contracts.md
+  - pipeline/script/generate.py
+  - pipeline/script/validate.py
+  - tests/script/test_spec_writer.py
+  - lessons.md
+max_turns: 25

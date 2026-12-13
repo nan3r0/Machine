@@ -3,7 +3,8 @@
 
 Contract:
 - `write_script`: still exactly one `gemini.generate_json` call. The top-level writer keys are
-  today's plus a required `cast` (items `{"id", "prompt"}`). Each scene item keeps narration,
+  today's plus a required `cast` (items `{"id", "prompt"}`, plus `kind` from p3g-spec-writer, whose
+  T8 rules are tested in tests/script/test_spec_writer.py). Each scene item keeps narration,
   on_screen_text and source_fact_ids and gains the flat toon fields of TOON_FIELDS below: ground,
   particles, members (`{id, place, count, accent}`) and beats (`{cue, camera, subject, motion,
   frame}`) as enums from constants, counter_kind, counter_value, counter_label and counter_cue,
@@ -157,7 +158,7 @@ def test_schema_asks_for_a_cast_and_flat_scene_specs(monkeypatch: pytest.MonkeyP
     assert "anyOf" not in text and "oneOf" not in text
     assert set(schema["properties"]) == WRITER_KEYS | {"cast"}
     assert "cast" in schema["required"]
-    assert set(schema["properties"]["cast"]["items"]["properties"]) == {"id", "prompt"}
+    assert {"id", "prompt"} <= set(schema["properties"]["cast"]["items"]["properties"])
     item = scene_item(schema)["properties"]
     assert TOON_FIELDS <= set(item) and not OLD_FIELDS & set(item)
     assert item["ground"]["enum"] == list(c.TOON_GROUNDS)
@@ -227,8 +228,9 @@ DROPS: dict[str, tuple[int, Change, Change]] = {
     "count over": (3, lambda s: s["members"].append(member("whale", count=c.TOON_COUNT[1] + 1)),
                    lambda e: None),
     "fifth member": (2, lambda s: s["members"].append(member("ship", "on_water")), lambda e: None),
-    "seventh beat": (2, lambda s: s["beats"].extend(copy.deepcopy(s["beats"][:3])),
-                     lambda e: e["beats"].extend(copy.deepcopy(e["beats"][:2]))),
+    # Copies of the last beat, so the extra beats keep spoken order (p3g-spec-writer).
+    "seventh beat": (2, lambda s: s["beats"].extend(copy.deepcopy(s["beats"][-1:] * 3)),
+                     lambda e: e["beats"].extend(copy.deepcopy(e["beats"][-1:] * 2))),
     "counter cue not said": (1, lambda s: s.update(counter_cue="999"), no_counter),
     "counter value not a number": (1, lambda s: s.update(counter_value="lots"), no_counter),
     "counter label too long": (1, lambda s: s.update(counter_label="x" * (c.VISUAL_LABEL_MAX_CHARS + 1)),
@@ -266,10 +268,10 @@ def without(data: dict[str, Any], cast_id: str) -> list[dict[str, Any]]:
 
 
 @pytest.mark.parametrize("bad", [
-    {"id": "Giant Squid", "prompt": "a giant squid, side view"},
-    {"id": "squid", "prompt": "x" * (c.CAST_PROMPT_MAX_CHARS + 1)},
-    {"id": "squid", "prompt": "a squid from https://example.org"},
-    {"id": "squid", "prompt": "a squid\nside view"},
+    {"id": "Giant Squid", "prompt": "a giant squid, side view", "kind": "character"},
+    {"id": "squid", "prompt": "x" * (c.CAST_PROMPT_MAX_CHARS + 1), "kind": "character"},
+    {"id": "squid", "prompt": "a squid from https://example.org", "kind": "character"},
+    {"id": "squid", "prompt": "a squid\nside view", "kind": "character"},
 ], ids=["bad id", "long prompt", "url", "newline"])
 def test_a_bad_cast_member_goes_with_its_members_and_beats(bad: dict[str, Any],
                                                           monkeypatch: pytest.MonkeyPatch) -> None:
@@ -282,7 +284,7 @@ def test_a_bad_cast_member_goes_with_its_members_and_beats(bad: dict[str, Any],
 
 def test_a_repeated_cast_id_keeps_the_first(monkeypatch: pytest.MonkeyPatch) -> None:
     data = toon_answer()
-    data["cast"].append({"id": "squid", "prompt": "a second squid, front view"})
+    data["cast"].append({"id": "squid", "prompt": "a second squid, front view", "kind": "character"})
     script = write(monkeypatch, data)
     assert [m.model_dump() for m in script.cast] == raw()["cast"]
 

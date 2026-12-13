@@ -404,35 +404,43 @@
   "cast": [
     {
       "id": "ship",
-      "prompt": "a small ocean research ship, side view"
+      "prompt": "a small ocean research ship, side view",
+      "kind": "object"
     },
     {
       "id": "hydrophone",
-      "prompt": "a short chunky metal underwater sound sensor tube with a ribbed end cap, side view, a third of the image wide, no rope"
+      "prompt": "a short chunky metal underwater sound sensor tube with a ribbed end cap, side view, a third of the image wide, no rope",
+      "kind": "object"
     },
     {
       "id": "submarine",
-      "prompt": "a military submarine, side view"
+      "prompt": "a military submarine, side view",
+      "kind": "object"
     },
     {
       "id": "whale",
-      "prompt": "a large whale swimming, side view"
+      "prompt": "a large whale swimming, side view",
+      "kind": "character"
     },
     {
       "id": "squid",
-      "prompt": "a giant squid with long tentacles, side view"
+      "prompt": "a giant squid with long tentacles, side view",
+      "kind": "character"
     },
     {
       "id": "creature",
-      "prompt": "a mysterious unknown deep sea creature, side view"
+      "prompt": "a mysterious unknown deep sea creature, side view",
+      "kind": "character"
     },
     {
       "id": "iceberg",
-      "prompt": "a tall jagged iceberg floating, side view"
+      "prompt": "a tall jagged iceberg floating, side view",
+      "kind": "object"
     },
     {
       "id": "droplet",
-      "prompt": "a single large round water droplet with a thick outline and a small shine, front view"
+      "prompt": "a single large round water droplet with a thick outline and a small shine, front view",
+      "kind": "object"
     }
   ]
 }

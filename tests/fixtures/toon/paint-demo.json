@@ -352,19 +352,23 @@
   "cast": [
     {
       "id": "rock",
-      "prompt": "a large weathered desert rock, side view"
+      "prompt": "a large weathered desert rock, side view",
+      "kind": "object"
     },
     {
       "id": "ridge",
-      "prompt": "a low rocky desert mountain ridge, side view, with clear space on both sides"
+      "prompt": "a low rocky desert mountain ridge, side view, with clear space on both sides",
+      "kind": "object"
     },
     {
       "id": "ufo",
-      "prompt": "a classic flying saucer UFO, side view, with a short cone of light just under it"
+      "prompt": "a classic flying saucer UFO, side view, with a short cone of light just under it",
+      "kind": "object"
     },
     {
       "id": "camera",
-      "prompt": "a time-lapse camera on a tripod, side view"
+      "prompt": "a time-lapse camera on a tripod, side view",
+      "kind": "object"
     }
   ]
 }
