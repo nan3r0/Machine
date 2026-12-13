@@ -137,15 +137,16 @@ def test_knock_times_are_every_tap_sorted() -> None:
 
 
 def test_acceptance() -> None:
-    """The sample-65s dry build: every scene's middle frame outside the globe holds sprite ink, and
-    a globe frame is clear."""
+    """The sample-65s dry build: every scene's middle frame outside the globe holds opaque pixels in a
+    sprite colour (line, fill or accent: the grid's 40 px droplets have no pure line pixel), and a globe
+    frame is clear."""
     scenes = built("sample-65s").scenes
-    ink = rgb(c.TOON_RGB["line"])
+    inks = [rgb(c.TOON_RGB[k]) for k in ("line", "fill", "accent")]
     for i, sc in enumerate(scenes):
         ks = sorted(k for k in sc.cams if not sc.globe_on(k / c.FPS))
         img = layer.draw_frame(scenes, ks[len(ks) // 2])
-        solid = img[img[..., 3] > 254.5]
-        assert (np.abs(solid[:, :3] - ink).max(axis=1) < 2).any(), f"scene {i + 1}: no sprite ink"
+        solid = img[img[..., 3] > 254.5][:, :3]
+        assert any((np.abs(solid - ink).max(axis=1) < 2).any() for ink in inks), f"scene {i + 1}: no sprite"
         globe = [k for k in sc.cams if sc.globe_on(k / c.FPS)]
         if globe:
             assert not layer.draw_frame(scenes, globe[0]).any()
