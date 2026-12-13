@@ -27,6 +27,8 @@ none. One process slip: the edit was made with a Python heredoc, which lessons.m
 - Cleaning can leave a scene with no beat, which raises GenerateError and costs a writer retry. Not measured with a live model.
 - The theory fallback to "fact" is silent, as noted in the contracts handoff.
 - The longer prompt has not been run against Gemini.
+- `rewrite_line` asks only to keep the cue words, not their order or the counter label's words. A fact-check rewrite that reorders cues or drops a label word now fails validate after its one call. Outside this task's contract.
+- `str()` on the headline in `write_script` is there so a non-string `on_screen_text` reaches the Script model and becomes GenerateError, not an uncaught AttributeError.
 
 ## Next step
 1. Gate 2, then merge.
@@ -38,9 +40,12 @@ Owed at close-out (orchestrator), none applied here:
 - `.harness/status.yaml`: p3g-spec-writer done.
 - CLAUDE.md Status and `.harness/handoffs/orchestrator.md`: T8 writer merged, weekly-scripts can be enabled, next is the respec.
 - PRD.md: writer row for the T8 rules.
+- lessons.md: decide whether this session's repeat of 2026-11-16 (a source edit through a Bash heredoc and Python rewrite) needs its own entry.
 
 ## Evidence
 - `LOOM_TASK=p3g-spec-writer`, local `tests` shim, test_spec_writer, test_generate_toon, test_respec, test_batch_toon, test_writer_retry, test_spec_rules, test_validate_toon: 253 passed, none skipped.
 - Same shim, `pytest -q -m "not heavy" tests .harness/tests`: 2793 passed, 150 skipped, 31 deselected.
 - `ruff check pipeline/script/generate.py`: clean. `mypy --strict pipeline/`: no issues in 36 files.
-- Not run here: docs check, bandit, semgrep, gitleaks, pip-audit, actionlint (CI).
+- `python tests/docs_check.py`: passed.
+- No test file marked `heavy` imports the writer, batch or respec modules, so no skipped heavy test covers this change.
+- Not run here: bandit, semgrep, gitleaks, pip-audit, actionlint (CI).
