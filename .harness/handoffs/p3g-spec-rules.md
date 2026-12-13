@@ -34,7 +34,11 @@ none.
   again. Pause it, or check `queue/approved/` just before merge.
 
 ## Next step
-1. Orchestrator adds the two files to `paths_allowed` in the task YAML on main (`CONTRACT_CHANGE.md`).
+0. Disable weekly-scripts until p3g-spec-writer merges; its next scheduled run is Wednesday
+   2026-12-16 at 06:00 UTC. A run before this merge adds more kind-less toon scripts; one after it,
+   with the old writer, writes nothing and wastes Gemini requests.
+1. Orchestrator re-lists the toon scripts in `queue/approved/` on main, then adds every one to
+   `paths_allowed` in the task YAML (`CONTRACT_CHANGE.md`; today these two).
 2. Merge main into `task/p3g-spec-rules`, strip the two scripts, delete `CONTRACT_CHANGE.md`, rerun
    the suite, set this handoff to done.
 
@@ -48,7 +52,7 @@ none.
   queue files that fail at launch time, and weekly-scripts is paused until the writer obeys the rule."
 
 ## Evidence
-- `LOOM_TASK=p3g-spec-rules`: `test_spec_rules.py` and `test_validate_toon.py` pass.
+- `LOOM_TASK=p3g-spec-rules`: `test_spec_rules.py` 84 of 84, `test_validate_toon.py` 67 of 67.
 - `pytest -m "not heavy" tests .harness/tests` (through the `tests` shim): 2773 passed, 1 failed
   (`test_queue_scripts.py::test_acceptance`), 169 skipped, 31 deselected.
 - The heavy cases of `tests/voice/test_kokoro_pauses.py` were skipped locally: awaiting CI.
