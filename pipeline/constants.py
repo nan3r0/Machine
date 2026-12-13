@@ -507,6 +507,90 @@ GLOBE_MARINE_ALPHA = 0xE6
 GLOBE_MARINE_SOFT = 2.5
 GLOBE_SHORE_DEG = 12.0
 GLOBE_MARINE_MIN_ZOOM = 1.3
+# Effects (toon/effects.py): backdrop lines, particles, rings, the flip calendar and ice, the spike's render.py
+# at e2c22e7 with its inline numbers named. Layers: under.ass (under the sprites) and over.ass (over them);
+# the slide trail's layer is gone with the trail (owner 2026-12-11).
+TOON_UNDER_LAYER = {"ground": 1, "grid": 2, "ice": 3, "ice_moving": 4, "ice_line": 5, "ring": 6}
+TOON_OVER_LAYER = {
+    "part": 1, "ring": 2, "globe_bg": 3, "globe": 4, "globe_mask": 5,
+    "cal": 6, "cal_text": 7, "cal_flip": 8, "cal_flip_text": 9, "cal_rings": 10,
+}
+# Backdrop lines are TOON_LINE_PX wide x the camera zoom, at most TOON_LINE_MAX_PX (owner T3 2026-12-11: the
+# spike's 7 px lines at 2.4 zoom were heavy). They stop TOON_LINE_CLEAR px short of the caption band and of a
+# full-width band down to the headline's lowest box (owner T3: lines rose beside the headline at zoom), so no
+# line shows beside the headline at any zoom. An outlined ellipse is a closed TOON_RING_PTS-point polyline.
+TOON_LINE_PX = 3
+TOON_LINE_MAX_PX = 5
+TOON_LINE_CLEAR = 10
+TOON_RING_PTS = 24
+# Ground (world px). Water: a far shore TOON_SHORE (rise over TOON_WATER_Y, amplitude, period) from x
+# TOON_SHORE_X (start, end, step), then wave rows from TOON_WATER_Y + TOON_WAVES[0] every TOON_WAVES[1] px,
+# each starting at a random x in TOON_WAVE_X0, TOON_WAVE_LEN px long in TOON_WAVE_STEP px steps (amplitude,
+# period TOON_WAVE_SINE). Land: a horizon line across TOON_GROUND_X, and TOON_GROUND_MARKS (plain, cracked)
+# marks from TOON_MARK_BAND (under the horizon, over the frame bottom) in x TOON_MARK_X; a plain mark is a
+# TOON_MARK_LEN px dash, a cracked one TOON_CRACK_MARK = (steps, x step, y step range).
+TOON_SHORE = (40, 3.0, 50.0)
+TOON_SHORE_X = (-60, 1160, 40)
+TOON_WAVES = (90, 110)
+TOON_WAVE_X0 = (-100.0, 500.0)
+TOON_WAVE_LEN, TOON_WAVE_STEP = 700, 25
+TOON_WAVE_SINE = (6.0, 32.0)
+TOON_GROUND_X = (-60.0, 1140.0)
+TOON_GROUND_MARKS = (18, 26)
+TOON_MARK_X = (-50.0, 1130.0)
+TOON_MARK_BAND = (30, 10)
+TOON_MARK_LEN = 34
+TOON_CRACK_MARK = (3, 110.0, (-14.0, 22.0))
+# Particles (world px, s), between TOON_PART_PAD px under the headline and over the frame bottom. Wind:
+# TOON_WIND = (count, wrap width, speed range, dash from, dash to, lowest y) dashes.
+# Snow and dust: TOON_FLAKES flakes, each (fall px/s, side px/s, radius), swaying TOON_FLAKE_SWAY (px,
+# rad/s, phase spread). Bubbles: TOON_BUBBLES = (count, radius range, rise px/s), swaying TOON_BUBBLE_SWAY,
+# from TOON_BUBBLE_FLOOR under the water line (over water). Splash: TOON_SPLASH = (drops, spread px, speed
+# range, cycle s, gravity px/s2, px a drop may fall below its source, radius, seed).
+TOON_PART_PAD = 20
+TOON_WIND = (18, 1300, (380.0, 620.0), 110, 40, 1150)
+TOON_FLAKES = {"snow": (70, 18, 5), "dust": (-12, 70, 3)}
+TOON_FLAKE_COUNT = 60
+TOON_FLAKE_SWAY = (12, 3, 6)
+TOON_BUBBLES = (30, (5.0, 10.0), 90)
+TOON_BUBBLE_SWAY = (8, 4, 9)
+TOON_BUBBLE_FLOOR = 20
+TOON_SPLASH = (30, 170, (260.0, 420.0), 1.2, 450, 10, 5, 7)
+# Expanding rings (ripples, spreads): TOON_RING_W px lines, TOON_RING_N to a source evenly spaced, fading
+# through TOON_RING_FADES (ASS alpha) as they grow, only as far as the source's room (frame edges, cut
+# boxes, half the way to the next source), TOON_RING_GAP px short, so a ring is never cut.
+TOON_RING_W, TOON_RING_N, TOON_RING_GAP = 2, 3, 12
+TOON_RING_FADES = ("20", "60", "A0", "D8")
+# Flip calendar: a page TOON_CAL_SIZE (w, h) with a TOON_CAL_HEAD px accent header, the year at
+# TOON_CAL_YEAR_SIZE and the month at TOON_CAL_MONTH_SIZE (x scale), two hinge holes TOON_CAL_HOLE (radius,
+# points) a quarter width either side of the middle. It counts TOON_CAL_STEPS years (months, for a month
+# and year) up to the spoken date, a page every TOON_CAL_STEP_S (down to 2 frames when the scene starts too
+# close to the word). Placement (toon/scene.py): a scale in TOON_CAL_SCALES, TOON_CAL_GAP px clear, tried
+# down in TOON_CAL_Y_STEP px steps, held TOON_CAL_HOLD_S.
+TOON_MONTHS = (
+    "january", "february", "march", "april", "may", "june",
+    "july", "august", "september", "october", "november", "december",
+)
+TOON_CAL_SIZE, TOON_CAL_HEAD, TOON_CAL_YEAR_SIZE, TOON_CAL_MONTH_SIZE = (200, 190), 48, 72, 28
+TOON_CAL_HOLE = (9, 10)
+TOON_CAL_SCALES, TOON_CAL_GAP, TOON_CAL_Y_STEP = (1.0, 0.85, 0.7, 0.6), 20, 10
+TOON_CAL_STEPS, TOON_CAL_STEP_S, TOON_CAL_HOLD_S = 8, 0.1, 2.2
+# Ice: a TOON_RGB["ice"] sheet at ASS alpha TOON_ICE_ALPHA across TOON_ICE_X, from the horizon to
+# TOON_WORLD_BOTTOM. Cracks run TOON_ICE_CRACK_PTS points down, jittered TOON_ICE_JITTER px, between ground
+# instances further apart than TOON_ICE_CUT_GAP x the widest, then every max(TOON_ICE_PANEL_MIN,
+# TOON_ICE_PITCH x widest) px out to TOON_ICE_X. A panel wider than TOON_GLINT_MIN on screen gets
+# TOON_GLINTS glints (TOON_GLINT_INSET: x from the left, x from the right, y under the horizon, y over the
+# frame bottom), each a TOON_GLINT_VEC stroke in TOON_ICE_GLINT. A collar (an ice lens over a ground
+# instance's foot) is TOON_ICE_COLLAR x its height.
+TOON_ICE_ALPHA = "60"
+TOON_ICE_GLINT = "FFFFFF"
+TOON_ICE_X = (-200.0, WIDTH + 200.0)
+TOON_ICE_PANEL_MIN, TOON_ICE_PITCH, TOON_ICE_CUT_GAP = 180.0, 1.3, 0.6
+TOON_ICE_JITTER, TOON_ICE_CRACK_PTS = 18.0, 8
+TOON_ICE_COLLAR = 0.07
+TOON_GLINTS, TOON_GLINT_MIN = 2, 80
+TOON_GLINT_INSET = (20, 40, 40, 60)
+TOON_GLINT_VEC = (22, -12)
 # The respec job (p3g-respec-guard) refuses the Gemini quota days of the writer's Workflow A runs,
 # so the two never share one day's quota (lessons 2026-12-05). The quota day is the Pacific date:
 # UTC minus GEMINI_QUOTA_LAG_HOURS (summer and winter time). The 06:00 UTC crons on Wednesday and

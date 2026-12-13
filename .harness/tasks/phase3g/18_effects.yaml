@@ -1,0 +1,30 @@
+id: p3g-effects
+title: Toon effects, backdrop lines, rings, calendar and ice (wave 8)
+depends_on: [p3g-contracts-render]
+role: implementer
+notes: |
+  Wave 8 of .harness/handoffs/p3g-toon-port-plan.md. Implement pipeline/visuals/toon/effects.py to its
+  docstrings. Spike reference: `git show archive/p3d-toon:spike/toon/render.py`, lines 181 to 207
+  (shape, outline, frame_spans) and 811 to 1144 (ground_shapes, particle_shapes, splash, inside, cut,
+  screen_lines, lines_path, rings_path, ring_room, fading_rings, ring_events, flip_times,
+  calendar_steps, calendar_events, ellipses_path, Ice), and `spike/toon/sprites.py` lines 105 to 138
+  (fmt, poly, smooth, circle_pts, stroke). Port it with the owner's T3 deltas in the module docstring:
+  every zoom-scaled line goes through `line_w` (capped at TOON_LINE_MAX_PX, ice and glints too),
+  `line_cuts` builds the full-width headline band, and there is no slide trail. Keep the spike's
+  random draw order (the tests replay it). Calendar is a frozen dataclass, not the spike's dict; Ice
+  takes the slide offset as a `dx` callable, so it runs without layout. Every number from
+  constants.py ("Effects"); Cam and Pt from toon/types.py; ass_colour and dialogue from
+  pipeline/visuals/ass_kit.py, never a second copy. If a locked test cannot be passed as written,
+  write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/visuals/toon/effects.py
+tests:
+  - tests/visuals/toon/test_effects.py
+acceptance: tests/visuals/toon/test_effects.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-contracts-render.md
+  - pipeline/visuals/toon/effects.py
+  - pipeline/visuals/toon/types.py
+  - tests/visuals/toon/test_effects.py
+  - lessons.md
+max_turns: 20
