@@ -653,6 +653,15 @@ TOON_DRY_WORD_S, TOON_DRY_TAIL_S = 0.42, 0.5
 TOON_LINE_ALLOW = 4
 TOON_CAM_EPS, TOON_CAM_ZOOM_WEIGHT = 1.0, 500
 TOON_STILL_LOOKBACK_S = 0.5
+# Sprite layer and compose (toon/layer.py, render/compose.py). A standing subject (a place in
+# TOON_SHADOW_PLACES, not a ghost, not in a grid) gets a soft shadow TOON_SHADOW_W x its foot width. A toon
+# caption is outlined TOON_CAP_BORD px in the background colour (spike CAP_BORD). A tap knock is a sine of
+# TOON_KNOCK_HZ that decays as exp(-dt / TOON_KNOCK_DECAY_S), cut off TOON_KNOCK_S after its time, at
+# amplitude TOON_KNOCK_GAIN, mixed under the voice before loudnorm (owner T8: synthesised, no asset).
+TOON_SHADOW_W = 1.3
+TOON_SHADOW_PLACES = ("horizon", "ground", "on_water")
+TOON_CAP_BORD = 4
+TOON_KNOCK_HZ, TOON_KNOCK_DECAY_S, TOON_KNOCK_S, TOON_KNOCK_GAIN = 140, 0.04, 0.15, 0.5
 # The respec job (p3g-respec-guard) refuses the Gemini quota days of the writer's Workflow A runs,
 # so the two never share one day's quota (lessons 2026-12-05). The quota day is the Pacific date:
 # UTC minus GEMINI_QUOTA_LAG_HOURS (summer and winter time). The 06:00 UTC crons on Wednesday and
