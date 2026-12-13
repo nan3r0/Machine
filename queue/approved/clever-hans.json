@@ -10,7 +10,41 @@
       "on_screen_text": "A prodigy in Berlin",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "teacher",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "horse",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "teacher",
+              "camera": "wide",
+              "subject": "teacher",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "horse",
+              "camera": "detail",
+              "subject": "horse",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         1201,
@@ -22,7 +56,45 @@
       "on_screen_text": "Tapping out answers",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "horse",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "numbers",
+              "camera": "wide",
+              "subject": "horse",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "hoof",
+              "camera": "detail",
+              "subject": "horse",
+              "motion": "pulse",
+              "frame": "fact"
+            },
+            {
+              "cue": "eleven",
+              "camera": "pull_out",
+              "subject": "horse",
+              "motion": "shake",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "11",
+          "counter_label": "taps",
+          "counter_cue": "taps"
+        }
       },
       "source_fact_ids": [
         1202,
@@ -34,7 +106,41 @@
       "on_screen_text": "No fraud detected",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "commissioner",
+              "place": "ground",
+              "count": 3,
+              "accent": false
+            },
+            {
+              "id": "horse",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "commission",
+              "camera": "wide",
+              "subject": "commissioner",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "tricks",
+              "camera": "detail",
+              "subject": "horse",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         1204
@@ -45,7 +151,35 @@
       "on_screen_text": "True intelligence?",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "horse",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "thinking",
+              "camera": "wide",
+              "subject": "horse",
+              "motion": "sway",
+              "frame": "theory"
+            },
+            {
+              "cue": "sight",
+              "camera": "detail",
+              "subject": "horse",
+              "motion": "still",
+              "frame": "theory"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         1202,
@@ -57,7 +191,54 @@
       "on_screen_text": "The blindfold test",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "researcher",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "blinders",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "horse",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "test",
+              "camera": "wide",
+              "subject": "researcher",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "blinders",
+              "camera": "detail",
+              "subject": "blinders",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "questions",
+              "camera": "wide",
+              "subject": "horse",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         1205
@@ -68,7 +249,41 @@
       "on_screen_text": "The power of sight",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "horse",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "audience-member",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "failed",
+              "camera": "wide",
+              "subject": "horse",
+              "motion": "shake",
+              "frame": "fact"
+            },
+            {
+              "cue": "person",
+              "camera": "detail",
+              "subject": "audience-member",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         1206
@@ -79,7 +294,48 @@
       "on_screen_text": "Reading the room",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "audience-member",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "horse",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "arithmetic",
+              "camera": "wide",
+              "subject": "horse",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "posture",
+              "camera": "detail",
+              "subject": "audience-member",
+              "motion": "sway",
+              "frame": "fact"
+            },
+            {
+              "cue": "stop",
+              "camera": "pull_out",
+              "subject": "horse",
+              "motion": "shake",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         1207
@@ -90,7 +346,41 @@
       "on_screen_text": "The Clever Hans effect",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "researcher",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "audience-member",
+              "place": "ground",
+              "count": 4,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "science",
+              "camera": "wide",
+              "subject": "researcher",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "room",
+              "camera": "wide",
+              "subject": "audience-member",
+              "motion": "spread",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         1208
@@ -113,5 +403,36 @@
     "tiktok"
   ],
   "publish_after": "2026-12-11",
-  "cast": []
+  "cast": [
+    {
+      "id": "horse",
+      "prompt": "A horse standing in profile with an arched neck and strong hooves",
+      "kind": "character"
+    },
+    {
+      "id": "teacher",
+      "prompt": "A nineteenth-century mathematics teacher in a formal suit and spectacles",
+      "kind": "character"
+    },
+    {
+      "id": "commissioner",
+      "prompt": "A distinguished gentleman wearing a formal coat and holding an official dossier",
+      "kind": "character"
+    },
+    {
+      "id": "researcher",
+      "prompt": "A scientist standing with folded arms observing intently",
+      "kind": "character"
+    },
+    {
+      "id": "blinders",
+      "prompt": "Leather equine blinders with harness straps",
+      "kind": "object"
+    },
+    {
+      "id": "audience-member",
+      "prompt": "An observer in formal attire leaning forward with subtle posture shift",
+      "kind": "character"
+    }
+  ]
 }
