@@ -82,16 +82,24 @@ _DATA_RULE = (
 _SPEC_RULES = (
     "Visuals: every scene is line art animated in code, and shows only what its narration says. "
     f"Fill cast with the subjects to draw, at most {constants.CAST_MAX}, each an id (lower case words "
-    f"joined by hyphens, at most {constants.CAST_ID_MAX_CHARS} characters) and a prompt. "
-    f"A cast prompt names one subject with no text or letters, at most "
-    f"{constants.CAST_PROMPT_MAX_CHARS} characters. Never a named or real person. "
+    f"joined by hyphens, at most {constants.CAST_ID_MAX_CHARS} characters), a prompt and a kind. "
+    "Every cast member has a kind, object or character (a person or an animal). "
+    "A cast prompt names one isolated subject on a plain ground, never a landscape or a green "
+    "subject, and names the visible feature the line needs. "
+    f"A cast prompt has no text or letters and is at most {constants.CAST_PROMPT_MAX_CHARS} "
+    "characters. Never a named or real person. "
     f"Per scene set ground, particles, 1 to {constants.TOON_MEMBERS_MAX} members and 1 to "
     f"{constants.TOON_BEATS_MAX} beats. A member is a cast id with its place, a count from "
     f"{constants.TOON_COUNT[0]} to {constants.TOON_COUNT[1]} and accent (true for the one the scene "
-    "is about). A beat's subject is a member of the scene. "
+    "is about). Only an object takes the accent, never a character. "
+    "A beat's subject is a member of the scene. "
+    "Each beat's cue comes in the order the scene says the words. "
+    "Use pull_out or follow only on a subject that moves, never with motion still. "
     "Every cue (beat cue, counter_cue and locate_cue) is one word copied from what that scene says; "
     "the first scene also says the hook and the last one the loop line. "
     "A counter or its label uses only numbers and words from the facts the scene cites. "
+    "Every word of a counter label is also a word the scene says. "
+    "Never show a year or a date as a counter. "
     "Set counter_kind to none, and leave the other counter fields empty, when there is no number. "
     f"A grid has at most {constants.TOON_GRID_CELLS_MAX} cells; set all three grid fields to 0 for "
     "none. locate_place is a country, sea or ocean the narration names, else empty. "
@@ -131,7 +139,7 @@ _TOON_PROPERTIES: dict[str, Any] = {
     "grid_rows": _INT, "grid_cols": _INT, "grid_fill": _INT,
     "locate_place": _STR, "locate_cue": _STR,
 }
-_CAST = _array(_object({"id": _STR, "prompt": _STR}))
+_CAST = _array(_object({"id": _STR, "prompt": _STR, "kind": _enum(constants.TOON_CAST_KINDS)}))
 _PLAIN_PROPERTIES: dict[str, Any] = {
     "narration": _STR, "on_screen_text": _STR, "source_fact_ids": _array(_INT),
 }
@@ -218,7 +226,8 @@ def write_script(
         specs: list[dict[str, Any]] = [{} for _ in raw_scenes]
         if answer.get("cast"):
             spoken = _spoken(answer["hook"], [s["narration"] for s in raw_scenes], answer["loop_line"])
-            cast, specs = _toon(answer["cast"], raw_scenes, spoken)
+            headlines = [str(s["on_screen_text"]) for s in raw_scenes]
+            cast, specs = _toon(answer["cast"], raw_scenes, spoken, headlines)
         scenes = [
             {**{key: scene[key] for key in _PLAIN_PROPERTIES},
              "visual": {"type": template, "data": spec}}
@@ -295,7 +304,8 @@ def write_spec(script: Script, source: SourceFile) -> Script:
     try:
         data = script.model_dump()
         spoken = _spoken(script.hook, [s.narration for s in script.scenes], script.loop_line)
-        data["cast"], specs = _toon(answer["cast"], answer["scenes"], spoken)
+        headlines = [s.on_screen_text for s in script.scenes]
+        data["cast"], specs = _toon(answer["cast"], answer["scenes"], spoken, headlines)
         for scene, spec in zip(data["scenes"], specs, strict=True):
             scene["visual"]["data"] = spec
         return _checked(Script.model_validate(data))
@@ -319,12 +329,13 @@ def _spoken(hook: str, narrations: list[str], loop_line: str) -> list[str]:
 
 
 def _toon(
-    cast: list[Any], scenes: list[Any], spoken: list[str],
+    cast: list[Any], scenes: list[Any], spoken: list[str], headlines: list[str],
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     """The writer's cast and flat scene fields as `Script.cast` and one `ToonScene` dict per scene.
     Anything validate would reject is dropped; a scene that cannot be a ToonScene raises ValueError."""
     kept = _cast(cast)
-    specs = [_spec(scene, kept.keys(), text) for scene, text in zip(scenes, spoken, strict=True)]
+    specs = [_spec(scene, kept, text, headline)
+             for scene, text, headline in zip(scenes, spoken, headlines, strict=True)]
     used = {member["id"] for spec in specs for member in spec["members"]}
     return [member for id_, member in kept.items() if id_ in used], specs
 
@@ -333,7 +344,7 @@ def _cast(items: list[Any]) -> dict[str, dict[str, Any]]:
     kept: dict[str, dict[str, Any]] = {}
     for item in items:
         member = _parsed(CastMember, item)
-        if (member and len(member["id"]) <= constants.CAST_ID_MAX_CHARS
+        if (member and member["kind"] and len(member["id"]) <= constants.CAST_ID_MAX_CHARS
                 and len(member["prompt"]) <= constants.CAST_PROMPT_MAX_CHARS
                 and not validate._text_problem("cast prompt", member["prompt"])):
             kept.setdefault(member["id"], member)
@@ -347,26 +358,57 @@ def _parsed(model: type[CastMember | ToonMember | ToonBeat], item: Any) -> dict[
         return None
 
 
-def _spec(scene: dict[str, Any], cast_ids: Collection[str], spoken: str) -> dict[str, Any]:
+def _spec(
+    scene: dict[str, Any], cast: dict[str, dict[str, Any]], spoken: str, headline: str,
+) -> dict[str, Any]:
     words = {validate._word_key(word) for word in spoken.split()} - {""}
-    members: dict[str, dict[str, Any]] = {}
-    low, high = constants.TOON_COUNT
-    for item in scene["members"]:
-        member = _parsed(ToonMember, item)
-        if member and member["id"] in cast_ids and low <= member["count"] <= high:
-            members.setdefault(member["id"], member)
-    members = dict(list(members.items())[:constants.TOON_MEMBERS_MAX])
-    beats = [
-        beat for item in scene["beats"]
-        if (beat := _parsed(ToonBeat, item)) and beat["subject"] in members and _said(beat["cue"], words)
-    ]
+    members = _members(scene["members"], cast)
     spec = {
         "ground": scene["ground"], "particles": scene["particles"],
-        "members": list(members.values()), "beats": beats[:constants.TOON_BEATS_MAX],
-        **_counter(scene, words), **_grid(scene), **_locate(scene, words),
+        "members": list(members.values()),
+        "beats": _beats(scene["beats"], members.keys(), words, spoken),
+        **_counter(scene, words, spoken, headline), **_grid(scene), **_locate(scene, words),
     }
     ToonScene.model_validate(spec)
     return spec
+
+
+def _members(items: list[Any], cast: dict[str, dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    members: dict[str, dict[str, Any]] = {}
+    low, high = constants.TOON_COUNT
+    for item in items:
+        member = _parsed(ToonMember, item)
+        if member and member["id"] in cast and low <= member["count"] <= high:
+            kinds = {member["id"]: cast[member["id"]]["kind"]}
+            if not _passes("", members=[ToonMember(**member)], kinds=kinds):
+                member["accent"] = False
+            members.setdefault(member["id"], member)
+    return dict(list(members.items())[:constants.TOON_MEMBERS_MAX])
+
+
+def _beats(
+    items: list[Any], member_ids: Collection[str], words: set[str], spoken: str,
+) -> list[dict[str, Any]]:
+    """The beats validate accepts, walked in order; a theory beat it refuses is tried as a fact."""
+    kept: list[ToonBeat] = []
+    for item in items:
+        beat = _parsed(ToonBeat, item)
+        if not (beat and beat["subject"] in member_ids and _said(beat["cue"], words)):
+            continue
+        for candidate in (ToonBeat(**beat), ToonBeat(**{**beat, "frame": "fact"})):
+            if _passes(spoken, beats=[*kept, candidate]):
+                kept.append(candidate)
+                break
+    return [beat.model_dump() for beat in kept[:constants.TOON_BEATS_MAX]]
+
+
+def _passes(
+    spoken: str, headline: str = "", kinds: dict[str, str | None] | None = None, **fields: Any,
+) -> bool:
+    """Whether validate's T8 rules accept a scene holding only `fields`, so the two cannot disagree."""
+    empty: dict[str, Any] = {"members": [], "beats": [], "counter_kind": "none"}
+    trial = ToonScene.model_construct(**{**empty, **fields})
+    return not any(validate._meaning_problems("", trial, spoken, headline, kinds or {}))
 
 
 def _said(cue: Any, words: set[str]) -> bool:
@@ -374,13 +416,15 @@ def _said(cue: Any, words: set[str]) -> bool:
             and not validate._text_problem("cue", cue) and validate._word_key(cue) in words)
 
 
-def _counter(scene: dict[str, Any], words: set[str]) -> dict[str, Any]:
+def _counter(scene: dict[str, Any], words: set[str], spoken: str, headline: str) -> dict[str, Any]:
     kind = scene.get("counter_kind")
     item: dict[str, Any] = {"label": scene.get("counter_label"), "value": scene.get("counter_value")}
     cue = scene.get("counter_cue")
     if (kind in ("counter", "percent") and all(isinstance(v, str) and v.strip() for v in item.values())
             and _said(cue, words) and not list(validate._item_text_problems("counter", item))
-            and not validate._value_problem("counter", kind, item["value"])):
+            and not validate._value_problem("counter", kind, item["value"])
+            and _passes(spoken, headline, counter_kind=kind, counter_value=item["value"],
+                        counter_label=item["label"])):
         return {"counter_kind": kind, "counter_value": item["value"],
                 "counter_label": item["label"], "counter_cue": cue}
     return {"counter_kind": "none"}
