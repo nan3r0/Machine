@@ -221,7 +221,7 @@ Change = Callable[[dict[str, Any]], Any]
 DROPS: dict[str, tuple[int, Change, Change]] = {
     "cue not said": (2, lambda s: s["beats"].append(beat("dragon", "whale")), lambda e: None),
     "subject not in scene": (2, lambda s: s["beats"].append(beat("military", "ship")), lambda e: None),
-    "bad motion": (2, lambda s: s["beats"].append(beat("military", "whale", "spin")), lambda e: None),
+    "bad motion": (2, lambda s: s["beats"].append(beat("military", "whale", "orbit")), lambda e: None),
     "member outside cast": (3, lambda s: s["members"].append(member("lighthouse")), lambda e: None),
     "bad place": (3, lambda s: s["members"].append(member("whale", "orbit")), lambda e: None),
     "count zero": (3, lambda s: s["members"].append(member("whale", count=0)), lambda e: None),

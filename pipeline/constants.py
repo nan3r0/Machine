@@ -293,7 +293,7 @@ TOON_PARTICLES = ("none", "wind", "snow", "dust", "bubbles", "splash", "ripples"
 TOON_PLACES = ("sky", "horizon", "ground", "in_water", "on_water")
 TOON_CAMERAS = ("wide", "detail", "pull_out", "follow")
 TOON_MOTIONS = ("still", "appear", "slide", "drift", "bob", "fall", "rise", "pulse", "shake", "sway",
-                "spread", "crack", "shove")
+                "spread", "crack", "shove", "tap", "spin", "colour")
 TOON_FRAMES = ("fact", "theory")
 TOON_COUNTER_KINDS = ("counter", "percent", "none")
 CAST_MAX = 8  # cast members, so Flux sprite calls, per script
@@ -380,6 +380,95 @@ SPRITE_CRACK_BAND = 1 / 120
 # camera is zoom 1, world equals screen. Ground, water and ice run down to TOON_WORLD_BOTTOM.
 TOON_FOCUS = (540.0, 810.0)
 TOON_WORLD_BOTTOM = HEIGHT + 400
+# Layout (toon/layout.py), the spike's render.py at e2c22e7 with its inline numbers named. Top to bottom:
+# the headline over TOON_HEADLINE_BOTTOM, the subjects (bodies over TOON_SUBJECT_BOTTOM in the wide shot),
+# then the captions from TOON_CAPTION_TOP (a two-line caption, TOON_CAP_LINE x font size a line, ending at
+# SAFE_BOTTOM_PX). Subjects stand in TOON_X_RANGE. World y of a place: sky bottoms at TOON_SKY_Y, horizon
+# ones TOON_HORIZON_LIFT under the horizon (TOON_WATER_Y over water), in_water tops TOON_IN_WATER_GAP under
+# the surface, on_water ones sink TOON_ON_WATER_SINK x height, and ground ones stand TOON_GROUND_FOOT_GAP
+# over the ground band's foot (a grid spreads rows down the band).
+TOON_HEADLINE_BOTTOM = 470
+TOON_CAP_LINE = 1.2
+TOON_CAPTION_TOP = int(SAFE_BOTTOM_PX - TOON_CAP_LINE * CAPTION_FONT_SIZE) - TOON_CAP_LINE * CAPTION_FONT_SIZE
+TOON_SUBJECT_BOTTOM = 1200
+TOON_X_RANGE = (90.0, 990.0)
+TOON_HORIZON_Y, TOON_WATER_Y = 740, 780
+TOON_HORIZON_LIFT = 6
+TOON_IN_WATER_GAP = 40
+TOON_ON_WATER_SINK = 0.12
+TOON_GROUND_BAND = (880, 1150)
+TOON_GROUND_FOOT_GAP = 30
+TOON_SKY_Y = 700
+TOON_PLACE_HEIGHT = {"sky": 230, "horizon": 280, "ground": 330, "in_water": 340, "on_water": 200}
+# Up to TOON_ROW_MAX instances stand in one row, a cell each, at most TOON_WIDTH_FILL of it wide. More make
+# a grid of ceil(sqrt(n x TOON_GRID_ASPECT)) columns, each instance TOON_GRID_HEIGHT x the place height
+# (at most TOON_GRID_CELL_FILL of its cell wide), jittered TOON_GRID_JITTER of a cell sideways and scaled
+# from TOON_GRID_BACK_SCALE (back row) to 1 (front). A scene's only member with one instance is its hero:
+# up to TOON_HERO_SCALE x the place height, tried at TOON_HERO_TRIES heights. With two or more members none
+# is over TOON_SUBJECT_MAX_SHARE (height share of the region under the headline, width share of
+# TOON_X_RANGE); one UPPER and one lower member stand staggered, the lower TOON_STAGGER_GAP under the upper.
+TOON_ROW_MAX = 4
+TOON_WIDTH_FILL = 0.95
+TOON_GRID_ASPECT = 2.5
+TOON_GRID_HEIGHT = 0.5
+TOON_GRID_CELL_FILL = 0.8
+TOON_GRID_JITTER = 0.25
+TOON_GRID_BACK_SCALE = 0.75
+TOON_HERO_SCALE = 1.6
+TOON_HERO_TRIES = 6
+TOON_SUBJECT_GAP = 40
+TOON_FIT_BOTTOM = TOON_CAPTION_TOP - TOON_SUBJECT_GAP
+TOON_SUBJECT_MAX_SHARE = (0.45, 0.85)
+TOON_UPPER = ("sky", "horizon", "on_water")
+TOON_STAGGER_GAP = 30
+# fit grows or shrinks the layout (place heights x TOON_FIT_SIZE, min and max) toward TOON_FIT_FILL of the
+# region's height, at most TOON_FIT_TRIES times, and centres it. New (writer-retry plan, wave 6): after fit
+# the laid-out subjects fill at least TOON_FILL_MIN of the region's height or of TOON_X_RANGE's width, or
+# the scene is refused. Not in the spike; set under the spike's FIT_FILL so a width-capped row passes.
+TOON_FIT_FILL = 0.95
+TOON_FIT_SIZE = (0.5, 2.0)
+TOON_FIT_TRIES = 6
+TOON_FILL_MIN = 0.5
+# Motions (layout.state). A slider keeps TOON_SLIDE_ROOM of its span free on its right and stops with its
+# front edge TOON_EDGE_PX inside TOON_X_RANGE at the scene's end; no trail (owner 2026-12-11). Entering
+# motions (fall, rise) come from off frame over TOON_ENTERS seconds, TOON_FALL_PX and TOON_RISE_PX away.
+# Periodic motions are (amplitude, period s): bob TOON_BOB (px) with tilt TOON_BOB_TILT (rad), pulse
+# TOON_PULSE (scale share), sway TOON_SWAY (rad), drift TOON_DRIFT (x height, at most the room left in
+# TOON_X_RANGE); shake is TOON_SHAKE_PX at TOON_SHAKE_HZ across and TOON_SHAKE_Y_PX at TOON_SHAKE_Y_HZ up.
+# Appear grows over TOON_APPEAR_S with a TOON_APPEAR_OVERSHOOT bump. A crack grows over TOON_CRACK_GROW_S,
+# then its piece tilts TOON_CRACK_TILT rad and drops up to TOON_CRACK_DROP x height over TOON_CRACK_DROP_S.
+TOON_SLIDES = ("slide", "shove")
+TOON_SLIDE_ROOM = 0.3
+TOON_EDGE_PX = 30
+TOON_ENTERS = {"fall": 1.0, "rise": 1.2}
+TOON_FALL_PX, TOON_RISE_PX = 600, 400
+TOON_APPEAR_S, TOON_APPEAR_OVERSHOOT = 0.4, 0.08
+TOON_BOB, TOON_BOB_TILT = (6.0, 1.6), (0.035, 2.1)
+TOON_PULSE = (0.08, 1.2)
+TOON_SWAY = (0.1, 1.8)
+TOON_DRIFT = (0.12, 4.0)
+TOON_SHAKE_PX, TOON_SHAKE_HZ = 5, 13
+TOON_SHAKE_Y_PX, TOON_SHAKE_Y_HZ = 3, 17
+TOON_CRACK_GROW_S, TOON_CRACK_DROP_S, TOON_CRACK_TILT = 0.8, 1.4, 0.45
+TOON_CRACK_DROP = 1.1
+# New motions (owner T8, 2026-12-12). tap: the instance leans TOON_TAP_TILT rad about its foot, peaking at
+# each knock and level TOON_TAP_HALF_S either side; knocks start on the cue, TOON_TAP_S apart, one per count
+# (a "counter" scene's whole-number value up to TOON_TAP_KNOCKS_MAX, else one) and none at or after the
+# next beat. spin: one turn about the instance's centre every TOON_SPIN_S. colour: the instance turns
+# accent on the cue with an appear-like TOON_COLOUR_POP scale bump over TOON_COLOUR_S (only an object).
+TOON_TAP_TILT, TOON_TAP_HALF_S, TOON_TAP_S = 0.12, 0.15, 0.5
+TOON_TAP_KNOCKS_MAX = 12
+TOON_SPIN_S = 3.0
+TOON_COLOUR_POP, TOON_COLOUR_S = 0.08, 0.4
+# Camera shots (layout.shots_for, settle). A gap over TOON_SHOT_MAX_S between cuts gets automatic shots. A
+# detail zooms up to TOON_DETAIL_Z, a follow up to TOON_FOLLOW_Z (damped, time constant TOON_FOLLOW_TAU s), a
+# pull_out eases home over TOON_PULL_S of motion; a shot that cannot keep its subject whole and clear
+# retries TOON_ZOOM_STEP wider. A camera samples motion TOON_MOVE_DT s ahead; changes under TOON_MOVE_EPS
+# (State.key units) are still.
+TOON_SHOT_MAX_S = 3.5
+TOON_DETAIL_Z, TOON_FOLLOW_Z, TOON_FOLLOW_TAU, TOON_PULL_S = 2.4, 1.6, 0.35, 2.0
+TOON_ZOOM_STEP = 0.9
+TOON_MOVE_DT, TOON_MOVE_EPS = 0.3, 0.5
 # Globe locator (toon/globe.py). Natural Earth outlines in GEO_WORLD_PATH, coordinates in 1/GEO_UNITS_PER_DEG
 # degrees. The globe shows GLOBE_S: it spins GLOBE_SPIN_S from GLOBE_SPIN_FROM (lon offset east of the
 # place, start lat), lights the country at GLOBE_COUNTRY_AT and a state at GLOBE_STATE_AT (its country's
