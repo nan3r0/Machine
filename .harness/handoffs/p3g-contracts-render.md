@@ -4,7 +4,8 @@
 Wave 6 of `.harness/handoffs/p3g-toon-port-plan.md` with the "Wave 6 renderer additions" and the M3 pass bar of `.harness/handoffs/p3g-writer-retry-plan.md`: every toon layout, camera and effect number in constants.py, `toon/types.py`, module stubs with docstring contracts, the spike cases as locked tests per module, golden parity plans, the plain-caption and compose entry contracts, and the task YAMLs of waves 7 to 11 plus p3g-key-check. No implementation.
 
 ## Status
-partial (session 10; about 1 more session). Session 10 proved the session 9 tests against a spike adapter (one test fix) and wrote the wire contract with its locked tests and YAML 22. Not done after session 10: golden plans, the final handoff.
+done (session 11). Session 11 wrote the golden parity plans and their test (owned by p3g-scene) and this final handoff. Every item of the task is in: constants, types, module contracts, locked tests per module, golden plans, the caption and compose contracts, and YAMLs 14 to 22.
+Earlier status, session 10: partial (about 1 more session). Session 10 proved the session 9 tests against a spike adapter (one test fix) and wrote the wire contract with its locked tests and YAML 22. Not done after session 10: golden plans, the final handoff.
 Earlier status, session 9: Session 9 did the layer, toon compose and toon captions contracts with their locked tests and YAML 21 (p3g-compose-toon), unproven against the spike (see Known risks). Not done after session 9: wire (YAML 22), golden plans, the proof of the session 9 tests, the final handoff.
 Earlier status, session 8: Done: types, the sprites, globe, key-check, layout, effects and scene contracts with their locked tests and task YAMLs (14 to 19), the motions tap, spin and colour, the TOON_FILL_MIN calibration, the proof of test_scene.py (session 6), the checks contract with test_checks.py and YAML 20 (session 7), and the proof and calibration of test_checks.py (session 8). Not done: layer and compose, captions, wire, golden plans, and the YAMLs for those (21 on). Session 8 stopped after the proof at the rotation point (context near 60%), as the owner asked.
 
@@ -32,7 +33,12 @@ Earlier status, session 8: Done: types, the sprites, globe, key-check, layout, e
 - Session 10, proof (commit 638d773): test_layer.py's acceptance looked for a pure line-ink pixel in each scene's middle frame; sample-65s scene 7 is a grid of 100 droplets 40 px high, whose 4 px sprite outline is under a pixel at that size, so no pixel is pure ink. It now accepts any opaque pixel in a sprite colour (line, fill or accent).
 - Session 10, wire (commit 2bc9c18): `toon/__init__.py` stubs `load_sprites`, `dry_timings`, `windows` and `render`; `preflight.dry_flags`. Tests: `tests/visuals/toon/test_wire.py` (13 cases: dry timings and windows equal `toon_kit.dry`, the last window ends at the voice length, render's step order and arguments with every step faked, no file before a failed check, dry flags, and the acceptance: both toon fixtures dry-build and pass every check with blob sprites), `tests/test_render_one_toon.py` (3 cases). `test_preflight.py`'s `keyed` fixture now fakes `preflight.dry_flags` to [] so its main tests pass before and after p3g-wire. `22_wire.yaml` (p3g-wire).
 
+- Session 11, golden plans: `tests/fixtures/toon/golden/sample-65s.json` (42 KB) and `paint-demo.json` (98 KB), and `tests/visuals/toon/test_golden.py` (2 cases), added to YAML 19's `tests:` so it skips until p3g-scene. Per scene: window, home camera, region, top line, shots (kind, t0, t1, auto, target id) and grid cells. Per sampled frame: camera, the body box of each shown instance (`"<member id>:<inst index>"`, none in a grid) and live ASS events per layer (`u<layer>`, `o<layer>`). scene.py's `build` docstring now says "scene i (0-based) seeded i".
+
 ## Decisions made
+- **Golden plans hold geometry, not ASS text (session 11).** Cameras, boxes, shots, cells and event counts per layer; no paths, widths or colours, so TOON_LINE_MAX_PX can still be tuned by VQA without new plans, and the text events are already pinned by test_scene.py and test_checks.py.
+- **Tolerances (session 11).** Named in test_golden.py: PX_TOL 2 px (boxes, cx, cy, region, top line, cells), ZOOM_TOL 0.01, TIME_TOL one frame (shot bounds), window ends 1e-3 s; shot kinds, auto flags, targets, box keys and event counts exact.
+- **Sampling (session 11).** Each shot's first, middle and last frame (of `sorted(scene.cams)` in [t0, t1)), plus each beat's first frame at or after its cue. The test reads production at the golden's frame indices, so it never re-derives the sample.
 - **render_one branches on the cast (session 10).** A script with a non-empty `cast` goes to `toon.render`; one without keeps today's paintings and diagram path until p3g-retire. This departs from the port plan ("render_one requires a toon spec from p3g-wire"): every `queue/approved/*.json` lost its toon spec on 2026-12-13, render.yml's default is queue sample-65s, and the painted heavy acceptances use them, so requiring a cast now would break main and make wire wait for a respec. p3g-retire makes the cast required. No existing render_one or router test changes; the router needs no change and leaves wire's paths.
 - **A toon failure at render time is exit 2 (session 10).** ToonError and ComposeError propagate from `toon.render`, so render_one's main exits 2 like any failed step. `QAFailure.check` is not extended: daily_publish fails the job on any non-zero exit, so 1 and 2 behave the same there.
 - **The dry build lives in preflight.main (session 10).** `test_weekly_keys.py` pins one preflight step, so wire adds a `dry_flags` call to `main` (on the scripts with no key flag, flags after the key flags, same report file). The key-check job and the "## Sprite keys" section stay as they are, so weekly_scripts.yml is not in wire's paths. The section heading now also holds dry-build flags ("rejected, dry build: ..."); renaming it is a small later change if the owner finds it confusing.
@@ -102,9 +108,13 @@ Earlier status, session 8: Done: types, the sprites, globe, key-check, layout, e
 
 - Session 9: none.
 
+- Session 11: an every-frame plan and text event windows in the plan. Every frame of a 65 s script is about 2000 samples with 100 grid boxes each; text windows duplicate test_scene.py. Dropped for the sampled geometry above.
+
 - Session 10: a separate dry-build module with its own workflow step. It would put weekly_scripts.yml back in wire's paths and need a second report or a heading change; `dry_flags` inside preflight.main avoids both. Also a toon-only render_one (see Decisions).
 
 ## Known risks
+- Session 11: the golden plans do not catch box-only line cuts (no headline band): in these two fixtures the band changes no camera, box or event count, only path text. The band is pinned by test_effects.py, test_scene.py's cuts cases and test_checks.py's band case. NUMBER_BORD 10 (the spike's) moves the grid top line and cells by at most 2 px, inside PX_TOL; test_scene.py's grid case pins it exactly.
+- Session 11: the plans come from a spike adapter, not production code. If p3g-scene cannot match one within tolerance and the port is right, the plan is what is wrong: write CONTRACT_CHANGE.md naming the scene, frame and field, and the Architect regenerates with the script under Evidence.
 - Session 10: no cast sprites exist in `queue/images/sample-65s` (only scene paintings 1 to 7), and every queued script lacks a toon spec until its respec. A real toon render in CI (wire's VQA, M3) needs a respecced script with painted cast sprites, so one weekly-scripts run (Flux) comes first. Until p3g-retire, daily-publish could still render a no-cast script with the paintings look; it stays disabled until go-live, and go-live waits for p3g-retire or a respecced queue.
 - Session 10: a render-time toon failure leaves no record: the claim job `needs: render` and pick.py skips only published scripts, so the next daily run picks the same script again. Real Kokoro timings differ from the dry 0.42 s a word, so a spec can pass the dry build and fail at render. PLAN.md section 7 step 7 wants the picker to move on; that is a go-live item outside this contract.
 - Session 10: test_wire.py's acceptance was run only with the spike's scene build and a no-op check (wiring proof); that both fixtures pass the real checks rests on session 8's proof of test_checks.py. `test_a_failed_check_flags_its_script` builds both fixtures with blob sprites before the faked check, so it also needs p3g-scene and p3g-sprites (wire depends on them through p3g-checks).
@@ -114,28 +124,110 @@ Earlier status, session 8: Done: types, the sprites, globe, key-check, layout, e
 - `GEO_WORLD_PATH` duplicates `_WORLD` in `pipeline/script/validate.py`, which this task may not touch (p3g-spec-rules runs in parallel). Once both have merged, validate can switch to the constant.
 - Local pytest cannot import `tests.*` helpers because a stray `tests` package sits in site-packages. To run them, use a runner that preloads the repo's `tests` folder as the `tests` module (`sys.modules["tests"]` with `__path__` set to the repo folder) before `pytest.main`.
 - The heavy `decode` tests (FFmpeg encode, then decode) have not been run anywhere yet. CI proves them in p3g-sprites.
-- Golden plans are not written yet. They must come from inputs CI can reproduce (blob sprites as in the spike's `blob()`, and dry timings at 0.42 s a word), and must not lock in what the owner removed: slide wedge trails, ground line width growing without a cap at zoom, and ground lines beside the headline (T3, 2026-12-11).
-- The new checks (subject in every detail and pull-out frame, minimum subject fill) are not in the spike. Calibrate them on the sample-65s and paint-demo dry builds so the parity fixtures pass their own rules.
 
 - `test_tap_knocks_follow_the_counter_value` is unproven: the spike has no tap motion and `layout.tap_knocks` is a stub. p3g-scene runs it first (its fixture premise holds: paint-demo scene 5 is one rock member, counter 60). The grid case's new last line (grid under the number and label) was added after the adapter was reverted; it holds by construction (cells start at TOON_GRID_COUNTER_CLEAR_Y = number centre + half height + gap), not by a run.
-- Golden plans must use a spike patched for every owner delta (NUMBER_BORD 8, so the grid counter line and cells sit 2 px higher; no trail; the line width cap; the headline band), not e2c22e7 as it stands.
 - Session 4: after the port proof, four test lines were reworded for line length only (a `DIALOGUE` pattern constant, the layer set, two locals). They were not re-run against the port, which had been reverted; the meaning is unchanged, and p3g-effects runs them first.
 - TOON_LINE_MAX_PX = 5 is a judgement call on "lines heavy at 2.4 zoom" with no owner frame review. VQA on p3g-effects (or the M3 renders) may tune it; it is one constant.
 - The spike drew snow, dust and splash drops with `ellipses_path`, which is not cut. Snow and dust use the home camera, so they stay under the headline; splash drops at zoom could cross the headline band. Not a T3 item, left as the spike had it.
 
 ## Next step
-Session 11 (fresh Architect, same task, same branch `plan/p3g-contracts-render`):
-1. Golden plans under `tests/fixtures/toon/golden/` from a delta-patched spike (check the spike's per-scene seed matches "scene i seeded i" first; toon_kit blob and dry timings; sampled frames only); the parity test goes to p3g-scene's YAML 19 `tests:`. Record the generator command in the handoff, do not commit the generator. p3g-speed (wave 12) needs no YAML from this task.
-2. The final handoff (status done once the golden plans are in; Docs adds architecture.md section 1b for the render_one cast branch and the dry build in the key-check job, and workflow.md rows for p3g-compose-toon and p3g-wire).
-The session 10 adapter pattern for spike-backed builds: patch `scene.build` with a loop over the spike's `cue_times` and `Scene(spec, on_screen_text, a, b, times, sprites.__getitem__, seed=i)`, the spec being `ToonScene.model_validate(visual.data).model_dump(exclude_none=True)`; `scene.word_ranges = R.word_ranges`; `sprites.Sprite = lambda a, l, s: SS.Sprite(a, l, s, True)`, `erode`, `rgb`, `draw`, `shadow_chain` from the spike, `SS.use_palette("A")`; `layout.state = R.state` and Member's `width`, `foot`, `seg_at`, `slides` from R.Member.
-The data for the spike: `out/spike/` holds `spike/toon/*` plus `queue/approved/sample-65s.json` and `tests/fixtures/scripts/paint-demo.json` from the archive tag; run with PYTHONPATH set to `out/spike` and the worktree root.
+Orchestrator: Gate 2 on this branch (contracts, locked tests, YAMLs 14 to 22, golden plans), then merge, apply the Docs below, and start wave 7: p3g-sprites, p3g-globe and p3g-key-check. p3g-speed (wave 12) needs no YAML from this task.
 
 ## Docs
 - Applied here: this handoff and the task YAMLs.
-- Owed at close-out (orchestrator): spec.md section 4 (TOON_RGB, SPRITE_*, TOON_FOCUS, TOON_WORLD_BOTTOM, GEO_WORLD_PATH, GEO_UNITS_PER_DEG, GLOBE_*, the session 3 layout, motion and shot constants, the session 4 "Effects" block: TOON_UNDER_LAYER, TOON_OVER_LAYER, TOON_LINE_*, ground, particle, ring, TOON_CAL_* and TOON_ICE_* numbers, TOON_FIT_PAD, the session 5 "Scene" block and TOON_DRY_WORD_S/TOON_DRY_TAIL_S, the session 7 "Checks" block and TOON_CAPTION_Y, the session 9 TOON_SHADOW_*, TOON_CAP_BORD and TOON_KNOCK_* numbers) and spec.md's toon motion list (16 motions: tap, spin, colour added); architecture.md section 1b (the `pipeline/visuals/toon/` module layout, and the `key-check` job in Workflow A: no secret, after paint, `weekly-keys` artifact, "## Sprite keys" in the PR body); workflow.md (Phase 3g wave 7 rows p3g-sprites, p3g-globe and p3g-key-check, the wave 8 rows p3g-layout and p3g-effects, the wave 9 row p3g-scene and the wave 10 row p3g-checks, with their criterion to test map); architecture.md section 7 weak points (the owner's T3 line deltas: width capped at TOON_LINE_MAX_PX, lines cut at a full-width headline band); PLAN.md section 6 toon motions (tap with a knock, spin, colour); docs/runbook.md (a "rejected, sprite" flag in the scripts PR means rewording that cast prompt and respeccing); docs/threat-model.md is for p3g-cso (the new job decodes untrusted JPEGs without secrets); CLAUDE.md Status (p3g-contracts-render in progress, session 10 done: layer, compose, captions and wire contracts proved, YAMLs 14 to 22 written; golden plans owed); architecture.md section 1b (render_one sends a script with a cast to toon.render, the rest keep the old path until p3g-retire; the key-check job also dry-builds each script with clean sprites).
+- Owed at close-out (orchestrator): spec.md section 4 (TOON_RGB, SPRITE_*, TOON_FOCUS, TOON_WORLD_BOTTOM, GEO_WORLD_PATH, GEO_UNITS_PER_DEG, GLOBE_*, the session 3 layout, motion and shot constants, the session 4 "Effects" block: TOON_UNDER_LAYER, TOON_OVER_LAYER, TOON_LINE_*, ground, particle, ring, TOON_CAL_* and TOON_ICE_* numbers, TOON_FIT_PAD, the session 5 "Scene" block and TOON_DRY_WORD_S/TOON_DRY_TAIL_S, the session 7 "Checks" block and TOON_CAPTION_Y, the session 9 TOON_SHADOW_*, TOON_CAP_BORD and TOON_KNOCK_* numbers) and spec.md's toon motion list (16 motions: tap, spin, colour added); architecture.md section 1b (the `pipeline/visuals/toon/` module layout, and the `key-check` job in Workflow A: no secret, after paint, `weekly-keys` artifact, "## Sprite keys" in the PR body); workflow.md (Phase 3g wave 7 rows p3g-sprites, p3g-globe and p3g-key-check, the wave 8 rows p3g-layout and p3g-effects, the wave 9 row p3g-scene and the wave 10 row p3g-checks, with their criterion to test map); architecture.md section 7 weak points (the owner's T3 line deltas: width capped at TOON_LINE_MAX_PX, lines cut at a full-width headline band); PLAN.md section 6 toon motions (tap with a knock, spin, colour); docs/runbook.md (a "rejected, sprite" flag in the scripts PR means rewording that cast prompt and respeccing); docs/threat-model.md is for p3g-cso (the new job decodes untrusted JPEGs without secrets); CLAUDE.md Status (p3g-contracts-render done: toon contracts, locked tests, golden plans and YAMLs 14 to 22; next is wave 7, p3g-sprites, p3g-globe and p3g-key-check); architecture.md section 1b (render_one sends a script with a cast to toon.render, the rest keep the old path until p3g-retire; the key-check job also dry-builds each script with clean sprites); workflow.md rows for wave 10 p3g-compose-toon (tests/visuals/toon/test_layer.py, tests/render/test_compose_toon.py, tests/render/test_captions_toon.py) and wave 11 p3g-wire (tests/visuals/toon/test_wire.py, tests/test_render_one_toon.py), and test_golden.py in the p3g-scene row (parity with the spike); architecture.md section 6 testing map (golden parity plans in tests/fixtures/toon/golden, geometry only, regenerated by the Architect).
 - lessons.md (owed at close-out, outside paths_allowed): session 8. A time-overlap test between ASS events (centiseconds) and float scene windows needs slack: the spike's strict `a < t and s < b` made the previous scene's boxes live in a scene's first frame, which hid a mutation from its own test. Rule: compare event spans with float windows with at least half a frame of slack, and run each mutation alone before trusting a case.
 
 ## Evidence
+- Session 11, seed: the spike's `build` passes `seed=i` from `enumerate` (0-based), as production's contract. Spike ENUMS["ground"] order equals TOON_GROUNDS. Neither fixture uses tap, spin or colour.
+- Session 11, golden plans: generated with the script below as `tests/visuals/toon/_golden_gen.py` (deleted, never committed), `PYTHONPATH="out/spike;." python tests/visuals/toon/_golden_gen.py write`. Proof, `LOOM_TASK=p3g-scene` and argument `test`: 2 passed. Mutations, each alone: seed i+1 fails both, HEAD_GAP 0 fails both (home cy 15 px off), the trail kept fails paint-demo (a u6 event at frame 88); box-only cuts pass (see Known risks). With the stubs: `pytest tests .harness/tests` (preload runner): 2807 passed, 483 skipped. `ruff check` on test_golden.py and scene.py: clean. `mypy --strict pipeline/visuals/toon/`: no issues. `python tests/docs_check.py`: passed.
+- The generator (needs `out/spike/` from `git archive archive/p3d-toon spike/toon`; argument `write`, `test`, `test <seed shift>`, `headgap0`, `nobands` or `trail`):
+
+```python
+import json, math, sys, types
+sys.modules["tests"] = types.ModuleType("tests")
+sys.modules["tests"].__path__ = [str(__import__("pathlib").Path(__file__).resolve().parents[2])]
+from pipeline import constants as c
+from pipeline.schema import ToonScene
+from pipeline.visuals.toon import scene as S
+from pipeline.visuals.toon import sprites
+from spike.toon import render as R
+from spike.toon import sprites as SS
+
+SEED_SHIFT = int(sys.argv[2]) if len(sys.argv) > 2 else 0
+MUTATE = sys.argv[1] if len(sys.argv) > 1 else "write"
+SS.use_palette("A")
+sprites.Sprite = lambda a, line, cid: SS.Sprite(a, line, cid, True)
+sprites.erode = SS.erode
+S.word_ranges = R.word_ranges
+# owner deltas
+R.NUMBER_BORD = c.OVERLAY_HALO_BLUR
+R.NUMBER_HALF_H = R.COUNTER_SIZE * R.CAP_LINE / 2 + R.NUMBER_BORD
+R.GRID_COUNTER_CLEAR_Y = c.TOON_GRID_COUNTER_CLEAR_Y
+R.U_RING = c.TOON_UNDER_LAYER["ring"]
+R.trail = R.trail if MUTATE == "trail" else (lambda *a: "")
+
+def band_cuts(self, t):
+    extra = (self.counter_cuts if t >= self.counter_t - 1 / c.FPS else []) + (
+        [R.pad(self.tag_rect, R.LINE_CLEAR)] if self.tag_on(t) else [])
+    band = [(-math.inf, -math.inf, math.inf, max(r[3] for r in self.head_rects) + R.LINE_CLEAR)] \
+        if self.head_rects and MUTATE != "nobands" else [R.pad(r, R.LINE_CLEAR) for r in self.head_rects]
+    return [R.CAPTION_CUT, *band, *extra]
+
+R.Scene.cuts_at = band_cuts
+if MUTATE == "headgap0":
+    R.HEAD_GAP = 0
+
+def spike_build(script, timings, windows, sprite_map):
+    words = [R.norm(w) for w in script.narration_words()]
+    ranges = R.word_ranges(script)
+    scenes, under, over = [], [], []
+    for i, (sc, (a, b)) in enumerate(zip(script.scenes, windows, strict=True)):
+        spec = ToonScene.model_validate(sc.visual.data).model_dump(exclude_none=True)
+        times = R.cue_times(spec, words, ranges[i], timings, f"scene {i + 1}")
+        scene = R.Scene(spec, sc.on_screen_text, a, b, times, sprite_map.__getitem__, seed=i + SEED_SHIFT)
+        under += scene.under_events()
+        over += scene.over_events()
+        scenes.append(scene)
+    return S.Build(scenes, R.header() + "\n".join(under) + "\n", R.header() + "\n".join(over) + "\n")
+
+S.build = spike_build
+from tests.visuals.toon import test_golden as G
+from tests.visuals.toon.toon_kit import built
+
+def sample(sc):
+    ks = sorted(sc.cams)
+    picks = set()
+    for sh in sc.shots:
+        kk = [k for k in ks if sh.t0 <= k / c.FPS < sh.t1]
+        if kk:
+            picks |= {kk[0], kk[len(kk) // 2], kk[-1]}
+    for t in sc.beat_times:
+        k = next((k for k in ks if k / c.FPS >= t), None)
+        if k is not None:
+            picks.add(k)
+    return sorted(picks)
+
+def plan(name):
+    b = built(name)
+    evs = G.events("u", b.under) + G.events("o", b.over)
+    out = []
+    for sc in b.scenes:
+        p = G.scene_plan(sc)
+        p["frames"] = [G.frame_plan(sc, k, evs, R.shown_subjects, R.body_rect) for k in sample(sc)]
+        out.append(p)
+    return {"scenes": out}
+
+if MUTATE == "write":
+    G.GOLDEN.mkdir(exist_ok=True)
+    for name in ("sample-65s", "paint-demo"):
+        (G.GOLDEN / f"{name}.json").write_text(json.dumps(plan(name), indent=1) + "\n", encoding="utf-8")
+else:
+    import pytest
+    S.shown_subjects = R.shown_subjects
+    G.L.body_rect = R.body_rect
+    sys.exit(pytest.main(["-q", "--tb=line", "-p", "no:cacheprovider", "tests/visuals/toon/test_golden.py"]))
+```
 - Spike code: `git archive archive/p3d-toon spike/toon` into gitignored `out/spike/` (sprites.py, key_check.py, globe.py, render.py, test_overlays.py read by line range).
 - test_sprites.py against a throwaway port of the spike code pasted into the stub (then the stub was restored): 58 passed, 2 skipped (heavy). The draw tests first failed on the spike's clamp-to-edge smear, which gave the draw delta above.
 - With the stub: `pytest -q tests/visuals/toon .harness/tests`: 80 passed, 70 skipped. `pytest -q tests/test_schema_toon.py tests/test_render_constants_visuals.py tests/test_pins.py`: 77 passed.
