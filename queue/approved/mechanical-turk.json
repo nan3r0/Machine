@@ -1,0 +1,364 @@
+{
+  "schema_version": 1,
+  "id": "mechanical-turk",
+  "topic": "The Mechanical Turk chess machine",
+  "template": "story",
+  "hook": "A wooden cabinet plays master chess.",
+  "scenes": [
+    {
+      "narration": "In seventeen seventy, an inventor unveiled an intricate wooden figure that defeated gifted nobles across imperial courts.",
+      "on_screen_text": "An impossible inventor",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "cabinet",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "mannequin",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "wooden",
+              "camera": "detail",
+              "subject": "mannequin",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "defeated",
+              "camera": "wide",
+              "subject": "cabinet",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "1770",
+          "counter_label": "Debuted",
+          "counter_cue": "seventy"
+        }
+      },
+      "source_fact_ids": [
+        1301,
+        1302
+      ]
+    },
+    {
+      "narration": "The machine won game after game, defeating Napoleon Bonaparte and Benjamin Franklin with calculated, silent precision.",
+      "on_screen_text": "Defeating legendary minds",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "mannequin",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "chess-piece",
+              "place": "ground",
+              "count": 4,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "won",
+              "camera": "detail",
+              "subject": "chess-piece",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "precision",
+              "camera": "wide",
+              "subject": "mannequin",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1303
+      ]
+    },
+    {
+      "narration": "Crowds watched for eighty-four continuous years as the lifeless mechanism traversed nations without dropping its impossible illusion.",
+      "on_screen_text": "Eighty-four years of mystery",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "cabinet",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "watched",
+              "camera": "wide",
+              "subject": "cabinet",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "traversed",
+              "camera": "pull_out",
+              "subject": "cabinet",
+              "motion": "drift",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "84",
+          "counter_label": "Years toured",
+          "counter_cue": "eighty-four"
+        }
+      },
+      "source_fact_ids": [
+        1304
+      ]
+    },
+    {
+      "narration": "Yet how could pure clockwork outthink the greatest tacticians alive, unless something breathing rested inside the wood?",
+      "on_screen_text": "A curious suspicion",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "cracked",
+          "particles": "none",
+          "members": [
+            {
+              "id": "cabinet",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "clockwork",
+              "camera": "detail",
+              "subject": "cabinet",
+              "motion": "shake",
+              "frame": "theory"
+            },
+            {
+              "cue": "breathing",
+              "camera": "wide",
+              "subject": "cabinet",
+              "motion": "pulse",
+              "frame": "theory"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1304,
+        1307
+      ]
+    },
+    {
+      "narration": "During an exhibition, an operator slipped out of the cabinet, and two teens watching from a rooftop saw him.",
+      "on_screen_text": "Spotted from above",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "wind",
+          "members": [
+            {
+              "id": "operator",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "onlookers",
+              "place": "sky",
+              "count": 2,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "slipped",
+              "camera": "detail",
+              "subject": "operator",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "rooftop",
+              "camera": "pull_out",
+              "subject": "onlookers",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1305
+      ]
+    },
+    {
+      "narration": "Each piece held a magnet at its base, letting a hidden chess master guide the board through levers.",
+      "on_screen_text": "Magnets and levers",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "chess-piece",
+              "place": "ground",
+              "count": 2,
+              "accent": false
+            },
+            {
+              "id": "lever-system",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "magnet",
+              "camera": "detail",
+              "subject": "chess-piece",
+              "motion": "pulse",
+              "frame": "fact"
+            },
+            {
+              "cue": "levers",
+              "camera": "detail",
+              "subject": "lever-system",
+              "motion": "sway",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1307,
+        1308
+      ]
+    },
+    {
+      "narration": "In eighteen fifty-seven, an article exposed the entire secret, proving the world was captivated by the belief that",
+      "on_screen_text": "The truth exposed",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "journal",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "article",
+              "camera": "detail",
+              "subject": "journal",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "captivated",
+              "camera": "pull_out",
+              "subject": "journal",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "1857",
+          "counter_label": "Article published",
+          "counter_cue": "fifty-seven"
+        }
+      },
+      "source_fact_ids": [
+        1306
+      ]
+    }
+  ],
+  "loop_line": "proving the world was captivated by the belief that",
+  "title": "The Secret of the Chess Machine",
+  "description": "The true story behind the Mechanical Turk, the chess-playing automaton that baffled the world for over eighty years.",
+  "tags": [
+    "history",
+    "mystery",
+    "chess",
+    "mechanicalturk",
+    "automaton"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-12-17",
+  "cast": [
+    {
+      "id": "cabinet",
+      "prompt": "Line art of an ornate eighteenth century wooden chess automaton cabinet with brass fittings"
+    },
+    {
+      "id": "mannequin",
+      "prompt": "Line art of a carved figure dressed in robes seated behind a chess board"
+    },
+    {
+      "id": "chess-piece",
+      "prompt": "Line art of a carved chess piece resting upright on a polished surface"
+    },
+    {
+      "id": "lever-system",
+      "prompt": "Line art of intricate internal mechanical linkages levers and hidden magnets"
+    },
+    {
+      "id": "operator",
+      "prompt": "Line art of a cloaked human figure crouching within a cramped enclosure"
+    },
+    {
+      "id": "onlookers",
+      "prompt": "Line art of two young silhouettes observing intently from above"
+    },
+    {
+      "id": "journal",
+      "prompt": "Line art of an open printed nineteenth century article with diagrams"
+    }
+  ]
+}
