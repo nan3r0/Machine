@@ -11,6 +11,8 @@ shown_subjects, text_of and text_rects, effects' frame_spans. Deltas from the sp
 - a backdrop line is checked against the headline's full-width band, from the top of the frame down
   to the lowest headline text box drawn in over.ass, not only against the text boxes (owner T3); a
   subject is still checked against the headline's text boxes;
+- a line meets a box only when their spans overlap by more than half a frame (the spike's strict
+  overlap made the previous scene's boxes live in a scene's first frame, see check_lines);
 - check_cues pairs `Scene.calendars` with `Scene.dates` (None entries skipped) and reads
   `Scene.beat_times` and `Scene.locate_t`;
 - `check_shown` is new (M3 bar 2): every shot with a target, other than wide, shows that target;
