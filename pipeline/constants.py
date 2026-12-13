@@ -324,6 +324,62 @@ SPRITE_STYLE_PREFIX = (
     "alone, fully visible with empty space around it, on a flat solid bright green background that fills "
     "the entire image edge to edge. No border, no card, no vignette, no ground shadow. Subject: "
 )
+
+# Toon renderer (p3g-contracts-render, wave 6). Numbers are the spike's at e2c22e7 (archive/p3d-toon)
+# unless a comment names the owner decision that changed them. Palette A (owner, round 4) is the only
+# palette: hex RGB, no '#'. Sprites are keyed to an alpha and a line mask, so "line" colours their ink
+# and "fill" their white; "accent" is for objects only (owner 2026-12-11).
+TOON_RGB = {
+    "bg": "F4F1EA",
+    "line": "1A1A1A",
+    "accent": "E8501E",
+    "ghost": "8A8A8A",
+    "fill": "F4F1EA",
+    "ground": "1A1A1A",
+    "ice": "C9DDE6",
+    "text": "1A1A1A",
+    "shadow": "6B5E4A",
+}
+# Keying (toon/sprites.py). The background grows from the image edge across neighbour steps of at most
+# SPRITE_KEY_STEP_MAX (max over channels). A key whose max - min channel is over SPRITE_KEY_CHROMA is
+# coloured and is also keyed everywhere by its chroma share: at or above SPRITE_KEY_CLEAR a pixel is key,
+# at or below SPRITE_KEY_SOLID it is subject. Luma under SPRITE_LINE_LUMA is line, above it fill.
+SPRITE_KEY_STEP_MAX = 24
+SPRITE_KEY_CHROMA = 30
+SPRITE_KEY_CLEAR = 0.6
+SPRITE_KEY_SOLID = 0.3
+SPRITE_LINE_LUMA = 110
+SPRITE_LUMA_WEIGHTS = (0.3, 0.59, 0.11)
+# Key checks (owner T2 2026-12-08: a failed check rejects the script, no glyph fallback). The border
+# ring (SPRITE_RING of the shorter side, at least 2 px) holds no opaque pixel; the opaque share of the
+# image lies in SPRITE_OPAQUE_SHARE; inside the 2 px rim, an opaque pixel holding over SPRITE_RESIDUE_T
+# of the key's chroma is residue, and residue stays under SPRITE_RESIDUE_MAX of the inner area (a green
+# subject keys out: p3g-gen-check crusted-lump 0.059); at least SPRITE_RIM_INK_MIN of the rim is ink.
+SPRITE_RING = 0.02
+SPRITE_OPAQUE_SHARE = (0.03, 0.75)
+SPRITE_RESIDUE_T = 0.2
+SPRITE_RESIDUE_MAX = 0.01
+SPRITE_RIM_INK_MIN = 0.2
+SPRITE_DECODE_TIMEOUT_S = 60  # FFmpeg decode of one sprite JPEG
+SPRITE_CROP_PAD = 4  # clear px kept round the cropped sprite
+SPRITE_FOOT_ROWS = 0.1  # bottom share of the sprite whose opaque width is its foot
+SPRITE_GHOST_ALPHA = 0.6  # a theory ghost's opacity
+SPRITE_MIP_MIN_PX = 16  # a mip chain halves until the shorter side is at most this
+SPRITE_SHADOW_ALPHA = 0.45  # peak opacity of the soft ellipse under a standing subject
+SPRITE_SHADOW_SIZE = (128, 32)  # its px, w x h
+# The crack (motion "crack"): a jagged near-vertical line from SPRITE_CRACK_X of the width, through
+# SPRITE_CRACK_SEGMENTS steps of up to SPRITE_CRACK_JITTER of the width each, kept in SPRITE_CRACK_X_RANGE;
+# drawn in SPRITE_CRACK_STEPS stages from the top, half as wide as max(2 px, width x SPRITE_CRACK_BAND).
+SPRITE_CRACK_X = 0.62
+SPRITE_CRACK_SEGMENTS = 9
+SPRITE_CRACK_JITTER = 0.06
+SPRITE_CRACK_X_RANGE = (0.4, 0.85)
+SPRITE_CRACK_STEPS = 8
+SPRITE_CRACK_BAND = 1 / 120
+# Camera (toon/types.py Cam). The camera maps a world point to the screen about TOON_FOCUS; the home
+# camera is zoom 1, world equals screen. Ground, water and ice run down to TOON_WORLD_BOTTOM.
+TOON_FOCUS = (540.0, 810.0)
+TOON_WORLD_BOTTOM = HEIGHT + 400
 # The respec job (p3g-respec-guard) refuses the Gemini quota days of the writer's Workflow A runs,
 # so the two never share one day's quota (lessons 2026-12-05). The quota day is the Pacific date:
 # UTC minus GEMINI_QUOTA_LAG_HOURS (summer and winter time). The 06:00 UTC crons on Wednesday and

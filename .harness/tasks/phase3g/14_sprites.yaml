@@ -1,0 +1,27 @@
+id: p3g-sprites
+title: Toon sprites - keying, key checks, crack, mip chains and drawing (wave 7)
+depends_on: [p3g-contracts-render]
+role: implementer
+notes: |
+  Wave 7 of .harness/handoffs/p3g-toon-port-plan.md. Implement pipeline/visuals/toon/sprites.py to
+  its docstrings. Spike reference: `git show archive/p3d-toon:spike/toon/sprites.py` (keying, crop,
+  Sprite, mip_chain, shadow_chain, crack_split, draw). Port it without the glyphs, the palettes B and
+  C, `use_palette`, `load_keyed` and the `real` flag: production has palette A (constants.TOON_RGB)
+  and no fallback (owner T2). Every number from constants (SPRITE_*). Two deltas from the spike, both
+  in the docstrings: erode keeps the spike's cross steps; draw samples outside the sprite from its
+  clear pad, so an edge-opaque sprite does not smear (clip u to just under w + 1, not w). decode
+  wraps flux_cf.image_size and FFmpeg failures as ToonError. The heavy decode tests run in CI only:
+  hand off as partial, awaiting CI, until a draft PR's CI is green. If a locked test cannot be passed
+  as written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/visuals/toon/sprites.py
+tests:
+  - tests/visuals/toon/test_sprites.py
+acceptance: tests/visuals/toon/test_sprites.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-contracts-render.md
+  - pipeline/visuals/toon/sprites.py
+  - pipeline/visuals/toon/types.py
+  - tests/visuals/toon/test_sprites.py
+  - lessons.md
+max_turns: 15
