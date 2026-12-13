@@ -78,8 +78,10 @@ def check_shown(scene: Scene, where: str) -> None:
 
 
 def check_lines(build: Build, boxes: list[Box], where: str) -> None:
-    """No line drawing (see the module docstring) crosses a box of `boxes` live at the same time, each
-    box shrunk TOON_LINE_ALLOW px a side (every edge of every subpath, beziers flattened to 8 steps)
+    """No line drawing (see the module docstring) crosses a box of `boxes` live at the same time (their
+    spans overlap by more than half a frame: ASS times are centiseconds and scene windows are floats, so
+    a line from a scene's first frame must not meet the previous scene's boxes), each box shrunk
+    TOON_LINE_ALLOW px a side (every edge of every subpath, beziers flattened to 8 steps)
     ("line crosses <name>"). Over water, in every frame outside the globe, the waterline (TOON_WATER_Y
     through the frame's camera) is not inside a live box shrunk the same way ("waterline crosses")."""
     raise NotImplementedError("p3g-checks")
@@ -97,7 +99,8 @@ def check_calendars(scene: Scene, over: list[str], where: str) -> None:
     its drawn layers (cal to cal_rings): a text half covered by a page on a higher layer fails ("half
     covers"); the uncovered texts are exactly one year and, with a month, one month ("calendar <year>
     shows"); the globe is off ("over the globe"); no shown subject's silhouette meets it ("on
-    <member id>"); and no box of `scene.cuts_at` meets it ("on a line gap")."""
+    <member id>"); and no box of `scene.cuts_at` meets it ("on a line gap"). Every message starts
+    "calendar <year>"."""
     raise NotImplementedError("p3g-checks")
 
 
@@ -111,11 +114,12 @@ def check_overlays(build: Build, captions: str) -> None:
       silhouette of a subject that can move during its beat (a motion other than still at `t`, or a
       slider) ("caption ... covers <member id>"); no other live box meets any silhouette ("<name> ...
       hides behind");
-    - the boxes: captions; THEORY (its drawn events); each scene's headline (over.ass text events
-      whose text is one of `Scene.headline`'s, starting within 1 / FPS of `a`, live over [a, b)); in a
-      counter scene the label (text `Scene.label`, from `counter_t` - 1 / FPS) and the numbers (the
-      scene's other count-up events), and a number never meets the label ("number ... meets its
-      label");
+    - the boxes, with their names: captions ("caption"); THEORY (its drawn events, "THEORY"); each
+      scene's headline (over.ass text events whose text is one of `Scene.headline`'s, starting within
+      1 / FPS of `a`, live over [a, b), "headline"); in a counter scene the label (text `Scene.label`,
+      from `counter_t` - 1 / FPS) and the numbers (the scene's other count-up events), each named by
+      its shown text for the subject rule ("TRAVELED AS FAR AS ... hides behind") and "label" or
+      "number" for check_lines; a number never meets the label ("number ... meets its label");
     - then check_globe for a scene with a locate, check_calendars for every scene, and check_lines
       with the captions, THEORY, the label and numbers, and each headline as its full-width band
       (top of the frame to its lowest box, live over [a, b))."""

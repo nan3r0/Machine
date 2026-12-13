@@ -297,6 +297,21 @@ def test_check_catches_a_line_beside_the_headline() -> None:
         K.check_overlays(dataclasses.replace(b, under=b.under + mark + "\n"), captions("paint-demo"))
 
 
+def test_a_line_meets_only_boxes_live_over_half_a_frame() -> None:
+    """ASS times are centiseconds and scene windows are floats: paint-demo's scene 1 ends at
+    13.440000000000001 and scene 2's events start at "0:00:13.44", so without slack scene 1's headline
+    box was live with every line of scene 2 (it hid the band case above)."""
+    b = built("paint-demo")
+    first, second = b.scenes[:2]
+    r = first.head_rects[0]
+    y = (r[1] + r[3]) / 2
+    mark = E.shape(second.a, second.a + 1, GROUND, E.stroke([(0, y), (c.WIDTH, y)], 3), "000000")
+    marked = dataclasses.replace(b, under=b.under + mark + "\n")
+    K.check_lines(marked, [(first.a, second.a + 0.004, r, "headline")], "slack")
+    with pytest.raises(ToonError, match="line crosses headline"):
+        K.check_lines(marked, [(first.a, second.a + 0.1, r, "headline")], "slack")
+
+
 def test_filled_dots_are_not_lines() -> None:
     b = built("sample-65s")
     caps = captions("sample-65s")
