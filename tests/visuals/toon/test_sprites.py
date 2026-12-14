@@ -389,7 +389,8 @@ def test_load_refuses_a_missing_file(tmp_path: Path) -> None:
 @pytest.mark.heavy
 def test_decode_reads_a_real_jpeg(tmp_path: Path) -> None:
     assert shutil.which("ffmpeg")
-    img = cases()["lime"][0].astype(np.uint8)
+    inside, ink = ellipse(420, 300, 120)  # 660 x 540: both sides inside FLUX_IMAGE_SIDE_PX
+    img = soften(paint(inside, ink, LIME)).astype(np.uint8)
     h, w = img.shape[:2]
     jpeg = tmp_path / "rock.jpg"
     subprocess.run(
