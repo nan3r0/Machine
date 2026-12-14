@@ -318,11 +318,14 @@ def build_toon_args(voice: Path, under: Path, over: Path, captions: Path, out: P
     -pix_fmt rgba -s WIDTHxHEIGHT -r FPS`; 2, `voice`; 3, only with `knocks`, a lavfi `aevalsrc` at
     AUDIO_SAMPLE_RATE_HZ lasting `voice_s` that sums one term per knock time: TOON_KNOCK_GAIN x
     sin(2 pi TOON_KNOCK_HZ (t - ti)) x exp(-(t - ti) / TOON_KNOCK_DECAY_S) for ti <= t < ti +
-    TOON_KNOCK_S, else 0. One `-filter_complex`: `under` burned on input 0 with the subtitles filter,
-    input 1 overlaid at 0:0 (straight alpha, eof_action pass), then `over`, then `captions` (fonts from
-    `fonts_dir`, every path through `subtitles_filter_value`), to [v]; the audio is input 2, or inputs 2
-    and 3 through `amix` with normalize=0 and duration=first, then loudnorm to LOUDNESS_LUFS and
-    TRUE_PEAK_DBTP (linear pass 2 with `measured`, as `build_ffmpeg_args`), to [a]. `-map [v] -map [a]`,
+    TOON_KNOCK_S, else 0. The exponent is written clamped, `exp(-max(t-ti,0)/D)` with ti as `:g`:
+    FFmpeg evaluates every factor, so an unclamped exp() overflows to inf more than about 28 s before
+    a knock and inf x 0 from the gate is NaN through amix and loudnorm. One `-filter_complex`:
+    `under` burned on input 0 with the subtitles filter, input 1 overlaid at 0:0 (straight alpha,
+    eof_action pass), then `over`, then `captions` (fonts from `fonts_dir`, every path
+    through `subtitles_filter_value`), to [v]; the audio is input 2, or inputs 2 and 3 through
+    `amix` with normalize=0 and duration=first, then loudnorm to LOUDNESS_LUFS and TRUE_PEAK_DBTP
+    (linear pass 2 with `measured`, as `build_ffmpeg_args`), to [a]. `-map [v] -map [a]`,
     `-frames:v n_frames` after the last input, libx264 yuv420p at FPS, AAC at AUDIO_BITRATE and
     AUDIO_SAMPLE_RATE_HZ, `-shortest`, and `out` last."""
     raise NotImplementedError("p3g-compose-toon")

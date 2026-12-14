@@ -4,6 +4,7 @@ with no edge strip (lessons 2026-12-03) at LOUDNESS_LUFS. Spike: render.py at e2
 render_ffmpeg. Light cases fake subprocess; heavy cases need FFmpeg and run in CI only.
 """
 
+import math
 import subprocess
 import wave
 from collections.abc import Iterator
@@ -97,6 +98,20 @@ def test_knocks_are_one_source_mixed_under_the_voice(tmp_path: Path) -> None:
     g = graph(args)
     assert "amix=" in g and "normalize=0" in g and "duration=first" in g
     assert g.index("amix=") < g.index("loudnorm=")
+
+
+def test_a_late_knock_never_overflows_the_exponent(tmp_path: Path) -> None:
+    """Review round 1: the gate times exp(), so an unclamped exponent gives inf x 0 = NaN long before a
+    knock. Both passes build the same source."""
+    render = compose.build_toon_args(tmp_path / "v.wav", tmp_path / "u.ass", tmp_path / "o.ass",
+                                     tmp_path / "c.ass", tmp_path / "o.mp4", tmp_path, None, 75,
+                                     [0.5, 40.0], 41)
+    measure = compose.build_toon_measure_args(tmp_path / "v.wav", [0.5, 40.0], 41)
+    for args in (render, measure):
+        src = next(i for i in inputs(args) if i.startswith("aevalsrc="))
+        assert src.count("exp(") == 2
+        for ti in (0.5, 40.0):
+            assert f"exp(-max(t-{ti:g},0)/" in src
 
 
 def test_pass_2_takes_the_measurement(tmp_path: Path) -> None:
@@ -264,3 +279,24 @@ def test_acceptance(tmp_path: Path) -> None:
     left, right, centre = edge_luma(out, 1.2)
     assert min(left) > 150 and min(right) > 150, "a dark strip down an edge"
     assert centre < 80, "the sprite layer did not reach the video"
+
+
+@pytest.mark.heavy
+def test_a_late_knock_keeps_the_head_audible(tmp_path: Path) -> None:
+    """Review round 1: a knock at 34 s on a 36 s voice. An overflowed exponent would make the first few
+    seconds NaN through amix and loudnorm; the whole file and its first 4 s must stay at LOUDNESS_LUFS."""
+    voice = write_wav(tmp_path / "long.wav", 36.0, c.VOICE_SAMPLE_RATE)
+    layers = [tmp_path / f"{name}.ass" for name in ("under", "over")]
+    for layer in layers:
+        layer.write_text(EMPTY_ASS, encoding="utf-8")
+    captions = media.write_captions(tmp_path / "captions.ass")
+    fonts = tmp_path / "fonts"
+    fonts.mkdir()
+    out = compose.compose_toon(voice, layers[0], layers[1], captions, blank, tmp_path / "o.mp4", fonts,
+                               tmp_path / "logs" / "c.log", [34.0])
+    head = tmp_path / "head.wav"
+    subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-i", str(out), "-t", "4",
+                    "-vn", str(head)], check=True, timeout=120)
+    for path in (out, head):
+        lufs = media.integrated_loudness(path)
+        assert math.isfinite(lufs) and abs(lufs - c.LOUDNESS_LUFS) <= c.LOUDNESS_TOLERANCE_LU, path.name
