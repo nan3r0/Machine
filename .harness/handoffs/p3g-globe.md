@@ -14,6 +14,7 @@ done. No heavy tests in this task.
 - A state's rings are looked up by name and country, not by name alone, since `Place` carries names only and state names can repeat across countries.
 - A state or country radius is clamped at both ends of `GLOBE_RADIUS_DEG`, as the `Place` docstring says (the spike clamped only the low end). A marine radius is `ocean_cap` unclamped.
 - The disc goes through the same `_drawing` helper as the outlines.
+- The numbers still inline (the 180 meridian, the grid's lon and lat bounds, the 1e-9 divide guard) are geometry, not tunables.
 
 ## Tried and abandoned
 none
@@ -34,3 +35,4 @@ Gate 1 (CI), then Gate 2.
 - `ruff check pipeline/visuals/toon/globe.py`: clean. `ruff format` applied.
 - `mypy --strict pipeline/visuals/toon/`: no issues (10 files).
 - `python tests/docs_check.py`: passed.
+- world.json check: every state's country is in `countries`, so a found state always has its country's rings.
