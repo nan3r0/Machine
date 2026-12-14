@@ -444,3 +444,4 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3g-spec-rules-contracts | done (PR #355) | locked T8 writer and validate rules, `CastMember.kind`; respec widening dropped |
 | p3g-spec-rules | done (PR #357, strip #356) | validate rejects the T8 faults; six queued toon specs stripped until a respec |
 | p3g-spec-writer | done (PR #359) | writer prompt and cleaning carry the T8 rules: `tests/script/test_spec_writer.py` |
+| p3g-contracts-render | done (PR #363) | toon renderer contracts, locked tests per module, golden plans, YAMLs 14 to 22. Next: wave 7 p3g-sprites and p3g-globe, then p3g-key-check; wave 8 p3g-layout and p3g-effects; wave 9 p3g-scene; wave 10 p3g-checks; then p3g-compose-toon and p3g-wire. Each task's criterion is the `acceptance` test in its YAML under `.harness/tasks/phase3g/` |

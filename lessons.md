@@ -680,3 +680,11 @@ Rule going forward: a length budget is checked against the floor for an answer t
 Test added: `tests/script/test_writer_retry.py`.
 - 2026-12-13: the plan widened respec candidates to scripts that fail validate, but R12.3 (test_queue_scripts) keeps every queue file valid on main, so the rule could never fire and the validate change would have turned main red. Rule: a validate tightening cleans the queue in the same PR or before it, and a plan checks the queue test before relying on invalid queue files.
 - 2026-12-13: a task YAML named the queue files to strip, but a weekly-scripts run had already added two more, so the task could not pass R12.3. Rule: list the failing queue files at launch time, and pause weekly-scripts while a validate tightening is in flight.
+
+## 2026-12-13: a float scene window met centisecond ASS times
+
+A strict `a < t and s < b` overlap made the previous scene's text boxes live in a scene's first frame, which also hid a mutation from its own test. Rule: compare event spans with float windows with at least half a frame of slack, and run each mutation alone before trusting a case.
+
+## 2026-12-13: an FFmpeg expression gate does not stop overflow
+
+`exp(-(t-ti)/D)*between(...)` is NaN long before the knock, because every factor is evaluated and inf times 0 is NaN. The heavy test only used early knocks. Rule: clamp the exponent (or branch with `if()`), and place timed effects late in at least one heavy case.
