@@ -1,0 +1,48 @@
+id: p3g-wire
+title: render_one renders toon scripts; the dry build joins Workflow A's key check (wave 11)
+depends_on: [p3g-contracts-render, p3g-checks, p3g-compose-toon, p3g-key-check]
+role: implementer
+notes: |
+  Wave 11 of .harness/handoffs/p3g-toon-port-plan.md. Implement pipeline/visuals/toon/__init__.py
+  (load_sprites, dry_timings, windows, render) and preflight.dry_flags to their docstrings, and:
+  - render_one.render: after voice and align, a script with a non-empty `cast` calls
+    `toon.render(script, timings, voice_path, Path(IMAGES_DIR) / script.id, out_dir, Path(FONTS_DIR))`
+    instead of captions, router and compose; QA and qa.json follow as before. A script without a cast
+    keeps today's path unchanged (decision, contracts-render session 10: the queued scripts' toon specs
+    were stripped on 2026-12-13, and render.yml's default and the painted heavy acceptances use them;
+    p3g-retire makes the cast required). A toon failure (ToonError, ComposeError) propagates, so
+    main exits 2 like any failed step; QAFailure is not extended. Update render_one's module docstring
+    (the toon steps are called through `toon`).
+  - preflight.main: after the key flags, call dry_flags on the scripts that got no key flag and write
+    its flags after the key flags (same file, same "- <id>: <reason>" lines). The key-check job and
+    the open-pr "## Sprite keys" section need no change, so weekly_scripts.yml stays out of scope.
+  Every toon step through its module (sprites.load, scene.build, scene.word_ranges, checks.check,
+  layer.frames, layer.knock_times, captions_ass.build_toon_ass, compose.compose_toon), so the light
+  tests can fake them. The router needs no change. Gate 2, security review (render_one, the key-check
+  job's code path decodes untrusted JPEGs) and visual QA of a real toon render (render.yml on a script
+  with a cast and its sprites; queue/images/sample-65s has no cast sprites, see the contracts-render
+  handoff). If a locked test cannot be passed as written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/visuals/toon/__init__.py
+  - pipeline/visuals/toon/preflight.py
+  - pipeline/render_one.py
+tests:
+  - tests/visuals/toon/test_wire.py
+  - tests/test_render_one_toon.py
+acceptance: tests/visuals/toon/test_wire.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-contracts-render.md
+  - pipeline/visuals/toon/__init__.py
+  - pipeline/visuals/toon/preflight.py
+  - pipeline/visuals/toon/scene.py
+  - pipeline/visuals/toon/checks.py
+  - pipeline/visuals/toon/layer.py
+  - pipeline/render_one.py
+  - pipeline/render/compose.py
+  - pipeline/render/captions_ass.py
+  - tests/visuals/toon/test_wire.py
+  - tests/visuals/toon/test_preflight.py
+  - tests/test_render_one_toon.py
+  - tests/test_render_one.py
+  - lessons.md
+max_turns: 40

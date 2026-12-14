@@ -1,0 +1,39 @@
+id: p3g-key-check
+title: Key every sprite of the batch in a no-secret job and flag failures in the scripts PR (wave 7)
+depends_on: [p3g-sprites]
+role: implementer
+notes: |
+  Wave 7 of .harness/handoffs/p3g-toon-port-plan.md, moved out of p3g-wire by the writer retry plan
+  (p3g-writer-retry-plan.md, "Key check in the scripts PR"; owner T2: a failed key check rejects its
+  script, flagged in the PR; threat model 4.12: keying stays out of secret-holding jobs).
+  1. Implement pipeline/visuals/toon/preflight.py to its docstrings (decode and key through the
+     `sprites` module; every number from constants).
+  2. Add the `key-check` job to .github/workflows/weekly_scripts.yml as tests/test_weekly_keys.py
+     pins it: a copy of the paint job's steps up to "Collect the new scripts" (the shared filtered
+     copy step text for text), FFmpeg from apt (as render.yml installs it), no secret, then
+     `python -m pipeline.visuals.toon.preflight "$RUNNER_TEMP/new-scripts"
+     "$RUNNER_TEMP/images/queue/images" out/keys/report.md` and the `weekly-keys` upload. open-pr
+     needs it, downloads `weekly-keys` to ${{ runner.temp }}/keys with continue-on-error, and appends
+     a non-empty, non-link report under "## Sprite keys" after the paintings section.
+  The open-pr shell tests need bash and git (Linux CI) and skip on Windows: hand off as partial,
+  awaiting CI, until a draft PR's CI is green. If a locked test cannot be passed as written, write
+  CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/visuals/toon/preflight.py
+  - .github/workflows/weekly_scripts.yml
+tests:
+  - tests/visuals/toon/test_preflight.py
+  - tests/test_weekly_keys.py
+acceptance: tests/test_weekly_keys.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-contracts-render.md
+  - pipeline/visuals/toon/preflight.py
+  - pipeline/visuals/toon/sprites.py
+  - pipeline/visuals/paint.py
+  - .github/workflows/weekly_scripts.yml
+  - tests/visuals/toon/test_preflight.py
+  - tests/test_weekly_keys.py
+  - tests/test_weekly_images.py
+  - docs/threat-model.md
+  - lessons.md
+max_turns: 20

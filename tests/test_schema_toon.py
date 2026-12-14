@@ -65,7 +65,8 @@ def test_enums_are_the_spike_spec_enums() -> None:
     assert set(c.TOON_PARTICLES) == {"none", "wind", "snow", "dust", "bubbles", "splash", "ripples"}
     assert set(c.TOON_PLACES) == {"sky", "horizon", "ground", "in_water", "on_water"}
     assert set(c.TOON_CAMERAS) == {"wide", "detail", "pull_out", "follow"}
-    assert len(c.TOON_MOTIONS) == 13 and {"slide", "crack", "shove", "pulse"} <= set(c.TOON_MOTIONS)
+    assert len(c.TOON_MOTIONS) == 16 and {"slide", "crack", "shove", "pulse"} <= set(c.TOON_MOTIONS)
+    assert {"tap", "spin", "colour"} <= set(c.TOON_MOTIONS)  # owner T8, 2026-12-12
     assert set(c.TOON_FRAMES) == {"fact", "theory"}
     assert set(c.TOON_COUNTER_KINDS) == {"counter", "percent", "none"}
 
@@ -172,7 +173,7 @@ def test_a_valid_scene_parses_and_defaults_are_empty() -> None:
     scene(members=[{"id": "rock", "place": "ground", "count": "3", "accent": True}]),
     scene(members=[{"id": "rock", "place": "ground", "count": 1}]),
     scene(beats=[{"cue": "rocks", "camera": "zoom", "subject": "rock", "motion": "slide", "frame": "fact"}]),
-    scene(beats=[{"cue": "rocks", "camera": "wide", "subject": "rock", "motion": "spin", "frame": "fact"}]),
+    scene(beats=[{"cue": "rocks", "camera": "wide", "subject": "rock", "motion": "orbit", "frame": "fact"}]),
     scene(beats=[{"cue": "rocks", "camera": "wide", "subject": "rock", "motion": "slide", "frame": "myth"}]),
     scene(beats=[{"cue": " ", "camera": "wide", "subject": "rock", "motion": "slide", "frame": "fact"}]),
     scene(locate={"place": "California"}),

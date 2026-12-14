@@ -111,3 +111,13 @@ def build_ass(timings: list[WordTiming], words_per_line: int = CAPTION_MAX_WORDS
         text = _line_text(line_words, i - first)
         lines.append(f"Dialogue: 0,{_ass_time(timing.start)},{_ass_time(end)},{STYLE_NAME},,0,0,0,,{text}")
     return "\n".join(lines) + "\n"
+
+
+def build_toon_ass(timings: list[WordTiming], words_per_line: int = CAPTION_MAX_WORDS_PER_LINE) -> str:
+    """`build_ass` as plain toon captions (spike plain_captions, contract; p3g-compose-toon implements
+    it): every Dialogue has the same layer, times, style name and text, except that its `\\pos` y is
+    TOON_CAPTION_Y and its highlight is TOON_RGB["accent"]. The one style differs only in its colours
+    (primary and secondary TOON_RGB["text"], outline TOON_RGB["bg"], back BLACK), Outline
+    TOON_CAP_BORD and Shadow 0: plain outlined words, no box. Built directly, not by editing
+    build_ass's text. Raises ValueError as `build_ass` does."""
+    raise NotImplementedError("p3g-compose-toon")

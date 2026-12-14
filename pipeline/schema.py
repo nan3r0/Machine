@@ -58,7 +58,7 @@ class ToonBeat(_Strict):
     camera: Literal["wide", "detail", "pull_out", "follow"]
     subject: CastId
     motion: Literal["still", "appear", "slide", "drift", "bob", "fall", "rise", "pulse", "shake", "sway",
-                    "spread", "crack", "shove"]
+                    "spread", "crack", "shove", "tap", "spin", "colour"]
     frame: Literal["fact", "theory"]
 
 

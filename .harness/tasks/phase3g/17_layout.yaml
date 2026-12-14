@@ -1,0 +1,30 @@
+id: p3g-layout
+title: Toon layout, motion states and camera shots (wave 8)
+depends_on: [p3g-contracts-render, p3g-sprites]
+role: implementer
+notes: |
+  Wave 8 of .harness/handoffs/p3g-toon-port-plan.md, with the wave 6 additions of
+  p3g-writer-retry-plan.md. Implement pipeline/visuals/toon/layout.py to its docstrings. Spike
+  reference: `git show archive/p3d-toon:spike/toon/render.py`, lines 350 to 805 (Member, spans,
+  layout, base_y, slide_time, set_speed, State, state, moving, subject_box, fit_z, aimed, Shot,
+  shots_for, shot_cams, may_leave_out, settle), 1250 to 1276 (Scene.extent and Scene.fit) and 1894
+  to 1935 (body_rect, piece_rect, silhouette, entering). Port it with the deltas in the module
+  docstring: no slide trail (drop trail_pts from subject_box and set_speed), no Scene (region, home
+  camera and the keep test are arguments), `fit` refuses a layout under TOON_FILL_MIN, and the new
+  motions tap, spin and colour (colour on a character raises ToonError). Every number from
+  constants.py ("Layout", "Motions", "New motions", "Camera shots"); Cam, HOME, blend and ease from
+  toon/types.py, never a second copy. Members hold a sprites.Sprite, but the tests use fakes with
+  w, h, foot_w, pivot_x and piece_x0, so read only those. If a locked test cannot be passed as
+  written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/visuals/toon/layout.py
+tests:
+  - tests/visuals/toon/test_layout.py
+acceptance: tests/visuals/toon/test_layout.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3g-contracts-render.md
+  - pipeline/visuals/toon/layout.py
+  - pipeline/visuals/toon/types.py
+  - tests/visuals/toon/test_layout.py
+  - lessons.md
+max_turns: 20

@@ -293,7 +293,7 @@ TOON_PARTICLES = ("none", "wind", "snow", "dust", "bubbles", "splash", "ripples"
 TOON_PLACES = ("sky", "horizon", "ground", "in_water", "on_water")
 TOON_CAMERAS = ("wide", "detail", "pull_out", "follow")
 TOON_MOTIONS = ("still", "appear", "slide", "drift", "bob", "fall", "rise", "pulse", "shake", "sway",
-                "spread", "crack", "shove")
+                "spread", "crack", "shove", "tap", "spin", "colour")
 TOON_FRAMES = ("fact", "theory")
 TOON_COUNTER_KINDS = ("counter", "percent", "none")
 CAST_MAX = 8  # cast members, so Flux sprite calls, per script
@@ -324,6 +324,344 @@ SPRITE_STYLE_PREFIX = (
     "alone, fully visible with empty space around it, on a flat solid bright green background that fills "
     "the entire image edge to edge. No border, no card, no vignette, no ground shadow. Subject: "
 )
+
+# Toon renderer (p3g-contracts-render, wave 6). Numbers are the spike's at e2c22e7 (archive/p3d-toon)
+# unless a comment names the owner decision that changed them. Palette A (owner, round 4) is the only
+# palette: hex RGB, no '#'. Sprites are keyed to an alpha and a line mask, so "line" colours their ink
+# and "fill" their white; "accent" is for objects only (owner 2026-12-11).
+TOON_RGB = {
+    "bg": "F4F1EA",
+    "line": "1A1A1A",
+    "accent": "E8501E",
+    "ghost": "8A8A8A",
+    "fill": "F4F1EA",
+    "ground": "1A1A1A",
+    "ice": "C9DDE6",
+    "text": "1A1A1A",
+    "shadow": "6B5E4A",
+}
+# Keying (toon/sprites.py). The background grows from the image edge across neighbour steps of at most
+# SPRITE_KEY_STEP_MAX (max over channels). A key whose max - min channel is over SPRITE_KEY_CHROMA is
+# coloured and is also keyed everywhere by its chroma share: at or above SPRITE_KEY_CLEAR a pixel is key,
+# at or below SPRITE_KEY_SOLID it is subject. Luma under SPRITE_LINE_LUMA is line, above it fill.
+SPRITE_KEY_STEP_MAX = 24
+SPRITE_KEY_CHROMA = 30
+SPRITE_KEY_CLEAR = 0.6
+SPRITE_KEY_SOLID = 0.3
+SPRITE_LINE_LUMA = 110
+SPRITE_LUMA_WEIGHTS = (0.3, 0.59, 0.11)
+# Key checks (owner T2 2026-12-08: a failed check rejects the script, no glyph fallback). The border
+# ring (SPRITE_RING of the shorter side, at least 2 px) holds no opaque pixel; the opaque share of the
+# image lies in SPRITE_OPAQUE_SHARE; inside the 2 px rim, an opaque pixel holding over SPRITE_RESIDUE_T
+# of the key's chroma is residue, and residue stays under SPRITE_RESIDUE_MAX of the inner area (a green
+# subject keys out: p3g-gen-check crusted-lump 0.059); at least SPRITE_RIM_INK_MIN of the rim is ink.
+SPRITE_RING = 0.02
+SPRITE_OPAQUE_SHARE = (0.03, 0.75)
+SPRITE_RESIDUE_T = 0.2
+SPRITE_RESIDUE_MAX = 0.01
+SPRITE_RIM_INK_MIN = 0.2
+SPRITE_DECODE_TIMEOUT_S = 60  # FFmpeg decode of one sprite JPEG
+SPRITE_CROP_PAD = 4  # clear px kept round the cropped sprite
+SPRITE_FOOT_ROWS = 0.1  # bottom share of the sprite whose opaque width is its foot
+SPRITE_GHOST_ALPHA = 0.6  # a theory ghost's opacity
+SPRITE_MIP_MIN_PX = 16  # a mip chain halves until the shorter side is at most this
+SPRITE_SHADOW_ALPHA = 0.45  # peak opacity of the soft ellipse under a standing subject
+SPRITE_SHADOW_SIZE = (128, 32)  # its px, w x h
+# The crack (motion "crack"): a jagged near-vertical line from SPRITE_CRACK_X of the width, through
+# SPRITE_CRACK_SEGMENTS steps of up to SPRITE_CRACK_JITTER of the width each, kept in SPRITE_CRACK_X_RANGE;
+# drawn in SPRITE_CRACK_STEPS stages from the top, half as wide as max(2 px, width x SPRITE_CRACK_BAND).
+SPRITE_CRACK_X = 0.62
+SPRITE_CRACK_SEGMENTS = 9
+SPRITE_CRACK_JITTER = 0.06
+SPRITE_CRACK_X_RANGE = (0.4, 0.85)
+SPRITE_CRACK_STEPS = 8
+SPRITE_CRACK_BAND = 1 / 120
+# Camera (toon/types.py Cam). The camera maps a world point to the screen about TOON_FOCUS; the home
+# camera is zoom 1, world equals screen. Ground, water and ice run down to TOON_WORLD_BOTTOM.
+TOON_FOCUS = (540.0, 810.0)
+TOON_WORLD_BOTTOM = HEIGHT + 400
+# Layout (toon/layout.py), the spike's render.py at e2c22e7 with its inline numbers named. Top to bottom:
+# the headline over TOON_HEADLINE_BOTTOM, the subjects (bodies over TOON_SUBJECT_BOTTOM in the wide shot),
+# then the captions from TOON_CAPTION_TOP (a two-line caption, TOON_CAP_LINE x font size a line, ending at
+# SAFE_BOTTOM_PX). Subjects stand in TOON_X_RANGE. World y of a place: sky bottoms at TOON_SKY_Y, horizon
+# ones TOON_HORIZON_LIFT under the horizon (TOON_WATER_Y over water), in_water tops TOON_IN_WATER_GAP under
+# the surface, on_water ones sink TOON_ON_WATER_SINK x height, and ground ones stand TOON_GROUND_FOOT_GAP
+# over the ground band's foot (a grid spreads rows down the band).
+TOON_HEADLINE_BOTTOM = 470
+TOON_CAP_LINE = 1.2
+TOON_CAPTION_Y = int(SAFE_BOTTOM_PX - TOON_CAP_LINE * CAPTION_FONT_SIZE)  # a caption's \pos y (spike CAP_Y)
+TOON_CAPTION_TOP = TOON_CAPTION_Y - TOON_CAP_LINE * CAPTION_FONT_SIZE
+TOON_SUBJECT_BOTTOM = 1200
+TOON_X_RANGE = (90.0, 990.0)
+TOON_HORIZON_Y, TOON_WATER_Y = 740, 780
+TOON_HORIZON_LIFT = 6
+TOON_IN_WATER_GAP = 40
+TOON_ON_WATER_SINK = 0.12
+TOON_GROUND_BAND = (880, 1150)
+TOON_GROUND_FOOT_GAP = 30
+TOON_SKY_Y = 700
+TOON_PLACE_HEIGHT = {"sky": 230, "horizon": 280, "ground": 330, "in_water": 340, "on_water": 200}
+# Up to TOON_ROW_MAX instances stand in one row, a cell each, at most TOON_WIDTH_FILL of it wide. More make
+# a grid of ceil(sqrt(n x TOON_GRID_ASPECT)) columns, each instance TOON_GRID_HEIGHT x the place height
+# (at most TOON_GRID_CELL_FILL of its cell wide), jittered TOON_GRID_JITTER of a cell sideways and scaled
+# from TOON_GRID_BACK_SCALE (back row) to 1 (front). A scene's only member with one instance is its hero:
+# up to TOON_HERO_SCALE x the place height, tried at TOON_HERO_TRIES heights. With two or more members none
+# is over TOON_SUBJECT_MAX_SHARE (height share of the region under the headline, width share of
+# TOON_X_RANGE); one UPPER and one lower member stand staggered, the lower TOON_STAGGER_GAP under the upper.
+TOON_ROW_MAX = 4
+TOON_WIDTH_FILL = 0.95
+TOON_GRID_ASPECT = 2.5
+TOON_GRID_HEIGHT = 0.5
+TOON_GRID_CELL_FILL = 0.8
+TOON_GRID_JITTER = 0.25
+TOON_GRID_BACK_SCALE = 0.75
+TOON_HERO_SCALE = 1.6
+TOON_HERO_TRIES = 6
+TOON_SUBJECT_GAP = 40
+TOON_FIT_BOTTOM = TOON_CAPTION_TOP - TOON_SUBJECT_GAP
+TOON_SUBJECT_MAX_SHARE = (0.45, 0.85)
+TOON_UPPER = ("sky", "horizon", "on_water")
+TOON_STAGGER_GAP = 30
+# fit grows or shrinks the layout (place heights x TOON_FIT_SIZE, min and max) toward TOON_FIT_FILL of the
+# region's height, at most TOON_FIT_TRIES times, and centres it. New (writer-retry plan, wave 6): after fit
+# the laid-out subjects fill at least TOON_FILL_MIN of the region's height or of TOON_X_RANGE's width, or
+# the scene is refused. Not in the spike; set under the spike's FIT_FILL so a width-capped row passes.
+# Calibrated on the sample-65s and paint-demo dry builds (glyphs and the test blobs): every fitted scene's
+# better axis is at least 0.68 (paint-demo "Ice shove", height 0.36, width 0.68). A grid scene is not fitted.
+TOON_FIT_FILL = 0.95
+TOON_FIT_SIZE = (0.5, 2.0)
+TOON_FIT_TRIES = 6
+TOON_FILL_MIN = 0.5
+# In a counter scene the fit region starts TOON_FIT_PAD under the counter's clear line, so a pulsing,
+# bobbing or tapping hero at fit size stays under the number and its label (spike FIT_PAD).
+TOON_FIT_PAD = 40
+# Motions (layout.state). A slider keeps TOON_SLIDE_ROOM of its span free on its right and stops with its
+# front edge TOON_EDGE_PX inside TOON_X_RANGE at the scene's end; no trail (owner 2026-12-11). Entering
+# motions (fall, rise) come from off frame over TOON_ENTERS seconds, TOON_FALL_PX and TOON_RISE_PX away.
+# Periodic motions are (amplitude, period s): bob TOON_BOB (px) with tilt TOON_BOB_TILT (rad), pulse
+# TOON_PULSE (scale share), sway TOON_SWAY (rad), drift TOON_DRIFT (x height, at most the room left in
+# TOON_X_RANGE); shake is TOON_SHAKE_PX at TOON_SHAKE_HZ across and TOON_SHAKE_Y_PX at TOON_SHAKE_Y_HZ up.
+# Appear grows over TOON_APPEAR_S with a TOON_APPEAR_OVERSHOOT bump. A crack grows over TOON_CRACK_GROW_S,
+# then its piece tilts TOON_CRACK_TILT rad and drops up to TOON_CRACK_DROP x height over TOON_CRACK_DROP_S.
+TOON_SLIDES = ("slide", "shove")
+TOON_SLIDE_ROOM = 0.3
+TOON_EDGE_PX = 30
+TOON_ENTERS = {"fall": 1.0, "rise": 1.2}
+TOON_FALL_PX, TOON_RISE_PX = 600, 400
+TOON_APPEAR_S, TOON_APPEAR_OVERSHOOT = 0.4, 0.08
+TOON_BOB, TOON_BOB_TILT = (6.0, 1.6), (0.035, 2.1)
+TOON_PULSE = (0.08, 1.2)
+TOON_SWAY = (0.1, 1.8)
+TOON_DRIFT = (0.12, 4.0)
+TOON_SHAKE_PX, TOON_SHAKE_HZ = 5, 13
+TOON_SHAKE_Y_PX, TOON_SHAKE_Y_HZ = 3, 17
+TOON_CRACK_GROW_S, TOON_CRACK_DROP_S, TOON_CRACK_TILT = 0.8, 1.4, 0.45
+TOON_CRACK_DROP = 1.1
+# New motions (owner T8, 2026-12-12). tap: the instance leans TOON_TAP_TILT rad about its foot, peaking at
+# each knock and level TOON_TAP_HALF_S either side; knocks start on the cue, TOON_TAP_S apart, one per count
+# (a "counter" scene's whole-number value up to TOON_TAP_KNOCKS_MAX, else one) and none at or after the
+# next beat. spin: one turn about the instance's centre every TOON_SPIN_S. colour: the instance turns
+# accent on the cue with an appear-like TOON_COLOUR_POP scale bump over TOON_COLOUR_S (only an object).
+TOON_TAP_TILT, TOON_TAP_HALF_S, TOON_TAP_S = 0.12, 0.15, 0.5
+TOON_TAP_KNOCKS_MAX = 12
+TOON_SPIN_S = 3.0
+TOON_COLOUR_POP, TOON_COLOUR_S = 0.08, 0.4
+# Camera shots (layout.shots_for, settle). A gap over TOON_SHOT_MAX_S between cuts gets automatic shots. A
+# detail zooms up to TOON_DETAIL_Z, a follow up to TOON_FOLLOW_Z (damped, time constant TOON_FOLLOW_TAU s), a
+# pull_out eases home over TOON_PULL_S of motion; a shot that cannot keep its subject whole and clear
+# retries TOON_ZOOM_STEP wider. A camera samples motion TOON_MOVE_DT s ahead; changes under TOON_MOVE_EPS
+# (State.key units) are still.
+TOON_SHOT_MAX_S = 3.5
+TOON_DETAIL_Z, TOON_FOLLOW_Z, TOON_FOLLOW_TAU, TOON_PULL_S = 2.4, 1.6, 0.35, 2.0
+TOON_ZOOM_STEP = 0.9
+TOON_MOVE_DT, TOON_MOVE_EPS = 0.3, 0.5
+# Globe locator (toon/globe.py). Natural Earth outlines in GEO_WORLD_PATH, coordinates in 1/GEO_UNITS_PER_DEG
+# degrees. The globe shows GLOBE_S: it spins GLOBE_SPIN_S from GLOBE_SPIN_FROM (lon offset east of the
+# place, start lat), lights the country at GLOBE_COUNTRY_AT and a state at GLOBE_STATE_AT (its country's
+# state outlines GLOBE_STATE_LEAD_S earlier, the country at GLOBE_UNDER_STATE_ALPHA), then zooms over
+# GLOBE_ZOOM_S from GLOBE_ZOOM_AT until the place is about GLOBE_VIEW_HALF_PX either side of its centre,
+# within GLOBE_ZOOM. GLOBE_R0 is the radius before the zoom. Ring points within GLOBE_POLE_LAT of a pole
+# or on the 180 meridian are dropped from a ring round a pole (Antarctica's seam spoke).
+GEO_WORLD_PATH = "assets/geo/world.json"
+GEO_UNITS_PER_DEG = 10
+GLOBE_S = 3.4
+GLOBE_SPIN_S = 1.2
+GLOBE_SPIN_FROM = (110.0, 15.0)
+GLOBE_COUNTRY_AT = 1.25
+GLOBE_STATE_AT = 1.6
+GLOBE_STATE_LEAD_S = 0.5
+GLOBE_UNDER_STATE_ALPHA = 0x80  # ASS alpha: 0 opaque, 255 clear
+GLOBE_ZOOM_AT = 2.0
+GLOBE_ZOOM_S = 1.2
+GLOBE_R0 = 360  # px: the disc fills the middle of the frame, inside the safe width
+GLOBE_VIEW_HALF_PX = 380
+GLOBE_ZOOM = (1.5, 9.0)  # (min, max): a place too big to frame still gets a visible zoom in
+GLOBE_RADIUS_DEG = (2.0, 89.0)  # a place's angular radius is clamped into this
+GLOBE_POLE_LAT = 89.9
+GLOBE_DISC_PTS = 64
+# An ocean (a marine area) has straight Natural Earth edges, so its highlight is GLOBE_MARINE_RINGS evenly
+# spaced nested caps round its area-weighted middle (sampled on a GLOBE_GRID_DEG grid), the outer one
+# holding GLOBE_CAP_SHARE of its area, each GLOBE_CAP_PTS points at ASS fill alpha GLOBE_MARINE_ALPHA
+# (about 0.1 opacity) and blurred by GLOBE_MARINE_SOFT ring gaps on screen. Its zoom stops with
+# GLOBE_SHORE_DEG of globe past the outer cap in view, so a coast shows, and is at least
+# GLOBE_MARINE_MIN_ZOOM.
+GLOBE_GRID_DEG = 1.0
+GLOBE_CAP_SHARE = 0.6
+GLOBE_MARINE_RINGS = 10
+GLOBE_CAP_PTS = 120
+GLOBE_MARINE_ALPHA = 0xE6
+GLOBE_MARINE_SOFT = 2.5
+GLOBE_SHORE_DEG = 12.0
+GLOBE_MARINE_MIN_ZOOM = 1.3
+# Effects (toon/effects.py): backdrop lines, particles, rings, the flip calendar and ice, the spike's
+# render.py at e2c22e7 with its inline numbers named. Layers: under.ass (under the sprites) and over.ass
+# (over them); the slide trail's layer is gone with the trail (owner 2026-12-11).
+TOON_UNDER_LAYER = {"ground": 1, "grid": 2, "ice": 3, "ice_moving": 4, "ice_line": 5, "ring": 6}
+TOON_OVER_LAYER = {
+    "part": 1, "ring": 2, "globe_bg": 3, "globe": 4, "globe_mask": 5,
+    "cal": 6, "cal_text": 7, "cal_flip": 8, "cal_flip_text": 9, "cal_rings": 10,
+}
+# Backdrop lines are TOON_LINE_PX wide x the camera zoom, at most TOON_LINE_MAX_PX (owner T3 2026-12-11: the
+# spike's 7 px lines at 2.4 zoom were heavy). They stop TOON_LINE_CLEAR px short of the caption band and of a
+# full-width band down to the headline's lowest box (owner T3: lines rose beside the headline at zoom), so no
+# line shows beside the headline at any zoom. An outlined ellipse is a closed TOON_RING_PTS-point polyline.
+TOON_LINE_PX = 3
+TOON_LINE_MAX_PX = 5
+TOON_LINE_CLEAR = 10
+TOON_RING_PTS = 24
+# Ground (world px). Water: a far shore TOON_SHORE (rise over TOON_WATER_Y, amplitude, period) from x
+# TOON_SHORE_X (start, end, step), then wave rows from TOON_WATER_Y + TOON_WAVES[0] every TOON_WAVES[1] px,
+# each starting at a random x in TOON_WAVE_X0, TOON_WAVE_LEN px long in TOON_WAVE_STEP px steps (amplitude,
+# period TOON_WAVE_SINE). Land: a horizon line across TOON_GROUND_X, and TOON_GROUND_MARKS (plain, cracked)
+# marks from TOON_MARK_BAND (under the horizon, over the frame bottom) in x TOON_MARK_X; a plain mark is a
+# TOON_MARK_LEN px dash, a cracked one TOON_CRACK_MARK = (steps, x step, y step range).
+TOON_SHORE = (40, 3.0, 50.0)
+TOON_SHORE_X = (-60, 1160, 40)
+TOON_WAVES = (90, 110)
+TOON_WAVE_X0 = (-100.0, 500.0)
+TOON_WAVE_LEN, TOON_WAVE_STEP = 700, 25
+TOON_WAVE_SINE = (6.0, 32.0)
+TOON_GROUND_X = (-60.0, 1140.0)
+TOON_GROUND_MARKS = (18, 26)
+TOON_MARK_X = (-50.0, 1130.0)
+TOON_MARK_BAND = (30, 10)
+TOON_MARK_LEN = 34
+TOON_CRACK_MARK = (3, 110.0, (-14.0, 22.0))
+# Particles (world px, s), between TOON_PART_PAD px under the headline and over the frame bottom. Wind:
+# TOON_WIND = (count, wrap width, speed range, dash from, dash to, lowest y) dashes.
+# Snow and dust: TOON_FLAKES flakes, each (fall px/s, side px/s, radius), swaying TOON_FLAKE_SWAY (px,
+# rad/s, phase spread). Bubbles: TOON_BUBBLES = (count, radius range, rise px/s), swaying TOON_BUBBLE_SWAY,
+# from TOON_BUBBLE_FLOOR under the water line (over water). Splash: TOON_SPLASH = (drops, spread px, speed
+# range, cycle s, gravity px/s2, px a drop may fall below its source, radius, seed).
+TOON_PART_PAD = 20
+TOON_WIND = (18, 1300, (380.0, 620.0), 110, 40, 1150)
+TOON_FLAKES = {"snow": (70, 18, 5), "dust": (-12, 70, 3)}
+TOON_FLAKE_COUNT = 60
+TOON_FLAKE_SWAY = (12, 3, 6)
+TOON_BUBBLES = (30, (5.0, 10.0), 90)
+TOON_BUBBLE_SWAY = (8, 4, 9)
+TOON_BUBBLE_FLOOR = 20
+TOON_SPLASH = (30, 170, (260.0, 420.0), 1.2, 450, 10, 5, 7)
+# Expanding rings (ripples, spreads): TOON_RING_W px lines, TOON_RING_N to a source evenly spaced, fading
+# through TOON_RING_FADES (ASS alpha) as they grow, only as far as the source's room (frame edges, cut
+# boxes, half the way to the next source), TOON_RING_GAP px short, so a ring is never cut.
+TOON_RING_W, TOON_RING_N, TOON_RING_GAP = 2, 3, 12
+TOON_RING_FADES = ("20", "60", "A0", "D8")
+# Flip calendar: a page TOON_CAL_SIZE (w, h) with a TOON_CAL_HEAD px accent header, the year at
+# TOON_CAL_YEAR_SIZE and the month at TOON_CAL_MONTH_SIZE (x scale), two hinge holes TOON_CAL_HOLE (radius,
+# points) a quarter width either side of the middle. It counts TOON_CAL_STEPS years (months, for a month
+# and year) up to the spoken date, a page every TOON_CAL_STEP_S (down to 2 frames when the scene starts too
+# close to the word). Placement (toon/scene.py): a scale in TOON_CAL_SCALES, TOON_CAL_GAP px clear, tried
+# down in TOON_CAL_Y_STEP px steps, held TOON_CAL_HOLD_S.
+TOON_MONTHS = (
+    "january", "february", "march", "april", "may", "june",
+    "july", "august", "september", "october", "november", "december",
+)
+TOON_CAL_SIZE, TOON_CAL_HEAD, TOON_CAL_YEAR_SIZE, TOON_CAL_MONTH_SIZE = (200, 190), 48, 72, 28
+TOON_CAL_HOLE = (9, 10)
+TOON_CAL_SCALES, TOON_CAL_GAP, TOON_CAL_Y_STEP = (1.0, 0.85, 0.7, 0.6), 20, 10
+TOON_CAL_STEPS, TOON_CAL_STEP_S, TOON_CAL_HOLD_S = 8, 0.1, 2.2
+# Ice: a TOON_RGB["ice"] sheet at ASS alpha TOON_ICE_ALPHA across TOON_ICE_X, from the horizon to
+# TOON_WORLD_BOTTOM. Cracks run TOON_ICE_CRACK_PTS points down, jittered TOON_ICE_JITTER px, between ground
+# instances further apart than TOON_ICE_CUT_GAP x the widest, then every max(TOON_ICE_PANEL_MIN,
+# TOON_ICE_PITCH x widest) px out to TOON_ICE_X. A panel wider than TOON_GLINT_MIN on screen gets
+# TOON_GLINTS glints (TOON_GLINT_INSET: x from the left, x from the right, y under the horizon, y over the
+# frame bottom), each a TOON_GLINT_VEC stroke in TOON_ICE_GLINT. A collar (an ice lens over a ground
+# instance's foot) is TOON_ICE_COLLAR x its height.
+TOON_ICE_ALPHA = "60"
+TOON_ICE_GLINT = "FFFFFF"
+TOON_ICE_X = (-200.0, WIDTH + 200.0)
+TOON_ICE_PANEL_MIN, TOON_ICE_PITCH, TOON_ICE_CUT_GAP = 180.0, 1.3, 0.6
+TOON_ICE_JITTER, TOON_ICE_CRACK_PTS = 18.0, 8
+TOON_ICE_COLLAR = 0.07
+TOON_GLINTS, TOON_GLINT_MIN = 2, 80
+TOON_GLINT_INSET = (20, 40, 40, 60)
+TOON_GLINT_VEC = (22, -12)
+# Scene (toon/scene.py), the spike's render.py at e2c22e7 with its inline numbers named. The headline is the
+# statement in capitals at up to TOON_HEADLINE_SIZE, outlined TOON_HEAD_BORD px in the background colour;
+# with no counter the subjects start TOON_HEAD_GAP under its lowest box. A counter shows TOON_COUNTER_DELAY_S
+# into the scene (or on its cue): the number at TOON_COUNTER_POS, TOON_COUNTER_SIZE px, the label under it at
+# TOON_COUNTER_LABEL_POS (up to TOON_COUNTER_LABEL_SIZE px, at most TOON_COUNTER_LABEL_W wide, outlined
+# TOON_LABEL_BORD px), and the subjects start under TOON_COUNTER_CLEAR_Y. In a grid scene the label sits
+# beside the number, TOON_ROW_GAP px apart, and the grid starts TOON_GRID_GAP under the number's box with its
+# halo. The spike's halo was max(glow, OVERLAY_HALO_BLUR) = 10; palette A has no glow, so it is
+# OVERLAY_HALO_BLUR and TOON_GRID_COUNTER_CLEAR_Y is 2 px higher than the spike's.
+TOON_HEADLINE_SIZE = 76
+TOON_HEAD_BORD, TOON_LABEL_BORD = 5, 3
+TOON_HEAD_GAP = 30
+TOON_COUNTER_POS, TOON_COUNTER_SIZE, TOON_COUNTER_DELAY_S = (540, 560), 170, 0.4
+TOON_COUNTER_LABEL_POS, TOON_COUNTER_LABEL_SIZE, TOON_COUNTER_LABEL_W = (540, 702), 44, 820
+TOON_COUNTER_CLEAR_Y = 740
+TOON_ROW_GAP, TOON_GRID_GAP = 40, 10
+TOON_NUMBER_HALF_H = TOON_COUNTER_SIZE * TOON_CAP_LINE / 2 + OVERLAY_HALO_BLUR
+TOON_GRID_COUNTER_CLEAR_Y = TOON_COUNTER_POS[1] + TOON_NUMBER_HALF_H + TOON_GRID_GAP
+# A grid: cells on a pitch that fits the cols across TOON_X_RANGE and the rows (TOON_GRID_ROOM_PX short)
+# from the top line to TOON_SUBJECT_BOTTOM; a cell is TOON_GRID_CELL of the pitch, its icon's longer side
+# TOON_GRID_ICON of the cell, its outline TOON_GRID_OUTLINE_PX. The filled cells turn accent one by one
+# over TOON_GRID_FILL_SHARE of the time from the counter to the scene's end, at least TOON_GRID_FILL_MIN_S.
+TOON_GRID_CELL, TOON_GRID_ICON, TOON_GRID_ROOM_PX, TOON_GRID_OUTLINE_PX = 0.9, 0.88, 10, 2
+TOON_GRID_FILL_SHARE, TOON_GRID_FILL_MIN_S = 0.7, 0.5
+# THEORY shows at TOON_THEORY_POS, TOON_THEORY_SIZE px, spacing TOON_THEORY_SPACING, while a ghost does.
+TOON_THEORY_POS, TOON_THEORY_SIZE, TOON_THEORY_SPACING = (790, 530), 46, 8
+# Ripples: rings from the ends of what floats (else TOON_RIPPLE_N spots across TOON_X_RANGE) at most
+# TOON_RIPPLE_RX world px, a ring's ry TOON_RIPPLE_RY x its rx and its inner rx TOON_RIPPLE_INNER x the
+# largest, one cycle each TOON_RIPPLE_S, source j phased j x TOON_RIPPLE_PHASE. A spread: rings up to
+# TOON_SPREAD_R x the instance height, from a quarter of its body's longer side, one cycle each TOON_SPREAD_S.
+TOON_RIPPLE_N, TOON_RIPPLE_RX, TOON_RIPPLE_RY, TOON_RIPPLE_S = 3, 130.0, 0.18, 2.4
+TOON_RIPPLE_INNER, TOON_RIPPLE_PHASE = 0.1, 1 / 7
+TOON_SPREAD_R, TOON_SPREAD_S = 1.9, 1.8
+# A splash shows for TOON_SPLASH_S after a crack piece starts to drop into water, from TOON_SPLASH_X of
+# the sprite's width (x its height scale) right of the instance. On ice, a collar lens over each ground
+# foot: TOON_COLLAR_RX x the foot width wide, TOON_ICE_COLLAR x height tall, lifted TOON_COLLAR_LIFT x its
+# ry, TOON_COLLAR_PTS points.
+TOON_SPLASH_S, TOON_SPLASH_X = 1.6, 0.25
+TOON_COLLAR_RX, TOON_COLLAR_LIFT, TOON_COLLAR_PTS = 0.6, 0.4, 12
+# The globe zooms inside a round window between the text over it and the caption band, TOON_LINE_CLEAR px
+# clear; a mask over the rest of the frame (TOON_GLOBE_MASK_PAD px past its edges) has the window's
+# TOON_GLOBE_RIM_PTS-point rim as its edge. Land, country and state outlines are TOON_GLOBE_EDGE_PX.
+TOON_GLOBE_RIM_PTS, TOON_GLOBE_MASK_PAD, TOON_GLOBE_EDGE_PX = 96, 20, 1.5
+# While a crack piece still tilts and drops, the camera shakes (x px, x rad/s, y px, y rad/s): sines of t.
+TOON_CRACK_SHAKE = (4, 71, 3, 53)
+# A dry build (Workflow A's validate job, the golden plans) times word i at i x TOON_DRY_WORD_S and ends
+# the voice TOON_DRY_TAIL_S after the last word (spike FAKE_WORD_S).
+TOON_DRY_WORD_S, TOON_DRY_TAIL_S = 0.42, 0.5
+# Checks (toon/checks.py), the spike's render.py at e2c22e7 with its inline numbers named. A line may enter
+# a text box by TOON_LINE_ALLOW px. Between two frames of one shot the camera has moved when |dz| x
+# TOON_CAM_ZOOM_WEIGHT + |dcx| + |dcy| is over TOON_CAM_EPS; then some subject must have moved in the
+# TOON_STILL_LOOKBACK_S before it. A pull_out or follow needs its target moving in its first
+# TOON_STILL_LOOKBACK_S.
+TOON_LINE_ALLOW = 4
+TOON_CAM_EPS, TOON_CAM_ZOOM_WEIGHT = 1.0, 500
+TOON_STILL_LOOKBACK_S = 0.5
+# Sprite layer and compose (toon/layer.py, render/compose.py). A standing subject (a place in
+# TOON_SHADOW_PLACES, not a ghost, not in a grid) gets a soft shadow TOON_SHADOW_W x its foot width. A toon
+# caption is outlined TOON_CAP_BORD px in the background colour (spike CAP_BORD). A tap knock is a sine of
+# TOON_KNOCK_HZ that decays as exp(-dt / TOON_KNOCK_DECAY_S), cut off TOON_KNOCK_S after its time, at
+# amplitude TOON_KNOCK_GAIN, mixed under the voice before loudnorm (owner T8: synthesised, no asset).
+TOON_SHADOW_W = 1.3
+TOON_SHADOW_PLACES = ("horizon", "ground", "on_water")
+TOON_CAP_BORD = 4
+TOON_KNOCK_HZ, TOON_KNOCK_DECAY_S, TOON_KNOCK_S, TOON_KNOCK_GAIN = 140, 0.04, 0.15, 0.5
 # The respec job (p3g-respec-guard) refuses the Gemini quota days of the writer's Workflow A runs,
 # so the two never share one day's quota (lessons 2026-12-05). The quota day is the Pacific date:
 # UTC minus GEMINI_QUOTA_LAG_HOURS (summer and winter time). The 06:00 UTC crons on Wednesday and

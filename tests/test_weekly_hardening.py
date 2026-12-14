@@ -76,7 +76,7 @@ def test_key_job_installs_only_hashed_packages() -> None:
 
 def test_validate_job_rechecks_the_queue_without_credentials() -> None:
     wf = workflow()
-    assert set(wf["jobs"]) == {"generate", "validate", "paint", "open-pr"}
+    assert set(wf["jobs"]) - {"key-check"} == {"generate", "validate", "paint", "open-pr"}
     job = wf["jobs"]["validate"]
     assert needs(job) == ["generate"]
     assert "validate" in needs(wf["jobs"]["open-pr"])
@@ -99,8 +99,9 @@ def test_runs_never_overlap() -> None:
 RUNNER_TEMP = re.compile(r"\$\{\{\s*runner\.temp\s*\}\}")
 
 
-# Each artifact has its own folder in the runner's temp folder (p3c-weekly-images adds the paintings).
-DOWNLOADS = {"weekly-scripts": "RT/artifact", "weekly-images": "RT/images"}
+# Each artifact has its own folder in the runner's temp folder (p3c-weekly-images adds the paintings,
+# p3g-key-check the key report).
+DOWNLOADS = {"weekly-scripts": "RT/artifact", "weekly-images": "RT/images", "weekly-keys": "RT/keys"}
 
 
 @pytest.mark.parametrize("job", ["validate", "paint", "open-pr"])

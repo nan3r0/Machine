@@ -7,7 +7,7 @@ import json
 import math
 import subprocess
 import wave
-from collections.abc import Sequence
+from collections.abc import Callable, Iterator, Sequence
 from pathlib import Path, PurePath
 
 from pipeline import constants
@@ -300,6 +300,50 @@ def compose(voice: Path, captions: Path, out: Path, fonts_dir: Path, log_path: P
     if not out.is_file() or out.stat().st_size == 0:
         raise ComposeError(f"ffmpeg wrote no output at {out}:\n{_tail(render_log)}")
     return out
+
+
+def build_toon_measure_args(voice: Path, knocks: Sequence[float], voice_s: float) -> list[str]:
+    """Loudnorm pass 1 of a toon render: `build_measure_args(voice)` when `knocks` is empty, else the
+    same measurement of the mix pass 2 normalises (voice plus knocks, as in `build_toon_args`), so
+    linear mode lands on LOUDNESS_LUFS. Keeps `-nostdin`."""
+    raise NotImplementedError("p3g-compose-toon")
+
+
+def build_toon_args(voice: Path, under: Path, over: Path, captions: Path, out: Path, fonts_dir: Path,
+                    measured: dict[str, str] | None, n_frames: int, knocks: Sequence[float],
+                    voice_s: float) -> list[str]:
+    """The FFmpeg argument list of a toon render (spike render_args), starting with "ffmpeg", with
+    `-hide_banner -loglevel error -y` and no `-nostdin` (the sprite layer comes on stdin). Inputs in
+    order: 0, a lavfi `color` of TOON_RGB["bg"] at WIDTH x HEIGHT and FPS; 1, `pipe:0` as `-f rawvideo
+    -pix_fmt rgba -s WIDTHxHEIGHT -r FPS`; 2, `voice`; 3, only with `knocks`, a lavfi `aevalsrc` at
+    AUDIO_SAMPLE_RATE_HZ lasting `voice_s` that sums one term per knock time: TOON_KNOCK_GAIN x
+    sin(2 pi TOON_KNOCK_HZ (t - ti)) x exp(-(t - ti) / TOON_KNOCK_DECAY_S) for ti <= t < ti +
+    TOON_KNOCK_S, else 0. The exponent is written clamped, `exp(-max(t-ti,0)/D)` with ti as `:g`:
+    FFmpeg evaluates every factor, so an unclamped exp() overflows to inf more than about 28 s before
+    a knock and inf x 0 from the gate is NaN through amix and loudnorm. One `-filter_complex`:
+    `under` burned on input 0 with the subtitles filter, input 1 overlaid at 0:0 (straight alpha,
+    eof_action pass), then `over`, then `captions` (fonts from `fonts_dir`, every path
+    through `subtitles_filter_value`), to [v]; the audio is input 2, or inputs 2 and 3 through
+    `amix` with normalize=0 and duration=first, then loudnorm to LOUDNESS_LUFS and TRUE_PEAK_DBTP
+    (linear pass 2 with `measured`, as `build_ffmpeg_args`), to [a]. `-map [v] -map [a]`,
+    `-frames:v n_frames` after the last input, libx264 yuv420p at FPS, AAC at AUDIO_BITRATE and
+    AUDIO_SAMPLE_RATE_HZ, `-shortest`, and `out` last."""
+    raise NotImplementedError("p3g-compose-toon")
+
+
+def compose_toon(voice: Path, under: Path, over: Path, captions: Path,
+                 frames: Callable[[int], Iterator[bytes]], out: Path, fonts_dir: Path, log_path: Path,
+                 knocks: Sequence[float] = ()) -> Path:
+    """Render a toon `out` and return it. Checks every input file exists (ComposeError "input missing")
+    and creates `log_path` first, as `compose`; reads voice_s from the wav; n_frames is
+    round(voice_s x FPS). Runs `build_toon_measure_args` (through `_run_ffmpeg`), then
+    `build_toon_args` with subprocess.Popen, stdin a pipe and stderr appended to `log_path` (never a
+    pipe: a full stderr pipe would block FFmpeg while this writes frames), and writes every frame of
+    `frames(n_frames)` to stdin, then closes it and waits. Raises ComposeError, with the log's tail, when
+    the frames and the wait together take over COMPOSE_TIMEOUT_S (FFmpeg is killed), when FFmpeg exits
+    non-zero or stops reading, or when `out` is missing or empty. FFmpeg is killed on any error while
+    frames are written."""
+    raise NotImplementedError("p3g-compose-toon")
 
 
 def _tail(stderr: str) -> str:

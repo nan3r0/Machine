@@ -1,0 +1,29 @@
+id: p3g-contracts-render
+title: Lock the toon renderer contracts (wave 6)
+depends_on: [p3g-spec-rules-contracts]
+role: architect
+notes: |
+  Wave 6 of .harness/handoffs/p3g-toon-port-plan.md section 3, plus "Wave 6 renderer additions" and
+  the M3 pass bar in p3g-writer-retry-plan.md. Every layout, camera and effect number into
+  constants.py; toon/types.py; module signatures with docstrings; the spike cases rewritten as
+  locked tests per module; golden parity plans; plain-caption and compose entry contracts; the task
+  YAMLs of waves 7 to 11 (and p3g-key-check). Spike code: tag archive/p3d-toon (git show or git
+  archive into the gitignored out/ folder, never merged). No implementation. p3g-spec-rules runs in
+  parallel: do not touch pipeline/script/validate.py, pipeline/script/generate.py or queue/.
+  Expected to take about 3 sessions: commit per module and leave a partial handoff before 50% context.
+paths_allowed:
+  - pipeline/visuals/toon/**
+  - pipeline/constants.py
+  - pipeline/schema.py
+  - pipeline/render/compose.py
+  - pipeline/render/captions_ass.py
+  - tests/**
+  - .harness/tasks/phase3g/**
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3g-toon-port-plan.md
+  - .harness/handoffs/p3g-writer-retry-plan.md
+  - .harness/handoffs/p3g-gen-check.md
+  - lessons.md
+max_turns: 40
