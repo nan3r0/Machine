@@ -26,13 +26,13 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-13, 55th session, replaces all earlier State blocks)
+## State (2026-12-13, 56th session, replaces all earlier State blocks)
 - Phases 1 and 2 closed. Phase 3 open. The owner will not go live until they have watched videos and are satisfied. The first toon video is gate M3 (roadmap page: https://claude.ai/artifact/NsQ87HCeD2skcvR7zbXxfp).
-- Resumed 2026-12-13 (55th session). p3g-spec-writer merged (PR #359).
-- weekly-scripts is enabled again (owner, 2026-12-13). Respec run 49156002362 respecced 4 of 4; **PR #360 waits for the owner to read and merge** (face-on-mars had one dropped grid). 3 scripts still have no cast; M3 needs only two. The writer length re-test has not run.
-- **p3g-contracts-render:** worktree `.claude/worktrees/contracts-render`, branch `plan/p3g-contracts-render` (session 7 to 10 commits unpushed: ask the owner to push). Session 10 done (partial). Launch session 11: golden plans and the final handoff (see its handoff; ask before opening a window). Then Gate 2 and security review, PR, waves 7 to 11.
-- The machine runs low on memory: background watchers get stopped. Do not restart a stopped one without being asked.
-- Keep worktree `.claude/worktrees/gen-check` until M3 (its `out/spike/` holds the only frames). Toon preview branch `preview/toon-clever-hans` is throwaway: never open a PR from it. Spike archive: tag `archive/p3d-toon`.
+- p3g-contracts-render closed (PR #363). Respec PR #360 merged: queued scripts have casts and painted sprites. weekly-scripts is enabled. The writer length re-test has not run.
+- **Next: wave 7.** p3g-sprites (`14_sprites.yaml`) and p3g-globe (`15_globe.yaml`), Sonnet, at most 2 at once; p3g-key-check (`16_key_check.yaml`) depends on p3g-sprites. Ask before opening windows: the machine is low on memory. In the sprites brief: `decode` must go through `flux_cf.image_size` before FFmpeg and pin the JPEG demuxer.
+- For the p3g-compose-toon brief: single-quote the knock expression in the lavfi source (backslash escapes fail the locked test).
+- Review notes not chased (add to `.harness/backlog.md` if they bite): spike numbers 10 in `effects.circle_pts` and the `scene` clamp not in constants; `compose_toon` needs a watchdog for a blocked stdin write; counter_label is not ASS-escaped; the "## Sprite keys" section is not under the PR body cap (P3c-2); `preflight.main` script order unspecified.
+- Worktree `.claude/worktrees/contracts-render` is finished and can be removed. Keep `.claude/worktrees/gen-check` until M3 (its `out/spike/` holds the only frames). Toon preview branch `preview/toon-clever-hans` is throwaway: never open a PR from it. Spike archive: tag `archive/p3d-toon`.
 - Go-live (R17) waits for p3g-wire, M3 and a green toon render.yml on main. `daily-publish` stays disabled until after R17. Do NOT revoke shorts-uploader at Third-party access. Ask the owner to confirm the `main` and `ledger` rulesets so the CSO can close P1-2.
 - Owner's agent deny rules are an uncommitted diff in the main checkout's `.claude/settings.json`. Never touch that file.
 - I cannot run `gh workflow run`, `gh workflow disable` or `git push`; the owner sends `!cmd` as its own message, one command per message; give pushes with `git -C "<absolute worktree path>"`.

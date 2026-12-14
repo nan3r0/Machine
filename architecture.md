@@ -66,6 +66,8 @@ Paintings are made in Workflow A, not at render time. The `paint` job of `weekly
 
 At render time `render_one.py` asks `router.plan_shots` for the shots of a "story" or "map" script: one shot per scene whose `image/<n>.jpg` exists, a scene without one keeping the painting before it, and no picture change closer than `SHOT_MIN_S`. `router.build_scenes_ass` writes `scenes.ass`: art overlays on a painted video, the D3 diagrams and statement lines on a "chart" or "steps" script, or the flat set for a painted script with no painting at all (paintings and sets never mix). `compose` crops each painting to 9:16 (F1), runs Ken Burns, zoom transitions, motion layers and the percent fog reveal as FFmpeg filters, and burns `scenes.ass` under the captions. The render job holds no secret and calls no API.
 
+Toon renderer (contracts merged in p3g-contracts-render, built by waves 7 to 11): `pipeline/visuals/toon/` holds `types`, `sprites`, `globe`, `layout`, `effects`, `scene`, `checks`, `layer` and `preflight`. `render_one.py` will send a script with a `cast` to `toon.render`; one without keeps the path above until p3g-retire. Workflow A gains a `key-check` job after `paint`, with no secret: it keys each new sprite and dry-builds each script whose sprites are clean, and its report goes in the PR body under "## Sprite keys".
+
 ## 2. Layers and boundaries
 
 | Layer | Files | Owns | Must not |
@@ -152,6 +154,7 @@ Threat model and open security items: `docs/threat-model.md`.
 - Kokoro is the only voice. If it breaks, nothing renders until it's fixed.
 - Heavy tests run only in CI, so every fix round on a heavy task waits for a CI run.
 - Phase 3c: FFmpeg pixel format conversions at the 1080 px frame width can lose edge columns. `_ripples` pads to an aligned width (1120 px, `_GBRP_ALIGN` 32) before gbrp and crops back; a new filter that converts format or displaces pixels needs the same care and an edge pixel test.
+- Toon renderer: a render-time toon failure leaves no record, so the next daily run picks the same script again (dry timings can pass where real timings fail). The picker must move on before go-live (PLAN.md section 7 step 7).
 - The task-aware conftest trusts `.harness/status.yaml`. Marking a task done by mistake turns on tests that may fail on main.
 - torch makes the install heavy. Without caching, a run may exceed the 15-minute target.
 - The compose, qa, Kokoro and align heavy-only paths now have fast fake-based tests (p1-qa-tests). The ffprobe, silencedetect and loudnorm fakes use real FFmpeg output in `tests/fixtures/ffmpeg/`; the heavy guard `tests/render/test_ffmpeg_fixtures.py` flags drift when FFmpeg changes.
