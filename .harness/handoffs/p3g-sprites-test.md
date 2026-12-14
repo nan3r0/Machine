@@ -5,7 +5,9 @@ Rule on the CONTRACT_CHANGE.md that p3g-sprites raised against the locked heavy 
 `tests/visuals/toon/test_sprites.py::test_decode_reads_a_real_jpeg`, and fix the test if approved.
 
 ## Status
-done (the heavy test runs in CI only; it goes green once p3g-sprites implements `decode`, `key` and `load`)
+done. The changed test is heavy, but it cannot run in CI before p3g-sprites exists (the module is a
+stub), so "awaiting CI" does not apply to this ruling; the heavy run on the p3g-sprites PR is the
+confirmation.
 
 ## Ruling
 **Approved.** The request is correct. The test encoded `cases()["lime"]`, which is
@@ -41,9 +43,11 @@ None has it. Every other test that reaches `load` (`test_acceptance`, `test_load
 none
 
 ## Known risks
-- `report.ok` on the new image could not be run locally: `sprites.py` is still the contract stub on
-  this branch and on `task/p3g-sprites`, and the test is heavy (CI only). The reasoning above rests on
-  the key check thresholds; CI on the p3g-sprites PR confirms it.
+- `sprites.py` is still the contract stub here and on `task/p3g-sprites`, so the production `key`
+  could not run. The spike's `key` (`spike/toon/sprites.py` at e2c22e7, which p3g-sprites ports) was
+  run on the pre-JPEG pixels instead. Old lime image: ok, opaque share 0.4314, border 0, residue 0.0,
+  rim ink 1.0. New image: ok, opaque share 0.2745, border 0, residue 0.0, rim ink 1.0, cropped
+  sprite 426 x 306 (so `sprite.h > 400` holds). JPEG round trip effects stay unmeasured until CI.
 
 ## Next step
 Re-run p3g-sprites from its handoff on top of this test change (rebase `task/p3g-sprites` on main
