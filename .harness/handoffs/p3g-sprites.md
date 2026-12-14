@@ -4,37 +4,46 @@
 Implement `pipeline/visuals/toon/sprites.py` to its docstrings (port of the spike's sprite code).
 
 ## Status
-partial. Stopped before writing code: a locked test cannot be passed as written. See
-`CONTRACT_CHANGE.md`. Waiting for an Architect ruling.
+partial, awaiting CI. The code is complete and the light tests pass. The two heavy decode tests run
+in CI only and have not run anywhere yet; the branch is not pushed, so no draft PR exists.
 
 ## What changed (and why)
-- `CONTRACT_CHANGE.md`: the heavy decode test encodes a 420x540 JPEG, and `decode` must call
-  `flux_cf.image_size`, which refuses sides under 512 px.
-- `sprites.py` is still the stub.
+- `pipeline/visuals/toon/sprites.py`: the stubs are filled with the port of
+  `archive/p3d-toon:spike/toon/sprites.py`, without the glyphs, palettes B and C, `use_palette`,
+  `load_keyed` and the `real` flag. All `SPRITE_*` and `TOON_RGB` numbers come from constants.
+- The two deltas in the docstrings: `erode` keeps the cross steps, and `draw` clips u and v to just
+  under w + 1 and h + 1, so samples outside the sprite read the clear pad.
+- `decode` raises `ToonError` for a bad JPEG header, a Flux size bound, a failed, slow or missing
+  FFmpeg, and a wrong byte count (the spike used an assert).
+- `key` returns a `KeyReport` with `failures` in `CHECKS` order; values keep the spike's 4-decimal
+  rounding.
+- `key` and `draw` are split into small private helpers (`_key_colour`, `_check`, `_sample_grid`,
+  `_sample_points`).
 
 ## Decisions made
-None.
+- The card band (3 and 8 px erode), `SPRITE_KEY_CHROMA / 2`, `2 * SPRITE_KEY_STEP_MAX`, the 2 px rim
+  and the 0.05 and 0.3 alpha cuts have no constant, so they stay inline as in the spike.
+- `load` calls `decode` and `key`, and its message is one line with all four check values.
 
 ## Tried and abandoned
 none
 
 ## Known risks
-- The ruling has to reach main first (a `plan/p3g-sprites-tests` branch), then main is merged into
-  `task/p3g-sprites`.
+- The FFmpeg decode and a real JPEG round trip are unproven until CI runs the two heavy tests.
+- `crack_split` keeps the spike's random call order because the golden plans came from the spike.
+  They are checked only once p3g-scene lands.
 
 ## Next step
-1. Architect rules on `CONTRACT_CHANGE.md`.
-2. Implementer ports `archive/p3d-toon:spike/toon/sprites.py` into the stub. Notes from the reading:
-   - Keep `crack_split`'s random call order (`random.Random(seed)`, then 9 `uniform` calls); the golden
-     plans came from the spike. The attribute is `stages`, not the spike's `crack_path`.
-   - `draw`: clip u to just under w + 1 and v to just under h + 1, before the separable/rotated branch.
-   - The card band (3 and 8 px erode), `KEY_CHROMA / 2`, `2 * STEP_MAX` and the 2 px rim have no
-     constant; keep them inline as the spike does.
-   - Run tests with `LOOM_TASK=p3g-sprites` and the `tests` preload shim, or they all skip.
+Orchestrator: push, open a draft PR, confirm the heavy tests are green, then Gate 2.
 
 ## Docs
-none yet. When the task finishes: CLAUDE.md Status and the workflow.md wave 7 row.
+- `CLAUDE.md` Status: p3g-sprites implemented (close-out).
+- `workflow.md`: wave 7 row, p3g-sprites (close-out).
+- `.harness/status.yaml`: mark p3g-sprites done once CI is green (close-out).
 
 ## Evidence
-- `flux_cf.image_size` on a 420x540 JPEG header: `FluxError: Flux image is 420x540, outside 512 to 2048`.
-- No tests run, no code changed.
+- Before the port: `test_sprites.py` with `LOOM_TASK=p3g-sprites` gave 50 failed, 2 skipped.
+- After: 50 passed, 2 skipped (heavy).
+- `pytest tests .harness/tests` (preload runner, `LOOM_TASK=p3g-sprites`): 2857 passed, 435 skipped.
+- `ruff check .`: passed. `mypy --strict pipeline/`: no issues in 46 files.
+  `python tests/docs_check.py`: passed.

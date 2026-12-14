@@ -13,10 +13,17 @@ Rules the locked tests read (tests/visuals/toon/test_sprites.py):
 - Every number comes from pipeline.constants (SPRITE_*, TOON_RGB).
 """
 
+import math
+import random
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
+
+from pipeline import constants as c
+from pipeline.visuals import flux_cf
+from pipeline.visuals.toon.types import ToonError
 
 TONES = ("plain", "accent", "ghost")
 PARTS = ("whole", "main", "piece")
@@ -42,19 +49,68 @@ class KeyReport:
 
 def rgb(hex6: str) -> np.ndarray:
     """float32 array of the three channels of a 6-digit hex colour."""
-    raise NotImplementedError("p3g-sprites")
+    return np.array([int(hex6[k : k + 2], 16) for k in (0, 2, 4)], np.float32)
 
 
 def erode(mask: np.ndarray, px: int) -> np.ndarray:
     """`mask` shrunk by `px` 4-neighbour (cross) steps. Pixels outside the image do not erode, so a
     mask touching the image edge keeps it (the spike's rule, which keying relies on)."""
-    raise NotImplementedError("p3g-sprites")
+    out = mask.copy()
+    for _ in range(px):
+        m = out.copy()
+        m[1:] &= out[:-1]
+        m[:-1] &= out[1:]
+        m[:, 1:] &= out[:, :-1]
+        m[:, :-1] &= out[:, 1:]
+        out = m
+    return out
 
 
 def decode(jpeg: Path) -> np.ndarray:
     """The RGB image of a JPEG, decoded by FFmpeg (argument list, no shell, `-nostdin`, rgb24 raw out,
     SPRITE_DECODE_TIMEOUT_S). Raises ToonError when FFmpeg fails or the byte count is not w x h x 3."""
-    raise NotImplementedError("p3g-sprites")
+    try:
+        w, h = flux_cf.image_size(jpeg.read_bytes())
+        args = ["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-i", str(jpeg)]
+        args += ["-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
+        run = subprocess.run(args, capture_output=True, timeout=c.SPRITE_DECODE_TIMEOUT_S, check=True)
+    except (OSError, flux_cf.FluxError, subprocess.SubprocessError) as error:
+        raise ToonError(f"cannot decode {jpeg.name}: {error}") from error
+    if len(run.stdout) != w * h * 3:
+        raise ToonError(f"cannot decode {jpeg.name}: {len(run.stdout)} bytes for {w}x{h}")
+    return np.frombuffer(run.stdout, np.uint8).reshape(h, w, 3).astype(np.float32)
+
+
+def _luma(img: np.ndarray) -> np.ndarray:
+    return img @ np.array(c.SPRITE_LUMA_WEIGHTS, np.float32)
+
+
+def _spread(ids: np.ndarray, reached: np.ndarray) -> np.ndarray:
+    hit = np.zeros(int(ids.max()) + 1, bool)
+    hit[ids[reached]] = True
+    spread: np.ndarray = hit[ids]
+    return spread
+
+
+def _grow(img: np.ndarray, seeds: np.ndarray, allowed: np.ndarray) -> np.ndarray:
+    """`allowed` pixels joined to `seeds` by neighbour steps of at most SPRITE_KEY_STEP_MAX, grown
+    along whole runs of rows and columns, so it converges in a few passes."""
+    h, w = allowed.shape
+    step = c.SPRITE_KEY_STEP_MAX
+    row_start = ~allowed
+    row_start[:, 0] = True
+    row_start[:, 1:] |= ~allowed[:, :-1] | (np.abs(np.diff(img, axis=1)).max(-1) > step)
+    col_start = ~allowed.T
+    col_start[:, 0] = True
+    col_start[:, 1:] |= ~allowed.T[:, :-1] | (np.abs(np.diff(img, axis=0)).max(-1) > step).T
+    row_ids = np.cumsum(row_start.ravel()).reshape(h, w)
+    col_ids = np.cumsum(col_start.ravel()).reshape(w, h).T
+    reached: np.ndarray = seeds & allowed
+    while True:
+        grown: np.ndarray = _spread(col_ids, _spread(row_ids, reached)) & allowed
+        if (grown == reached).all():
+            return grown
+        reached = grown
 
 
 def background(img: np.ndarray) -> np.ndarray:
@@ -63,7 +119,17 @@ def background(img: np.ndarray) -> np.ndarray:
     it never walks from a coloured key into the subject's white fill. Ink (luma under
     SPRITE_LINE_LUMA) is never background. Growth seeds only at edge pixels near the edge's median
     colour, so a subject cut by the edge is not grown into."""
-    raise NotImplementedError("p3g-sprites")
+    h, w = img.shape[:2]
+    ink = _luma(img) < c.SPRITE_LINE_LUMA
+    coloured = np.ptp(img, axis=-1) > c.SPRITE_KEY_CHROMA / 2
+    ring = np.zeros((h, w), bool)
+    ring[[0, -1]] = True
+    ring[:, [0, -1]] = True
+    off_median = np.abs(img - np.median(img[ring], axis=0)).max(-1)
+    seeds = ring & (off_median <= 2 * c.SPRITE_KEY_STEP_MAX)
+    frame = _grow(img, seeds, ~ink & ~coloured)
+    grown: np.ndarray = frame | _grow(img, seeds | frame, ~ink & (coloured | frame))
+    return grown
 
 
 def key(img: np.ndarray) -> tuple[np.ndarray, np.ndarray, KeyReport]:
@@ -77,26 +143,92 @@ def key(img: np.ndarray) -> tuple[np.ndarray, np.ndarray, KeyReport]:
     SPRITE_OPAQUE_SHARE, SPRITE_RESIDUE_T with SPRITE_RESIDUE_MAX (residue, inside the 2 px rim only:
     a JPEG chroma fringe on the rim passes, a key-tinted pocket inside fails) and SPRITE_RIM_INK_MIN
     (an unkeyed card has no ink on its rim). Deterministic."""
-    raise NotImplementedError("p3g-sprites")
+    bg = background(img)
+    k = _key_colour(img, bg)
+    chroma_k = (k - k.mean()).astype(np.float32)
+    t = np.zeros(bg.shape, np.float32)
+    if np.ptp(k) > c.SPRITE_KEY_CHROMA:
+        t = (img - img.mean(-1, keepdims=True)) @ chroma_k / float(chroma_k @ chroma_k)
+    ramp = (c.SPRITE_KEY_CLEAR - t) / (c.SPRITE_KEY_CLEAR - c.SPRITE_KEY_SOLID)
+    alpha = np.where(bg, 0.0, np.clip(ramp, 0, 1))
+    solid = erode(alpha > 0.5, 1)
+    alpha = np.where(solid, alpha, 0.0).astype(np.float32)
+    line = _luma(img - np.clip(t, 0, 1)[..., None] * chroma_k) < c.SPRITE_LINE_LUMA
+    return alpha, line, _check(k, t, alpha > 0.5, line)
+
+
+def _key_colour(img: np.ndarray, bg: np.ndarray) -> np.ndarray:
+    edge = bg & ~erode(bg, 2)
+    edge[[0, -1]] = False
+    edge[:, [0, -1]] = False
+    k: np.ndarray = np.median(img[edge if edge.any() else bg], axis=0)
+    if np.ptp(k) > c.SPRITE_KEY_CHROMA:
+        return k
+    # a white frame: a coloured card just inside it is the key
+    inner = erode(~bg, 3) & ~erode(~bg, 8) & (_luma(img) >= c.SPRITE_LINE_LUMA)
+    k_in: np.ndarray = np.median(img[inner], axis=0) if inner.any() else k
+    return k_in if np.ptp(k_in) > c.SPRITE_KEY_CHROMA else k
+
+
+def _check(k: np.ndarray, t: np.ndarray, opaque: np.ndarray, line: np.ndarray) -> KeyReport:
+    h, w = opaque.shape
+    ring = max(2, int(c.SPRITE_RING * min(h, w)))
+    border = np.ones((h, w), bool)
+    border[ring:-ring, ring:-ring] = False
+    inner = erode(opaque, 2)
+    rim = opaque & ~inner
+    border_px = int((opaque & border).sum())
+    share = round(float(opaque.mean()), 4)
+    # inside the rim only: JPEG chroma fringe on the rim is not an unkeyed pocket
+    residue = round(float((inner & (t > c.SPRITE_RESIDUE_T)).sum() / max(1, int(inner.sum()))), 4)
+    rim_ink = round(float((line & rim).sum() / max(1, int(rim.sum()))), 4)
+    low, high = c.SPRITE_OPAQUE_SHARE
+    failed = (
+        border_px != 0,
+        not low <= share <= high,
+        residue >= c.SPRITE_RESIDUE_MAX,
+        rim_ink < c.SPRITE_RIM_INK_MIN,
+    )
+    return KeyReport(
+        key="".join(f"{round(float(v)):02X}" for v in k),
+        border_opaque_px=border_px,
+        opaque_share=share,
+        residue_share=residue,
+        rim_ink=rim_ink,
+        failures=tuple(name for name, bad in zip(CHECKS, failed, strict=True) if bad),
+    )
 
 
 def crop(alpha: np.ndarray, line: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Both arrays cropped to the pixels with alpha over 0.05, plus SPRITE_CROP_PAD px each side where
     the image has them."""
-    raise NotImplementedError("p3g-sprites")
+    ys, xs = np.nonzero(alpha > 0.05)
+    pad = c.SPRITE_CROP_PAD
+    y0, y1 = max(0, ys.min() - pad), min(alpha.shape[0], ys.max() + 1 + pad)
+    x0, x1 = max(0, xs.min() - pad), min(alpha.shape[1], xs.max() + 1 + pad)
+    return alpha[y0:y1, x0:x1], line[y0:y1, x0:x1]
 
 
 def mip_chain(colour: np.ndarray, a: np.ndarray) -> list[np.ndarray]:
     """Premultiplied RGBA of `colour` (h, w, 3) at alpha `a` (h, w): level 0, then each level the 2 x 2
     box mean of the one before (odd last rows and columns dropped) while the shorter side is over
     SPRITE_MIP_MIN_PX. Every level is padded with a 1 px clear border for sampling."""
-    raise NotImplementedError("p3g-sprites")
+    chain = [np.concatenate([colour * a[..., None], 255 * a[..., None]], axis=2).astype(np.float32)]
+    while min(chain[-1].shape[:2]) > c.SPRITE_MIP_MIN_PX:
+        p = chain[-1][: chain[-1].shape[0] // 2 * 2, : chain[-1].shape[1] // 2 * 2]
+        chain.append(0.25 * (p[0::2, 0::2] + p[1::2, 0::2] + p[0::2, 1::2] + p[1::2, 1::2]))
+    return [np.pad(level, ((1, 1), (1, 1), (0, 0))) for level in chain]
 
 
 def shadow_chain() -> list[np.ndarray]:
     """mip_chain of a soft ellipse SPRITE_SHADOW_SIZE px in TOON_RGB["shadow"], its alpha
     SPRITE_SHADOW_ALPHA x clip(1 - r^2, 0, 1)^2 with r the normalised distance from the centre."""
-    raise NotImplementedError("p3g-sprites")
+    w, h = c.SPRITE_SHADOW_SIZE
+    x = (np.arange(w, dtype=np.float32) + 0.5) / w * 2 - 1
+    y = (np.arange(h, dtype=np.float32) + 0.5) / h * 2 - 1
+    r2 = x[None, :] ** 2 + y[:, None] ** 2
+    a = c.SPRITE_SHADOW_ALPHA * np.clip(1 - r2, 0, 1) ** 2
+    return mip_chain(np.broadcast_to(rgb(c.TOON_RGB["shadow"]), (h, w, 3)), a)
 
 
 def crack_split(alpha: np.ndarray, seed: str) -> tuple[list[np.ndarray], np.ndarray]:
@@ -106,7 +238,21 @@ def crack_split(alpha: np.ndarray, seed: str) -> tuple[list[np.ndarray], np.ndar
     `stages` holds SPRITE_CRACK_STEPS bool masks, stage k the band within max(2, w x
     SPRITE_CRACK_BAND) px of the crack down to row h x (k + 1) / SPRITE_CRACK_STEPS, where alpha is
     over 0.3; each stage contains the one before. `piece` is the bool mask right of the crack."""
-    raise NotImplementedError("p3g-sprites")
+    h, w = alpha.shape
+    rng = random.Random(seed)
+    low, high = c.SPRITE_CRACK_X_RANGE
+    xs = [c.SPRITE_CRACK_X * w]
+    for _ in range(c.SPRITE_CRACK_SEGMENTS):
+        step = rng.uniform(-c.SPRITE_CRACK_JITTER, c.SPRITE_CRACK_JITTER) * w
+        xs.append(min(high * w, max(low * w, xs[-1] + step)))
+    ys = np.arange(h)
+    crack_x = np.interp(ys, np.linspace(0, h - 1, len(xs)), xs)
+    cols = np.arange(w)[None, :]
+    piece = cols > crack_x[:, None]
+    band = np.abs(cols - crack_x[:, None]) <= max(2.0, w * c.SPRITE_CRACK_BAND)
+    count = c.SPRITE_CRACK_STEPS
+    stages = [band & (ys[:, None] <= h * (k + 1) / count) & (alpha > 0.3) for k in range(count)]
+    return stages, piece
 
 
 class Sprite:
@@ -118,7 +264,15 @@ class Sprite:
     (w when none is opaque), where it touches the ground."""
 
     def __init__(self, alpha: np.ndarray, line: np.ndarray, seed: str) -> None:
-        raise NotImplementedError("p3g-sprites")
+        self.alpha, self.line = alpha, line
+        self.h, self.w = alpha.shape
+        self.stages, self.piece = crack_split(alpha, seed)
+        self.pivot_x = float(np.argmax(self.piece[-1]))
+        self.piece_x0 = float(np.argmax(self.piece.any(axis=0)))
+        foot = np.nonzero((alpha[int(self.h * (1 - c.SPRITE_FOOT_ROWS)) :] > 0.5).any(axis=0))[0]
+        # a rounded base is narrower than the crop box
+        self.foot_w = float(foot.max() - foot.min() + 1) if len(foot) else float(self.w)
+        self._cache: dict[tuple[str, str, int], list[np.ndarray]] = {}
 
     def mips(self, tone: str, part: str = "whole", crack: int = 0) -> list[np.ndarray]:
         """The cached mip_chain of one variant. Ink is TOON_RGB["line"] (["ghost"] for the ghost tone)
@@ -127,14 +281,38 @@ class Sprite:
         times SPRITE_GHOST_ALPHA for the ghost tone, times the piece mask for part "piece" and its
         complement for "main". The same arguments return the same list object. Raises ValueError for a
         tone not in TONES or a part not in PARTS."""
-        raise NotImplementedError("p3g-sprites")
+        if tone not in TONES or part not in PARTS:
+            raise ValueError(f"unknown tone or part: {tone!r}, {part!r}")
+        variant = (tone, part, crack)
+        if variant not in self._cache:
+            line = self.line.copy()
+            if crack:
+                line |= self.stages[min(crack, c.SPRITE_CRACK_STEPS) - 1]
+            ink = c.TOON_RGB["ghost" if tone == "ghost" else "line"]
+            fill = c.TOON_RGB["accent" if tone == "accent" else "fill"]
+            colour = np.where(line[..., None], rgb(ink), rgb(fill))
+            a = self.alpha * (c.SPRITE_GHOST_ALPHA if tone == "ghost" else 1.0)
+            if part != "whole":
+                a = a * (self.piece if part == "piece" else ~self.piece)
+            self._cache[variant] = mip_chain(colour, a)
+        return self._cache[variant]
 
 
 def load(jpeg: Path, cast_id: str) -> tuple[Sprite, KeyReport]:
     """The cast member's sprite from its paint-job JPEG: decode, key, then crop. Raises ToonError
     naming the cast id when the file is missing and, with the failed checks and their values, when the
     key report fails. Calls `decode` through this module."""
-    raise NotImplementedError("p3g-sprites")
+    if not jpeg.is_file():
+        raise ToonError(f"sprite {cast_id}: not painted ({jpeg.name} is missing)")
+    alpha, line, report = key(decode(jpeg))
+    if not report.ok:
+        raise ToonError(
+            f"sprite {cast_id}: key check failed ({', '.join(report.failures)}): "
+            f"border_opaque_px={report.border_opaque_px}, opaque_share={report.opaque_share}, "
+            f"residue_share={report.residue_share}, rim_ink={report.rim_ink}"
+        )
+    alpha, line = crop(alpha, line)
+    return Sprite(alpha, line, cast_id), report
 
 
 def draw(layer: np.ndarray, chain: list[np.ndarray], m: np.ndarray) -> None:
@@ -146,4 +324,51 @@ def draw(layer: np.ndarray, chain: list[np.ndarray], m: np.ndarray) -> None:
     cropped sprite hid it). Within 2 px outside the transformed box only a fringe under alpha 1
     of 255 may appear, and nothing further; a box wholly off the layer changes nothing. Rotation and
     shear are allowed."""
-    raise NotImplementedError("p3g-sprites")
+    lin = m[:, :2]
+    scale = math.sqrt(abs(np.linalg.det(lin)))
+    level = min(len(chain) - 1, max(0, int(math.floor(math.log2(1 / scale))) if scale < 1 else 0))
+    padded = chain[level]
+    h, w = padded.shape[0] - 2, padded.shape[1] - 2
+    corners = np.array([[0, 0], [w, 0], [0, h], [w, h]], np.float64) * (2**level)
+    pts = corners @ lin.T + m[:, 2]
+    x0, y0 = max(0, int(pts[:, 0].min())), max(0, int(pts[:, 1].min()))
+    x1, y1 = min(layer.shape[1], int(pts[:, 0].max()) + 2), min(layer.shape[0], int(pts[:, 1].max()) + 2)
+    if x0 >= x1 or y0 >= y1:
+        return
+    inv = (np.linalg.inv(lin) / (2**level)).astype(np.float32)
+    gx = np.arange(x0, x1, dtype=np.float32) + np.float32(0.5 - m[0, 2])
+    gy = np.arange(y0, y1, dtype=np.float32) + np.float32(0.5 - m[1, 2])
+    u = inv[0, 0] * gx[None, :] + (inv[0, 1] * gy + np.float32(0.5))[:, None]  # +1 pad, -0.5 centre
+    v = inv[1, 0] * gx[None, :] + (inv[1, 1] * gy + np.float32(0.5))[:, None]
+    # stop just short of the far pad, so the +1 neighbour stays inside the level
+    np.clip(u, 0, np.nextafter(np.float32(w + 1), np.float32(0)), out=u)
+    np.clip(v, 0, np.nextafter(np.float32(h + 1), np.float32(0)), out=v)
+    if inv[0, 1] == 0 and inv[1, 0] == 0:
+        src = _sample_grid(padded, u[0], v[:, 0])
+    else:
+        src = _sample_points(padded, u, v)
+    dst = layer[y0:y1, x0:x1]
+    dst *= 1 - src[..., 3:] / 255
+    dst += src
+
+
+def _sample_grid(padded: np.ndarray, u: np.ndarray, v: np.ndarray) -> np.ndarray:
+    """Bilinear samples on a grid of columns `u` and rows `v`: most draws have no rotation, and rows
+    then columns is much faster."""
+    iu, iv = u.astype(np.int32), v.astype(np.int32)
+    fu, fv = (u - iu)[None, :, None], (v - iv)[:, None, None]
+    low = int(iu.min())
+    iu -= low
+    cols = padded[:, low : int(iu.max()) + low + 2]  # only the columns this draw samples
+    rows = cols[iv] + (cols[iv + 1] - cols[iv]) * fv
+    grid: np.ndarray = rows[:, iu] + (rows[:, iu + 1] - rows[:, iu]) * fu
+    return grid
+
+
+def _sample_points(padded: np.ndarray, u: np.ndarray, v: np.ndarray) -> np.ndarray:
+    iu, iv = u.astype(np.int32), v.astype(np.int32)
+    fu, fv = (u - iu)[..., None], (v - iv)[..., None]
+    top = padded[iv, iu] + (padded[iv, iu + 1] - padded[iv, iu]) * fu
+    bottom = padded[iv + 1, iu] + (padded[iv + 1, iu + 1] - padded[iv + 1, iu]) * fu
+    points: np.ndarray = top + (bottom - top) * fv
+    return points
