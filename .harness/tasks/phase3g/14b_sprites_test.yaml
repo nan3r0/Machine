@@ -1,0 +1,21 @@
+id: p3g-sprites-test
+title: Rule on the p3g-sprites contract change (heavy decode test)
+depends_on: [p3g-contracts-render]
+role: architect
+notes: |
+  p3g-sprites stopped on a locked test: read its request with
+  `git show task/p3g-sprites:CONTRACT_CHANGE.md`. test_decode_reads_a_real_jpeg feeds decode a JPEG
+  under FLUX_IMAGE_SIDE_PX, which flux_cf.image_size rejects. Approve or reject it, and record the
+  ruling in the handoff. If approved, change only that test (and check no other sprites test has the
+  same conflict). No implementation. The heavy test runs in CI only.
+paths_allowed:
+  - tests/visuals/toon/test_sprites.py
+  - .harness/tasks/phase3g/14b_sprites_test.yaml
+tests: []
+acceptance: null
+context_files:
+  - pipeline/visuals/toon/sprites.py
+  - tests/visuals/toon/test_sprites.py
+  - .harness/tasks/phase3g/14_sprites.yaml
+  - lessons.md
+max_turns: 15
