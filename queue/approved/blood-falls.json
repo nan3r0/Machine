@@ -10,7 +10,39 @@
       "on_screen_text": "A frozen desert in East Antarctica",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "ice",
+          "particles": "wind",
+          "members": [
+            {
+              "id": "glacier-cliff",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "glacier",
+              "camera": "wide",
+              "subject": "glacier-cliff",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "flow",
+              "camera": "detail",
+              "subject": "glacier-cliff",
+              "motion": "shake",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none",
+          "locate": {
+            "place": "Antarctica",
+            "cue": "Antarctica"
+          }
+        }
       },
       "source_fact_ids": [
         302
@@ -21,7 +53,41 @@
       "on_screen_text": "A red plume emerges on the ice",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "ice",
+          "particles": "none",
+          "members": [
+            {
+              "id": "glacier-cliff",
+              "place": "horizon",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "red-plume",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "plume",
+              "camera": "wide",
+              "subject": "red-plume",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "creeps",
+              "camera": "follow",
+              "subject": "red-plume",
+              "motion": "slide",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         301
@@ -32,7 +98,41 @@
       "on_screen_text": "First discovered in 1911",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "ice",
+          "particles": "snow",
+          "members": [
+            {
+              "id": "polar-explorer",
+              "place": "ground",
+              "count": 2,
+              "accent": false
+            },
+            {
+              "id": "algae-cluster",
+              "place": "horizon",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "explorers",
+              "camera": "wide",
+              "subject": "polar-explorer",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "algae",
+              "camera": "detail",
+              "subject": "algae-cluster",
+              "motion": "appear",
+              "frame": "theory"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         303,
@@ -44,7 +144,35 @@
       "on_screen_text": "What causes the crimson color?",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "cracked",
+          "particles": "none",
+          "members": [
+            {
+              "id": "algae-cluster",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "survive",
+              "camera": "detail",
+              "subject": "algae-cluster",
+              "motion": "pulse",
+              "frame": "theory"
+            },
+            {
+              "cue": "ice",
+              "camera": "pull_out",
+              "subject": "algae-cluster",
+              "motion": "shake",
+              "frame": "theory"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         304
@@ -55,7 +183,35 @@
       "on_screen_text": "Ancient seawater trapped below",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "water",
+          "particles": "bubbles",
+          "members": [
+            {
+              "id": "subglacial-lake",
+              "place": "in_water",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "locked",
+              "camera": "wide",
+              "subject": "subglacial-lake",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "brine",
+              "camera": "detail",
+              "subject": "subglacial-lake",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         306
@@ -66,7 +222,35 @@
       "on_screen_text": "Iron-rich brine rises",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "cracked",
+          "particles": "none",
+          "members": [
+            {
+              "id": "brine-droplet",
+              "place": "ground",
+              "count": 3,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "brine",
+              "camera": "detail",
+              "subject": "brine-droplet",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "upward",
+              "camera": "follow",
+              "subject": "brine-droplet",
+              "motion": "rise",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         305,
@@ -78,7 +262,48 @@
       "on_screen_text": "Air turns the liquid red",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "ice",
+          "particles": "splash",
+          "members": [
+            {
+              "id": "oxygen-particle",
+              "place": "sky",
+              "count": 4,
+              "accent": false
+            },
+            {
+              "id": "red-plume",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "liquid",
+              "camera": "wide",
+              "subject": "red-plume",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "oxygen",
+              "camera": "detail",
+              "subject": "oxygen-particle",
+              "motion": "drift",
+              "frame": "fact"
+            },
+            {
+              "cue": "rusts",
+              "camera": "follow",
+              "subject": "red-plume",
+              "motion": "spread",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         305,
@@ -103,5 +328,41 @@
     "tiktok"
   ],
   "publish_after": "2026-12-10",
-  "cast": []
+  "cast": [
+    {
+      "id": "glacier-cliff",
+      "prompt": "a sheer ice cliff of a glacier tongue with jagged crevasse lines",
+      "kind": "object"
+    },
+    {
+      "id": "red-plume",
+      "prompt": "a dark liquid plume staining and creeping across frozen ice surface",
+      "kind": "object"
+    },
+    {
+      "id": "polar-explorer",
+      "prompt": "an early twentieth-century polar explorer bundled in hooded parka and snow goggles",
+      "kind": "character"
+    },
+    {
+      "id": "algae-cluster",
+      "prompt": "microscopic round single-celled algae cluster with textured surface",
+      "kind": "object"
+    },
+    {
+      "id": "subglacial-lake",
+      "prompt": "a subterranean pocket of liquid brine trapped beneath dense stratified ice layers",
+      "kind": "object"
+    },
+    {
+      "id": "brine-droplet",
+      "prompt": "a pressurized bead of mineral-rich liquid squeezing upward through an ice fissure",
+      "kind": "object"
+    },
+    {
+      "id": "oxygen-particle",
+      "prompt": "a minimalist stylized molecule of atmospheric oxygen gas with twin bonded spheres",
+      "kind": "object"
+    }
+  ]
 }

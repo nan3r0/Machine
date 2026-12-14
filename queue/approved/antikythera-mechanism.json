@@ -10,7 +10,48 @@
       "on_screen_text": "A deep sea discovery",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "water",
+          "particles": "bubbles",
+          "members": [
+            {
+              "id": "shipwreck",
+              "place": "in_water",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "diver",
+              "place": "in_water",
+              "count": 2,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "Thirty-five",
+              "camera": "wide",
+              "subject": "shipwreck",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "divers",
+              "camera": "follow",
+              "subject": "diver",
+              "motion": "drift",
+              "frame": "fact"
+            },
+            {
+              "cue": "seabed",
+              "camera": "detail",
+              "subject": "shipwreck",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         601,
@@ -22,7 +63,35 @@
       "on_screen_text": "Centuries beneath the sea",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "water",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "rock-lump",
+              "place": "in_water",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "crusted",
+              "camera": "detail",
+              "subject": "rock-lump",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "bronze",
+              "camera": "wide",
+              "subject": "rock-lump",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         603
@@ -33,7 +102,48 @@
       "on_screen_text": "A forgotten anomaly",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "historian",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "rock-lump",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "silence",
+              "camera": "wide",
+              "subject": "rock-lump",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "historian",
+              "camera": "detail",
+              "subject": "historian",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "suspect",
+              "camera": "detail",
+              "subject": "rock-lump",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         604
@@ -44,7 +154,42 @@
       "on_screen_text": "Looking deep inside",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "rock-lump",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "calcified",
+              "camera": "detail",
+              "subject": "rock-lump",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "scanning",
+              "camera": "detail",
+              "subject": "rock-lump",
+              "motion": "shake",
+              "frame": "fact"
+            },
+            {
+              "cue": "pierced",
+              "camera": "wide",
+              "subject": "rock-lump",
+              "motion": "crack",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         605
@@ -55,7 +200,41 @@
       "on_screen_text": "Thirty surviving gears",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "bronze-gear",
+              "place": "ground",
+              "count": 30,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "thirty",
+              "camera": "wide",
+              "subject": "bronze-gear",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "interlocking",
+              "camera": "detail",
+              "subject": "bronze-gear",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "30",
+          "counter_label": "surviving bronze gears",
+          "counter_cue": "thirty",
+          "grid_rows": 5,
+          "grid_cols": 7,
+          "grid_fill": 30
+        }
       },
       "source_fact_ids": [
         606
@@ -66,7 +245,42 @@
       "on_screen_text": "The oldest analogue computer",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "mechanism-dial",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "analogue",
+              "camera": "wide",
+              "subject": "mechanism-dial",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "heavens",
+              "camera": "detail",
+              "subject": "mechanism-dial",
+              "motion": "pulse",
+              "frame": "fact"
+            },
+            {
+              "cue": "dial",
+              "camera": "detail",
+              "subject": "mechanism-dial",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         607,
@@ -78,7 +292,42 @@
       "on_screen_text": "Rebuilt after two millennia",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "mechanism-frame",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "reconstruction",
+              "camera": "wide",
+              "subject": "mechanism-frame",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "assembled",
+              "camera": "detail",
+              "subject": "mechanism-frame",
+              "motion": "pulse",
+              "frame": "fact"
+            },
+            {
+              "cue": "started",
+              "camera": "pull_out",
+              "subject": "mechanism-frame",
+              "motion": "drift",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         609
@@ -101,5 +350,41 @@
     "tiktok"
   ],
   "publish_after": "2026-12-08",
-  "cast": []
+  "cast": [
+    {
+      "id": "diver",
+      "prompt": "antique deep sea diver in brass helmet and canvas suit underwater",
+      "kind": "character"
+    },
+    {
+      "id": "shipwreck",
+      "prompt": "decaying wooden ancient shipwreck hull resting on seafloor",
+      "kind": "object"
+    },
+    {
+      "id": "rock-lump",
+      "prompt": "calcified crusted lump of rock embedded with corroded metal fragments",
+      "kind": "object"
+    },
+    {
+      "id": "historian",
+      "prompt": "mid-century scholar examining artifacts through magnifying lens",
+      "kind": "character"
+    },
+    {
+      "id": "bronze-gear",
+      "prompt": "ancient toothed bronze gear wheel with triangular cogs",
+      "kind": "object"
+    },
+    {
+      "id": "mechanism-dial",
+      "prompt": "bronze astrological dial face etched with concentric rings and pointers",
+      "kind": "object"
+    },
+    {
+      "id": "mechanism-frame",
+      "prompt": "intricate wooden reconstruction frame housing complex bronze gearing",
+      "kind": "object"
+    }
+  ]
 }

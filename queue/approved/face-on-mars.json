@@ -10,7 +10,48 @@
       "on_screen_text": "A face in the Martian sand",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "cracked",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "orbiter",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "face-mesa",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "NASA",
+              "camera": "wide",
+              "subject": "orbiter",
+              "motion": "drift",
+              "frame": "fact"
+            },
+            {
+              "cue": "passing",
+              "camera": "wide",
+              "subject": "orbiter",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "human",
+              "camera": "detail",
+              "subject": "face-mesa",
+              "motion": "appear",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         1101
@@ -21,7 +62,41 @@
       "on_screen_text": "Two kilometers across",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "cracked",
+          "particles": "wind",
+          "members": [
+            {
+              "id": "scientist",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "face-mesa",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "Scientists",
+              "camera": "wide",
+              "subject": "scientist",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "shadows",
+              "camera": "detail",
+              "subject": "face-mesa",
+              "motion": "sway",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         1102,
@@ -33,7 +108,57 @@
       "on_screen_text": "The visage refused to fade",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "cracked",
+          "particles": "none",
+          "members": [
+            {
+              "id": "orbiter",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "sun-beam",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "face-mesa",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "Thirty-five",
+              "camera": "wide",
+              "subject": "orbiter",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "sun",
+              "camera": "detail",
+              "subject": "sun-beam",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "mouth",
+              "camera": "detail",
+              "subject": "face-mesa",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "35",
+          "counter_label": "orbits",
+          "counter_cue": "Thirty-five"
+        }
       },
       "source_fact_ids": [
         1104
@@ -44,7 +169,35 @@
       "on_screen_text": "Monument or cosmic trick?",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "cracked",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "ancient-monument",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "monument",
+              "camera": "wide",
+              "subject": "ancient-monument",
+              "motion": "rise",
+              "frame": "theory"
+            },
+            {
+              "cue": "hiding",
+              "camera": "detail",
+              "subject": "ancient-monument",
+              "motion": "still",
+              "frame": "theory"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         1105
@@ -55,7 +208,44 @@
       "on_screen_text": "Decades of questions linger",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "pixel-grid",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "orbiter",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "pictures",
+              "camera": "detail",
+              "subject": "pixel-grid",
+              "motion": "spread",
+              "frame": "fact"
+            },
+            {
+              "cue": "Drifted",
+              "camera": "wide",
+              "subject": "orbiter",
+              "motion": "drift",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "50",
+          "counter_label": "meters",
+          "counter_cue": "fifty"
+        }
       },
       "source_fact_ids": [
         1105,
@@ -67,7 +257,41 @@
       "on_screen_text": "Sharp cameras expose the truth",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "cracked",
+          "particles": "none",
+          "members": [
+            {
+              "id": "space-camera",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "natural-hill",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "cameras",
+              "camera": "detail",
+              "subject": "space-camera",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "hill",
+              "camera": "wide",
+              "subject": "natural-hill",
+              "motion": "crack",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         1106,
@@ -79,7 +303,35 @@
       "on_screen_text": "Pareidolia in the abyss",
       "visual": {
         "type": "story",
-        "data": {}
+        "data": {
+          "ground": "cracked",
+          "particles": "wind",
+          "members": [
+            {
+              "id": "face-mesa",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "illusion",
+              "camera": "wide",
+              "subject": "face-mesa",
+              "motion": "pulse",
+              "frame": "fact"
+            },
+            {
+              "cue": "stone",
+              "camera": "detail",
+              "subject": "face-mesa",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
       },
       "source_fact_ids": [
         1108
@@ -104,5 +356,46 @@
     "tiktok"
   ],
   "publish_after": "2026-12-09",
-  "cast": []
+  "cast": [
+    {
+      "id": "orbiter",
+      "prompt": "orbital space satellite with antenna dish and solar panels",
+      "kind": "object"
+    },
+    {
+      "id": "face-mesa",
+      "prompt": "raised rocky desert plateau resembling a humanoid face outline",
+      "kind": "object"
+    },
+    {
+      "id": "scientist",
+      "prompt": "researcher looking through an optical instrument in lab coat",
+      "kind": "character"
+    },
+    {
+      "id": "sun-beam",
+      "prompt": "diagonal beam of harsh light casting geometric shadows",
+      "kind": "object"
+    },
+    {
+      "id": "ancient-monument",
+      "prompt": "carved stone monolith with weathered ancient inscriptions",
+      "kind": "object"
+    },
+    {
+      "id": "pixel-grid",
+      "prompt": "coarse square pixel block pattern outline",
+      "kind": "object"
+    },
+    {
+      "id": "space-camera",
+      "prompt": "high resolution space probe optical camera lens",
+      "kind": "object"
+    },
+    {
+      "id": "natural-hill",
+      "prompt": "eroded natural rocky ridge with gullies and scree",
+      "kind": "object"
+    }
+  ]
 }
