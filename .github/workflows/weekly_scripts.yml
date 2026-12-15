@@ -242,11 +242,116 @@ jobs:
             out/paint/report.md
           retention-days: 3
 
+  # Keys every cast sprite of the batch, so an unusable one is flagged in the PR. It decodes untrusted
+  # images, so it holds no secret and no write access (threat model 4.12).
+  key-check:
+    needs: paint
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: weekly-scripts
+          path: ${{ runner.temp }}/artifact
+
+      - name: Copy the new scripts from the artifact
+        env:
+          RESPEC: ${{ inputs.respec }}
+        run: |
+          export LC_ALL=C
+          src="$RUNNER_TEMP/artifact/queue/approved"
+          if [ ! -d "$src" ]; then
+            echo "the artifact has no queue/approved folder"
+            exit 1
+          fi
+          mkdir -p queue/approved
+          # Respec mode: a script with no cast may gain one, and its visual data, and nothing else.
+          # shellcheck disable=SC2016  # $old and $new are jq variables, not shell ones
+          unspecced='($old | length) == 1 and ($new | length) == 1 and ($old[0].cast // []) == []
+            and ($old[0] | del(.cast) | del(.scenes[].visual.data))
+              == ($new[0] | del(.cast) | del(.scenes[].visual.data))'
+          copied=0
+          while IFS= read -r -d '' path; do
+            name="${path#"$src"/}"
+            if [ -L "$path" ] || [ ! -f "$path" ]; then
+              echo "not a regular file in the artifact: $name"
+              exit 1
+            fi
+            if [[ ! "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*\.json$ ]]; then
+              echo "unexpected file name in the artifact: $name"
+              exit 1
+            fi
+            if [ -e "queue/approved/$name" ]; then
+              if ! cmp -s "$path" "queue/approved/$name"; then
+                if [ "${RESPEC:-}" != true ] || ! jq -en --slurpfile old "queue/approved/$name" \
+                    --slurpfile new "$path" "$unspecced" > /dev/null; then
+                  echo "the artifact changes an approved script: $name"
+                  exit 1
+                fi
+                cp -- "$path" "queue/approved/$name"
+                copied=$((copied + 1))
+              fi
+            elif [ "${RESPEC:-}" = true ]; then
+              echo "a respec run adds no script: $name"
+              exit 1
+            else
+              cp -- "$path" "queue/approved/$name"
+              copied=$((copied + 1))
+            fi
+          done < <(find "$src" -mindepth 1 -print0)
+          if [ "$copied" -eq 0 ]; then
+            echo "no new or respecced scripts in the artifact"
+            exit 1
+          fi
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install light requirements
+        run: python -m pip install -q --require-hashes -r requirements-generate.txt
+
+      # The checkout is clean, so every untracked or modified script is one this run adds or respecs.
+      - name: Collect the new scripts
+        run: |
+          mkdir -p "$RUNNER_TEMP/new-scripts"
+          git ls-files --others --modified --exclude-standard -z -- queue/approved |
+            xargs -0 -r cp -t "$RUNNER_TEMP/new-scripts" --
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: weekly-images
+          path: ${{ runner.temp }}/images
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends ffmpeg
+
+      # The artifact holds no queue/images when nothing was painted; every sprite is then flagged.
+      - name: Key the sprites
+        run: |
+          mkdir -p "$RUNNER_TEMP/images/queue/images"
+          python -m pipeline.visuals.toon.preflight "$RUNNER_TEMP/new-scripts" "$RUNNER_TEMP/images/queue/images" out/keys/report.md
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: weekly-keys
+          path: out/keys/report.md
+          retention-days: 3
+
   # Has the write token and no other credential. It only commits the artifact's script files and
   # opens the PR; it never runs pipeline code.
   open-pr:
-    needs: [generate, validate, paint]
-    # Paint failing must not skip the PR, but a failed generate or validate must.
+    needs: [generate, validate, paint, key-check]
+    # Paint or the key check failing must not skip the PR, but a failed generate or validate must.
     if: ${{ !cancelled() && needs.generate.result == 'success' && needs.validate.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -320,6 +425,13 @@ jobs:
         with:
           name: weekly-images
           path: ${{ runner.temp }}/images
+
+      # A missing report (the key check failed before it uploaded) is fine: the PR opens without it.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: weekly-keys
+          path: ${{ runner.temp }}/keys
 
       # Only queue/images/<id>/<n>.jpg (n 1 to 99) or <id>/<cast id>.jpg for a script this PR adds, or
       # <id>/<cast id>.jpg for one it respecs (its paintings are tracked), comes across; any other path
@@ -402,6 +514,11 @@ jobs:
           report="$RUNNER_TEMP/images/out/paint/report.md"
           if [ -f "$report" ] && [ ! -L "$report" ]; then
             { printf '\n## Paintings\n\n'; cat -- "$report"; } >> "$body"
+          fi
+          # A one-file artifact keeps no folders, so the report sits at its root.
+          keys="$RUNNER_TEMP/keys/report.md"
+          if [ -f "$keys" ] && [ ! -L "$keys" ] && [ -s "$keys" ]; then
+            { printf '\n## Sprite keys\n\n'; cat -- "$keys"; } >> "$body"
           fi
           git switch -c "$branch"
           git add -- queue/approved queue/images
