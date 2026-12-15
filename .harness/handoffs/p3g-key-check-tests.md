@@ -8,7 +8,7 @@ done (shell tests run on Linux CI only; see Evidence)
 
 ## Ruling
 Approved. The request is right:
-- `test_key_check_uploads_its_report` pins the upload to the single file `out/keys/report.md`. `actions/upload-artifact` roots the artifact at the least common ancestor of the matched files, which for one file is its own folder, so the artifact holds just `report.md`.
+- `test_key_check_uploads_its_report` pins the upload to the single file `out/keys/report.md`. `actions/upload-artifact` roots the artifact at the least common ancestor of its search paths, which for one path matching one file is that file's folder, so the artifact holds just `report.md`.
 - `open-pr` downloads `weekly-keys` to `${{ runner.temp }}/keys`, so the file lands at `$RUNNER_TEMP/keys/report.md`. The task branch's open-pr step already reads that path.
 - The paint artifact keeps its folders only because it lists two paths (`queue/images` and `out/paint/report.md`), whose common ancestor is the workspace.
 - A job built to match the old helper would pass CI and never show "## Sprite keys" in a real PR, losing the owner's T2 flag.
@@ -30,7 +30,12 @@ none
 p3g-key-check: rebase or merge this change into `task/p3g-key-check`, delete its `CONTRACT_CHANGE.md`, and get a draft PR's CI green (the acceptance test was failing there only because of the old helper).
 
 ## Docs
-none (the path detail lives in the test's docstrings; no source-of-truth doc names the download path)
+- lessons.md (outside paths_allowed, apply at close-out), new entry:
+  - What happened: the p3g-contracts-render helper `keys_of()` pinned the downloaded key report at `keys/out/keys/report.md`, a path GitHub never produces.
+  - Why it happened (root cause, not symptom): `actions/upload-artifact` with one search path matching one file roots the artifact at that file's folder, so no folders survive the download. The paint artifact keeps folders only because it lists two paths.
+  - How it was caught: p3g-key-check read the action's source and raised CONTRACT_CHANGE.md.
+  - Rule going forward: when a contract pins a downloaded path, derive it from the upload's search paths; a single file lands at `<download dir>/<basename>`.
+- No other doc changes: a grep of all `*.md` for `out/keys`, `keys/report` and `weekly-keys` finds no doc that states the nested path (the p3g-contracts-render handoff names only the artifact).
 
 ## Evidence
 - `ruff check tests/test_weekly_keys.py`: all checks passed.
