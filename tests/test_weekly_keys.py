@@ -11,8 +11,9 @@ Layout the tests pin:
   out/keys/report.md` (one line in the workflow)
   and uploads `out/keys/report.md` as the artifact `weekly-keys`.
 - `open-pr` also needs key-check and still runs when it failed. It downloads `weekly-keys` to
-  `${{ runner.temp }}/keys` without failing when it is missing, and appends a non-empty regular-file
-  report under "## Sprite keys" after the paintings; it never runs pipeline code.
+  `${{ runner.temp }}/keys` (so the report is `keys/report.md`) without failing when it is missing,
+  and appends a non-empty regular-file report under "## Sprite keys" after the paintings;
+  it never runs pipeline code.
 
 The shell tests run open-pr's `run:` steps under bash in a scratch git repo (helpers in
 tests/test_weekly_hardening.py), so they need bash and git (Linux CI).
@@ -42,7 +43,8 @@ DOWNLOADS = {"weekly-scripts": "RT/artifact", "weekly-images": "RT/images"}
 
 
 def keys_of(tmp_path: Path) -> Path:
-    return tmp_path / "runner" / "keys" / "out" / "keys" / "report.md"
+    """The downloaded report: an artifact of one file keeps no folders, so it lands at keys/report.md."""
+    return tmp_path / "runner" / "keys" / "report.md"
 
 
 def plain(expression: object) -> str:
