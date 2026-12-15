@@ -4,7 +4,7 @@
 Key every cast sprite of a weekly batch in a job with no secret, and flag each failure in the scripts PR (owner T2).
 
 ## Status
-partial. Waiting on an Architect ruling in `CONTRACT_CHANGE.md`, then on CI. The open-pr shell tests skip on Windows and have not run. Not pushed.
+partial, awaiting CI. The Architect approved the contract change (PR #368, merged) and the request file is removed. The open-pr shell tests skip on Windows and run first on Linux CI from this branch's PR. Gate 2 and security review approved.
 
 ## What changed (and why)
 - `pipeline/visuals/toon/preflight.py`: `key_flags` and `main`. `dry_flags` stays a stub for p3g-wire, and `main` does not call it yet.
@@ -12,7 +12,7 @@ partial. Waiting on an Architect ruling in `CONTRACT_CHANGE.md`, then on CI. The
 - `CONTRACT_CHANGE.md`: `keys_of()` in `tests/test_weekly_keys.py` points where the report never lands.
 
 ## Decisions made
-- `open-pr` reads `$RUNNER_TEMP/keys/report.md`, the real location of a one-file artifact, not the path the locked helper uses. So `test_acceptance` will fail in CI until the helper is fixed.
+- `open-pr` reads `$RUNNER_TEMP/keys/report.md`, the real location of a one-file artifact, which the helper now also uses (fixed by the ruling in #368).
 - `main` returns 2 if either SCRIPTS_DIR or IMAGES_DIR is missing. The job creates the images folder first, because an artifact with no paintings has none, and every sprite should then read "not painted".
 - Flag reasons have their whitespace flattened so each flag stays on one report line.
 - The copy step in `key-check` carries the same `RESPEC` env as the other jobs; without it a respec run would fail there.
@@ -27,9 +27,8 @@ partial. Waiting on an Architect ruling in `CONTRACT_CHANGE.md`, then on CI. The
 - The real FFmpeg decode path has not run in this job; the preflight tests fake `decode` and `key`.
 
 ## Next step
-1. Architect: rule on `CONTRACT_CHANGE.md` on a `plan/p3g-key-check-tests` branch, merge it, then merge main into this branch.
-2. Open a draft PR and wait for green CI (the shell tests run there).
-3. Gate 2 and security review (a workflow changed).
+1. Open a draft PR and wait for green CI (the shell tests run there).
+2. Merge, then close-out.
 
 ## Docs
 Owed at close-out, all outside `paths_allowed`:
