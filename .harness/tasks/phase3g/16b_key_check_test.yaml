@@ -1,0 +1,21 @@
+id: p3g-key-check-tests
+title: Rule on the p3g-key-check contract change (report download path)
+depends_on: [p3g-contracts-render]
+role: architect
+notes: |
+  p3g-key-check raised a contract change: read it with
+  `git show task/p3g-key-check:CONTRACT_CHANGE.md`. It says keys_of() in tests/test_weekly_keys.py
+  puts the downloaded report under keys/out/keys/, but a one-file artifact keeps no folders, so the
+  real path is keys/report.md. Approve or reject it and record the ruling in the handoff. If
+  approved, change only what the ruling needs in that test file, and check the linked-report test
+  then tests something. No implementation.
+paths_allowed:
+  - tests/test_weekly_keys.py
+  - .harness/tasks/phase3g/16b_key_check_test.yaml
+tests: []
+acceptance: null
+context_files:
+  - tests/test_weekly_keys.py
+  - .harness/tasks/phase3g/16_key_check.yaml
+  - lessons.md
+max_turns: 15
