@@ -31,12 +31,14 @@ Gate 2 review and visual QA as configured, then CI from a PR. p3g-scene builds o
 ## Docs
 - Applied here: this handoff.
 - Owed at close-out (orchestrator): workflow.md wave 8 row for p3g-layout; CLAUDE.md Status (p3g-layout done); `.harness/status.yaml` done list.
+- Also owed: the PLAN.md section 6 and spec.md toon motion entries should say that colour stays accent in later segments after its cue, and that a character with a colour segment anywhere is refused.
 - lessons.md: none.
 
 ## Evidence
 - `tests/visuals/toon/test_layout.py` with `LOOM_TASK=p3g-layout` and the `tests` preload runner (stray site-packages `tests` package, lessons 2026-11-27): 51 passed, 0 skipped.
 - `pytest tests .harness/tests`, same runner and task: 2952 passed, 340 skipped (run before a type-annotation-only edit to `layout.py`; `test_layout.py` was rerun after it, 51 passed).
 - `ruff check pipeline/visuals/toon/layout.py`: clean.
-- `mypy --strict pipeline/visuals/toon/`: no issues.
+- `mypy --strict pipeline/`: no issues (46 files).
+- `bandit -q -r pipeline/visuals/toon/layout.py --severity-level high` (the Makefile's level): no findings.
 - `python tests/docs_check.py`: passed.
 - `pytest --cov` and `make check` were not run locally.
