@@ -313,7 +313,8 @@ def check_globe(scene: Scene, over: list[str], boxes: list[Box], where: str) -> 
     """In every frame of the locate span, the globe's box (its globe layer drawings live then, trimmed to
     the mask's window padded TOON_LINE_PX; the mask's first subpath covers the frame) meets no box of
     `boxes` live then ("the globe ... meets")."""
-    assert scene.locate is not None
+    if scene.locate is None:
+        raise ToonError(f"{where}: no locate to check the globe against")
     g0, g1 = scene.locate[1]
     layers = {c.TOON_OVER_LAYER["globe"], c.TOON_OVER_LAYER["globe_mask"]}
     mine = [e for e in over if _is_drawing(e) and _layer(e) in layers]
