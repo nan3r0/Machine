@@ -8,6 +8,9 @@ from pipeline.constants import (
     HEIGHT,
     SAFE_LEFT_PX,
     SAFE_RIGHT_PX,
+    TOON_CAP_BORD,
+    TOON_CAPTION_Y,
+    TOON_RGB,
     WIDTH,
 )
 from pipeline.schema import WordTiming
@@ -42,15 +45,15 @@ def _ass_time(seconds: float) -> str:
     return f"{hours}:{minutes:02d}:{rest // 100:02d}.{rest % 100:02d}"
 
 
-def _header() -> list[str]:
+def _header(text: str = WHITE, outline: str = BLACK, border: int = 6) -> list[str]:
     style_format = (
         "Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, "
         "Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding"
     )
     style = (
-        f"{STYLE_NAME},{CAPTION_FONT_NAME},{CAPTION_FONT_SIZE},{WHITE},{WHITE},{BLACK},{BLACK},"
-        f"1,0,0,0,100,100,0,0,1,6,0,5,{SAFE_LEFT_PX},{WIDTH - SAFE_RIGHT_PX},0,1"
+        f"{STYLE_NAME},{CAPTION_FONT_NAME},{CAPTION_FONT_SIZE},{text},{text},{outline},{BLACK},"
+        f"1,0,0,0,100,100,0,0,1,{border},0,5,{SAFE_LEFT_PX},{WIDTH - SAFE_RIGHT_PX},0,1"
     )
     return [
         "[Script Info]",
@@ -67,12 +70,12 @@ def _header() -> list[str]:
     ]
 
 
-def _line_text(words: list[str], current: int) -> str:
+def _line_text(words: list[str], current: int, pos_y: float, highlight: str) -> str:
     shown = [
-        f"{{\\1c{HIGHLIGHT}&}}{word}{{\\r}}" if i == current else word
+        f"{{\\1c{highlight}&}}{word}{{\\r}}" if i == current else word
         for i, word in enumerate(map(escape_ass_text, words))
     ]
-    return f"{{\\pos({POS_X:g},{POS_Y:g})}}" + " ".join(shown)
+    return f"{{\\pos({POS_X:g},{pos_y:g})}}" + " ".join(shown)
 
 
 def build_ass(timings: list[WordTiming], words_per_line: int = CAPTION_MAX_WORDS_PER_LINE) -> str:
@@ -98,26 +101,35 @@ def build_ass(timings: list[WordTiming], words_per_line: int = CAPTION_MAX_WORDS
 
     Raises ValueError if `timings` is empty or `words_per_line` is below 1.
     """
+    return _build(timings, words_per_line, _header(), POS_Y, HIGHLIGHT)
+
+
+def _build(timings: list[WordTiming], words_per_line: int, lines: list[str], pos_y: float,
+           highlight: str) -> str:
     if not timings:
         raise ValueError("timings must not be empty")
     if words_per_line < 1:
         raise ValueError("words_per_line must be at least 1")
-    lines = _header()
     for i, timing in enumerate(timings):
         first = i - i % words_per_line
         line_words = [t.word for t in timings[first:first + words_per_line]]
         # The caption stays up until the next word starts, so there is no flicker between words.
         end = max(timing.end, timings[i + 1].start) if i + 1 < len(timings) else timing.end
-        text = _line_text(line_words, i - first)
+        text = _line_text(line_words, i - first, pos_y, highlight)
         lines.append(f"Dialogue: 0,{_ass_time(timing.start)},{_ass_time(end)},{STYLE_NAME},,0,0,0,,{text}")
     return "\n".join(lines) + "\n"
 
 
+def _ass_colour(hex6: str) -> str:
+    return f"&H00{hex6[4:6]}{hex6[2:4]}{hex6[0:2]}"
+
+
 def build_toon_ass(timings: list[WordTiming], words_per_line: int = CAPTION_MAX_WORDS_PER_LINE) -> str:
-    """`build_ass` as plain toon captions (spike plain_captions, contract; p3g-compose-toon implements
-    it): every Dialogue has the same layer, times, style name and text, except that its `\\pos` y is
-    TOON_CAPTION_Y and its highlight is TOON_RGB["accent"]. The one style differs only in its colours
-    (primary and secondary TOON_RGB["text"], outline TOON_RGB["bg"], back BLACK), Outline
-    TOON_CAP_BORD and Shadow 0: plain outlined words, no box. Built directly, not by editing
-    build_ass's text. Raises ValueError as `build_ass` does."""
-    raise NotImplementedError("p3g-compose-toon")
+    """`build_ass` as plain toon captions (spike plain_captions): every Dialogue has the same layer,
+    times, style name and text, except that its `\\pos` y is TOON_CAPTION_Y and its highlight is
+    TOON_RGB["accent"]. The one style differs only in its colours (primary and secondary
+    TOON_RGB["text"], outline TOON_RGB["bg"], back BLACK), Outline TOON_CAP_BORD and Shadow 0: plain
+    outlined words, no box. Built directly, not by editing build_ass's text. Raises ValueError as
+    `build_ass` does."""
+    header = _header(_ass_colour(TOON_RGB["text"]), _ass_colour(TOON_RGB["bg"]), TOON_CAP_BORD)
+    return _build(timings, words_per_line, header, TOON_CAPTION_Y, _ass_colour(TOON_RGB["accent"]))
