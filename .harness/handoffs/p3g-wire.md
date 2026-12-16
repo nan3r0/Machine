@@ -14,11 +14,13 @@ partial, awaiting CI. The code is complete and the locked tests pass locally. Co
 ## Decisions made
 - `toon.render` reads the voice length with `compose._wav_seconds`, the helper `compose_toon` uses for its frame count, so the last window and the frame count come from one function and a bad wav raises ComposeError. It is private to compose.py, which is outside this task's paths; make it public there if Gate 2 prefers.
 
+- A dry-build reason has its whitespace collapsed before it is clipped, like a key flag's. The docstring only says prefix plus error text, clipped, but the report holds one line per flag and a ToonError may hold a newline.
+
 ## Tried and abandoned
 none
 
 ## Known risks
-- **Render time has not been measured.** No real toon render has run. p3g-compose-toon measured 80 ms a frame for the layer alone on the owner's machine (about 169 s for sample-65s before encoding, blob sprites), and COMPOSE_TIMEOUT_S 600 covers the frames and the encode together, on a slower runner. `scene.build` and `checks.check` run before that, inside the 45 minute job limit of render.yml and daily_publish.yml. The first render.yml run on a cast script should be timed (compose step especially) before go-live.
+- **Render time may exceed COMPOSE_TIMEOUT_S (600 s).** Measured on the owner's machine, sample-65s with dry timings and blob sprites: build 5.9 s, checks 8.6 s, and all 2119 layer frames 150.3 s (71 ms a frame), with no encoding. The 600 s budget covers the frames and the FFmpeg encode together. Projected frame time alone: 300 s on a runner 2x slower and 450 s at 3x; for a 90 s video (2700 frames, the QA maximum) about 190 s locally, 385 s at 2x and 575 s at 3x. So a long script on a slow runner is likely to end in ComposeError and exit 2, before counting the encode. The runner's speed, the encode and real sprites are not measured. Time the compose step of the first render.yml run on a cast script; if it is near 600 s, the Architect has to raise the constant (locked) or the layer has to get faster. Build and checks run before the budget starts and are small against the 45 minute job limit.
 - The dry build took roughly 10 to 15 s a script locally with blob sprites (test_acceptance: 25 s for both fixtures). The key-check job has a 15 minute limit; it has not run with the dry build on a runner or with painted sprites.
 - `dry_flags` catches ToonError only, as contracted. Any other exception from one script (a pydantic error from `ToonScene.model_validate`, a bug in a check) ends `main` with a traceback: the key-check job goes red and no report is written for the whole batch, key flags included.
 - From p3g-checks: two years spoken close together in one scene could get the same calendar box. That would now show up as a "rejected, dry build: calendar ..." flag, or as exit 2 at render time.
@@ -44,4 +46,6 @@ none
 - After, `LOOM_TASK=p3g-wire` with the `tests` preload shim (lessons 2026-11-27): test_wire.py, test_render_one_toon.py, test_render_one.py and test_preflight.py: 40 passed, 1 skipped (heavy, CI only).
 - Full light suite, same shim, `pytest tests .harness/tests`: 3005 passed, 287 skipped, 0 failed (before two docstring re-wraps; the four files above re-checked with the same code).
 - `ruff check` on the three files by path: clean. `mypy --strict pipeline/`: no issues in 46 files. `python tests/docs_check.py`: passed.
+- The key-check job installs only requirements-generate.txt, and preflight now imports more. Third-party top-level modules loaded by `import pipeline.visuals.toon.preflight`: numpy (with `_cython_3_1_4`, `cython_runtime`), pydantic, pydantic_core, annotated_types, typing_extensions, typing_inspection, yaml. All come from that lock file.
+- `tests/test_weekly_keys.py` checks the preflight command line and never runs the module on a cast script, so the dry build does not change its expected reports.
 - Heavy tests not run locally. `--cov`, bandit, semgrep and the rest of `make check` left to CI.
