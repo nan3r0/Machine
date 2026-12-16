@@ -449,4 +449,6 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3g-sprites-test | done (PR #366) | Architect ruling: the heavy decode test image is 540x660, inside the Flux size bounds |
 | p3g-sprites | done (PR #367) | `pipeline/visuals/toon/sprites.py`, wave 7; heavy decode tests green in CI |
 | p3g-key-check-tests | done (PR #368) | Architect ruling: the downloaded key report is `keys/report.md` |
-| p3g-key-check | done (PR #369) | `preflight.py` and the `key-check` job in weekly_scripts.yml; shell tests green in CI. Next: wave 8 p3g-layout and p3g-effects |
+| p3g-key-check | done (PR #369) | `preflight.py` and the `key-check` job in weekly_scripts.yml; shell tests green in CI |
+| p3g-effects | done (PR #371) | `pipeline/visuals/toon/effects.py`, wave 8; visual QA deferred to p3g-scene |
+| p3g-layout | done (PR #372) | `pipeline/visuals/toon/layout.py`, wave 8. Next: wave 9 p3g-scene |
