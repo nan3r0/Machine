@@ -4,8 +4,7 @@
 Implement `pipeline/visuals/toon/scene.py` to its docstrings (wave 9 of the toon port).
 
 ## Status
-partial: blocked on `CONTRACT_CHANGE.md`. The module is written; one locked golden plan
-(`golden/paint-demo.json`) still holds the removed slide trail in its camera framing.
+done locally, awaiting CI. The contract change was approved and the plan regenerated (p3g-scene-tests, PR #374); both golden tests pass with no code change. Gate 2 approved. Visual QA frame strip is still owed and moves to after p3g-compose-toon, when sprites can be drawn.
 
 ## What changed (and why)
 - `pipeline/visuals/toon/scene.py`: full port of the spike's Scene, cameras, text helpers and `build`, on
