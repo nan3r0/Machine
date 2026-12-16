@@ -135,7 +135,8 @@ def spans(members: list[Member], right: float = TOON_X_RANGE[1]) -> dict[str, tu
     elif len(members) == 2:
         order = sorted(members, key=lambda m: m.slides)
         weights = [m.count * m.sprite.w / m.sprite.h for m in order]
-        share = (X1 - X0) / sum(weights)
+        # both are on the same side of TOON_UPPER here, or they would be staggered
+        share = ((right if order[0].place in c.TOON_UPPER else X1) - X0) / sum(weights)
         for k, (m, wt) in enumerate(zip(order, weights, strict=True)):
             out[m.id] = (X0 + share * sum(weights[:k]), share * wt)
     else:
@@ -494,7 +495,7 @@ def _marks(
     marks += [(t, camera, by_id[subject]) for t, camera, subject in beats]
     if globe_span:
         g0, g1 = globe_span
-        resume = max((mk for mk in marks if mk[0] < g1), key=lambda mk: mk[0])
+        resume = [mk for mk in sorted(marks, key=lambda mk: mk[0]) if mk[0] < g1][-1]
         marks = [mk for mk in marks if not g0 <= mk[0] < g1] + [(g0, "globe", None)]
         if g1 < b:
             marks.append((g1, resume[1], resume[2]))

@@ -10,6 +10,15 @@ done locally. Not pushed, so no CI run yet. The task has no heavy tests.
 - `pipeline/visuals/toon/layout.py`: every stub body implemented, plus private helpers to keep functions short. Public signatures, dataclasses and docstrings are unchanged.
 - The contract's deltas are in: no slide trail, `fit` refuses a layout under `TOON_FILL_MIN`, and the motions tap, spin and colour.
 
+## Review round 2
+Fixed the two blocking findings of `.harness/reviews/p3g-layout-round1.md`, nothing else:
+1. `_marks` stable-sorts the marks by time before picking the globe resume mark, so of marks at one time the last resumes.
+2. The two-member side-by-side branch of `spans` ends at `right` for upper members. The spike ignored `right` here (a deliberate deviation from it); no locked test depends on that: the unit tests never pass `right` to `spans`, and the theory scenes in the two golden fixtures are a staggered pair (paint-demo) and a four-member scene (sample-65s).
+
+Regression tests owed to the Architect (`tests/visuals/toon/test_layout.py` is locked):
+- `shots_for([m], [(0.0, 'detail', 'm')], 0.0, 3.0, (1.0, 2.0))`: the shot at 2.0 is `detail` (was `wide`).
+- `spans([a, b], right=800)`: with both members in `sky` the right-most span ends at 800 (was 990); with both on `ground` it still ends at 990.
+
 ## Decisions made
 - colour persists: once a colour segment has started, later fact segments stay accent. A theory segment still shows ghost.
 - The character refusal fires on any colour segment of the member, including one that has not started, so a dry build fails as early as possible.
@@ -35,6 +44,8 @@ Gate 2 review and visual QA as configured, then CI from a PR. p3g-scene builds o
 - lessons.md: none.
 
 ## Evidence
+- Round 2: both findings reproduced before the fix and gone after it (throwaway `python -c` runs of the cases above). `pytest tests .harness/tests` with the `tests` shim: 2952 passed, 340 skipped. ruff and bandit on `layout.py` clean, `mypy --strict pipeline/` clean.
+- Round 1:
 - `tests/visuals/toon/test_layout.py` with `LOOM_TASK=p3g-layout` and the `tests` preload runner (stray site-packages `tests` package, lessons 2026-11-27): 51 passed, 0 skipped.
 - `pytest tests .harness/tests`, same runner and task: 2952 passed, 340 skipped (run before a type-annotation-only edit to `layout.py`; `test_layout.py` was rerun after it, 51 passed).
 - `ruff check pipeline/visuals/toon/layout.py`: clean.
