@@ -1,0 +1,25 @@
+id: p3g-scene-tests
+title: Rule on the p3g-scene contract change (paint-demo golden plan keeps the slide trail)
+depends_on: [p3g-contracts-render]
+role: architect
+notes: |
+  p3g-scene raised a contract change: read it with
+  `git show task/p3g-scene:CONTRACT_CHANGE.md`. It says golden/paint-demo.json was generated with
+  only the spike's `trail` patched out, while `trail_pts` still feeds subject boxes and `fits`, so
+  the plan frames cameras around the removed trail. Approve or reject it and record the ruling in
+  the handoff. If approved, regenerate the plan with the generator in the p3g-contracts-render
+  handoff (Evidence) plus `R.trail_pts = lambda *a: []`, and confirm sample-65s.json is unchanged.
+  The spike is already extracted in out/spike/. Do not commit the generator. Also run
+  test_golden.py against the task branch's scene.py (`git show task/p3g-scene:...`, throwaway,
+  restore it after). No implementation.
+paths_allowed:
+  - tests/fixtures/toon/golden/paint-demo.json
+  - .harness/tasks/phase3g/19b_scene_test.yaml
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3g-contracts-render.md
+  - .harness/tasks/phase3g/19_scene.yaml
+  - tests/visuals/toon/test_golden.py
+  - lessons.md
+max_turns: 25
