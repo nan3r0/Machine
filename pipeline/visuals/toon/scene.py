@@ -166,7 +166,11 @@ def statement(text: str, a: float, b: float) -> list[str]:
         text.upper(), a, b, (c.TOON_HEADLINE_SIZE, c.DIAGRAM_STATEMENT_MIN_PX),
         c.DIAGRAM_STATEMENT_LINES, diagram._STATEMENT_Y,
     )
-    if any("..." in e for e in evs):
+    joined = "\n".join(evs)
+    d3 = (ass_colour(c.DIAGRAM_TEXT_RGB), ass_colour(c.DIAGRAM_ACCENT_RGB))
+    if evs and not (all(rgb in joined for rgb in d3) and joined.count("\\bord0\\shad0") == len(evs)):
+        raise ToonError(f"headline colours or border changed upstream: {text}")
+    if "..." in joined:
         raise ToonError(f"headline cut: {text}")
     edge = f"\\3c{ass_colour(c.TOON_RGB['bg'])}\\bord{c.TOON_HEAD_BORD}\\shad0"
     evs = [

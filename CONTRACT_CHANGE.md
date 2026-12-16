@@ -34,3 +34,7 @@ R.trail_pts = lambda *a: []
 
 (`R.trail` calls `trail_pts`, so this also covers the drawing.) `sample-65s.json` should come out unchanged.
 No change to the test code or its tolerances is needed.
+
+After regenerating, please run `test_golden.py` with `LOOM_TASK=p3g-scene` against this branch, not only the
+generator's `test` mode on the spike. The control run shows that this port plus the trail equals the current
+plan; that the port equals the trail-free spike is inferred from it and has not been run.

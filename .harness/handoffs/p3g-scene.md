@@ -29,12 +29,11 @@ none
 ## Known risks
 - Visual QA frame strip of sample-65s and paint-demo was not produced. The sprite layer is
   p3g-compose-toon's, so only the ASS layers could be drawn today. It is still owed at the gate.
-- `statement` relies on diagram's event format (D3 colours, `\bord0\shad0`) for its recolouring and
-  outline. The spike asserted it; here test_scene.py's headline case covers the border only.
 
 ## Next step
 1. Architect: rule on `CONTRACT_CHANGE.md` and regenerate `golden/paint-demo.json`.
-2. Re-run `test_scene.py` and `test_golden.py` with `LOOM_TASK=p3g-scene`. No code change is expected.
+2. Re-run `test_scene.py` and `test_golden.py` with `LOOM_TASK=p3g-scene`. It should pass with no code
+   change, but that is inferred from the control run; the trail-free plan does not exist yet.
 3. Delete `CONTRACT_CHANGE.md` once ruled on, then Gate 2 and visual QA.
 
 ## Docs
@@ -51,5 +50,7 @@ none
   paint-demo, above). All of test_scene.py passes, including the previously unproven tap-knock case.
 - Same code with the spike's trail framing patched in memory, test_golden.py: 2 passed.
 - Full light suite (`tests` and `.harness/tests`, `LOOM_TASK=p3g-scene`): 2930 passed, 361 skipped, 1 failed
-  (the same golden case). Run before the last edits, which only wrap a line and type two values as float.
-- `ruff check .`: clean. `mypy --strict pipeline/`: no issues in 46 files. `python tests/docs_check.py`: passed.
+  (the same golden case). Run before the last edits to scene.py (a line wrap, two float types and the
+  headline format guard in `statement`).
+- After those edits: test_scene.py and test_golden.py again 29 passed, 1 failed (same case), `ruff check .`
+  clean, `mypy --strict pipeline/` no issues in 46 files. `python tests/docs_check.py`: passed.
