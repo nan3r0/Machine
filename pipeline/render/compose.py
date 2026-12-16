@@ -415,7 +415,9 @@ def _pipe_frames(args: list[str], frames: Iterator[bytes], log_path: Path) -> in
             proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=err)
         except OSError as exc:
             raise ComposeError(f"could not run ffmpeg: {exc}") from exc
-        assert proc.stdin is not None
+        if proc.stdin is None:
+            proc.kill()
+            raise ComposeError("ffmpeg started without a stdin pipe")
         # A write to a hung FFmpeg blocks, so the deadline checks below never run without this.
         watchdog = threading.Timer(constants.COMPOSE_TIMEOUT_S, proc.kill)
         watchdog.start()
@@ -423,12 +425,12 @@ def _pipe_frames(args: list[str], frames: Iterator[bytes], log_path: Path) -> in
             for frame in frames:
                 proc.stdin.write(frame)
                 if time.monotonic() > deadline:
-                    raise ComposeError(timed_out)
+                    raise ComposeError(f"{timed_out}\n{_log_tail(log_path)}")
             proc.stdin.close()
             return proc.wait(timeout=max(0.0, deadline - time.monotonic()))
         except subprocess.TimeoutExpired as exc:
             _stop(proc)
-            raise ComposeError(timed_out) from exc
+            raise ComposeError(f"{timed_out}\n{_log_tail(log_path)}") from exc
         except OSError as exc:
             _stop(proc)
             reason = timed_out if time.monotonic() > deadline else f"ffmpeg stopped reading frames: {exc}"
@@ -443,10 +445,10 @@ def _pipe_frames(args: list[str], frames: Iterator[bytes], log_path: Path) -> in
 def _stop(proc: subprocess.Popen[bytes]) -> None:
     proc.kill()
     proc.wait()
-    assert proc.stdin is not None
-    # Closing flushes what is still buffered into a pipe nobody reads now; the caller's error stands.
-    with contextlib.suppress(OSError):
-        proc.stdin.close()
+    if proc.stdin is not None:
+        # Closing flushes what is still buffered into a pipe nobody reads now; the caller's error stands.
+        with contextlib.suppress(OSError):
+            proc.stdin.close()
 
 
 def _log_tail(log_path: Path) -> str:

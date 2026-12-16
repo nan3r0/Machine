@@ -24,10 +24,17 @@ then Gate 2, the security review and visual QA. Stacked on `task/p3g-scene`, whi
 - `compose_toon` also starts a `threading.Timer` that kills FFmpeg at COMPOSE_TIMEOUT_S. The deadline
   check between frames cannot run while a write to a hung FFmpeg blocks.
 
+- `captions_ass` has its own small `_ass_colour`. `ass_kit.ass_colour` returns `&HBBGGRR&`, and the locked
+  caption tests need the `&H00BBGGRR` form.
+
 ## Tried and abandoned
 none
 
 ## Known risks
+- Render time: 40 full-size frames spread over the sample-65s dry build (blob sprites) took 80 ms each
+  for `draw_frame` plus `straight_bytes` on the owner's machine, about 169 s for its 2120 frames before
+  any encoding, against COMPOSE_TIMEOUT_S 600. CI runners are slower and the heavy test feeds a constant
+  frame, so green CI does not show a full render fits. p3g-wire's first real render should time this.
 - No FFmpeg has run this code. The aevalsrc quoting, the amix of a 24 kHz voice with the knock source,
   the loudness of the mix and the edge strip are proved only by the heavy tests in CI.
 - The watchdog's kill of a really hung FFmpeg has no test. `test_a_slow_layer_times_out` covers the
@@ -58,8 +65,10 @@ none
 ## Evidence
 - `LOOM_TASK=p3g-compose-toon`, preload runner (stray `tests` package, lessons 2026-11-27), the three
   locked files: 41 passed, 2 skipped (heavy, CI only).
-- Same runner, full light suite (`tests` and `.harness/tests`): 2942 passed, 350 skipped. Run before the
-  last docstring re-wrap in captions_ass.py.
+- Same runner, full light suite (`tests` and `.harness/tests`): 2942 passed, 350 skipped. Run before a
+  docstring re-wrap in captions_ass.py and the last compose.py edits (no asserts, log tail on timeouts).
+- After those edits, the three locked files plus test_captions_ass.py and test_captions_exact.py:
+  75 passed, 2 skipped (heavy).
 - `LOOM_TASK=p3g-scene`, test_golden.py: 1 passed, 1 failed (paint-demo scene 1 frame 139 cam), the known
   failure.
 - `ruff check` on the three files by path: clean. `mypy --strict pipeline/`: no issues in 46 files.
