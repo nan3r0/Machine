@@ -688,3 +688,11 @@ A strict `a < t and s < b` overlap made the previous scene's text boxes live in 
 ## 2026-12-13: an FFmpeg expression gate does not stop overflow
 
 `exp(-(t-ti)/D)*between(...)` is NaN long before the knock, because every factor is evaluated and inf times 0 is NaN. The heavy test only used early knocks. Rule: clamp the exponent (or branch with `if()`), and place timed effects late in at least one heavy case.
+
+## 2026-12-15: a locked test's inputs must satisfy the bounds of the helpers it reaches
+
+The heavy decode test fed `decode` a 420 px wide JPEG, but `flux_cf.image_size` rejects sides under `FLUX_IMAGE_SIDE_PX`, so no correct implementation could pass. Rule: when a heavy test skips the monkeypatch, check its input against every constant the wrapped helpers enforce.
+
+## 2026-12-15: a single-file artifact keeps no folders
+
+The key report helper pinned the download at `keys/out/keys/report.md`, a path GitHub never produces: `actions/upload-artifact` roots a one-file artifact at that file's folder, and the paint artifact keeps folders only because it lists two paths. A job written to the helper would have passed CI and never shown the flag in a real PR. Rule: derive a pinned download path from the upload's search paths; one file lands at `<download dir>/<basename>`.
