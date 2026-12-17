@@ -696,3 +696,7 @@ The heavy decode test fed `decode` a 420 px wide JPEG, but `flux_cf.image_size` 
 ## 2026-12-15: a single-file artifact keeps no folders
 
 The key report helper pinned the download at `keys/out/keys/report.md`, a path GitHub never produces: `actions/upload-artifact` roots a one-file artifact at that file's folder, and the paint artifact keeps folders only because it lists two paths. A job written to the helper would have passed CI and never shown the flag in a real PR. Rule: derive a pinned download path from the upload's search paths; one file lands at `<download dir>/<basename>`.
+
+## 2026-12-16: patching out a removed feature for a golden plan
+
+The paint-demo golden plan was generated from the spike with the slide trail's drawing (`trail`) patched out, but `trail_pts` still fed subject boxes and `fits`, so the plan framed cameras around an invisible trail and no correct port could pass. Rule: patch a removed feature at its data source and grep every reader before generating a locked plan.

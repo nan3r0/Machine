@@ -142,6 +142,9 @@ The repo is public, and `open-pr` pushes the `scripts/<date>` branch before you 
 
 ## 9. Give approved scripts a toon spec (respec)
 
+A `rejected, dry build: ...` line under "Sprite keys" in a scripts PR means the script's toon spec cannot be built or fails a render check. Respec that script.
+
+
 Approved scripts written before the toon port have no cast. Dispatching `weekly-scripts` with the `respec` input gives up to 4 of them a spec, in name order, and opens a `respec/<day>-<run id>` pull request for you to read. It spends the writer's quota and Flux like a normal run.
 
 1. Dispatch in a safe window: from Sunday 08:00 UTC until Tuesday 07:00 UTC, or from Thursday 08:00 UTC until Friday 07:00 UTC (the end is not included). The workflow refuses the other times, because the writer's quota day is the Pacific date. Section 5 step 4 keeps the writer's other days free of hand runs.

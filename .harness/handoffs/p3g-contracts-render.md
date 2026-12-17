@@ -141,6 +141,7 @@ Orchestrator: Gate 2 on this branch (contracts, locked tests, YAMLs 14 to 22, go
 ## Evidence
 - Session 11, seed: the spike's `build` passes `seed=i` from `enumerate` (0-based), as production's contract. Spike ENUMS["ground"] order equals TOON_GROUNDS. Neither fixture uses tap, spin or colour.
 - Session 11, golden plans: generated with the script below as `tests/visuals/toon/_golden_gen.py` (deleted, never committed), `PYTHONPATH="out/spike;." python tests/visuals/toon/_golden_gen.py write`. Proof, `LOOM_TASK=p3g-scene` and argument `test`: 2 passed. Mutations, each alone: seed i+1 fails both, HEAD_GAP 0 fails both (home cy 15 px off), the trail kept fails paint-demo (a u6 event at frame 88); box-only cuts pass (see Known risks). With the stubs: `pytest tests .harness/tests` (preload runner): 2807 passed, 483 skipped. `ruff check` on test_golden.py and scene.py: clean. `mypy --strict pipeline/visuals/toon/`: no issues. `python tests/docs_check.py`: passed.
+- When regenerating, add `R.trail_pts = R.trail_pts if MUTATE == "trail" else (lambda *a: [])` after the `R.trail` patch (p3g-scene-tests).
 - The generator (needs `out/spike/` from `git archive archive/p3d-toon spike/toon`; argument `write`, `test`, `test <seed shift>`, `headgap0`, `nobands` or `trail`):
 
 ```python
