@@ -700,3 +700,7 @@ The key report helper pinned the download at `keys/out/keys/report.md`, a path G
 ## 2026-12-16: patching out a removed feature for a golden plan
 
 The paint-demo golden plan was generated from the spike with the slide trail's drawing (`trail`) patched out, but `trail_pts` still fed subject boxes and `fits`, so the plan framed cameras around an invisible trail and no correct port could pass. Rule: patch a removed feature at its data source and grep every reader before generating a locked plan.
+
+## 2026-12-17: render checks measured geometry, never meaning
+
+The first toon video passed every check and QA, yet showed a boat while the narration said "a lump of rock", missed the calendar for a year spelled in words and lined up all of a scene's props at once. Every note came from the owner watching it. Rule: a generated video needs a step that looks at rendered frames next to the narration before a human sees it, and a new look or direction is prototyped as a short preview for the owner before it is ported.

@@ -26,13 +26,18 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-15, 57th session, replaces all earlier State blocks)
+## State (2026-12-17, 58th session, paused by the owner, replaces all earlier State blocks)
 - Phases 1 and 2 closed. Phase 3 open. The owner will not go live until they have watched videos and are satisfied. The first toon video is gate M3 (roadmap page: https://claude.ai/artifact/NsQ87HCeD2skcvR7zbXxfp).
 - p3g-contracts-render closed (PR #363). Respec PR #360 merged: queued scripts have casts and painted sprites. weekly-scripts is enabled. The writer length re-test has not run.
 - Wave 7 merged 2026-12-15: p3g-globe (#365), p3g-sprites (#367, test fix #366), p3g-key-check (#369, test fix #368). Close-out docs are in the docs/closeout-wave7 PR.
 - Wave 8 merged 2026-12-16: p3g-effects (#371), p3g-layout (#372). Close-out docs are on docs/closeout-wave8.
 - Waves 9 to 11 merged 2026-12-17 (#374 to #378). Close-out docs are on docs/closeout-wave11.
-- **Next: the first toon render** of clever-hans (render.yml run 49942556540, dispatched 2026-12-17). Time the compose step; on a timeout, run p3g-speed. Then visual QA (owed by effects, scene, compose-toon, wire) and the owner watches the mp4 (M3). p3g-cso owes the new decode and FFmpeg surface.
+- **Paused 2026-12-17.** The toon port renders end to end (antikythera, runs 49956819666 and 50062449361), but the owner does not like the output: all of a scene's props show at once in a row, nothing follows the narration sentence by sentence, meaningless horizon line, random shake and pulse. Do not polish antikythera by hand. PR #381 (script edits) is open and was advised against merging.
+- **New direction (owner agreed):** 1. owner picks one look; 2. build about 10 polished reusable shots, one subject per shot, a new shot per sentence; 3. a director step maps each sentence to a shot; 4. a critic step reads rendered frames next to the narration (try Gemini free tier vision, check the daily limit early), redoes failures and blocks publishing; 5. blind test on an untouched script, then go-live. The owner does not want to review every video (target: a 1 minute yes/no).
+- **Where we stopped:** step 1. Owner was shown vintage, cartoon and cinematic and said "I like 2 and 3" (2 = cartoon: deep blue, bright gold, hard shadows; 3 = cinematic: near black, glowing bronze, dust). Next: settle one look or a mix of 2 and 3, show it, then plan steps 2 to 5.
+- Liked in the preview: bronze gears, rock closing over the gears then an x-ray sweep, camera sinking with the diver, coral and fish on the seabed. Open notes: full-body diver, a ship that looks rich (statues, amphorae), sprites and backgrounds must share one colour style.
+- Local previews (not in git): `out/style-test/`, `out/antikythera-preview/`, throwaway code and keyed sprites in `out/preview-code/`. The owner approved local FFmpeg for these previews and the sprite key check.
+- Other findings: 10 of 28 queued sprites fail the key check or are missing (the painter puts green on subjects); the key check runs only on new batches.
 - Watchers get killed when memory is low (they do not mean the task failed): check the worktree with git log and the handoff, and do not restart one unasked. Free memory was 1.4 to 5 GB this session.
 - Review notes not chased are in `.harness/backlog.md` (globe, sprites, key-check). The CSO refresh owes: the key-check job decodes untrusted JPEGs with no secret, and the key report has no PR body cap (P3c-2).
 - Tests of a task skip on main until its id is in `.harness/status.yaml`; close-out adds it.
