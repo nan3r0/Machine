@@ -4,7 +4,7 @@
 Wave 11 of the toon port: `render_one` renders a script with a cast through `toon.render`, and Workflow A's key check also dry-builds each script whose sprites all key.
 
 ## Status
-partial, awaiting CI. The code is complete and the locked tests pass locally. Committed, not pushed. The branch is stacked on task/p3g-scene, task/p3g-checks and task/p3g-compose-toon, none of them merged. Gate 2, the security review and visual QA of a real toon render are still to do.
+done locally, awaiting CI. Dependencies merged and the branch rebased on main. Gate 2 and security review approved. Visual QA and timing of a real render.yml run on a cast script are still owed.
 
 ## What changed (and why)
 - `pipeline/visuals/toon/__init__.py`: `load_sprites`, `dry_timings`, `windows` and `render`, to their locked docstrings.
