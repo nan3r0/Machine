@@ -145,6 +145,12 @@ task as its acceptance):
   (dispatch only, key in one step). Beat split plus a director dry run on clever-hans, printing the
   plan; a second step sends the wave's frames to the checker model as a critic probe. The owner
   dispatches it. Security review (workflow file).
+- `p3h-spike-puppet` (owner approved 2026-12-17, run as a throwaway local spike by the orchestrator,
+  code in `out/puppet-spike/`, not in git): a code-drawn stickman puppet (white head with 3 expressions,
+  line limbs, joints) on a Flux painted stage with a 2.5D camera (push-in, pull-back, one prop reveal),
+  numpy and FFmpeg, 10 s. Method borrowed from doorlessai/stickman-video-director (MIT; ideas only,
+  no files copied). Owner decides at G1 whether it becomes an 11th shot (`act`). The palette is now open
+  (owner is flexible; blue and gold was the preview choice, not a rule).
 - Architect, same wave: read the rate-limits and vision pages, fill the quota table.
 Gate G1 (owner): watch the three shots, read the director plan and critic answer, settle the shot list,
 answer the open questions.
