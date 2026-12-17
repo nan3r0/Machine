@@ -1,13 +1,12 @@
-"""Workflow A's key check: key every cast sprite of a batch and report the failures for the scripts
-PR (task p3g-key-check; owner T2 2026-12-08: a sprite that fails its key check rejects its script,
-flagged in the PR, with no glyph fallback).
+"""Workflow A's key check and dry build: key every cast sprite of a batch, dry-build each script whose
+sprites all key, and report the failures for the scripts PR (owner T2 2026-12-08: a sprite that fails
+its key check rejects its script, flagged in the PR, with no glyph fallback).
 
 Usage: python -m pipeline.visuals.toon.preflight SCRIPTS_DIR IMAGES_DIR REPORT_MD
 
 It runs in the `key-check` job of weekly_scripts.yml, which holds no secret (threat model 4.12), after
-paint. p3g-wire later adds the dry build to this module, so that job is its only home. Sprites are
-decoded and keyed through the `sprites` module (`sprites.decode`, `sprites.key`), never imported by
-name, so tests can replace them.
+paint. Every step is called through its module (`sprites.decode`, `scene.build`), never imported by
+name, so tests can replace it.
 """
 
 import sys
@@ -15,8 +14,10 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from pipeline import constants as c
+from pipeline.render import captions_ass
 from pipeline.schema import Flag, Script
-from pipeline.visuals.toon import sprites
+from pipeline.visuals import toon
+from pipeline.visuals.toon import checks, scene, sprites
 from pipeline.visuals.toon.types import ToonError
 
 
@@ -32,9 +33,7 @@ def key_flags(scripts: Sequence[Script], images_dir: Path) -> list[Flag]:
         for member in script.cast:
             problem = _problem(images_dir / script.id / f"{member.id}.jpg")
             if problem:
-                # flattened because the report holds one line per flag
-                reason = " ".join(f"rejected, sprite {member.id}: {problem}".split())
-                flags.append(Flag(script_id=script.id, scene=None, reason=reason[: c.REASON_MAX_CHARS]))
+                flags.append(_flag(script, f"rejected, sprite {member.id}: {problem}"))
     return flags
 
 
@@ -50,21 +49,38 @@ def _problem(jpeg: Path) -> str:
 
 
 def dry_flags(scripts: Sequence[Script], images_dir: Path) -> list[Flag]:
-    """The dry build (contract; p3g-wire implements it and adds it to `main`): for each script with a
-    cast, scripts in order, `toon.load_sprites(script, images_dir/<script id>)`, `toon.dry_timings`,
-    `scene.build` over `toon.windows` ending at the dry voice length, `captions_ass.build_toon_ass` of
-    the dry timings and `checks.check`, every step called through its module. A ToonError from any
-    step gives one Flag (scene None) with the reason "rejected, dry build: " + its text, clipped to
-    REASON_MAX_CHARS, and the next script goes on. A script without a cast gives no flag. Once wired,
-    `main` calls it on the scripts that got no key flag and writes its flags after the key flags."""
-    raise NotImplementedError("p3g-wire")
+    """The dry build: for each script with a cast, scripts in order,
+    `toon.load_sprites(script, images_dir/<script id>)`, `toon.dry_timings`, `scene.build` over
+    `toon.windows` ending at the dry voice length, `captions_ass.build_toon_ass` of the dry timings and
+    `checks.check`, every step called through its module. A ToonError from any step gives one Flag
+    (scene None) with the reason "rejected, dry build: " + its text, clipped to REASON_MAX_CHARS, and
+    the next script goes on. A script without a cast gives no flag. `main` calls it on the scripts
+    that got no key flag and writes its flags after the key flags."""
+    flags = []
+    for script in scripts:
+        if not script.cast:
+            continue
+        try:
+            cast_sprites = toon.load_sprites(script, images_dir / script.id)
+            timings, voice_s = toon.dry_timings(script)
+            build = scene.build(script, timings, toon.windows(script, timings, voice_s), cast_sprites)
+            checks.check(build, captions_ass.build_toon_ass(timings))
+        except ToonError as error:
+            flags.append(_flag(script, f"rejected, dry build: {error}"))
+    return flags
+
+
+def _flag(script: Script, reason: str) -> Flag:
+    # flattened because the report holds one line per flag
+    return Flag(script_id=script.id, scene=None, reason=" ".join(reason.split())[: c.REASON_MAX_CHARS])
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI: key the sprites of every *.json script in SCRIPTS_DIR and write REPORT_MD, one markdown
-    line "- <script id>: <reason>" per flag (also printed to stdout); an empty file when every sprite
-    keys. Returns 0 when it ran (flags or not) and 2 for a wrong argument count, a missing folder or a
-    script that does not parse, with the error on stderr."""
+    """CLI: key the sprites of every *.json script in SCRIPTS_DIR, dry-build the scripts with no key
+    flag and write REPORT_MD, one markdown line "- <script id>: <reason>" per flag (also printed to
+    stdout); an empty file when nothing is flagged. Returns 0 when it ran (flags or not) and 2 for a
+    wrong argument count, a missing folder or a script that does not parse, with the error on
+    stderr."""
     args = sys.argv[1:] if argv is None else argv
     if len(args) != 3:
         usage = "usage: python -m pipeline.visuals.toon.preflight SCRIPTS_DIR IMAGES_DIR REPORT_MD"
@@ -83,7 +99,10 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as error:
         print(f"cannot read scripts: {error}", file=sys.stderr)
         return 2
-    text = "".join(f"- {flag.script_id}: {flag.reason}\n" for flag in key_flags(scripts, images_dir))
+    flags = key_flags(scripts, images_dir)
+    unkeyed = {flag.script_id for flag in flags}
+    flags += dry_flags([s for s in scripts if s.id not in unkeyed], images_dir)
+    text = "".join(f"- {flag.script_id}: {flag.reason}\n" for flag in flags)
     print(text, end="")
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(text, encoding="utf-8")
