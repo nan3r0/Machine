@@ -173,19 +173,13 @@ Architect unlocks them).
 - Tints and the setting are fixed per video, chosen by the director from fixed lists.
 - No new dependency: the `mix.py` look is ported to numpy (Pillow is not in spec.md section 7).
 
-## Open questions for the owner
-1. Critic in Workflow A (recommended: keyless publish, fail leaves the script out of the PR) or in
-   Workflow B (key in the render job, a fail empties that day)?
-2. Director model: the writer model has no headroom. Use a third free model, or share the checker
-   model if the wave 1 read shows its limit fits both? The critic then differs from the director only
-   if the director gets its own model.
-3. Blind test script: a fresh one from the next weekly-scripts run after p3h-writer-slim (recommended,
-   truly held out) or face-on-mars (never previewed, but it informed the shot list)?
-4. Is `detail` worth a slot, or should it be cut to 9 shots? Is anything missing for 3 to 4 new
-   topics a week?
-5. The 10 failing sprites: repaint with a stricter prompt (plain background, no green on the subject)
-   in a respec dispatch, or accept recolour plus a key-check flag?
-6. Pillow: approve it to port `mix.py` faster, or keep numpy only (my default)?
+## Owner answers (2026-12-17, all recommendations accepted)
+1. Critic runs in Workflow A (keyless publish; a fail leaves the script out of the PR).
+2. Director gets its own free model if wave 1 shows the limits fit; otherwise it shares the checker model.
+3. Blind test uses a fresh script from the first weekly-scripts run after p3h-writer-slim.
+4. `detail` stays as shot 10.
+5. The 10 failing sprites are repainted with a stricter prompt (plain background, no green on the subject) in a respec dispatch.
+6. Pillow is not approved; the look is ported to numpy.
 
 ## Tried and abandoned
 - Checking "named subject appears when spoken" in code: cast ids do not match narration words reliably.
