@@ -86,7 +86,7 @@
               "cue": "bronze",
               "camera": "wide",
               "subject": "rock-lump",
-              "motion": "pulse",
+              "motion": "still",
               "frame": "fact"
             }
           ],
@@ -184,7 +184,7 @@
               "cue": "pierced",
               "camera": "wide",
               "subject": "rock-lump",
-              "motion": "crack",
+              "motion": "still",
               "frame": "fact"
             }
           ],
