@@ -6,7 +6,7 @@
   "hook": "Thirty-five bronze gears. Inside a lump of rock.",
   "scenes": [
     {
-      "narration": "In nineteen oh one, divers searched sunken wreckage off the Greek island of Antikythera. The ship had rested on the seabed since sixty BC.",
+      "narration": "In 1901, divers searched sunken wreckage off the Greek island of Antikythera. The ship had rested on the seabed since sixty BC.",
       "on_screen_text": "A deep sea discovery",
       "visual": {
         "type": "story",
@@ -25,13 +25,19 @@
               "place": "in_water",
               "count": 2,
               "accent": false
+            },
+            {
+              "id": "rock-lump",
+              "place": "in_water",
+              "count": 1,
+              "accent": true
             }
           ],
           "beats": [
             {
-              "cue": "Thirty-five",
-              "camera": "wide",
-              "subject": "shipwreck",
+              "cue": "lump",
+              "camera": "detail",
+              "subject": "rock-lump",
               "motion": "still",
               "frame": "fact"
             },
@@ -50,7 +56,11 @@
               "frame": "fact"
             }
           ],
-          "counter_kind": "none"
+          "counter_kind": "none",
+          "locate": {
+            "place": "Greece",
+            "cue": "Antikythera"
+          }
         }
       },
       "source_fact_ids": [
@@ -98,7 +108,7 @@
       ]
     },
     {
-      "narration": "Decades passed in silence. Then, in nineteen fifty one, science historian Derek de Solla Price began to suspect it was not a simple relic.",
+      "narration": "Decades passed in silence. Then, in 1951, science historian Derek de Solla Price began to suspect it was not a simple relic.",
       "on_screen_text": "A forgotten anomaly",
       "visual": {
         "type": "story",
@@ -138,7 +148,7 @@
               "cue": "suspect",
               "camera": "detail",
               "subject": "rock-lump",
-              "motion": "pulse",
+              "motion": "still",
               "frame": "fact"
             }
           ],
@@ -177,7 +187,7 @@
               "cue": "scanning",
               "camera": "detail",
               "subject": "rock-lump",
-              "motion": "shake",
+              "motion": "still",
               "frame": "fact"
             },
             {
@@ -223,7 +233,7 @@
               "cue": "interlocking",
               "camera": "detail",
               "subject": "bronze-gear",
-              "motion": "pulse",
+              "motion": "still",
               "frame": "fact"
             }
           ],
@@ -268,7 +278,7 @@
               "cue": "heavens",
               "camera": "detail",
               "subject": "mechanism-dial",
-              "motion": "pulse",
+              "motion": "still",
               "frame": "fact"
             },
             {
