@@ -1,0 +1,212 @@
+# Handoff: p3h-plan (Architect, Phase 3h plan: shot library, director, critic)
+
+## Goal
+Replace the writer-designed toon scenes (`ToonScene`: members, beats, ground, particles) with a fixed
+library of about 10 code-built shots in the chosen look. A director step maps each narration beat to
+one shot plus typed params; a critic step reads rendered frames next to the narration, allows one redo,
+then fails closed. Done when a blind test on a held-out script gets the owner's yes in about a minute.
+This is a plan only: no code, no tests, no task YAMLs yet. Task YAMLs follow the owner's answers.
+
+## Status
+Draft for the owner. Branch `plan/p3h-shots`.
+
+## What changed
+Only this file: the owner asked for a plan before any task, contract or test.
+
+## Proposed shot library (10)
+Derived from the 8 queued scripts. Each shot is one subject and one idea, has its own entrance and a
+slow camera push, and draws in the fixed look. Sprites come from the script's `cast` only.
+
+| # | Shot | Params | Why (beats in the queue) |
+|---|---|---|---|
+| 1 | `hero` | subject, mark (none, question, check, cross) | Every script opens on one subject (horse, cabinet, glacier) and has one "So was this...?" beat (6 of 8); the question and verdict marks cover the suspense and the closing verdict without two extra shots |
+| 2 | `locate` | place (a name in `assets/geo/world.json`) | Greece, Antarctica, Crete, Parkes, the southern Pacific; reuses `globe.py` |
+| 3 | `timeline` | start, end (optional), as written in the beat | Most scripts carry a year beat (1901, 1911, 1951, 1976, 1904, 1952, 1770, 2005, 2015) and spans (60 BC to 1901, 2001 to 2007, 1998 to 2015, "eight years"); reuses `effects.Calendar` |
+| 4 | `many` | subject, count, number (optional) | 35 gears, 46 perytons, eleven taps, 84 years of crowds, the commission, hundreds of tablets; one shot for "a number of things" and "a crowd" |
+| 5 | `xray` | shell, inner | Rock over gears (owner liked it), cabinet over the hidden operator, ice over brine |
+| 6 | `crack` | subject, inner (optional) | Iceberg breaking (the Bloop), rock opening, "the code shattered"; reuses `sprites.crack_split` |
+| 7 | `versus` | left, right, struck (none, left, right) | Myth against answer: algae against iron, monument against hill, alien beacon against microwave, thinking against body language |
+| 8 | `cause` | cause, effect | Oxygen to rust, door opened early to peryton, posture shift to stop tapping, magnet to lever |
+| 9 | `travel` | subject, direction (down, up, left, right) | Camera sinking with the diver (owner liked it), brine rising, following the sound south, the orbiter passing over |
+| 10 | `detail` | subject, focus (centre, top, bottom, left, right) | Rear dial, "the eyes and mouth remained", the magnet at a piece's base, "fifty meters per pixel" |
+
+Left out on purpose: a text-only title card (captions already carry the words), ground lines, weather
+particles, shake and pulse (the owner disliked them), the knock sound and tap motion.
+
+## Beats: how narration becomes shots
+- A beat is one sentence of `narration_text()`, split by code before the director runs, with the same
+  sentence-end rule as p3e-pauses (`voice/kokoro.py` sentence ends), so pauses, timings and shots agree.
+  Ellipses and decimals ("2.5 GHz", "reconstruction... of") are not ends.
+- A sentence shorter than `BEAT_MIN_S` (dry timing) joins the next one ("They were wrong.", "Ship
+  engines. Whales."). The director never sees a beat under the minimum.
+- The hook is beat 0. The loop line is not given to the director: code gives it the hook's shot, so
+  the last frame flows into the first and the loop is seamless.
+- Shots cut on the first word of their beat (from word timings). No transitions beyond each shot's
+  entrance.
+
+## Data model (Architect contract, `pipeline/schema.py`)
+- `Shot`: a discriminated union on `kind`, one strict model per row of the table above. Subject fields
+  are `CastId`; marks, directions and focus are Literals; `number`, `start` and `end` are short strings.
+- `ShotPlan`: `setting` (one base tint for the video from `LOOK_SETTINGS`, sea, ice, space, land, so
+  the base is retinted per subject with the same value range), `tints` (cast id to a `LOOK_TINTS`
+  name, fixed for the whole video so a subject keeps its colour), `beats: list[Shot]` (one per beat,
+  in order).
+- `Script.shots: ShotPlan | None = None`. Older files still parse. A script with `shots` is rendered by
+  the new path; `visual.data` of its scenes is ignored and the writer stops filling it (p3h-writer-slim).
+- Model checks (one script alone): every subject is a cast id, every cast id in `tints`, no kind twice
+  in a row. Caller checks (validate): beat count matches the beat split, numbers in `number`, `start`
+  and `end` appear in their beat (reuse `validate.spell_numbers`), lengths capped, text ASS-escaped.
+- The rule "every named subject appears when spoken" is the critic's question, not code: matching
+  cast ids to narration words ("polar-explorer" against "explorers") would be brittle.
+
+## Reused toon modules
+- Reuse as is: `types` (Cam, ease, blend, ToonError), `sprites` (decode, key, crop, mip and shadow
+  chains, draw, crack_split, load), `globe` (find, paths), `effects` primitives (poly, smooth, stroke,
+  shape, outline, circle_pts, frame_spans) and `Calendar`, `layer.affine` and `straight_bytes`,
+  `scene.word_ranges`, `norm`, `text_of`, `text_rects`, `checks.caption_rects`, `toon.load_sprites`,
+  `toon.dry_timings`, `preflight.key_flags`, `captions_ass.build_toon_ass`, `compose.compose_toon`.
+- New: `visuals/shots/look.py` (base gradient, grain, sprite recolour, hard shadow, glow, vignette,
+  dust: the `mix.py` look in numpy), one function per shot, `visuals/shots/__init__.py` (render and
+  `frames_at` for the critic), `script/director.py`, `visuals/critic.py`.
+- Sprite recolour (from `mix.py paint()`): keep only the keyed silhouette and line art, refill with the
+  subject's two-stop tint. This makes every sprite share the look and hides green painted on subjects;
+  it does not mend holes the key cut, so the 10 failing sprites still need a repaint (open question 5).
+- Retire only after the blind test passes (p3h-retire): `layout.py`, `scene.Scene`, `build`, `cameras`,
+  `checks` rules tied to members and ground, `effects` ground and particles, `ToonScene` and its
+  validate rules, `layer.draw_frame`.
+
+## Director
+- Runs in Workflow A after `validate`, one Gemini request per script, JSON schema output. Input: the
+  beats (index and text), the cast (id, kind, a short prompt), the shot catalogue with each param's
+  meaning, the settings and tints. Output: a `ShotPlan`.
+- Code validates (schema, then the caller checks above). A failure gets one retry carrying the first
+  rejection's reason (the p3g-writer-retry pattern). A second failure or a `GeminiError` leaves the
+  script out of the batch with a `Flag`, like any other drop.
+- Model: not the writer model (see quota). `DIRECTOR_MODEL` is set after the wave 1 quota read.
+
+## Critic
+- Frames: rendered keyless with `toon.dry_timings` (no Kokoro), one frame per beat at
+  `CRITIC_FRAME_AT` of the beat (after the entrance, not at the cut), downscaled to `CRITIC_FRAME_W`.
+- One request per video: all frames plus each beat's text, on `CRITIC_MODEL` (the checker model, the
+  owner's choice). Asks per beat: is the beat's subject on screen, does the frame show the beat's idea,
+  is anything cut off or covered. Output: per beat pass or fail and a reason capped at `REASON_MAX_CHARS`.
+- A fail sends the failing beats and reasons to the director once; the new plan is re-rendered and
+  judged again. A second fail, a malformed answer, a missing beat or a `GeminiError` leaves the script
+  out and flagged (fails closed). Verdict lines go in the PR body under "## Shots", inside the
+  `PR_BODY_MAX_CHARS` cap.
+- Where it runs (open question 1; my recommendation): in Workflow A, so "blocks publish" means "never
+  reaches `queue/approved/`". Workflow B stays keyless and calls no API, and a fail costs nothing on
+  the day, since scripts are due 3 days after their run. The other option, a critic in Workflow B, puts
+  the key in the render job and turns a fail into an empty publish day.
+- Jobs: `direct` (key) -> `frames` (no key, decodes sprites, renders) -> `critic` (key, sends frame
+  bytes it never decodes; on a fail calls the director redo) -> `frames` again -> `critic` again ->
+  `open-pr`. The redo jobs run only for scripts that failed.
+
+## Quota (per Workflow A run, 4 scripts, worst case: one retry each, the client retry doubles HTTP)
+| Model | Today | Added | Limit |
+|---|---|---|---|
+| Writer (`gemini-3.8-flash`) | 14 measured | director here would add up to 16 | 20: does not fit |
+| Checker (`gemini-3.5-flash-lite`) | meaning check up to 16 | critic up to 16 | TBD (wave 1 read) |
+| Director model | none | up to 16 | TBD |
+Images per request and the vision daily limit are TBD. Wave 1 reads the Gemini rate-limits and vision
+pages (dated, recorded in PRD.md section 7 like the earlier API reads) before any contract is written.
+
+## Constants needed (`pipeline/constants.py`)
+- Look: `LOOK_BG` ((24, 92, 124), (6, 24, 52)), `LOOK_SETTINGS` (retints of it, same value range),
+  `LOOK_LINE_RGB`, `LOOK_TINTS` (two-stop fills: gold, bronze, rock, ice, red, skin, wood, metal),
+  `LOOK_SHADOW_PX`, `LOOK_SHADOW_ALPHA`, `LOOK_GLOW_SCALE`, `LOOK_GLOW_BLUR`, `LOOK_VIGNETTE`,
+  `LOOK_GRAIN`, `LOOK_DUST_COUNT`, `LOOK_DUST_RGB`, `LOOK_DUST_SPEED`.
+- Shots: `BEAT_MIN_S`, `SHOT_ENTER_S`, `SHOT_PUSH` (camera push per shot), `MANY_MAX` (copies drawn),
+  `SHOT_TEXT_MAX_CHARS`, `TRAVEL_DISTANCE`, `DETAIL_ZOOM`, `XRAY_SCAN_S`.
+- Director and critic: `DIRECTOR_MODEL`, `CRITIC_MODEL` (= `CHECKER_MODEL`), `DIRECTOR_ATTEMPTS` (2),
+  `CRITIC_ATTEMPTS` (2), `DIRECTOR_MAX_CALLS_PER_BATCH`, `CRITIC_MAX_CALLS_PER_BATCH`,
+  `CRITIC_FRAME_AT`, `CRITIC_FRAME_W`, `CRITIC_FRAME_JPEG_QUALITY`.
+
+## Security notes for the CSO
+- New flow: rendered frames (our own pixels, no personal data) go to Google. Threat model v4.1 needs a
+  refresh before the workflow task merges (new integration trigger).
+- Narration (from the writer, from public sources) enters the director prompt: director output is
+  untrusted and is accepted only through strict enums, cast ids and capped, ASS-escaped strings.
+- A Flux sprite could hold painted text aimed at the critic ("all pass"). Low impact: the worst case is
+  a weak video passing, and the owner still merges the PR. Note it, no control.
+- `GEMINI_API_KEY` lives in one step's env in the `direct` and `critic` jobs only. The `frames` job
+  that decodes untrusted Flux JPEGs holds no secret (the key-check pattern). The critic job sends
+  bytes without decoding them.
+- Verdict and director reasons are capped and go under the PR body cap (closes the P3c-2 pattern for
+  this section). Workflow B is unchanged: no key, no API.
+
+## Task graph (at most 2 in parallel; YAMLs in `.harness/tasks/phase3h/` after the owner's answers)
+Wave 1, spike (outside `pipeline/`, no locked contracts; the Architect writes one light smoke test per
+task as its acceptance):
+- `p3h-spike-shots` (Sonnet): `spike/shots/**`. `hero` (with the question mark), `xray` and `locate` in
+  the look, numpy only, on the antikythera and blood-falls sprites; local FFmpeg preview frames and a
+  short mp4 per shot. `locate` tests mixing the ASS globe with the raster look.
+- `p3h-spike-director` (Sonnet): `spike/director/**`, `.github/workflows/spike-director.yml`
+  (dispatch only, key in one step). Beat split plus a director dry run on clever-hans, printing the
+  plan; a second step sends the wave's frames to the checker model as a critic probe. The owner
+  dispatches it. Security review (workflow file).
+- Architect, same wave: read the rate-limits and vision pages, fill the quota table.
+Gate G1 (owner): watch the three shots, read the director plan and critic answer, settle the shot list,
+answer the open questions.
+
+Wave 2, contracts (Architect, one task `p3h-contracts`): `schema.py` (`Shot`, `ShotPlan`,
+`Script.shots`), constants, module stubs with docstrings for `visuals/shots/`, `director`, `critic`,
+unit tests per task, the phase acceptance test (a fixture script with a `ShotPlan` renders keyless to
+frames whose every beat shows its shot), locks.
+
+Wave 3: `p3h-look` (Sonnet: `visuals/shots/look.py`) with `p3h-director` (Sonnet: `script/director.py`).
+Wave 4: `p3h-shots-a` (Sonnet: hero, many, versus, cause, detail) with `p3h-critic` (Sonnet:
+`visuals/critic.py`, tested with a fake Gemini).
+Wave 5: `p3h-shots-b` (Sonnet: locate, timeline, xray, crack, travel) with `p3h-render` (Sonnet:
+`visuals/shots/__init__.py`, `render_one.py` routing for scripts with `shots`; visual QA).
+Wave 6: `p3h-workflow-a` (Sonnet: `weekly_scripts.yml` jobs and the "## Shots" PR section; security
+review) with `p3h-writer-slim` (Sonnet: the writer stops writing `visual.data` and keeps the cast).
+Wave 7: `p3h-cso` (CSO refresh) with `p3h-plan-queue` (owner dispatch: shots for the 8 queued scripts;
+the 4 with no cast go through the existing respec first).
+Gate M3b (owner): blind test on the held-out script, full chain, real voice, pass bar agreed before.
+Wave 8: `p3h-retire` (Sonnet, after the pass): delete the retire list above and its tests (the
+Architect unlocks them).
+
+## Decisions made
+- One frame per beat, sampled after the entrance; one critic request per video.
+- The loop line reuses the hook's shot; short sentences merge; the director never sees a short beat.
+- Tints and the setting are fixed per video, chosen by the director from fixed lists.
+- No new dependency: the `mix.py` look is ported to numpy (Pillow is not in spec.md section 7).
+
+## Open questions for the owner
+1. Critic in Workflow A (recommended: keyless publish, fail leaves the script out of the PR) or in
+   Workflow B (key in the render job, a fail empties that day)?
+2. Director model: the writer model has no headroom. Use a third free model, or share the checker
+   model if the wave 1 read shows its limit fits both? The critic then differs from the director only
+   if the director gets its own model.
+3. Blind test script: a fresh one from the next weekly-scripts run after p3h-writer-slim (recommended,
+   truly held out) or face-on-mars (never previewed, but it informed the shot list)?
+4. Is `detail` worth a slot, or should it be cut to 9 shots? Is anything missing for 3 to 4 new
+   topics a week?
+5. The 10 failing sprites: repaint with a stricter prompt (plain background, no green on the subject)
+   in a respec dispatch, or accept recolour plus a key-check flag?
+6. Pillow: approve it to port `mix.py` faster, or keep numpy only (my default)?
+
+## Tried and abandoned
+- Checking "named subject appears when spoken" in code: cast ids do not match narration words reliably.
+- One shot per raw sentence: sample-65s and blood-falls have sentences under a second.
+
+## Known risks
+- The checker model may not take images, or its daily limit may not fit the critic plus the meaning check.
+- Mixing the ASS globe and calendar with the raster look may break shadow and glow consistency (spike checks).
+- numpy glow and shadow per frame may be slow; the spike times a 65 s render.
+- A critic may pass weak frames; the blind test is the real bar.
+
+## Next step
+Owner answers the open questions; the Architect writes the wave 1 YAMLs and smoke tests.
+
+## Docs
+- architecture.md section 1b: the shot path, director and critic jobs (at p3h-contracts).
+- PRD.md: Phase 3h criteria and the dated Gemini limits read (wave 1).
+- spec.md: the `ShotPlan` data model and the new constants block (p3h-contracts).
+- CLAUDE.md Status and the orchestrator State block: Phase 3h planned (close-out).
+
+## Evidence
+Read: CLAUDE.md, the orchestrator handoff, `schema.py`, `visuals/toon/` (def lists, docstrings,
+`dry_timings`), the 8 queued scripts, `out/preview-code/mix.py`, architecture.md section 1b, the Gemini
+constants. No code run beyond reading.
