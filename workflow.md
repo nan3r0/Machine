@@ -451,4 +451,9 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3g-key-check-tests | done (PR #368) | Architect ruling: the downloaded key report is `keys/report.md` |
 | p3g-key-check | done (PR #369) | `preflight.py` and the `key-check` job in weekly_scripts.yml; shell tests green in CI |
 | p3g-effects | done (PR #371) | `pipeline/visuals/toon/effects.py`, wave 8; visual QA deferred to p3g-scene |
-| p3g-layout | done (PR #372) | `pipeline/visuals/toon/layout.py`, wave 8. Next: wave 9 p3g-scene |
+| p3g-layout | done (PR #372) | `pipeline/visuals/toon/layout.py`, wave 8 |
+| p3g-scene-tests | done (PR #374) | Architect ruling: paint-demo golden plan regenerated without the slide trail |
+| p3g-scene | done (PR #375) | `pipeline/visuals/toon/scene.py`, wave 9; `test_scene.py`, `test_golden.py` |
+| p3g-checks | done (PR #376) | `pipeline/visuals/toon/checks.py`, wave 10; `test_checks.py` |
+| p3g-compose-toon | done (PR #377) | wave 10; `test_layer.py`, `test_compose_toon.py`, `test_captions_toon.py` |
+| p3g-wire | done (PR #378) | wave 11; `test_wire.py`, `test_render_one_toon.py`. Next: timed render of a cast script, visual QA, gate M3 |

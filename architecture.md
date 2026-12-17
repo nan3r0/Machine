@@ -47,6 +47,8 @@ flowchart LR
 
 ## 1b. Visuals (Phase 3c)
 
+A script with a `cast` is rendered by `visuals.toon` instead: `render_one` calls `toon.render`, and the key-check job dry-builds each such script whose sprites key. The diagram below is the older path, kept for scripts without a cast until p3g-retire.
+
 ```mermaid
 flowchart LR
     NEW[this batch's new scripts] --> PAINT[visuals.paint<br/>paint job, Workflow A]
