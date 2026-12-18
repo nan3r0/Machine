@@ -13,7 +13,7 @@ Draft for the owner. Branch `plan/p3h-shots`.
 ## What changed
 Only this file: the owner asked for a plan before any task, contract or test.
 
-## Proposed shot library (10)
+## Proposed shot library (10, plus `act` as 11th)
 Derived from the 8 queued scripts. Each shot is one subject and one idea, has its own entrance and a
 slow camera push, and draws in the fixed look. Sprites come from the script's `cast` only.
 
@@ -29,6 +29,7 @@ slow camera push, and draws in the fixed look. Sprites come from the script's `c
 | 8 | `cause` | cause, effect | Oxygen to rust, door opened early to peryton, posture shift to stop tapping, magnet to lever |
 | 9 | `travel` | subject, direction (down, up, left, right) | Camera sinking with the diver (owner liked it), brine rising, following the sound south, the orbiter passing over |
 | 10 | `detail` | subject, focus (centre, top, bottom, left, right) | Rear dial, "the eyes and mouth remained", the magnet at a piece's base, "fifty meters per pixel" |
+| 11 | `act` | outfit, stage, pose, prop, expression | Owner-approved 2026-12-17 after the puppet spike (`out/puppet-spike/`, local only). A code-drawn stickman in the story's outfit acts on a flat cartoon stage. Closed libraries only: about 10 outfits (doctor, detective, sailor, farmer and so on; the director picks, it never invents a costume), 4 to 6 stages in one shared palette, about 6 poses (walk, point, sit, run, carry, react), 5 expressions, a prop list. Same head, limbs and proportions in every outfit, so the channel look stays fixed. Needs its own contract wave; narration sync is the director's job, so the spike's hard-coded gear is not a model. Open: mouth movement, more depth in `lab`, and whether the palette stays blue and gold (owner is flexible). |
 
 Left out on purpose: a text-only title card (captions already carry the words), ground lines, weather
 particles, shake and pulse (the owner disliked them), the knock sound and tap motion.
