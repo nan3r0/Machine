@@ -704,3 +704,12 @@ The paint-demo golden plan was generated from the spike with the slide trail's d
 ## 2026-12-17: render checks measured geometry, never meaning
 
 The first toon video passed every check and QA, yet showed a boat while the narration said "a lump of rock", missed the calendar for a year spelled in words and lined up all of a scene's props at once. Every note came from the owner watching it. Rule: a generated video needs a step that looks at rendered frames next to the narration before a human sees it, and a new look or direction is prototyped as a short preview for the owner before it is ported.
+
+## 2026-12-17: a spike mixed two art styles
+
+The first puppet spike drew a flat cartoon character on a realistic AI-painted stage, so the character read as clip art and the owner rejected it at once. A second pass drew the stage in code in the same flat style and was accepted. Rule: before a spike, fix one rendering style for every layer (stage, character, props, text), and take a palette-and-outline check from one still before animating.
+
+## 2026-12-17: told the owner to do what the tool allows
+
+I asked the owner to open a pull request by hand, but `gh pr create` is not on the deny list (only `gh pr merge` and `git push` are). Rule: check the deny list before handing a step to the owner, and do every step the permissions allow.
+
