@@ -104,13 +104,44 @@ particles, shake and pulse (the owner disliked them), the knock sound and tap mo
   `open-pr`. The redo jobs run only for scripts that failed.
 
 ## Quota (per Workflow A run, 4 scripts, worst case: one retry each, the client retry doubles HTTP)
-| Model | Today | Added | Limit |
-|---|---|---|---|
-| Writer (`gemini-3.8-flash`) | 14 measured | director here would add up to 16 | 20: does not fit |
-| Checker (`gemini-3.5-flash-lite`) | meaning check up to 16 | critic up to 16 | TBD (wave 1 read) |
-| Director model | none | up to 16 | TBD |
-Images per request and the vision daily limit are TBD. Wave 1 reads the Gemini rate-limits and vision
-pages (dated, recorded in PRD.md section 7 like the earlier API reads) before any contract is written.
+Filled 2026-12-18 by p3h-quota-research from the Gemini docs (PRD.md section 7, "Research for Phase
+3h"). Google publishes no free RPM or RPD for either model; the only number is the writer's 20 a day,
+measured from the 429 of 2026-11-23. Limits are per project, reset at midnight Pacific and are "not
+guaranteed".
+
+| Model | Today | Added | Free RPM | Free RPD |
+|---|---|---|---|---|
+| Writer (`gemini-3.8-flash`) | 14 measured, cap 16 | director here would add 24 to 32 | not published | 20 (measured): director does not fit |
+| Checker (`gemini-3.5-flash-lite`) | meaning check up to 16 | critic up to 16, so 32 a run | not published | not published |
+| Director model | none | 24 to 32 (see below) | not published | not published |
+
+Counting (logical calls, then x2 for the client's HTTP retry), per script:
+- Director: first try, one validation retry, and the redo after a critic fail. 3 calls = 6 HTTP; if
+  the redo gets its own validation retry, 4 calls = 8 HTTP. Per run of 4: 24 or 32 HTTP. The earlier
+  "up to 16" covered only the first try plus one retry. p3h-contracts must pick one count for
+  `DIRECTOR_MAX_CALLS_PER_BATCH`.
+- Critic: first verdict plus one after the redo. 2 calls = 4 HTTP; per run 16.
+- One daily 65 s video: 2 requests if all pass (1 director, 1 critic); 4 with one redo; 12 to 16 at
+  worst with both retries and HTTP doubling. The quota is per model per Pacific day, so what counts is
+  the run of 4 on one day, not one video.
+
+Images (both models take image input; read 2026-12-18):
+- Up to 3,600 images per request; inline data caps the whole request at 20 MB (base64 adds about a
+  third). PNG, JPEG, WEBP, HEIC, HEIF.
+- Gemini 3 token cost per image is set per item with `resolution` in the Interactions `input` array:
+  unspecified (default) 1120, `low` 280, `medium` 560, `high` 1120, `ultra_high` 2240.
+- So the critic's single request with all frames (about 12 to 16 beats) fits easily: under 1 MB of
+  base64 at `CRITIC_FRAME_W`, about 17k image tokens at the default or about 4k at `low`. The free TPM
+  is not published either; p3h-contracts should add a `CRITIC_FRAME_RESOLUTION` constant.
+
+Flags:
+1. The critic's one request with all frames does not break the plan.
+2. The director cannot go on the writer model (16 plus 24 or more against 20).
+3. The checker carries 32 HTTP a run with the critic; putting the director on it too makes 56 to 64.
+   The old PRD question (each model must cover 28) is still open for the checker.
+4. Blocks p3h-contracts, not the spike: `DIRECTOR_MODEL` and the per-batch caps cannot be chosen from
+   the docs. The owner reads the AI Studio rate-limit dashboard (login only) for the checker and any
+   candidate director model, or the p3h-spike-director probe records a 429.
 
 ## Constants needed (`pipeline/constants.py`)
 - Look: `LOOK_BG` ((24, 92, 124), (6, 24, 52)), `LOOK_SETTINGS` (retints of it, same value range),
