@@ -38,6 +38,8 @@ SECRET_JOBS: dict[tuple[str, str], set[str]] = {
     ("weekly_scripts.yml", "generate"): {"GEMINI_API_KEY"},
     ("weekly_scripts.yml", "paint"): {"CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"},  # p3c, G4 (a)
     ("daily_publish.yml", "upload"): {"YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"},
+    # p3h-spike-director: dispatch-only probe, read token, key in one step (retired with the spike)
+    ("spike_director.yml", "probe"): {"GEMINI_API_KEY"},
 }
 # Owner decision O1 option (b): the YouTube secrets are environment secrets behind a main-only
 # deployment rule. The job must name exactly this environment (a plain string), and no other job

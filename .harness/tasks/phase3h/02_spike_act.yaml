@@ -1,0 +1,62 @@
+id: p3h-spike-act
+title: Act spike - code-drawn stickman on a flat stage, driven by a cue list, numpy only (wave 1)
+depends_on: []
+role: implementer
+notes: |
+  Wave 1 of .harness/handoffs/p3h-plan.md, shot 11 (`act`), owner-approved 2026-12-17. A spike:
+  code in spike/act/ only, never pipeline/. It merges to main so the director spike can read its
+  frames; p3h-retire deletes it later.
+  - Start from the throwaway puppet spike (gitignored, not in git): under the main checkout,
+    `.claude/worktrees/docs-look-decided/out/puppet-spike/puppet2.py` and its stills next to it
+    (the orchestrator gives the absolute path in the brief). Copy ideas, not the file.
+  - Pillow is NOT approved (spec.md section 7; owner answer 6 in the plan), and puppet2.py uses PIL
+    throughout. Rasterize in numpy only: polygon masks, thick round-capped lines as capsule
+    distances, discs, supersample then reshape-mean down. Drop text (no fonts). This is the main
+    risk of the task.
+  - Port the five ideas in the plan's `act` row (ideas and data formats only, no code copied from
+    the MIT repos named there): (1) `kf(t, keys)` with per-segment easing; (2) a two-bone IK arm,
+    `ik(root, target, l1, l2)`, giving hand targets for point, carry and reach; (3) outfits as data
+    (name, two palette colours, a paint function clipped to the torso mask, sleeve, hem); (4) the
+    face as an option set (eyes, mouth, brow, look, blink) with the mouth swapped at word onsets
+    from `WordTiming`s; (5) a hand-held prop callback (hand position and angle) and stamp effects
+    (puff, sweat, burst, sparkle).
+  - Scope: 3 outfits (doctor, sailor, detective), 2 stages (street, lab), 6 poses (walk, point,
+    carry, react, plus a new sit and a true run). Same head, limbs and proportions in every outfit.
+    Actions come from a cue list `[(word_index, action)]` and the timings, never hand timing.
+  - Palette (owner 2026-12-17): open, blue and gold was a preview. Every colour, outfits and stages
+    included, lives in one block, `PALETTE` in spike/act/look.py, read at render time.
+  - `frame` is a pure function of its arguments: any noise (grain, blink, dust) is seeded from the
+    arguments, never random per call, and grain is the same in R, G and B.
+  - Interface for the smoke test (OUTFITS, STAGES, POSES, frame, kf, ik): see the test docstring.
+    Do not create spike/__init__.py (namespace package; the shots spike runs in parallel).
+  - Preview, local: `python -m spike.act <out dir>` writes a 10 s mp4 per outfit, each with its own
+    cue list over the words of a queued script, all 6 poses used across the three clips. Timings:
+    `toon.dry_timings` of that script. Optional, if it parses cleanly: the word times in the local
+    render's captions with its voice, both in the main checkout's
+    `out/antikythera-50062449361/render/` (captions.ass, voice.wav), for one clip, so the owner can
+    judge the mouth against a real voice.
+    The owner-approved p3h plan extends the local FFmpeg preview exception (CLAUDE.md names
+    spike/toon/) to spike/act/; output goes to gitignored out/. FFmpeg only from Python with
+    argument lists, `-hide_banner -loglevel error`, no shell. Look at your own frames before
+    handing back and list what you did not see.
+  - For the director spike, commit spike/act/frames/: three JPEGs (one per outfit, mid-action), at
+    most 540 px wide and 150 KB each, plus frames.json, a list of {"file", "sentence"} where the
+    sentence is the narration line the frame acts out.
+  - Record in the handoff: ms per frame and a 65 s render time extrapolated.
+  - Visual QA review applies: spike/** is not in config.yaml's visual_qa globs, so the orchestrator
+    runs it by hand on the stills. No Flux and no Gemini call. ruff covers spike/ in CI.
+  If the smoke test cannot be passed as written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - spike/act/**
+tests:
+  - tests/spike/test_spike_act.py
+acceptance: tests/spike/test_spike_act.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3h-plan.md
+  - .harness/handoffs/p3h-wave1-plan.md
+  - tests/spike/test_spike_act.py
+  - pipeline/visuals/toon/__init__.py
+  - pipeline/visuals/toon/types.py
+  - pipeline/schema.py
+  - lessons.md
+max_turns: 50

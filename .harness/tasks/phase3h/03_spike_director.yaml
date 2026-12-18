@@ -1,0 +1,65 @@
+id: p3h-spike-director
+title: Director spike - beat split, director dry run and a critic probe, dispatch-only workflow (wave 1)
+depends_on: [p3h-spike-shots, p3h-spike-act]
+role: implementer
+notes: |
+  Wave 1 of .harness/handoffs/p3h-plan.md ("Beats", "Director", "Critic"). A spike: code in
+  spike/director/ only, never pipeline/. It merges to main because GitHub dispatches only workflows
+  on the default branch; p3h-retire deletes it and its allowlist entry later.
+  - Beats: `split(text)` in spike/director/beats.py, whole sentences of
+    `validate.sentence_pauses` merged while shorter than BEAT_MIN_S at TOON_DRY_WORD_S per word
+    (see the test docstring). Known conflict, not yours to settle: the plan says ellipses are not
+    sentence ends, but the pause rule splits at "..."; follow the pause rule and report in the
+    handoff how many beats on the 8 queued scripts start with a lowercase word.
+  - Director: `build_prompt(script, beats)`, `SCHEMA` and `SHOT_KINDS` in
+    spike/director/director.py. The prompt gives the beats (index and text), the cast (id, kind,
+    a short prompt), the 11 shots of the plan's table with each param's meaning, and asks for one
+    shot per beat. The schema is flat, enums and short strings, like the writer's. Validate the
+    answer in code (known kind, cast ids only, no kind twice in a row) and report the failures;
+    one retry with the first rejection's reason (p3g-writer-retry pattern). Send with
+    `gemini.generate_json`.
+  - Critic probe: read spike/shots/frames/ and spike/act/frames/ (frames.json plus JPEGs), send
+    them in one request to CHECKER_MODEL with each frame's sentence, plus one deliberately swapped
+    pair, asking per frame: is the subject on screen, does it show the sentence's idea, is anything
+    cut off. `generate_json` takes no image, so build the request in the spike and send it through
+    gemini's `_send_with_one_retry` and `_parse_answer` (no redirects, key only in the header, one
+    retry), spike only. Take the image part shape from Google's current Interactions API docs, not
+    memory. The job never decodes the JPEGs: it checks the JPEG magic and a size cap, then sends
+    the bytes.
+  - Model: CHECKER_MODEL for both calls, never WRITER_MODEL (writer quota). At most 6 HTTP
+    requests per dispatch (count with `gemini.requests_sent`).
+  - Output: write the plan, the validation report and the critic verdicts to an artifact. Model
+    text is untrusted: never print it raw to the log (workflow commands); log counts, statuses and
+    capped one-line `json.dumps` excerpts only. Record each request's HTTP status, the token counts
+    gemini logs, and any 429 body excerpt (it names the limit).
+  - Workflow .github/workflows/spike_director.yml (repo naming uses underscores, the plan wrote
+    spike-director.yml): `on: workflow_dispatch` only, `contents: read`, one job `probe` (the
+    allowlist entry in tests/workflow_rules.py), timeout-minutes set, checkout with
+    persist-credentials false, hashed install (requirements-generate.txt with --require-hashes),
+    GEMINI_API_KEY in exactly one step's `env:` (the step that runs director then critic), no
+    `${{ }}` inside `run:`, actions pinned to a full SHA as in weekly_scripts.yml. No FFmpeg needed.
+  - The owner dispatches it, not on a Wednesday or Saturday UTC (weekly-scripts uses the checker
+    model then). Hand off as partial "awaiting dispatch" until the owner has run it, then fill in
+    the run id and results.
+  - Security review applies (.github/workflows/** trigger). The CSO refresh for this new key holder
+    is owed at p3h-cso.
+  If the smoke test cannot be passed as written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - spike/director/**
+  - .github/workflows/spike_director.yml
+tests:
+  - tests/spike/test_spike_director.py
+acceptance: tests/spike/test_spike_director.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3h-plan.md
+  - .harness/handoffs/p3h-wave1-plan.md
+  - tests/spike/test_spike_director.py
+  - tests/workflow_rules.py
+  - pipeline/script/gemini.py
+  - pipeline/script/validate.py
+  - pipeline/schema.py
+  - .github/workflows/weekly_scripts.yml
+  - queue/approved/clever-hans.json
+  - docs/threat-model.md
+  - lessons.md
+max_turns: 40

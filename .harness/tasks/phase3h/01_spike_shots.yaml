@@ -1,0 +1,59 @@
+id: p3h-spike-shots
+title: Shot spike - hero, xray and locate in the chosen look, numpy only (wave 1)
+depends_on: []
+role: implementer
+notes: |
+  Wave 1 of .harness/handoffs/p3h-plan.md (shot table rows 1, 2 and 5; "Reused toon modules"). A
+  spike: code in spike/shots/ only, never pipeline/. It merges to main so the director spike can
+  read its frames; p3h-retire deletes it later.
+  - Shots: `hero` (subject, mark none/question/check/cross; build the question mark at least),
+    `xray` (shell, inner: the rock closing over the gears, then an x-ray sweep shows the inner
+    subject) and `locate` (place: the globe of pipeline/visuals/toon/globe.py, its `find` and
+    `paths` reused, but its "m ... l ..." drawings filled and stroked in numpy with PALETTE colours,
+    so it gets the same shadow, glow and grain as the sprites; no libass in `frame`). One subject,
+    one idea, an entrance and a slow camera push per shot. Sprites are recoloured (keep the keyed silhouette and line art,
+    refill with a two-stop tint), plus hard shadow, faint glow, vignette, grain and dust, as in the
+    look notes of .harness/handoffs/orchestrator.md (State, step 1).
+  - Palette (owner 2026-12-17): the look is open, blue and gold was a preview. Every colour lives in
+    one block, `PALETTE` in spike/shots/look.py, read at render time, so a palette change is one
+    edit. Spike numbers (push, entrance time, glow) sit in one block too; pipeline/constants.py is
+    locked and comes at p3h-contracts.
+  - `frame` is a pure function of its arguments: grain and dust are seeded from `t`, never random
+    per call, and grain is the same in R, G and B. Motion must come from the entrance, push or
+    reveal, not from noise (the test compares block averages).
+  - Interface for the smoke test: `frame(kind, t, sprites, params)` in spike/shots/shots.py, see
+    the test docstring. Do not create spike/__init__.py (namespace package; the act spike runs in
+    parallel).
+  - Sprites: real ones from queue/images/antikythera-mechanism/ and queue/images/blood-falls/ via
+    `sprites.load`. Some queued sprites fail the key check: pick ones that load, list any that fail.
+  - Preview, local: `python -m spike.shots <out dir>` writes a short mp4 (about 4 s) and stills per
+    shot. The owner-approved p3h plan extends the local FFmpeg preview exception (CLAUDE.md names
+    spike/toon/) to spike/shots/; output goes to gitignored out/. FFmpeg only from Python with
+    argument lists, `-hide_banner -loglevel error`, no shell. Look at your own frames before
+    handing back (lessons.md 2026-12-07) and list what you did not see.
+  - For the director spike, commit spike/shots/frames/: one JPEG per shot taken after its entrance,
+    at most 540 px wide and 150 KB each, plus frames.json, a list of {"file", "sentence"} where the
+    sentence is the narration line (from the two scripts) that the frame illustrates.
+  - Record in the handoff: ms per frame for each shot and a 65 s render time extrapolated (plan
+    risk: numpy glow speed), and whether the numpy globe sits right in the look (edges, shadow,
+    glow) compared with the libass globe of the toon renders.
+  - Visual QA review applies: spike/** is not in config.yaml's visual_qa globs, so the orchestrator
+    runs it by hand on the stills. No Flux and no Gemini call. ruff covers spike/ in CI.
+  If the smoke test cannot be passed as written, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - spike/shots/**
+tests:
+  - tests/spike/test_spike_shots.py
+acceptance: tests/spike/test_spike_shots.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3h-plan.md
+  - .harness/handoffs/p3h-wave1-plan.md
+  - tests/spike/test_spike_shots.py
+  - pipeline/visuals/toon/sprites.py
+  - pipeline/visuals/toon/globe.py
+  - pipeline/visuals/toon/effects.py
+  - pipeline/visuals/toon/types.py
+  - queue/approved/antikythera-mechanism.json
+  - queue/approved/blood-falls.json
+  - lessons.md
+max_turns: 50
