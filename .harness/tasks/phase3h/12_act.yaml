@@ -1,0 +1,32 @@
+id: p3h-act
+title: The act shot - stickman, outfits, stages, poses, expressions (wave 5)
+depends_on: [p3h-look]
+role: implementer
+notes: |
+  Wave 5 of .harness/handoffs/p3h-plan.md, in parallel with p3h-shots-b. Implement
+  pipeline/visuals/shots/act.py (one module; split a helper module only if it passes about 400
+  lines, and then only pipeline/visuals/shots/act_*.py). Port spike/act (motion kf and ik, figure,
+  stages) onto shots.draw and the LOOK_* colours, no own rasterizer, no glow; one pose per beat,
+  the mouth on ctx.words. Closed lists are the schema's Literals (3 outfits, 2 stages, 6 poses, 5
+  expressions); props come with the outfit. Visual QA on stills of each outfit and stage. If you
+  need a number that is not a constant, or a locked test cannot be passed as written,
+  CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/visuals/shots/act.py
+  - pipeline/visuals/shots/act_*.py
+tests:
+  - tests/visuals/shots/test_act.py
+acceptance: tests/visuals/shots/test_act.py::test_outfits_poses_expressions_and_stages_change_the_picture
+context_files:
+  - .harness/handoffs/p3h-contracts.md
+  - .harness/handoffs/p3h-spike-act.md
+  - .harness/handoffs/p3h-look.md
+  - spike/act/act.py
+  - spike/act/figure.py
+  - spike/act/motion.py
+  - spike/act/stages.py
+  - pipeline/visuals/shots/draw.py
+  - pipeline/visuals/shots/look.py
+  - tests/visuals/shots/test_act.py
+  - lessons.md
+max_turns: 40

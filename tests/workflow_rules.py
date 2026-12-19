@@ -37,6 +37,10 @@ WRITE_JOBS: dict[tuple[str, str], dict[str, str]] = {
 SECRET_JOBS: dict[tuple[str, str], set[str]] = {
     ("weekly_scripts.yml", "generate"): {"GEMINI_API_KEY"},
     ("weekly_scripts.yml", "paint"): {"CLOUDFLARE_API_TOKEN", "CLOUDFLARE_ACCOUNT_ID"},  # p3c, G4 (a)
+    # p3h-workflow-a: director and critic; the frames jobs that decode sprites hold no secret
+    ("weekly_scripts.yml", "direct"): {"GEMINI_API_KEY"},
+    ("weekly_scripts.yml", "critic"): {"GEMINI_API_KEY"},
+    ("weekly_scripts.yml", "critic-final"): {"GEMINI_API_KEY"},
     ("daily_publish.yml", "upload"): {"YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET", "YOUTUBE_REFRESH_TOKEN"},
     # p3h-spike-director: dispatch-only probe, read token, key in one step (retired with the spike)
     ("spike_director.yml", "probe"): {"GEMINI_API_KEY"},

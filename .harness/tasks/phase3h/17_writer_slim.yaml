@@ -1,0 +1,26 @@
+id: p3h-writer-slim
+title: The writer keeps the cast and stops writing toon specs (wave 8)
+depends_on: [p3h-writer-slim-tests]
+role: implementer
+notes: |
+  Wave 8 of .harness/handoffs/p3h-plan.md, in parallel with p3h-cso. The writer schema and prompt
+  keep the cast (id, prompt, kind) and drop the per-scene toon spec fields; scenes get visual.data
+  {} for a cast script; validate and batch stop requiring or checking a ToonScene when visual.data
+  is empty. Old files with specs still parse. Gate 2 and security review (validate.py, batch.py).
+  If a locked test cannot be passed as written, CONTRACT_CHANGE.md.
+paths_allowed:
+  - pipeline/script/generate.py
+  - pipeline/script/validate.py
+  - pipeline/script/batch.py
+tests:
+  - tests/script/test_writer_slim.py
+acceptance: tests/script/test_writer_slim.py::test_the_writer_asks_for_the_cast_and_no_toon_spec
+context_files:
+  - .harness/handoffs/p3h-contracts.md
+  - .harness/handoffs/p3h-writer-slim-tests.md
+  - pipeline/script/generate.py
+  - pipeline/script/validate.py
+  - pipeline/script/batch.py
+  - tests/script/test_writer_slim.py
+  - lessons.md
+max_turns: 40
