@@ -19,8 +19,9 @@ def hero(shot: HeroShot, t: float, ctx: Ctx) -> Picture:
 
 
 def many(shot: ManyShot, t: float, ctx: Ctx) -> Picture:
-    """min(count, SHOT_MANY_MAX) copies of the subject, all inside the frame's safe width, entering in
-    a quick stagger; more copies cover more of the frame. The number, if any, is text (`many_texts`)."""
+    """min(count, SHOT_MANY_MAX) copies of the subject, all between SAFE_LEFT_PX and SAFE_RIGHT_PX,
+    entering in a quick stagger; more copies cover more of the frame. The number, if any, is text
+    (`many_texts`)."""
     raise NotImplementedError
 
 

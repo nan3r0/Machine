@@ -6,8 +6,9 @@ Usage:
   python -m pipeline.script.shots_job report STATE_JSON REPORT_MD
 
 SCRIPTS_DIR holds this run's scripts (<id>.json). A script that is left out is deleted from
-SCRIPTS_DIR, so open-pr never adds it, and gets a Flag in STATE_JSON. STATE_JSON carries flags,
-verdicts and which scripts need new frames between jobs; it is model output and is treated as data.
+SCRIPTS_DIR, so open-pr never adds it, and gets a Flag in STATE_JSON. STATE_JSON is {"flags": [Flag
+as JSON], "kept": {script id: beats passed}, "redo": [script ids that need new frames]}, created when
+missing and carried between jobs as an artifact; it holds model text and is treated as data.
 director and critic are called through their modules, so tests can replace them. Logs counts and
 script ids only. Contract: signatures and docstrings are the Architect's.
 """
