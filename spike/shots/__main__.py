@@ -35,7 +35,7 @@ SHOT_LIST = [
     (
         "hero-question",
         "hero",
-        {"subject": "glacier-cliff", "mark": "question"},
+        {"subject": "glacier-cliff", "mark": "question", "tint": "ice"},
         2.0,
         "What could survive under miles of crushing ice to turn water red?",
     ),

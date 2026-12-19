@@ -1,9 +1,9 @@
-"""The shot look (spike p3h-spike-shots): cartoon base with cinematic dust and glow, style 4a of the
+"""The shot look (spike p3h-spike-shots): cartoon base with glow (dust only when a shot asks), style 4a of the
 owner's 2026-12-18 pick. Numpy only. Every colour is in PALETTE and read when a frame renders, so a
 palette change is one edit; every number is in TUNE. p3h-contracts moves both into pipeline/constants.py.
 
 A layer is premultiplied RGBA float32, 0 to 255, shape (HEIGHT, WIDTH, 4). `compose` turns the layer
-of one shot into the finished frame: gradient background, hard shadow, soft glow, the layer, dust,
+of one shot into the finished frame: gradient background, hard shadow, soft glow, dust (optional), the layer,
 vignette and grain. Noise is seeded from the frame number, so a frame is a pure function of `t`.
 """
 
@@ -25,6 +25,10 @@ PALETTE: dict[str, tuple[int, int, int]] = {
     "gold_b": (214, 112, 20),
     "rock_a": (168, 158, 176),
     "rock_b": (70, 62, 92),
+    "ice_a": (150, 208, 244),
+    "ice_b": (244, 251, 255),
+    "land_a": (206, 228, 168),
+    "land_b": (96, 158, 124),
     "xray": (8, 22, 48),
     "scan": (90, 250, 220),
     "text": (255, 255, 255),
@@ -35,7 +39,7 @@ PALETTE: dict[str, tuple[int, int, int]] = {
     "alert": (236, 84, 72),  # not in the owner's list: the cross mark needs a red
 }
 
-TINTS = {"gold": ("gold_a", "gold_b"), "rock": ("rock_a", "rock_b")}
+TINTS = {"gold": ("gold_a", "gold_b"), "rock": ("rock_a", "rock_b"), "ice": ("ice_a", "ice_b")}
 
 TUNE = {
     "grain": 8.0,  # noise sigma, 0 to 255
@@ -44,6 +48,7 @@ TUNE = {
     "shadow_px": 22,  # hard shadow offset, down by a further 10 px
     "shadow_alpha": 90 / 255,
     "vignette": 0.25,
+    "halo": 2.0,  # strength of the glow added around a highlighted region
     "dust_count": 70,
     "dust_speed": (20.0, 70.0),  # px per second, upward
     "dust_radius": (2.0, 6.0),
@@ -198,6 +203,13 @@ def _motes() -> list[tuple[float, float, float, float]]:
     ]
 
 
+def add_glowing(layer: Layer, lit: Layer) -> None:
+    """Draw `lit` over `layer` with its own soft glow around it, on top of compose's glow."""
+    layer[..., :3] += _glow(lit) * TUNE["halo"]
+    layer *= 1 - lit[..., 3:] / 255
+    layer += lit
+
+
 def _dust(frame: np.ndarray, t: float) -> None:
     for x, y0, r, speed in _motes():
         y = (y0 - speed * t) % c.HEIGHT
@@ -208,8 +220,9 @@ def _dust(frame: np.ndarray, t: float) -> None:
         frame[ya:yb, xa:xb][inside] = PALETTE["dust"]
 
 
-def compose(layer: Layer, t: float) -> np.ndarray:
-    """The finished (HEIGHT, WIDTH, 3) uint8 frame of `layer`, `t` seconds after the cut."""
+def compose(layer: Layer, t: float, dust: bool = False) -> np.ndarray:
+    """The finished (HEIGHT, WIDTH, 3) uint8 frame of `layer`, `t` seconds after the cut. Dust is
+    drawn behind the layer, only when asked for."""
     frame = _background(PALETTE["bg_top"], PALETTE["bg_bottom"]).copy()
     alpha = layer[..., 3] / 255
     dx, dy = int(TUNE["shadow_px"]), int(TUNE["shadow_px"]) + SHADOW_DROP_PX
@@ -219,8 +232,9 @@ def compose(layer: Layer, t: float) -> np.ndarray:
     frame = frame * (1 - k) + rgb("shadow") * k
     lit = _glow(layer) * TUNE["glow"]
     frame = 255 - (255 - frame) * (255 - np.clip(lit, 0, 255)) / 255
+    if dust:
+        _dust(frame, t)
     frame = frame * (1 - alpha[..., None]) + layer[..., :3]
-    _dust(frame, t)
     frame *= _vignette()
     seed = int(round(t * c.FPS))
     oy, ox = np.random.default_rng(seed).integers(0, NOISE_MARGIN, 2)
