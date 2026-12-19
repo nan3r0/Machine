@@ -1,0 +1,443 @@
+{
+  "schema_version": 1,
+  "id": "blood-falls",
+  "topic": "Blood Falls in Antarctica",
+  "template": "story",
+  "hook": "A glacier in Antarctica is bleeding.",
+  "scenes": [
+    {
+      "narration": "In the arid Taylor Valley, silence rules the dry valleys of East Antarctica. Nothing should flow here. Yet something does.",
+      "on_screen_text": "A frozen desert in East Antarctica",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "cracked",
+          "particles": "wind",
+          "members": [
+            {
+              "id": "glacier-valley",
+              "place": "horizon",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "glacier",
+              "camera": "wide",
+              "subject": "glacier-valley",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "silence",
+              "camera": "wide",
+              "subject": "glacier-valley",
+              "motion": "drift",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none",
+          "locate": {
+            "place": "Antarctica",
+            "cue": "Antarctica"
+          }
+        }
+      },
+      "source_fact_ids": [
+        302
+      ]
+    },
+    {
+      "narration": "A stark red plume creeps down the tongue of Taylor Glacier, staining the frozen crust of West Lake Bonney.",
+      "on_screen_text": "A red plume emerges on the ice",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "ice",
+          "particles": "none",
+          "members": [
+            {
+              "id": "glacier-tongue",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "blood-plume",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "tongue",
+              "camera": "wide",
+              "subject": "glacier-tongue",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "creeps",
+              "camera": "detail",
+              "subject": "blood-plume",
+              "motion": "spread",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        301
+      ]
+    },
+    {
+      "narration": "In nineteen eleven, explorers stumbled upon this scarlet cascade. At first, they blamed red algae.",
+      "on_screen_text": "First discovered in 1911",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "ice",
+          "particles": "snow",
+          "members": [
+            {
+              "id": "early-explorer",
+              "place": "ground",
+              "count": 2,
+              "accent": true
+            },
+            {
+              "id": "red-algae",
+              "place": "ground",
+              "count": 5,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "explorers",
+              "camera": "wide",
+              "subject": "early-explorer",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "blamed",
+              "camera": "detail",
+              "subject": "red-algae",
+              "motion": "pulse",
+              "frame": "theory"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "1911",
+          "counter_label": "year found",
+          "counter_cue": "nineteen"
+        }
+      },
+      "source_fact_ids": [
+        303,
+        304
+      ]
+    },
+    {
+      "narration": "They were wrong. What could survive under miles of crushing ice to turn water red?",
+      "on_screen_text": "What causes the crimson color?",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "ice",
+          "particles": "none",
+          "members": [
+            {
+              "id": "red-algae",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "wrong",
+              "camera": "detail",
+              "subject": "red-algae",
+              "motion": "shake",
+              "frame": "fact"
+            },
+            {
+              "cue": "crushing",
+              "camera": "pull_out",
+              "subject": "red-algae",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        304
+      ]
+    },
+    {
+      "narration": "The secret lay locked beneath. Trapped deep under the glacier rests ancient seawater, isolated for millennia into a dense, salty brine.",
+      "on_screen_text": "Ancient seawater trapped below",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "ice",
+          "particles": "bubbles",
+          "members": [
+            {
+              "id": "subglacial-pocket",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "locked",
+              "camera": "detail",
+              "subject": "subglacial-pocket",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "rests",
+              "camera": "pull_out",
+              "subject": "subglacial-pocket",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        306
+      ]
+    },
+    {
+      "narration": "Rich in dissolved iron, this buried brine slowly forces its way upward through fissures in the ice.",
+      "on_screen_text": "Iron-rich brine rises",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "ice",
+          "particles": "none",
+          "members": [
+            {
+              "id": "rising-brine",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "iron",
+              "camera": "detail",
+              "subject": "rising-brine",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "forces",
+              "camera": "follow",
+              "subject": "rising-brine",
+              "motion": "rise",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        305,
+        306
+      ]
+    },
+    {
+      "narration": "The moment the clear liquid touches open air, oxygen triggers a sudden reaction. The iron rusts on contact, painting the glacier in crimson iron oxides.",
+      "on_screen_text": "Air turns the liquid red",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "ice",
+          "particles": "wind",
+          "members": [
+            {
+              "id": "glacier-tongue",
+              "place": "horizon",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "oxidized-stain",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "touches",
+              "camera": "detail",
+              "subject": "oxidized-stain",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "rusts",
+              "camera": "detail",
+              "subject": "oxidized-stain",
+              "motion": "spread",
+              "frame": "fact"
+            },
+            {
+              "cue": "frozen",
+              "camera": "pull_out",
+              "subject": "glacier-tongue",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        305,
+        307
+      ]
+    }
+  ],
+  "loop_line": "And that's why, deep in the frozen desert, to this day",
+  "title": "The Mystery of Antarctica's Blood Falls",
+  "description": "Discover the eerie science behind Blood Falls, where ancient iron-rich brine turns crimson as it escapes Taylor Glacier in Antarctica.",
+  "tags": [
+    "antarctica",
+    "science",
+    "geology",
+    "bloodfalls",
+    "nature",
+    "mystery"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-12-10",
+  "cast": [
+    {
+      "id": "glacier-valley",
+      "prompt": "wide glacial valley surrounded by barren rocky slopes and desolate polar ground"
+    },
+    {
+      "id": "glacier-tongue",
+      "prompt": "massive glacier snout terminating abruptly over a frozen lake surface"
+    },
+    {
+      "id": "blood-plume",
+      "prompt": "dark reddish liquid plume spreading slowly across white ice crust"
+    },
+    {
+      "id": "early-explorer",
+      "prompt": "vintage polar explorer bundled in heavy parka inspecting ice"
+    },
+    {
+      "id": "red-algae",
+      "prompt": "microscopic red algae cells floating in droplets"
+    },
+    {
+      "id": "subglacial-pocket",
+      "prompt": "cross section of ancient saline water pocket locked beneath dense ice sheets"
+    },
+    {
+      "id": "rising-brine",
+      "prompt": "vertical stream of mineral brine forcing upward through narrow ice fissures"
+    },
+    {
+      "id": "oxidized-stain",
+      "prompt": "deep crimson iron oxide staining across an exposed glacier wall"
+    }
+  ],
+  "shots": {
+    "setting": "ice",
+    "tints": {
+      "glacier-tongue": "ice",
+      "glacier-valley": "rock",
+      "blood-plume": "red",
+      "subglacial-pocket": "ice",
+      "rising-brine": "ice",
+      "oxidized-stain": "red",
+      "red-algae": "red"
+    },
+    "beats": [
+      {
+        "kind": "hero",
+        "subject": "glacier-tongue",
+        "mark": "question"
+      },
+      {
+        "kind": "locate",
+        "place": "Antarctica"
+      },
+      {
+        "kind": "many",
+        "subject": "glacier-valley",
+        "count": 3
+      },
+      {
+        "kind": "travel",
+        "subject": "blood-plume",
+        "direction": "down"
+      },
+      {
+        "kind": "timeline",
+        "start": "1911"
+      },
+      {
+        "kind": "act",
+        "outfit": "detective",
+        "stage": "street",
+        "pose": "point",
+        "expression": "calm"
+      },
+      {
+        "kind": "crack",
+        "subject": "glacier-tongue",
+        "inner": "subglacial-pocket"
+      },
+      {
+        "kind": "xray",
+        "shell": "glacier-tongue",
+        "inner": "subglacial-pocket"
+      },
+      {
+        "kind": "detail",
+        "subject": "subglacial-pocket",
+        "focus": "top"
+      },
+      {
+        "kind": "cause",
+        "cause": "rising-brine",
+        "effect": "oxidized-stain"
+      },
+      {
+        "kind": "hero",
+        "subject": "oxidized-stain",
+        "mark": "check"
+      },
+      {
+        "kind": "versus",
+        "left": "red-algae",
+        "right": "oxidized-stain",
+        "struck": "left"
+      }
+    ]
+  }
+}
