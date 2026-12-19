@@ -34,7 +34,7 @@ from spike.act.figure import (
 )
 from spike.act.look import LOOK, rgb
 from spike.act.motion import POSES, SPEED, ik, kf, pose_at, schedule, scroll
-from spike.act.raster import Canvas, box_blur
+from spike.act.raster import Canvas
 
 OUTFITS = tuple(_OUTFITS)
 _STAGE_DRAW = {"street": stages.street, "lab": stages.lab}
@@ -184,9 +184,6 @@ def _composite(stage: np.ndarray, layer: Canvas, t: float) -> np.ndarray:
     shade[s + 10 :, s:] = alpha[: -s - 10, :-s]
     img *= 1 - 0.4 * shade[..., None]
     img = img * (1 - alpha[..., None]) + layer.rgb
-    small = layer.rgb.reshape(c.HEIGHT // 4, 4, c.WIDTH // 4, 4, 3).mean(axis=(1, 3))
-    glow = np.repeat(np.repeat(box_blur(small, 6), 4, axis=0), 4, axis=1) * LOOK["glow"]
-    img = 255 - (255 - img) * (255 - glow) / 255
     noise = (
         np.random.default_rng([int(round(t * 1000))])
         .normal(0, LOOK["grain"], (c.HEIGHT, c.WIDTH))

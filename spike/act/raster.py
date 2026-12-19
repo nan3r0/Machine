@@ -75,16 +75,3 @@ class Canvas:
         got = self.polygon_cov(pts)
         if got is not None:
             self.paint(got[0], got[1], got[2], fill)
-
-
-def box_blur(img: np.ndarray, radius: int) -> np.ndarray:
-    """Separable box blur with edge padding, on (h, w) or (h, w, c)."""
-    out = img
-    for axis in (0, 1):
-        pad = [(0, 0)] * img.ndim
-        pad[axis] = (radius + 1, radius)
-        csum = np.cumsum(np.pad(out, pad, mode="edge"), axis=axis, dtype=np.float32)
-        hi = np.take(csum, np.arange(2 * radius + 1, csum.shape[axis]), axis=axis)
-        lo = np.take(csum, np.arange(0, csum.shape[axis] - 2 * radius - 1), axis=axis)
-        out = (hi - lo) / (2 * radius + 1)
-    return out
