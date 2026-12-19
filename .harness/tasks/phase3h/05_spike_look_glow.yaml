@@ -1,0 +1,39 @@
+id: p3h-spike-look2
+title: Look round 3 for the shots and act spikes - no glow, less grain (wave 1c)
+depends_on: [p3h-spike-look]
+role: implementer
+notes: |
+  The owner reviewed the second reel on 2026-12-19: "the quality looks bad and why is there a glow on the
+  character now", then "remove glow". Spike code only (spike/shots/, spike/act/), never pipeline/.
+  1. Remove the glow everywhere: the whole-frame bloom in spike/act/act.py (LOOK["glow"]) and spike/shots/
+     look.py (compose glow, add_glowing, subject halos, the highlight glow on locate maps, the glow behind
+     the question mark and gears). Keep the hard drop shadow and the vignette. Delete the glow code and
+     its constants and PALETTE or TUNE entries; do not leave it behind a zero knob (YAGNI).
+  2. Lower the grain: from 8 to 3 in both spikes, and keep it equal in R, G and B and seeded from `t`
+     (the tests check this). The owner finds the soft, noisy look low quality; grain also makes the
+     previews very large (about 73 MB for 10 s at CRF 19).
+  3. Re-check the edges: without bloom the sprite and stage outlines must stay crisp. If an edge looks
+     soft after the change (a resize, a blur in a shadow), fix it only in the code you already touch and
+     note it in the handoff.
+  Regenerate and recommit the stills of both spikes (same limits: at most 540 px wide, 150 KB each).
+  Preview locally with `python -m spike.shots <out>` and `python -m spike.act <out>` (local FFmpeg
+  exception, output under gitignored out/, argument lists only, `-hide_banner -loglevel error`, no
+  shell). Look at your own frames at full size, not only the 540 px stills, and list what you did not
+  see. Keep both smoke tests green. If a locked test blocks a change, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - spike/shots/**
+  - spike/act/**
+tests:
+  - tests/spike/test_spike_shots.py
+  - tests/spike/test_spike_act.py
+acceptance: tests/spike/test_spike_shots.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3h-spike-look.md
+  - spike/shots/look.py
+  - spike/shots/shots.py
+  - spike/act/look.py
+  - spike/act/act.py
+  - tests/spike/test_spike_shots.py
+  - tests/spike/test_spike_act.py
+  - lessons.md
+max_turns: 50
