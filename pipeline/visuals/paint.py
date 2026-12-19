@@ -67,6 +67,16 @@ def paint_batch(scripts: Sequence[Script], images_dir: Path) -> list[Flag]:
     return flags
 
 
+def repaint(scripts: Sequence[Script], images_dir: Path, targets: Sequence[tuple[str, str]]) -> list[Flag]:
+    """Paint again only the cast sprites named in `targets` ((script id, cast id) pairs, task
+    p3h-repaint), with SPRITE_STYLE_PREFIX, overwriting images_dir/<script id>/<cast id>.jpg only
+    after flux_cf.generate_image returned. Same caps, quota stop and flags as `paint_batch`. A target
+    whose script or cast id is not in `scripts` gets a Flag and no call. `main --only TARGETS_TXT`
+    reads the targets, one "<script id>/<cast id>" line each; a line that does not match the ScriptId
+    and CastId patterns stops the run with exit 2 before any call."""
+    raise NotImplementedError
+
+
 def _images(script: Script) -> Iterator[_Image]:
     if script.cast:
         for index, member in enumerate(script.cast):

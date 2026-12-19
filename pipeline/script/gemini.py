@@ -129,6 +129,17 @@ def generate_json(
     return _parse_answer(raw)
 
 
+def generate_json_parts(
+    model: str, parts: list[dict[str, Any]], schema: dict[str, Any], temperature: float | None = None
+) -> dict[str, Any]:
+    """`generate_json` with `parts` (an Interactions `input` list of text and image items) as the
+    request's `input` in place of a prompt string (task p3h-critic). Everything else is the same: the
+    key in the header only, thinking level, temperature, the one retry, quota and redirect rules,
+    the per-attempt log line, `requests_sent`, the answer parsing and every error. The two share one
+    request builder, so they cannot drift."""
+    raise NotImplementedError
+
+
 def _send_with_one_retry(request: urllib.request.Request, model: str, key: str, size: int) -> bytes:
     global requests_sent
     timeouts = 0

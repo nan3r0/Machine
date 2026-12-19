@@ -10,7 +10,7 @@ import re
 import unicodedata
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
+from typing import Any, NamedTuple
 
 from pydantic import ValidationError
 
@@ -147,6 +147,35 @@ def sentence_pauses(text: str, sentence_s: float, question_s: float) -> list[tup
     if parts:
         parts[-1] = (parts[-1][0], 0.0)
     return parts
+
+
+class Beat(NamedTuple):
+    """One director beat: its text and its words' [lo, hi) range in script.narration_words()."""
+
+    text: str
+    lo: int
+    hi: int
+
+
+def beats(script: Script) -> list[Beat]:
+    """The director beats (Phase 3h, task p3h-director): the sentences of the hook and the scenes, in
+    order, from `sentence_pauses` (so the voice's pauses and the beats agree; a sentence after an
+    ellipsis starts a sentence there too), each joined to the next while its words x TOON_DRY_WORD_S
+    is under BEAT_MIN_S; a short tail joins the beat before it (unless it is the only beat). The loop
+    line is never in a beat. Texts are the sentences joined by one space; ranges are contiguous from 0
+    and end where the loop line's words start."""
+    raise NotImplementedError
+
+
+def shot_problems(script: Script) -> list[str]:
+    """Problems of a script's `shots` that the schema cannot see ([] when shots is None): the plan's
+    beat count is not len(beats(script)); a locate place is not a name in assets/geo/world.json or
+    over TOON_PLACE_MAX_CHARS; a number, start or end is over SHOT_TEXT_MAX_CHARS, fails the text rules
+    (control or invisible characters, ASS braces or backslashes), or does not appear in its beat (both
+    sides through spell_numbers, lowercased, compared as whole words); an xray, versus or cause shot
+    names the same cast id twice; a crack's inner is its subject. Each problem names the beat as
+    "beat <i>". `problems(script)` includes these for a script with shots."""
+    raise NotImplementedError
 
 
 def predicted_seconds(text: str) -> float:
