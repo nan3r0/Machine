@@ -112,6 +112,148 @@ class ToonScene(_Strict):
         return self
 
 
+ShotText = Annotated[str, Field(pattern=r"\S")]
+"""A number, year or place as written in its beat. Length caps and the "appears in its beat" rule are
+validate.py's (SHOT_TEXT_MAX_CHARS, TOON_PLACE_MAX_CHARS)."""
+Mark = Literal["none", "question", "check", "cross"]
+Direction = Literal["down", "up", "left", "right"]
+Focus = Literal["centre", "top", "bottom", "left", "right"]
+Setting = Literal["sea", "ice", "space", "land"]
+Tint = Literal["gold", "rock", "ice", "red", "wood"]
+Outfit = Literal["doctor", "sailor", "detective"]
+Stage = Literal["street", "lab"]
+Pose = Literal["walk", "point", "carry", "react", "sit", "run"]
+Expression = Literal["calm", "smirk", "shock", "grit", "strain"]
+
+
+class HeroShot(_Strict):
+    """One subject centred, dropping in, with a mark that pops in after it. `dust` draws drifting
+    motes behind the subject (plain background only; off unless the director asks)."""
+
+    kind: Literal["hero"]
+    subject: CastId
+    mark: Mark
+    dust: bool = False
+
+
+class LocateShot(_Strict):
+    """A globe turns to `place` (a name in assets/geo/world.json) and lights it."""
+
+    kind: Literal["locate"]
+    place: ShotText
+
+
+class TimelineShot(_Strict):
+    """A calendar from `start` to `end` (empty for a single date), both as written in the beat."""
+
+    kind: Literal["timeline"]
+    start: ShotText
+    end: str = ""
+
+
+class ManyShot(_Strict):
+    """`count` copies of one subject (at most SHOT_MANY_MAX drawn), with `number` shown when the beat
+    names a figure."""
+
+    kind: Literal["many"]
+    subject: CastId
+    count: Annotated[int, Field(ge=2)]
+    number: str = ""
+
+
+class XrayShot(_Strict):
+    """`shell` closes over `inner`, a scan line passes and the shell turns see-through."""
+
+    kind: Literal["xray"]
+    shell: CastId
+    inner: CastId
+    dust: bool = False
+
+
+class CrackShot(_Strict):
+    """`subject` cracks and splits open, showing `inner` when set."""
+
+    kind: Literal["crack"]
+    subject: CastId
+    inner: CastId | None = None
+
+
+class VersusShot(_Strict):
+    """Myth against answer: `left` and `right` side by side, `struck` crossed out."""
+
+    kind: Literal["versus"]
+    left: CastId
+    right: CastId
+    struck: Literal["none", "left", "right"]
+
+
+class CauseShot(_Strict):
+    """`cause` appears, an arrow grows, `effect` appears."""
+
+    kind: Literal["cause"]
+    cause: CastId
+    effect: CastId
+
+
+class TravelShot(_Strict):
+    """The camera follows `subject` moving in `direction`."""
+
+    kind: Literal["travel"]
+    subject: CastId
+    direction: Direction
+
+
+class DetailShot(_Strict):
+    """A close crop on one part (`focus`) of `subject`."""
+
+    kind: Literal["detail"]
+    subject: CastId
+    focus: Focus
+
+
+class ActShot(_Strict):
+    """A code-drawn stickman in `outfit` on `stage`, holding `pose` with `expression` for the beat.
+    The lists are closed: the director picks, it never invents a costume."""
+
+    kind: Literal["act"]
+    outfit: Outfit
+    stage: Stage
+    pose: Pose
+    expression: Expression
+
+
+Shot = Annotated[
+    HeroShot | LocateShot | TimelineShot | ManyShot | XrayShot | CrackShot | VersusShot | CauseShot
+    | TravelShot | DetailShot | ActShot,
+    Field(discriminator="kind"),
+]
+SHOT_CAST_FIELDS = ("subject", "shell", "inner", "left", "right", "cause", "effect")
+"""The fields of a shot that name a cast member (unset or None where a kind has no such field)."""
+
+
+def shot_cast_ids(shot: Shot) -> list[str]:
+    """The cast ids a shot draws, in SHOT_CAST_FIELDS order."""
+    return [v for f in SHOT_CAST_FIELDS if isinstance(v := getattr(shot, f, None), str)]
+
+
+class ShotPlan(_Strict):
+    """The director's plan for a script (Phase 3h): one shot per beat (validate.beats), in order. The
+    loop line is not a beat: the renderer reuses `beats[0]` for it. `setting` retints the background
+    for the whole video; `tints` fixes each drawn cast member's fill for the whole video. This model
+    checks what the plan alone decides: no kind twice in a row. Script checks the cast ids."""
+
+    setting: Setting
+    tints: dict[CastId, Tint]
+    beats: Annotated[list[Shot], Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def _no_repeat(self) -> "ShotPlan":
+        for i in range(1, len(self.beats)):
+            if self.beats[i].kind == self.beats[i - 1].kind:
+                raise ValueError(f"beat {i}: kind {self.beats[i].kind} twice in a row")
+        return self
+
+
 class Scene(_Strict):
     """One narration line with its on-screen text, visual and the facts it rests on."""
 
@@ -124,7 +266,9 @@ class Scene(_Strict):
 class Script(_Strict):
     """One video script, as written to queue/approved/<id>.json. A script with a non-empty `cast` is
     a toon script (Phase 3g): each scene's visual.data is a ToonScene. Cast ids are unique; an empty
-    cast (the default, so older files still parse) is a painted or diagram script."""
+    cast (the default, so older files still parse) is a painted or diagram script. A script with
+    `shots` (Phase 3h, the director's plan) renders through the shot library and its visual.data is
+    ignored; every cast id the plan draws or tints is in the cast, and every drawn one has a tint."""
 
     schema_version: Literal[1] = 1
     id: ScriptId
@@ -139,12 +283,21 @@ class Script(_Strict):
     platforms: Annotated[list[Platform], Field(min_length=1)]
     publish_after: date
     cast: list[CastMember] = []
+    shots: ShotPlan | None = None
 
     @model_validator(mode="after")
     def _unique_cast_ids(self) -> "Script":
         ids = [member.id for member in self.cast]
         if len(ids) != len(set(ids)):
             raise ValueError(f"cast ids repeat: {ids}")
+        if self.shots is not None:
+            drawn = {cid for shot in self.shots.beats for cid in shot_cast_ids(shot)}
+            strays = sorted((drawn | set(self.shots.tints)) - set(ids))
+            if strays:
+                raise ValueError(f"shot cast ids that are not in the cast: {strays}")
+            untinted = sorted(drawn - set(self.shots.tints))
+            if untinted:
+                raise ValueError(f"drawn cast ids with no tint: {untinted}")
         return self
 
     def narration_text(self) -> str:
@@ -239,6 +392,16 @@ class LineVerdict(_Strict):
         if self.verdict != "UNSUPPORTED" and not self.fact_ids:
             raise ValueError(f"a {self.verdict} verdict must name at least one fact id")
         return self
+
+
+class BeatVerdict(_Strict):
+    """The critic's answer for one beat's frame (Phase 3h): `passed` is true when the beat's subject is
+    on screen, the frame shows the beat's idea and nothing is cut off or covered. `reason` is clipped
+    to REASON_MAX_CHARS by the critic."""
+
+    beat: Annotated[int, Field(ge=0)]
+    passed: bool
+    reason: NonBlank
 
 
 class PublishRecord(_Strict):
