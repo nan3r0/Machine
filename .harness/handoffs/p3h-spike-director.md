@@ -6,9 +6,21 @@ beat, and probe a Gemini critic on the committed shots and act stills. Dispatch-
 code only, never `pipeline/`.
 
 ## Status
-Partial, awaiting dispatch. The smoke test passes (4 of 4) and ruff is clean. There is no Gemini key
-locally, so director and critic ran only against fakes. Not pushed. The owner dispatches
-`spike_director.yml` (not on a Wednesday or Saturday UTC); then the run id and results go in below.
+Done. PR #390 merged; the owner dispatched `spike_director.yml` on 2026-12-19 (run 50509939379, success).
+The critic's image part shape was checked against Google's Interactions docs the same day (matches).
+
+### Dispatch results (run 50509939379, 2 requests, both `gemini-3.5-flash-lite`, no 429)
+- Director on clever-hans: 20 beats, 20 shots, valid on the first try (0 retries), 6.5 s, 857 input and
+  864 output tokens. Kinds used: act 4, hero 3, detail 3, versus 2, travel 2, crack 2, timeline, xray,
+  cause, many. No kind twice in a row. All 10 non-hero kinds appear, so the library needs every shot.
+- Critic probe: one request with 11 frames (9 real plus the swapped pair), 8.3 s, 685 KB, 12,384 input
+  tokens (about 1.1k per frame at the default resolution), 693 output tokens.
+- The swapped pair was failed by the critic on both frames (2 of 2). Real frames: 4 of 9 passed
+  (gears, xray, both locate maps). Fails: hero-question and hero-cross (the critic says they do not answer
+  the sentence), and the three act stills (a generic stickman does not show the sentence's idea).
+  So the critic discriminates, but the committed sentences for hero-question, hero-cross and the act
+  stills are weak matches and should be re-paired for the G1 frames.
+- Beats: 20 for a 65 s script is about 3.2 s per beat, so a render needs about 20 shot instances.
 
 ## What changed (and why)
 - `spike/director/beats.py`: `BEAT_MIN_S = 2.0` (about five words at `TOON_DRY_WORD_S`) and `split`,
