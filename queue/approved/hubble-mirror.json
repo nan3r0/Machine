@@ -1,0 +1,339 @@
+{
+  "schema_version": 1,
+  "id": "hubble-mirror",
+  "topic": "Why the Hubble Space Telescope sent blurry pictures",
+  "template": "story",
+  "hook": "Clear stars appeared as blurry smudges.",
+  "scenes": [
+    {
+      "narration": "In nineteen ninety, mission STS-31 launched the great observatory into orbit. Scientists eagerly waited for the deep cosmos to unlock its secrets.",
+      "on_screen_text": "A new eye opens in orbit",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "sky",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "space-telescope",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "launched",
+              "camera": "wide",
+              "subject": "space-telescope",
+              "motion": "rise",
+              "frame": "fact"
+            },
+            {
+              "cue": "secrets",
+              "camera": "detail",
+              "subject": "space-telescope",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1401
+      ]
+    },
+    {
+      "narration": "First pictures returned from orbit. Yet a grave fault instantly surfaced within the optical system, ruining every single anticipated sharp cosmic view.",
+      "on_screen_text": "An unexpected optical defect",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "sky",
+          "particles": "none",
+          "members": [
+            {
+              "id": "blurry-star",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "returned",
+              "camera": "wide",
+              "subject": "blurry-star",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "ruining",
+              "camera": "detail",
+              "subject": "blurry-star",
+              "motion": "spread",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1402
+      ]
+    },
+    {
+      "narration": "Each point should focus inside zero point one arcseconds across. Instead, wild light bled across more than one full arcsecond wide.",
+      "on_screen_text": "Light bled across the frame",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "sky",
+          "particles": "none",
+          "members": [
+            {
+              "id": "star-circle",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "blurry-star",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "focus",
+              "camera": "detail",
+              "subject": "star-circle",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "bled",
+              "camera": "detail",
+              "subject": "blurry-star",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1403
+      ]
+    },
+    {
+      "narration": "What caused this cosmic blindness? The primary mirror had been ground incorrectly, introducing crippling spherical aberration that wrecked every gathered reflection.",
+      "on_screen_text": "Spherical aberration discovered",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "none",
+          "particles": "none",
+          "members": [
+            {
+              "id": "curved-mirror",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "blindness",
+              "camera": "wide",
+              "subject": "curved-mirror",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "ground",
+              "camera": "detail",
+              "subject": "curved-mirror",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1404
+      ]
+    },
+    {
+      "narration": "Inspectors discovered the outer edge was polished too flat by about twenty-two hundred nanometers, a microscopic error with devastating orbital consequences.",
+      "on_screen_text": "Flattened by 2,200 nanometers",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "none",
+          "particles": "none",
+          "members": [
+            {
+              "id": "curved-mirror",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "flat",
+              "camera": "detail",
+              "subject": "curved-mirror",
+              "motion": "crack",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "2200",
+          "counter_label": "nanometers",
+          "counter_cue": "nanometers"
+        }
+      },
+      "source_fact_ids": [
+        1405
+      ]
+    },
+    {
+      "narration": "An inquiry led by Lew Allen uncovered that a null corrector measuring device had been incorrectly assembled by the contractor, Perkin-Elmer.",
+      "on_screen_text": "Faulty alignment tool blamed",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "none",
+          "particles": "none",
+          "members": [
+            {
+              "id": "test-device",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "uncovered",
+              "camera": "wide",
+              "subject": "test-device",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "assembled",
+              "camera": "detail",
+              "subject": "test-device",
+              "motion": "shake",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1406,
+        1407
+      ]
+    },
+    {
+      "narration": "In nineteen ninety-three, astronauts aboard STS-61 installed corrective optics, acting like tiny eyeglasses to finally fix the flaw where",
+      "on_screen_text": "Corrective optics restore focus",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "sky",
+          "particles": "none",
+          "members": [
+            {
+              "id": "corrective-lens",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "space-telescope",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "installed",
+              "camera": "wide",
+              "subject": "corrective-lens",
+              "motion": "slide",
+              "frame": "fact"
+            },
+            {
+              "cue": "fix",
+              "camera": "detail",
+              "subject": "corrective-lens",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1408
+      ]
+    }
+  ],
+  "loop_line": "finally fix the flaw where",
+  "title": "The Flaw That Blurry Hubble",
+  "description": "How a tiny grinding error produced blurry images from the Hubble Space Telescope until astronauts installed corrective optics.",
+  "tags": [
+    "space",
+    "astronomy",
+    "hubble",
+    "science",
+    "history"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-12-23",
+  "cast": [
+    {
+      "id": "space-telescope",
+      "prompt": "orbital space telescope with solar panels in minimalist outline style",
+      "kind": "object"
+    },
+    {
+      "id": "star-circle",
+      "prompt": "single tight circular point of light in simple line art",
+      "kind": "object"
+    },
+    {
+      "id": "blurry-star",
+      "prompt": "wide fuzzy ring of light spreading outward in line art",
+      "kind": "object"
+    },
+    {
+      "id": "curved-mirror",
+      "prompt": "large circular curved telescope mirror with flat rim in outline",
+      "kind": "object"
+    },
+    {
+      "id": "test-device",
+      "prompt": "cylindrical optical test instrument with internal lens mounts in line art",
+      "kind": "object"
+    },
+    {
+      "id": "corrective-lens",
+      "prompt": "small corrective secondary lens assembly in minimal line style",
+      "kind": "object"
+    }
+  ]
+}

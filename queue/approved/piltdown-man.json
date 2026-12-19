@@ -1,0 +1,366 @@
+{
+  "schema_version": 1,
+  "id": "piltdown-man",
+  "topic": "Piltdown Man",
+  "template": "story",
+  "hook": "An ancient skull had modern teeth.",
+  "scenes": [
+    {
+      "narration": "Deep gravel beds held bone fragments. They belonged to an ancient, human-like skull. Scholars believed it would fit as the missing link.",
+      "on_screen_text": "An ancient find",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "cracked",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "fossil-skull",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "ancient",
+              "camera": "detail",
+              "subject": "fossil-skull",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "gravel",
+              "camera": "wide",
+              "subject": "fossil-skull",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "fit",
+              "camera": "detail",
+              "subject": "fossil-skull",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        401,
+        402
+      ]
+    },
+    {
+      "narration": "Museums displayed the discovery proudly. For over four decades, nearly everyone believed this creature walked our prehistoric world.",
+      "on_screen_text": "Believed for forty years",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "fossil-skull",
+              "place": "horizon",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "ape-jaw",
+              "place": "horizon",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "museums",
+              "camera": "wide",
+              "subject": "fossil-skull",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "four",
+              "camera": "detail",
+              "subject": "ape-jaw",
+              "motion": "slide",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        403
+      ]
+    },
+    {
+      "narration": "Then new tests began. Chemists measured fluorine inside the deep bone layers. The results did not match expectations.",
+      "on_screen_text": "Dating the bones",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "ape-jaw",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "tests",
+              "camera": "wide",
+              "subject": "ape-jaw",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "fluorine",
+              "camera": "detail",
+              "subject": "ape-jaw",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        404,
+        405
+      ]
+    },
+    {
+      "narration": "The jaw was not primitive at all. It belonged to an orangutan from only five centuries ago, paired with a medieval cranium.",
+      "on_screen_text": "A matched forgery",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "fossil-skull",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "ape-jaw",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "jaw",
+              "camera": "wide",
+              "subject": "ape-jaw",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "centuries",
+              "camera": "detail",
+              "subject": "fossil-skull",
+              "motion": "shake",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        405,
+        406
+      ]
+    },
+    {
+      "narration": "Someone had artificially aged each surface. Acids and iron solutions stained white bone into a dark ancient hue.",
+      "on_screen_text": "Chemical staining",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "chemical-vial",
+              "place": "horizon",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "ape-jaw",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "aged",
+              "camera": "wide",
+              "subject": "chemical-vial",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "iron",
+              "camera": "detail",
+              "subject": "ape-jaw",
+              "motion": "colour",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        407
+      ]
+    },
+    {
+      "narration": "Under high magnification, tiny parallel scratches appeared across enamel. Chimpanzee molars had been filed down by hand to mimic human chewing.",
+      "on_screen_text": "Filed teeth",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "microscope",
+              "place": "horizon",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "magnified-tooth",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "magnification",
+              "camera": "wide",
+              "subject": "microscope",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "scratches",
+              "camera": "detail",
+              "subject": "magnified-tooth",
+              "motion": "pulse",
+              "frame": "fact"
+            },
+            {
+              "cue": "filed",
+              "camera": "detail",
+              "subject": "magnified-tooth",
+              "motion": "shake",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        406,
+        408
+      ]
+    },
+    {
+      "narration": "A single person crafted the deception from one animal. The world fell for the trick simply because",
+      "on_screen_text": "One forger",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "ape-jaw",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "person",
+              "camera": "wide",
+              "subject": "ape-jaw",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "trick",
+              "camera": "detail",
+              "subject": "ape-jaw",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        409
+      ]
+    }
+  ],
+  "loop_line": "The world fell for the trick simply because",
+  "title": "The Piltdown Man Hoax",
+  "description": "How scientists discovered the Piltdown Man fossil was a deliberate forgery.",
+  "tags": [
+    "history",
+    "science",
+    "archaeology",
+    "mystery"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-12-24",
+  "cast": [
+    {
+      "id": "fossil-skull",
+      "prompt": "ancient human cranium bone fragment isolated on white ground",
+      "kind": "object"
+    },
+    {
+      "id": "ape-jaw",
+      "prompt": "lower ape jawbone with distinct canine tooth isolated on plain background",
+      "kind": "object"
+    },
+    {
+      "id": "microscope",
+      "prompt": "scientific laboratory brass microscope isolated on clean background",
+      "kind": "object"
+    },
+    {
+      "id": "chemical-vial",
+      "prompt": "glass laboratory dropper vial with dark chemical stain inside",
+      "kind": "object"
+    },
+    {
+      "id": "magnified-tooth",
+      "prompt": "close up of a single fossil tooth showing flat scratch marks on enamel",
+      "kind": "object"
+    }
+  ]
+}
