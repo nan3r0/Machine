@@ -1,9 +1,9 @@
-"""The shot look (spike p3h-spike-shots): cartoon base with glow (dust only when a shot asks), style 4a of the
-owner's 2026-12-18 pick. Numpy only. Every colour is in PALETTE and read when a frame renders, so a
+"""The shot look (spike p3h-spike-shots): flat cartoon base, no glow (dust only when a shot asks), after the
+owner's 2026-12-19 review. Numpy only. Every colour is in PALETTE and read when a frame renders, so a
 palette change is one edit; every number is in TUNE. p3h-contracts moves both into pipeline/constants.py.
 
 A layer is premultiplied RGBA float32, 0 to 255, shape (HEIGHT, WIDTH, 4). `compose` turns the layer
-of one shot into the finished frame: gradient background, hard shadow, soft glow, dust (optional), the layer,
+of one shot into the finished frame: gradient background, hard shadow, dust (optional), the layer,
 vignette and grain. Noise is seeded from the frame number, so a frame is a pure function of `t`.
 """
 
@@ -42,13 +42,10 @@ PALETTE: dict[str, tuple[int, int, int]] = {
 TINTS = {"gold": ("gold_a", "gold_b"), "rock": ("rock_a", "rock_b"), "ice": ("ice_a", "ice_b")}
 
 TUNE = {
-    "grain": 8.0,  # noise sigma, 0 to 255
-    "glow": 1.0,  # strength of the screen blend
-    "glow_blur": 20,  # box width at quarter resolution, three passes (about a 10 px Gaussian)
+    "grain": 3.0,  # noise sigma, 0 to 255
     "shadow_px": 22,  # hard shadow offset, down by a further 10 px
     "shadow_alpha": 90 / 255,
     "vignette": 0.25,
-    "halo": 2.0,  # strength of the glow added around a highlighted region
     "dust_count": 70,
     "dust_speed": (20.0, 70.0),  # px per second, upward
     "dust_radius": (2.0, 6.0),
@@ -57,7 +54,6 @@ TUNE = {
 }
 
 SHADOW_DROP_PX = 10
-GLOW_SCALE = 4
 NOISE_MARGIN = 64
 FOCUS = (c.WIDTH / 2, 810.0)
 RAMP_DEG = 30  # the fill gradient runs at this angle, as in the look preview
@@ -153,25 +149,6 @@ def fit(sprite: toon_sprites.Sprite, box_w: float, box_h: float) -> float:
     return min(box_w, box_h * sprite.w / sprite.h)
 
 
-def _box_blur(a: np.ndarray, width: int, axis: int) -> np.ndarray:
-    pad = [(0, 0)] * a.ndim
-    pad[axis] = (width // 2 + 1, width - width // 2 - 1)
-    total = np.cumsum(np.pad(a, pad, mode="edge"), axis=axis, dtype=np.float32)
-    head = np.take(total, range(width, total.shape[axis]), axis=axis)
-    tail = np.take(total, range(0, total.shape[axis] - width), axis=axis)
-    out: np.ndarray = (head - tail) / width
-    return out
-
-
-def _glow(layer: Layer) -> np.ndarray:
-    k = GLOW_SCALE
-    small = layer[..., :3].reshape(c.HEIGHT // k, k, c.WIDTH // k, k, 3).mean(axis=(1, 3))
-    for _ in range(3):
-        for axis in (0, 1):
-            small = _box_blur(small, int(TUNE["glow_blur"]), axis)
-    return np.repeat(np.repeat(small, k, axis=0), k, axis=1)
-
-
 @cache
 def _background(top: tuple, bottom: tuple) -> np.ndarray:
     y, x = np.mgrid[0 : c.HEIGHT, 0 : c.WIDTH].astype(np.float32)
@@ -203,13 +180,6 @@ def _motes() -> list[tuple[float, float, float, float]]:
     ]
 
 
-def add_glowing(layer: Layer, lit: Layer) -> None:
-    """Draw `lit` over `layer` with its own soft glow around it, on top of compose's glow."""
-    layer[..., :3] += _glow(lit) * TUNE["halo"]
-    layer *= 1 - lit[..., 3:] / 255
-    layer += lit
-
-
 def _dust(frame: np.ndarray, t: float) -> None:
     for x, y0, r, speed in _motes():
         y = (y0 - speed * t) % c.HEIGHT
@@ -230,8 +200,6 @@ def compose(layer: Layer, t: float, dust: bool = False) -> np.ndarray:
     cast[dy:, dx:] = alpha[:-dy, :-dx]
     k = (cast * TUNE["shadow_alpha"])[..., None]
     frame = frame * (1 - k) + rgb("shadow") * k
-    lit = _glow(layer) * TUNE["glow"]
-    frame = 255 - (255 - frame) * (255 - np.clip(lit, 0, 255)) / 255
     if dust:
         _dust(frame, t)
     frame = frame * (1 - alpha[..., None]) + layer[..., :3]

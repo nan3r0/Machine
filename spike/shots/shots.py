@@ -132,7 +132,7 @@ def tinted(
 
 def locate(t: float, sprites: dict[str, Sprite], params: Params) -> look.Layer:
     """The toon globe's own drawings (globe.find and globe.paths), filled and stroked in numpy with
-    palette colours, so the globe gets the same shadow, glow and grain as the sprites."""
+    palette colours, so the globe gets the same shadow and grain as the sprites."""
     place = place_of(params["place"])
     r0 = c.GLOBE_R0 * look.pop(t / look.TUNE["enter_s"])
     g = globe.paths(place, t, c.TOON_FOCUS, r0)
@@ -145,13 +145,11 @@ def locate(t: float, sprites: dict[str, Sprite], params: Params) -> look.Layer:
     look.over(layer, look.rgb("line"), draw.outline(land, GLOBE_LAND_LINE_PX), 0, 0)
     for cap in g.marine:
         tinted(layer, draw.fill(draw.parse(cap)), "gold_a", "gold_b", rows, GLOBE_CAP_ALPHA)
-    lit = look.new_layer()
     for drawing, opacity in ((g.country, 1 - g.country_alpha / 255), (g.state, 1.0)):
         rings = draw.parse(drawing)
         if rings:
-            tinted(lit, draw.fill(rings), "gold_a", "gold_b", rows, opacity)
-            look.over(lit, look.rgb("text"), draw.outline(rings, GLOBE_LIT_LINE_PX), 0, 0)
-    look.add_glowing(layer, lit)
+            tinted(layer, draw.fill(rings), "gold_a", "gold_b", rows, opacity)
+            look.over(layer, look.rgb("text"), draw.outline(rings, GLOBE_LIT_LINE_PX), 0, 0)
     alpha, x0, y0 = draw.ring_alpha(c.TOON_FOCUS, g.r, GLOBE_DISC_LINE_PX)
     look.over(layer, look.rgb("line"), alpha, x0, y0)
     return layer
