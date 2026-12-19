@@ -69,7 +69,7 @@ def hero(t: float, sprites: dict[str, Sprite], params: Params) -> look.Layer:
     e = look.pop(t / look.TUNE["enter_s"])
     width = look.fit(sprite, *SUBJECT_BOX) * look.push(t) * (0.6 + 0.4 * e)
     layer = look.new_layer()
-    look.put(layer, sprite, "gold", (FOCUS[0], FOCUS[1] - (1 - e) * 220), width)
+    look.put(layer, sprite, params.get("tint", "gold"), (FOCUS[0], FOCUS[1] - (1 - e) * 220), width)
     draw_mark(layer, params.get("mark", "none"), t)
     return layer
 
@@ -141,15 +141,17 @@ def locate(t: float, sprites: dict[str, Sprite], params: Params) -> look.Layer:
     alpha, x0, y0 = draw.disc(c.TOON_FOCUS, g.r)
     look.over(layer, look.rgb("xray"), alpha, x0, y0)
     land = draw.parse(g.land)
-    tinted(layer, draw.fill(land), "rock_a", "rock_b", rows)
+    tinted(layer, draw.fill(land), "land_a", "land_b", rows)
     look.over(layer, look.rgb("line"), draw.outline(land, GLOBE_LAND_LINE_PX), 0, 0)
     for cap in g.marine:
         tinted(layer, draw.fill(draw.parse(cap)), "gold_a", "gold_b", rows, GLOBE_CAP_ALPHA)
+    lit = look.new_layer()
     for drawing, opacity in ((g.country, 1 - g.country_alpha / 255), (g.state, 1.0)):
         rings = draw.parse(drawing)
         if rings:
-            tinted(layer, draw.fill(rings), "gold_a", "gold_b", rows, opacity)
-            look.over(layer, look.rgb("text"), draw.outline(rings, GLOBE_LIT_LINE_PX), 0, 0)
+            tinted(lit, draw.fill(rings), "gold_a", "gold_b", rows, opacity)
+            look.over(lit, look.rgb("text"), draw.outline(rings, GLOBE_LIT_LINE_PX), 0, 0)
+    look.add_glowing(layer, lit)
     alpha, x0, y0 = draw.ring_alpha(c.TOON_FOCUS, g.r, GLOBE_DISC_LINE_PX)
     look.over(layer, look.rgb("line"), alpha, x0, y0)
     return layer
@@ -162,9 +164,13 @@ SHOTS: dict[str, Callable[[float, dict[str, Sprite], Params], look.Layer]] = {
 }
 
 
+DUSTY = ("hero", "xray")  # the plain backgrounds; dust is off unless a shot's params say dust "on"
+
+
 def frame(kind: str, t: float, sprites: dict[str, Sprite], params: Params) -> np.ndarray:
     """The finished frame of shot `kind`, `t` seconds after its cut. Raises ToonError for an unknown
-    kind, cast id, mark or place."""
+    kind, cast id, mark or place.
+    Params: `dust` "on" (hero and xray only), `tint` (hero, a look.TINTS key)."""
     if kind not in SHOTS:
         raise ToonError(f"unknown shot {kind!r}")
-    return look.compose(SHOTS[kind](t, sprites, params), t)
+    return look.compose(SHOTS[kind](t, sprites, params), t, kind in DUSTY and params.get("dust") == "on")

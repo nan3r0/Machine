@@ -1,6 +1,6 @@
 """Act shot: a code-drawn stickman on a flat stage, driven by a cue list `[(word_index, action)]`.
 
-`frame(outfit, stage, cues, timings, t)` is a pure function: grain and dust are seeded from `t`.
+`frame(outfit, stage, cues, timings, t)` is a pure function: grain is seeded from `t`.
 """
 
 import math
@@ -187,16 +187,6 @@ def _composite(stage: np.ndarray, layer: Canvas, t: float) -> np.ndarray:
     small = layer.rgb.reshape(c.HEIGHT // 4, 4, c.WIDTH // 4, 4, 3).mean(axis=(1, 3))
     glow = np.repeat(np.repeat(box_blur(small, 6), 4, axis=0), 4, axis=1) * LOOK["glow"]
     img = 255 - (255 - img) * (255 - glow) / 255
-    out = Canvas(img)
-    rng = np.random.default_rng(4)
-    for _ in range(int(LOOK["dust"])):
-        x, y0, r, v = (
-            rng.uniform(0, c.WIDTH),
-            rng.uniform(0, c.HEIGHT),
-            rng.uniform(2, 6),
-            rng.uniform(20, 70),
-        )
-        out.disc((x + 14 * math.sin(t * 0.7 + x), (y0 - v * t) % c.HEIGHT), r, rgb("hot"), 0.55)
     noise = (
         np.random.default_rng([int(round(t * 1000))])
         .normal(0, LOOK["grain"], (c.HEIGHT, c.WIDTH))

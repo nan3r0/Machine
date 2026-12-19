@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 from pipeline import constants as c
-from pipeline.schema import Script, WordTiming
+from pipeline.schema import Script
 from pipeline.visuals.toon import dry_timings
 from spike.act.act import frame
 from spike.act.worker import init_worker, render_at
@@ -29,24 +29,21 @@ CLIPS = {
     "detective": ("street", [(0, "carry"), (8, "walk"), (19, "react")]),
 }
 STILL_AT_S = {"doctor": 3.0, "sailor": 6.8, "detective": 8.8}  # mid-action
+# What each still's outfit and pose can plausibly show: the historian, the seafarer, the sleuth.
+STILL_SENTENCES = {
+    "doctor": (
+        "Decades passed in silence. Then, in 1951, science historian Derek de Solla Price"
+        " began to suspect it was not a simple relic."
+    ),
+    "sailor": "Among the ruins lay a crusted lump of rock and bronze.",
+    "detective": "What was hiding inside this calcified rock?",
+}
 
 
 def _ffmpeg(args: list[str]) -> subprocess.Popen:
     return subprocess.Popen(
         ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", *args], stdin=subprocess.PIPE
     )
-
-
-def sentence_at(words: list[str], timings: list[WordTiming], t: float) -> str:
-    """The narration sentence being spoken at `t`."""
-    i = max(k for k, w in enumerate(timings) if w.start <= t)
-    start = i
-    while start > 0 and not words[start - 1].endswith((".", "?", "!")):
-        start -= 1
-    end = i
-    while end < len(words) - 1 and not words[end].endswith((".", "?", "!")):
-        end += 1
-    return " ".join(words[start : end + 1])
 
 
 def write_still(img: np.ndarray, path: Path) -> None:
@@ -64,7 +61,6 @@ def write_still(img: np.ndarray, path: Path) -> None:
 def main(out: Path) -> None:
     script = Script.model_validate_json(SCRIPT.read_text(encoding="utf-8"))
     timings, _ = dry_timings(script)
-    words = script.narration_words()
     out.mkdir(parents=True, exist_ok=True)
     (out / "frames").mkdir(exist_ok=True)
     listing = []
@@ -95,7 +91,7 @@ def main(out: Path) -> None:
         still = frame(outfit, stage, cues, timings, STILL_AT_S[outfit])
         name = f"{outfit}_{stage}.jpg"
         write_still(still, out / "frames" / name)
-        listing.append({"file": name, "sentence": sentence_at(words, timings, STILL_AT_S[outfit])})
+        listing.append({"file": name, "sentence": STILL_SENTENCES[outfit]})
     (out / "frames" / "frames.json").write_text(json.dumps(listing, indent=2) + "\n", encoding="utf-8")
 
 
