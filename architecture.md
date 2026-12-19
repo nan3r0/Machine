@@ -47,6 +47,8 @@ flowchart LR
 
 ## 1b. Visuals (Phase 3c)
 
+Phase 3h (planned 2026-12-19, `.harness/handoffs/p3h-contracts.md`): a script with `shots` renders through `visuals.shots` instead. Workflow A adds `direct` (Gemini key, `script.director` picks one shot per beat) -> `frames` (no secret, decodes sprites, one critic frame per beat) -> `critic` (key, sends frame bytes, one redo through the director) -> `frames-final` -> `critic-final` -> `open-pr`; a fail leaves the script out, so the critic blocks publishing and Workflow B stays keyless. Render: `shots.windows` (beats from `validate.beats`, loop line on beat 0's shot) -> per frame the kind's drawer in `shots.posed`, `shots.moving` or `shots.act` -> `shots.look.compose` (gradient, hard shadow, vignette, grain, no glow) -> `compose.compose_toon` with an empty under layer, text (years, numbers) in over.ass, captions. The ToonScene path below is retired at p3h-retire.
+
 A script with a `cast` is rendered by `visuals.toon` instead: `render_one` calls `toon.render`, and the key-check job dry-builds each such script whose sprites key. The diagram below is the older path, kept for scripts without a cast until p3g-retire.
 
 ```mermaid

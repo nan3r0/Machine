@@ -109,3 +109,18 @@ def test_the_workflow_has_a_repaint_mode_and_its_list_job_holds_no_secret() -> N
     job = data["jobs"]["repaint-list"]
     assert "secrets." not in json.dumps(job)
     assert "preflight" in json.dumps(job) and "--list" in json.dumps(job)
+
+
+def test_main_paints_the_listed_targets(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    flux = Flux()
+    monkeypatch.setattr(flux_cf, "generate_image", flux)
+    scripts_dir = tmp_path / "scripts"
+    scripts_dir.mkdir()
+    for sc in two():
+        (scripts_dir / f"{sc.id}.json").write_text(sc.model_dump_json(), encoding="utf-8")
+    targets = tmp_path / "targets.txt"
+    targets.write_text("a-one/ship\n", encoding="utf-8")
+    args = ["--only", str(targets), str(scripts_dir), str(tmp_path / "img"), str(tmp_path / "r.md")]
+    assert paint.main(args) == 0
+    assert flux.calls == [("a ship", c.SPRITE_STYLE_PREFIX)]
+    assert (tmp_path / "img" / "a-one" / "ship.jpg").is_file()

@@ -73,6 +73,8 @@ Import rule: `schema` and `constants` import nothing from `pipeline`. Modules un
 
 Narration text for voice and alignment is `hook`, then each scene's `narration`, then `loop_line`, joined by single spaces.
 
+**ShotPlan** (Phase 3h, `Script.shots`, optional so older files parse): `setting` (`sea | ice | space | land`, one background tint per video), `tints` (cast id to `gold | rock | ice | red | wood`, fixed per video), `beats[]` (one `Shot` per director beat, no kind twice in a row). A `Shot` is one of 11 kinds told apart by `kind`: `hero` (subject, mark, dust), `locate` (place), `timeline` (start, end), `many` (subject, count, number), `xray` (shell, inner, dust), `crack` (subject, inner), `versus` (left, right, struck), `cause` (cause, effect), `travel` (subject, direction), `detail` (subject, focus), `act` (outfit, stage, pose, expression; closed lists). Every drawn or tinted cast id is in the cast and every drawn one has a tint. A beat is whole sentences of the hook and scenes (`validate.beats`, the voice's own sentence split), joined while under `BEAT_MIN_S`; the loop line is not a beat and reuses beat 0's shot. Numbers, years and places are written as in their beat (`validate.shot_problems`). **BeatVerdict**: `beat`, `passed`, `reason` (the critic's answer per beat).
+
 **WordTiming**: `word` (exact script token), `start`, `end` (seconds, float).
 
 **QAReport**: `passed` (bool), `failures[]` of `{check, reason}`, `measured` (dict of the values checked).
@@ -92,6 +94,9 @@ All of these live in `pipeline/constants.py` and nowhere else.
 | Rule | Value | Source |
 |---|---|---|
 | Resolution, frame rate | 1080x1920, 30 fps | PLAN.md section 2 |
+| Shot look (Phase 3h) | `LOOK_*`: style 4a background (24, 92, 124) to (6, 24, 52) per `setting`, two-stop sprite tints, hard shadow (22, 32) px at 0.4, vignette 0.25, grain 3 equal in R, G, B seeded from the frame; no glow; dust off unless a hero or xray shot asks | Owner G1 2026-12-19, spike PALETTE and TUNE |
+| Shots and render budget | `BEAT_MIN_S` 2.0, `SHOT_*`, `ACT_*`; frames from 4 worker processes, compose allowed 1800 s, render jobs at least 60 min (spikes: 0.4 to 0.9 s a frame on one core) | p3h-contracts |
+| Director and critic | Checker model for both until the owner reads the AI Studio limits; director 2 attempts plus one redo a script (up to 24 HTTP a run), critic 2 verdicts a script (up to 16 HTTP); critic frames 540 px JPEG at `low` media resolution, one per beat at 0.7 of it | p3h-contracts, PRD.md section 7 |
 | Loudness | -14 LUFS integrated, tolerance 1 LU | PLAN.md section 2 |
 | Speech rate | 132 wpm (`am_liam` at speed 0.75 with the 0.25 s and 0.45 s pauses capped at 1.2 s: the six approved scripts and demo-data, 1165 words in 528.51 s, p3e-pause-audition run 47934021942) | PLAN.md section 4 |
 | Predicted length | syllables / 249.6 a minute (`SPEECH_SYLLABLES_PER_MIN`, a least-squares fit over the same seven texts with the pauses taken out, largest error 4.7 s, 5.6 %) plus the silence the voice inserts after each sentence but the last: 0.25 s (`SPEECH_SENTENCE_PAUSE_S`), 0.45 s after a `?` or `!` (`SPEECH_QUESTION_PAUSE_S`; owner gate P1), inside 62 to 90 s. The voice cuts a pause back where Kokoro's own gap plus the pause would pass 1.2 s (`GAP_CAP_S`); in the audition that trimmed 13 of 135 pauses, 1.61 s in all, so the predicted length ignores it. Syllables are `[aeiouy]+` groups per word after digits are spelled out; the counting rules are locked in `tests/script/test_validate_length.py`, the sentence rule in `tests/script/test_sentence_pauses.py` | PLAN.md section 4, R12.1 |
