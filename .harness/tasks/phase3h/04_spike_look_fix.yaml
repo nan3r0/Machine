@@ -1,0 +1,47 @@
+id: p3h-spike-look
+title: Look fixes for the shots and act spikes after the owner's G1 review (wave 1b)
+depends_on: [p3h-spike-shots, p3h-spike-act]
+role: implementer
+notes: |
+  The owner watched the G1 reel on 2026-12-19. Spike code only (spike/shots/, spike/act/), never
+  pipeline/. Four fixes, all in the decided look (cartoon base, glow, hard shadow):
+  1. Dust is OFF by default. It becomes a per-shot option (a param, default off) that only the plain-
+     background shots (`hero`, `xray`) may switch on, behind the subject, never drawn over it. The
+     owner's words: "dust on plain backgrounds only, or do we even need it; my guess is it is not needed
+     most of the time". `locate` and every `act` stage never get dust. Keep the stills and mp4 previews
+     of hero and xray with dust off.
+  2. `locate` maps: the land is too flat and purple-grey. Lighten the land, keep the dark sea, and add a
+     soft glow on the highlighted country or region (the same glow the sprites use). No new colour
+     outside PALETTE.
+  3. `hero` with a glacier subject is tinted gold and reads as a gold mountain. Subjects that are not gold
+     things (ice, rock, water) get their own two-stop tint in PALETTE (ice: pale blue to white), chosen
+     per subject by a param. Gears and brass stay gold.
+  4. The three committed act stills in spike/act/frames/ are paired with antikythera sentences that a
+     generic stickman cannot show. Re-pair each still with a sentence (from queue/approved/*.json) that
+     the pictured outfit and pose could plausibly illustrate, or add a pose or prop if that is cheap,
+     and update frames.json. Do not change the 3 outfits, 2 stages or 6 poses.
+  Regenerate and recommit the stills of both spikes (spike/shots/frames/ and spike/act/frames/, same
+  size limits as before: at most 540 px wide and 150 KB each). Preview locally with
+  `python -m spike.shots <out>` and `python -m spike.act <out>` (local FFmpeg exception applies, output
+  under gitignored out/, argument lists only, `-hide_banner -loglevel error`, no shell). Look at your own
+  frames before handing back, and list what you did not see. No Gemini or Flux call.
+  Keep both existing smoke tests green. If a locked test blocks a change, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - spike/shots/**
+  - spike/act/**
+tests:
+  - tests/spike/test_spike_shots.py
+  - tests/spike/test_spike_act.py
+acceptance: tests/spike/test_spike_shots.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3h-plan.md
+  - .harness/handoffs/p3h-spike-shots.md
+  - .harness/handoffs/p3h-spike-act.md
+  - spike/shots/look.py
+  - spike/shots/shots.py
+  - spike/act/look.py
+  - spike/act/act.py
+  - tests/spike/test_spike_shots.py
+  - tests/spike/test_spike_act.py
+  - lessons.md
+max_turns: 50
