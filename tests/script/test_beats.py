@@ -1,5 +1,5 @@
 """Locked tests of validate.beats and validate.shot_problems (task p3h-director). The fixture is
-tests/fixtures/shots/blood-falls-shots.json; its 12 beats are worked out by hand from the rule (BEAT_MIN_S
+tests/fixtures/shots/blood-falls.json; its 12 beats are worked out by hand from the rule (BEAT_MIN_S
 2.0 at TOON_DRY_WORD_S 0.42 means 5 words make a beat).
 """
 
@@ -125,6 +125,13 @@ def test_unsafe_or_long_shot_text_is_a_problem(text: str) -> None:
 ])
 def test_a_shot_naming_one_subject_twice_is_a_problem(i: int, shot: dict[str, Any]) -> None:
     assert validate.shot_problems(edited({}, [(i, shot)]))
+
+
+def test_a_script_with_shots_ignores_its_old_toon_specs() -> None:
+    """The fixture's scenes still hold pre-T8 ToonScene data that the toon rules reject; with shots set
+    that data is ignored, so the fixture validates clean."""
+    assert validate.problems(edited({"shots": None})), "the old specs alone do not validate"
+    assert validate.problems(script()) == []
 
 
 def test_problems_include_shot_problems() -> None:

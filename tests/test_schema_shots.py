@@ -40,7 +40,7 @@ def test_the_library_has_exactly_the_eleven_kinds() -> None:
 def test_the_fixture_parses_and_uses_every_kind() -> None:
     sc = script()
     assert sc.shots is not None and {b.kind for b in sc.shots.beats} == set(KINDS)
-    assert FIXTURE.name == "blood-falls-shots.json"
+    assert FIXTURE.name == "blood-falls.json"
 
 
 def test_a_script_without_shots_still_parses() -> None:

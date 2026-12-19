@@ -744,6 +744,9 @@ SHOT_TRAVEL_PX_S = 260.0  # travel: the world slides past at this speed
 SHOT_DETAIL_ZOOM = 2.4  # detail: zoom on the focus part
 SHOT_CRACK_S = (0.5, 1.6)  # crack: the split opens over this span
 SHOT_TEXT_SIZE = 150  # px, ASS font size of a many number and a timeline year
+# Every SHOT_* span ends by SHOT_REVEAL_S on the shot clock (look.shot_time), which runs faster in a beat
+# shorter than SHOT_REVEAL_S / CRITIC_FRAME_AT, so the critic frame always shows the finished reveal.
+SHOT_REVEAL_S = 3.0
 # Text (timeline years, a many number) is ASS over the numpy frames, drawn by libass in compose, so
 # grain and vignette do not touch it, as with captions.
 

@@ -1,4 +1,4 @@
-"""Shared helpers of the Phase 3h shot tests: the locked fixture tests/fixtures/shots/blood-falls-shots.json
+"""Shared helpers of the Phase 3h shot tests: the locked fixture tests/fixtures/shots/blood-falls.json
 (blood-falls with a 12-beat ShotPlan using all 11 kinds), blob sprites (an outlined ellipse, as
 toon_kit.blob) and pixel measures. No owner: it holds no tests. Locked.
 """
@@ -12,7 +12,7 @@ from pipeline.schema import Script, WordTiming
 from pipeline.visuals.shots.types import Ctx, Layer
 from pipeline.visuals.toon import sprites
 
-FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "shots" / "blood-falls-shots.json"
+FIXTURE = Path(__file__).resolve().parents[2] / "fixtures" / "shots" / "blood-falls.json"
 
 
 def script() -> Script:
@@ -26,7 +26,10 @@ def blob(cast_id: str, h: int = 240, aspect: float = 1.0) -> sprites.Sprite:
     return sprites.Sprite(inside.astype(np.float32), inside & ~sprites.erode(inside, 4), cast_id)
 
 
-def ctx(ids: list[str], tint: str = "gold", length: float = 3.0,
+LONG = c.SHOT_REVEAL_S / c.CRITIC_FRAME_AT  # a beat long enough that the shot clock is real time
+
+
+def ctx(ids: list[str], tint: str = "gold", length: float = LONG,
         words: list[WordTiming] | None = None) -> Ctx:
     return Ctx({i: blob(i) for i in ids}, {i: tint for i in ids}, length, words or [])
 

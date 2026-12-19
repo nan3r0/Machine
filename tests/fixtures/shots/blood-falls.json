@@ -334,35 +334,43 @@
   "cast": [
     {
       "id": "glacier-valley",
-      "prompt": "wide glacial valley surrounded by barren rocky slopes and desolate polar ground"
+      "prompt": "wide glacial valley surrounded by barren rocky slopes and desolate polar ground",
+      "kind": "object"
     },
     {
       "id": "glacier-tongue",
-      "prompt": "massive glacier snout terminating abruptly over a frozen lake surface"
+      "prompt": "massive glacier snout terminating abruptly over a frozen lake surface",
+      "kind": "object"
     },
     {
       "id": "blood-plume",
-      "prompt": "dark reddish liquid plume spreading slowly across white ice crust"
+      "prompt": "dark reddish liquid plume spreading slowly across white ice crust",
+      "kind": "object"
     },
     {
       "id": "early-explorer",
-      "prompt": "vintage polar explorer bundled in heavy parka inspecting ice"
+      "prompt": "vintage polar explorer bundled in heavy parka inspecting ice",
+      "kind": "character"
     },
     {
       "id": "red-algae",
-      "prompt": "microscopic red algae cells floating in droplets"
+      "prompt": "microscopic red algae cells floating in droplets",
+      "kind": "object"
     },
     {
       "id": "subglacial-pocket",
-      "prompt": "cross section of ancient saline water pocket locked beneath dense ice sheets"
+      "prompt": "cross section of ancient saline water pocket locked beneath dense ice sheets",
+      "kind": "object"
     },
     {
       "id": "rising-brine",
-      "prompt": "vertical stream of mineral brine forcing upward through narrow ice fissures"
+      "prompt": "vertical stream of mineral brine forcing upward through narrow ice fissures",
+      "kind": "object"
     },
     {
       "id": "oxidized-stain",
-      "prompt": "deep crimson iron oxide staining across an exposed glacier wall"
+      "prompt": "deep crimson iron oxide staining across an exposed glacier wall",
+      "kind": "object"
     }
   ],
   "shots": {

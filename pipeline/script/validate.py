@@ -174,7 +174,8 @@ def shot_problems(script: Script) -> list[str]:
     (control or invisible characters, ASS braces or backslashes), or does not appear in its beat (both
     sides through spell_numbers, lowercased, compared as whole words); an xray, versus or cause shot
     names the same cast id twice; a crack's inner is its subject. Each problem names the beat as
-    "beat <i>". `problems(script)` includes these for a script with shots."""
+    "beat <i>". `problems(script)` includes these for a script with shots, and for such a script
+    skips the ToonScene rules: its scenes' visual.data is ignored (Phase 3h plan, data model)."""
     raise NotImplementedError
 
 

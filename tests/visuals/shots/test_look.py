@@ -37,6 +37,13 @@ def test_push_grows_by_shot_push_a_second() -> None:
     assert look.push(0) == 1 and look.push(2) == pytest.approx(1 + 2 * c.SHOT_PUSH)
 
 
+def test_the_shot_clock_is_real_time_in_long_beats_and_faster_in_short_ones() -> None:
+    long_beat = c.SHOT_REVEAL_S / c.CRITIC_FRAME_AT
+    assert look.shot_time(1.5, long_beat) == pytest.approx(1.5)
+    assert look.shot_time(1.5, long_beat * 2) == pytest.approx(1.5)
+    assert look.shot_time(c.CRITIC_FRAME_AT * 2.0, 2.0) == pytest.approx(c.SHOT_REVEAL_S)
+
+
 def test_compose_is_pure_and_frame_sized() -> None:
     pic = Picture(square((255, 214, 84)))
     a, b = look.compose(pic, 1.0, "sea"), look.compose(pic, 1.0, "sea")

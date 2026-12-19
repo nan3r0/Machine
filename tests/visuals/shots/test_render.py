@@ -152,20 +152,21 @@ def test_acceptance() -> None:
     sc, timings, voice_s, sprites = dry()
     assert sc.shots is not None
     wins = shots.windows(sc, timings, voice_s)
-    blank = look.compose(Picture(look.new_layer()), 0.0, sc.shots.setting)
-    frames = []
+    fronts = []
     for t, (start, end, shot) in zip(shots.critic_times(wins), wins, strict=False):
         frame = shots.frame_at(sc, wins, timings, sprites, t)
         words = [w.model_copy(update={"start": w.start - start, "end": w.end - start})
                  for w in timings if start <= w.start < end]
         ctx = Ctx(sprites, sc.shots.tints, end - start, words)
         dust = bool(getattr(shot, "dust", False))
-        expected = look.compose(shots.DRAWERS[shot.kind](shot, t - start, ctx), t, sc.shots.setting, dust)
-        assert np.array_equal(frame, expected), shot.kind
+        picture = shots.DRAWERS[shot.kind](shot, t - start, ctx)
+        assert np.array_equal(frame, look.compose(picture, t, sc.shots.setting, dust)), shot.kind
+        blank = look.compose(Picture(look.new_layer()), t, sc.shots.setting)
         assert np.abs(frame.astype(np.int16) - blank).mean() > 2, f"{shot.kind} draws something"
-        frames.append(frame)
-    assert all(not np.array_equal(a, b) for a, b in zip(frames, frames[1:], strict=False))
+        fronts.append(picture.front)
+    assert all(not np.array_equal(a, b) for a, b in zip(fronts, fronts[1:], strict=False))
     loop_start, loop_end, loop_shot = wins[-1]
     assert loop_shot.kind == sc.shots.beats[0].kind == "hero"
     late = shots.frame_at(sc, wins, timings, sprites, loop_start + 0.6)
+    blank = look.compose(Picture(look.new_layer()), loop_start + 0.6, sc.shots.setting)
     assert np.abs(late.astype(np.int16) - blank).mean() > 2

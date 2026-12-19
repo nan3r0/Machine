@@ -54,10 +54,11 @@ def over_ass(wins: Sequence[Window]) -> str:
 
 
 def jpeg(frame: np.ndarray) -> bytes:
-    """`frame` as a JPEG CRITIC_FRAME_W wide (height to scale), made by FFmpeg from rgb24 on stdin
-    (argument list, -hide_banner -loglevel error, mjpeg -q:v CRITIC_FRAME_JPEG_QUALITY), within
-    COMPOSE_TIMEOUT_S. Raises ComposeError on a non-zero exit, a timeout or output that does not
-    start with the JPEG magic bytes or is over CRITIC_FRAME_MAX_BYTES."""
+    """`frame` as a JPEG CRITIC_FRAME_W wide (height to scale), made by one subprocess.run of FFmpeg
+    with rgb24 on stdin and the JPEG on stdout (argument list, -hide_banner -loglevel error, mjpeg
+    -q:v CRITIC_FRAME_JPEG_QUALITY, timeout=COMPOSE_TIMEOUT_S). Raises ComposeError on a non-zero
+    exit, a timeout or output that does not start with the JPEG magic bytes or is over
+    CRITIC_FRAME_MAX_BYTES."""
     raise NotImplementedError
 
 

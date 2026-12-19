@@ -64,6 +64,12 @@ def test_xray_scans_the_shell_to_the_xray_colour_with_the_inner_inside() -> None
     assert has_rgb(after, rock_light, tol=40), "the inner subject still shows inside"
 
 
+def test_a_short_beat_still_finishes_the_scan_by_its_critic_frame() -> None:
+    k = ctx(["shell", "core"], tint="rock", length=2.1)
+    shot = XrayShot(kind="xray", shell="shell", inner="core")
+    assert has_rgb(moving.xray(shot, c.CRITIC_FRAME_AT * 2.1, k).front, c.LOOK_RGB["xray"], tol=6)
+
+
 def test_crack_opens_a_gap() -> None:
     k = ctx(["rock"])
     shot = CrackShot(kind="crack", subject="rock")

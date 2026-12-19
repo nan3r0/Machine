@@ -20,6 +20,13 @@ def pop(u: float) -> float:
     raise NotImplementedError
 
 
+def shot_time(t: float, length: float) -> float:
+    """The shot clock: t x max(1, SHOT_REVEAL_S / (CRITIC_FRAME_AT x length)). In a beat long enough it
+    is t; in a shorter one it runs faster, so every reveal (all SHOT_* spans end by SHOT_REVEAL_S) is
+    done by the beat's critic frame."""
+    raise NotImplementedError
+
+
 def push(t: float) -> float:
     """The slow camera push `t` seconds after the cut: 1 + SHOT_PUSH x t."""
     raise NotImplementedError

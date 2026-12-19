@@ -1,8 +1,11 @@
 """Shared shot types (Phase 3h, p3h-contracts). Locked contract.
 
 A layer is premultiplied RGBA float32, 0 to 255, shape (HEIGHT, WIDTH, 4). Every shot kind has one
-drawer: `drawer(shot, t, ctx) -> Picture`, `t` seconds after the shot's cut. A bad param (a cast id
-with no sprite, a tint or place that does not exist) raises toon.types.ToonError, never KeyError.
+drawer: `drawer(shot, t, ctx) -> Picture`, `t` seconds after the shot's cut. Drawers are pure: the
+same shot, t and ctx give the same Picture (no unseeded randomness), so worker processes reproduce
+frame_at exactly. Every SHOT_* time is read on the shot clock `look.shot_time(t, ctx.length)`, so a
+short beat plays its whole reveal before its critic frame. A bad param (a cast id with no sprite, a
+tint or place that does not exist) raises toon.types.ToonError, never KeyError.
 """
 
 from collections.abc import Mapping, Sequence

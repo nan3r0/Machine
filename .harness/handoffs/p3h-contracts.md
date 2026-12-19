@@ -29,7 +29,7 @@ pushed. Full suite green (3048 passed, the new task tests skip until their task 
   `test_director.py`, `test_shots_job.py`, `test_writer_slim.py`, `tests/visuals/test_critic.py`,
   `test_repaint.py`, `tests/visuals/shots/test_look.py`, `test_posed.py`, `test_moving.py`,
   `test_act.py`, `test_render.py` (phase acceptance `test_acceptance`), `tests/test_render_one_shots.py`,
-  kit `tests/visuals/shots/kit.py`, fixture `tests/fixtures/shots/blood-falls-shots.json` (12 beats,
+  kit `tests/visuals/shots/kit.py`, fixture `tests/fixtures/shots/blood-falls.json` (12 beats,
   all 11 kinds). `tests/workflow_rules.py`: `direct`, `critic`, `critic-final` allowlisted for
   `GEMINI_API_KEY`.
 - Task YAMLs `.harness/tasks/phase3h/06` to `20`; docs: spec.md (ShotPlan, three number rows),
@@ -49,6 +49,11 @@ pushed. Full suite green (3048 passed, the new task tests skip until their task 
   24 HTTP a run. Critic: 2 verdicts a script, up to 16 HTTP. Checker worst case about 56 HTTP a
   Pacific day. All pending the owner's AI Studio numbers.
 - Text (years, numbers) is ASS over the numpy frames (no Pillow), so grain does not touch it.
+- Shot clock: every SHOT_* span ends by `SHOT_REVEAL_S` (3.0 s) on `look.shot_time`, which runs faster
+  in a beat shorter than 3.0 / `CRITIC_FRAME_AT`, so a 2 s beat's critic frame still shows the
+  finished x-ray. Drawers are pure (no unseeded randomness), so worker processes match frame_at.
+- A script with shots skips the ToonScene validate rules (its visual.data is ignored, per the plan);
+  the fixture keeps blood-falls' old specs to prove it.
 - `act`: the spike's 3 outfits, 2 stages, 6 poses, 5 expressions; one pose per beat, no cue list,
   props come with the outfit.
 - Render budget: frames from 4 processes, `compose_toon` gains `timeout_s`, render jobs 60 min.
@@ -70,8 +75,8 @@ pushed. Full suite green (3048 passed, the new task tests skip until their task 
   constants yet; their YAMLs say CONTRACT_CHANGE.md and stop.
 - `tests/visuals/test_repaint.py` and `test_shots_job.py` pin new workflow job names (`repaint-list`,
   `direct`, `frames`, `critic`, `frames-final`, `critic-final`).
-- `.harness/tests/test_orchestrator_handoff.py::test_stays_small` fails in this worktree (12296 bytes,
-  CRLF checkout); orchestrator.md is unchanged here.
+- `.harness/tests/test_orchestrator_handoff.py::test_stays_small` fails in this worktree only: the
+  file is 12,234 bytes on main and 12,296 with CRLF line ends here; orchestrator.md is unchanged.
 
 ## Next step
 Owner reviews and merges the contracts PR, reads the AI Studio limits for the checker model; the
@@ -88,6 +93,7 @@ orchestrator launches wave 3 (p3h-look with p3h-director).
 ## Evidence
 - `ruff check .`: clean. `mypy --strict pipeline/`: no issues in 56 files. `python tests/docs_check.py`:
   passed. `pytest -q`: 3048 passed, 327 skipped. `pytest .harness/tests`: 89 passed, 1 failed (size,
-  above). Each wave task's tests run with its LOOM_TASK fail only on NotImplementedError or the
-  missing workflow jobs, never on an import error.
+  above). Each wave task's tests run with its LOOM_TASK fail only on NotImplementedError, the
+  missing workflow jobs or (render_one) validate's old toon rules that p3h-director removes for
+  scripts with shots; never on an import error.
 - The fixture's 12 beats were checked against `spike/director/beats.split`.
