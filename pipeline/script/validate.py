@@ -15,6 +15,7 @@ from typing import Any, NamedTuple
 from pydantic import ValidationError
 
 from pipeline.constants import (
+    BEAT_MIN_S,
     CAMERA_MOVES,
     CAST_ID_MAX_CHARS,
     CAST_MAX,
@@ -34,6 +35,7 @@ from pipeline.constants import (
     OVERLAY_UNIT_MAX_CHARS,
     PAINTED_TEMPLATES,
     SCENES_MAX,
+    SHOT_TEXT_MAX_CHARS,
     SPEECH_QUESTION_PAUSE_S,
     SPEECH_SENTENCE_PAUSE_S,
     SPEECH_SYLLABLES_PER_MIN,
@@ -46,6 +48,7 @@ from pipeline.constants import (
     TOON_BEATS_MAX,
     TOON_COUNT,
     TOON_CUE_MAX_CHARS,
+    TOON_DRY_WORD_S,
     TOON_GRID_CELLS_MAX,
     TOON_MEMBERS_MAX,
     TOON_PLACE_MAX_CHARS,
@@ -164,7 +167,22 @@ def beats(script: Script) -> list[Beat]:
     is under BEAT_MIN_S; a short tail joins the beat before it (unless it is the only beat). The loop
     line is never in a beat. Texts are the sentences joined by one space; ranges are contiguous from 0
     and end where the loop line's words start."""
-    raise NotImplementedError
+    words = script.narration_words()
+    spoken = " ".join(words[: len(words) - len(script.loop_line.split())])
+    spans: list[list[int]] = []
+    lo = 0
+    pending = 0
+    for sentence, _ in sentence_pauses(spoken, 0.0, 0.0):
+        pending += len(sentence.split())
+        if pending * TOON_DRY_WORD_S >= BEAT_MIN_S:
+            spans.append([lo, lo + pending])
+            lo += pending
+            pending = 0
+    if pending and spans:
+        spans[-1][1] += pending
+    elif pending:
+        spans.append([lo, lo + pending])
+    return [Beat(" ".join(words[a:b]), a, b) for a, b in spans]
 
 
 def shot_problems(script: Script) -> list[str]:
@@ -176,7 +194,50 @@ def shot_problems(script: Script) -> list[str]:
     names the same cast id twice; a crack's inner is its subject. Each problem names the beat as
     "beat <i>". `problems(script)` includes these for a script with shots, and for such a script
     skips the ToonScene rules: its scenes' visual.data is ignored (Phase 3h plan, data model)."""
-    raise NotImplementedError
+    if script.shots is None:
+        return []
+    found: list[str] = []
+    plan = beats(script)
+    if len(script.shots.beats) != len(plan):
+        return [f"shots: {len(script.shots.beats)} beats in the plan, the script has {len(plan)}"]
+    for i, (shot, beat) in enumerate(zip(script.shots.beats, plan, strict=True)):
+        found += [f"beat {i} {m}" for m in _shot_problems(shot, beat.text)]
+    return found
+
+
+_SHOT_PAIRS = (("xray", "shell", "inner"), ("versus", "left", "right"), ("cause", "cause", "effect"),
+               ("crack", "subject", "inner"))
+
+
+def _phrase_in(phrase: str, text: str) -> bool:
+    want = re.findall(r"\w+", spell_numbers(phrase).lower())
+    have = re.findall(r"\w+", spell_numbers(text).lower())
+    return any(have[i : i + len(want)] == want for i in range(len(have) - len(want) + 1))
+
+
+def _shot_text_problem(field: str, value: str, beat_text: str) -> str | None:
+    if len(value) > SHOT_TEXT_MAX_CHARS:
+        return f"{field}: {len(value)} characters, at most {SHOT_TEXT_MAX_CHARS}"
+    if message := _text_problem(field, value):
+        return message
+    if any(char in value for char in "{}\\"):
+        return f"{field}: contains a brace or backslash"
+    if not _phrase_in(value, beat_text):
+        return f"{field}: {value!r} is not in the beat"
+    return None
+
+
+def _shot_problems(shot: Any, beat_text: str) -> Iterator[str]:
+    if shot.kind == "locate":
+        if len(shot.place) > TOON_PLACE_MAX_CHARS or shot.place.lower() not in _place_names():
+            yield f"place: {shot.place[:TOON_PLACE_MAX_CHARS]!r} is not a known place"
+    for field in ("start", "end", "number"):
+        value = getattr(shot, field, "")
+        if value and (message := _shot_text_problem(field, value, beat_text)):
+            yield message
+    for kind, first, second in _SHOT_PAIRS:
+        if shot.kind == kind and getattr(shot, first) == getattr(shot, second):
+            yield f"{kind} names {getattr(shot, first)!r} twice"
 
 
 def predicted_seconds(text: str) -> float:
@@ -588,7 +649,10 @@ def problems(script: Script) -> list[str]:
     """
     found = list(_length_problems(script))
     found += [m for label, text in _fields(script) if (m := _text_problem(label, text))]
-    found += _toon_problems(script) if script.cast else _visual_problems(script)
+    if script.shots is not None:
+        found += [*_cast_problems(script), *shot_problems(script)]
+    else:
+        found += _toon_problems(script) if script.cast else _visual_problems(script)
     return found
 
 
