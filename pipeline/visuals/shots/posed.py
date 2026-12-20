@@ -6,8 +6,82 @@ SHOT_SUBJECT_BOX. A cast id with no sprite raises ToonError. Contract: signature
 the Architect's.
 """
 
+import math
+from collections.abc import Sequence
+
+import numpy as np
+
+from pipeline import constants as c
 from pipeline.schema import CauseShot, DetailShot, HeroShot, ManyShot, VersusShot
-from pipeline.visuals.shots.types import Ctx, Picture
+from pipeline.visuals import ass_kit
+from pipeline.visuals.shots import draw, look
+from pipeline.visuals.shots.types import Ctx, Layer, Picture
+from pipeline.visuals.toon.sprites import Sprite
+from pipeline.visuals.toon.types import ToonError
+
+Pt = tuple[float, float]
+FOCUS = c.TOON_FOCUS
+BOX_W, BOX_H = c.SHOT_SUBJECT_BOX
+
+# Glyph geometry in glyph units (data, not tuning): marks and arrows are drawn as polylines times a size.
+_ARC = np.radians(np.linspace(190, -70, 24))
+_QUESTION = np.vstack([
+    np.stack([0.5 * np.cos(_ARC), -0.45 - 0.5 * np.sin(_ARC)], 1),
+    [[0.0, 0.32], [0.0, 0.42]],
+])
+_QUESTION_DOT = (0.0, 0.98, 0.15)  # x, y, radius
+_CHECK = np.array([[-0.55, 0.0], [-0.15, 0.45], [0.6, -0.5]])
+_CROSS = [np.array([[-0.5, -0.5], [0.5, 0.5]]), np.array([[0.5, -0.5], [-0.5, 0.5]])]
+_ARROW_HEAD = np.array([[-0.5, -0.5], [0.0, 0.0], [0.5, -0.5]])  # points down at the origin
+_MARKS = {"question": ("hot", [_QUESTION]), "check": ("gold", [_CHECK]), "cross": ("alert", _CROSS)}
+_STROKE, _OUTLINE = 0.27, 0.14  # stroke width and the outline's extra width, per glyph unit
+_MARK_AT = (290.0, -470.0)  # from TOON_FOCUS: above and to the right of the subject
+# Where the focus part sits in the sprite, as shares of its width and height.
+_FOCUS_AT = {"centre": (0.5, 0.5), "top": (0.5, 0.25), "bottom": (0.5, 0.75), "left": (0.25, 0.5),
+             "right": (0.75, 0.5)}
+
+
+def _subject(ctx: Ctx, cast_id: str) -> tuple[Sprite, str]:
+    if cast_id not in ctx.sprites:
+        raise ToonError(f"shot: no sprite for cast id {cast_id!r}")
+    if cast_id not in ctx.tints:
+        raise ToonError(f"shot: no tint for cast id {cast_id!r}")
+    return ctx.sprites[cast_id], ctx.tints[cast_id]
+
+
+def _rgb(name: str) -> tuple[int, int, int]:
+    return c.LOOK_TINTS["gold"][0] if name == "gold" else c.LOOK_RGB[name]
+
+
+def _glyph(layer: Layer, strokes: Sequence[np.ndarray], colour: str, origin: Pt, size: float) -> None:
+    """Outline every stroke in the stroke colour, then draw them in `colour`."""
+    for rgb, extra in ((c.LOOK_RGB["stroke"], _OUTLINE), (_rgb(colour), 0.0)):
+        for pts in strokes:
+            line = [(float(x), float(y)) for x, y in pts * size + origin]
+            draw.stroke(layer, line, size * (_STROKE + extra), rgb)
+
+
+def _mark(layer: Layer, kind: str, ts: float) -> None:
+    s = look.pop((ts - c.SHOT_MARK_AT_S) / c.SHOT_ENTER_S)
+    if kind == "none" or s <= 0:
+        return
+    if kind not in _MARKS:
+        raise ToonError(f"hero: unknown mark {kind!r}")
+    colour, strokes = _MARKS[kind]
+    size, origin = c.SHOT_MARK_SIZE * s, (FOCUS[0] + _MARK_AT[0], FOCUS[1] + _MARK_AT[1])
+    _glyph(layer, strokes, colour, origin, size)
+    if kind == "question":
+        x, y, r = _QUESTION_DOT
+        for rgb, extra in ((c.LOOK_RGB["stroke"], _OUTLINE / 2), (c.LOOK_RGB["hot"], 0.0)):
+            draw.disc(layer, (origin[0] + x * size, origin[1] + y * size), size * (r + extra), rgb)
+
+
+def _drop(layer: Layer, ctx: Ctx, cast_id: str, centre: Pt, width: float, ts: float, t: float) -> None:
+    """One subject popping in (scale and a short fall) and pushing in: `width` is its settled width."""
+    sprite, tint = _subject(ctx, cast_id)
+    e = look.pop(ts / c.SHOT_ENTER_S)
+    fall = (1 - e) * c.SHOT_MARK_SIZE
+    look.put(layer, sprite, tint, (centre[0], centre[1] - fall), width * look.push(t) * e)
 
 
 def hero(shot: HeroShot, t: float, ctx: Ctx) -> Picture:
@@ -15,36 +89,108 @@ def hero(shot: HeroShot, t: float, ctx: Ctx) -> Picture:
     nothing) pops in at SHOT_MARK_AT_S above and to the right of it: the question mark in
     LOOK_RGB["hot"], the check in a LOOK_TINTS["gold"] colour, the cross in LOOK_RGB["alert"], each
     outlined in LOOK_RGB["stroke"]. The mark never covers the subject's middle."""
-    raise NotImplementedError
+    sprite, _ = _subject(ctx, shot.subject)
+    ts = look.shot_time(t, ctx.length)
+    layer = look.new_layer()
+    _drop(layer, ctx, shot.subject, FOCUS, look.fit(sprite, BOX_W, BOX_H), ts, t)
+    _mark(layer, shot.mark, ts)
+    return Picture(layer)
 
 
 def many(shot: ManyShot, t: float, ctx: Ctx) -> Picture:
     """min(count, SHOT_MANY_MAX) copies of the subject, all between SAFE_LEFT_PX and SAFE_RIGHT_PX,
     entering in a quick stagger; more copies cover more of the frame. The number, if any, is text
     (`many_texts`)."""
-    raise NotImplementedError
+    sprite, _ = _subject(ctx, shot.subject)
+    ts = look.shot_time(t, ctx.length)
+    n = min(shot.count, c.SHOT_MANY_MAX)
+    cols = math.ceil(math.sqrt(n))
+    rows = math.ceil(n / cols)
+    span = c.SAFE_RIGHT_PX - c.SAFE_LEFT_PX
+    cell_w, cell_h = span / cols, BOX_H / rows
+    width = look.fit(sprite, cell_w, cell_h) * 0.9
+    layer = look.new_layer()
+    for i in range(n):
+        row, col = divmod(i, cols)
+        in_row = min(cols, n - row * cols)  # the last row is centred
+        x = c.SAFE_LEFT_PX + span / 2 + (col - (in_row - 1) / 2) * cell_w
+        y = FOCUS[1] + (row - (rows - 1) / 2) * cell_h
+        _drop(layer, ctx, shot.subject, (x, y), width, ts - i * c.SHOT_ENTER_S / c.SHOT_MANY_MAX, t)
+    return Picture(layer)
 
 
 def many_texts(shot: ManyShot, start: float, end: float) -> list[str]:
     """One ASS Dialogue event from start to end showing `number` at SHOT_TEXT_SIZE in the upper third,
     ASS-escaped (no override braces or line breaks get through), or [] when `number` is empty."""
-    raise NotImplementedError
+    text = " ".join(shot.number.split())
+    if not text:
+        return []
+    white = "".join(f"{v:02X}" for v in c.LOOK_RGB["text"])
+    pos = (c.WIDTH / 2, c.SAFE_TOP_PX + c.SHOT_TEXT_SIZE)
+    return [ass_kit.text_event(text, start, end, 0, pos, c.SHOT_TEXT_SIZE, white)]
+
+
+def _cross_out(layer: Layer, centre: Pt, size: float, s: float) -> None:
+    _glyph(layer, _CROSS, "alert", centre, size * s)
 
 
 def versus(shot: VersusShot, t: float, ctx: Ctx) -> Picture:
     """`left` in the left half and `right` in the right half, SHOT_PAIR_GAP apart; at SHOT_STRIKE_AT_S
     the struck side (none: neither) is crossed out in LOOK_RGB["alert"]. Nothing is drawn across the
     other side."""
-    raise NotImplementedError
+    ts = look.shot_time(t, ctx.length)
+    half = (c.SAFE_RIGHT_PX - c.SAFE_LEFT_PX - c.SHOT_PAIR_GAP) / 2
+    sides = {
+        "left": (shot.left, c.SAFE_LEFT_PX + half / 2),
+        "right": (shot.right, c.SAFE_RIGHT_PX - half / 2),
+    }
+    layer = look.new_layer()
+    s = look.pop((ts - c.SHOT_STRIKE_AT_S) / c.SHOT_ENTER_S)
+    for side, (cast_id, x) in sides.items():
+        sprite, _ = _subject(ctx, cast_id)
+        width = look.fit(sprite, half * 0.85, BOX_H)
+        _drop(layer, ctx, cast_id, (x, FOCUS[1]), width, ts, t)
+        if side == shot.struck and s > 0:
+            _cross_out(layer, (x, FOCUS[1]), width * look.push(t) * 0.7, s)
+    return Picture(layer)
 
 
 def cause(shot: CauseShot, t: float, ctx: Ctx) -> Picture:
     """`cause` enters (top or left), an arrow grows toward the effect over SHOT_CAUSE_ARROW_S, then
     `effect` enters (bottom or right); before SHOT_CAUSE_ARROW_S[0] only the cause shows."""
-    raise NotImplementedError
+    first, _ = _subject(ctx, shot.cause)
+    second, _ = _subject(ctx, shot.effect)
+    ts = look.shot_time(t, ctx.length)
+    arrow_s = c.SHOT_CAUSE_ARROW_S
+    # cause on top, effect below, the arrow in the room between them
+    room = c.SHOT_MARK_SIZE + 2 * c.SHOT_PAIR_GAP
+    slot = (BOX_H - room) / 2
+    top_y = FOCUS[1] - BOX_H / 2 + slot / 2
+    bottom_y = FOCUS[1] + BOX_H / 2 - slot / 2
+    layer = look.new_layer()
+    _drop(layer, ctx, shot.cause, (FOCUS[0], top_y), look.fit(first, BOX_W, slot), ts, t)
+    grown = min(1.0, max(0.0, (ts - arrow_s[0]) / (arrow_s[1] - arrow_s[0])))
+    if grown > 0:
+        y0, y1 = top_y + slot / 2 + c.SHOT_PAIR_GAP, bottom_y - slot / 2 - c.SHOT_PAIR_GAP
+        tip = y0 + (y1 - y0) * grown
+        _glyph(layer, [np.array([[0.0, 0.0], [0.0, 1.0]])], "hot", (FOCUS[0], y0), tip - y0)
+        _glyph(layer, [_ARROW_HEAD], "hot", (FOCUS[0], tip), c.SHOT_MARK_SIZE / 2 * grown)
+    _drop(layer, ctx, shot.effect, (FOCUS[0], bottom_y), look.fit(second, BOX_W, slot), ts - arrow_s[1], t)
+    return Picture(layer)
 
 
 def detail(shot: DetailShot, t: float, ctx: Ctx) -> Picture:
     """The subject at SHOT_DETAIL_ZOOM times its hero size, framed on its `focus` part (centre, top,
     bottom, left or right of the sprite), so it overflows the frame on the other sides."""
-    raise NotImplementedError
+    sprite, tint = _subject(ctx, shot.subject)
+    if shot.focus not in _FOCUS_AT:
+        raise ToonError(f"detail: unknown focus {shot.focus!r}")
+    ts = look.shot_time(t, ctx.length)
+    e = look.pop(ts / c.SHOT_ENTER_S)
+    width = look.fit(sprite, BOX_W, BOX_H) * look.push(t) * (1 + (c.SHOT_DETAIL_ZOOM - 1) * e)
+    height = width * sprite.h / sprite.w
+    ax, ay = _FOCUS_AT[shot.focus]
+    centre = (FOCUS[0] + (0.5 - ax) * width * e, FOCUS[1] + (0.5 - ay) * height * e)
+    layer = look.new_layer()
+    look.put(layer, sprite, tint, centre, width)
+    return Picture(layer)
