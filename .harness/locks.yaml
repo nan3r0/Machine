@@ -6,5 +6,6 @@ locked:
   - pipeline/schema.py
   - pipeline/constants.py
   - pipeline/visuals/art.py
+  - pipeline/visuals/shots/types.py
   - .github/workflows/ci.yml
   - Makefile

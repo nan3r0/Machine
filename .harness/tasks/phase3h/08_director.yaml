@@ -1,0 +1,32 @@
+id: p3h-director
+title: Beat split, shot plan checks and the Gemini director (wave 3)
+depends_on: [p3h-contracts]
+role: implementer
+notes: |
+  Wave 3 of .harness/handoffs/p3h-plan.md, in parallel with p3h-look. Implement validate.beats,
+  validate.shot_problems (and call it from validate.problems for a script with shots) and
+  pipeline/script/director.py to their docstrings. Port spike/director/beats.py and director.py.
+  DIRECTOR_MODEL is the checker model until the owner reads the AI Studio limits; never the writer
+  model. The answer is untrusted: only parse() turns it into a ShotPlan; never log prompts or
+  answers (counts and script ids only). Reasons are clipped to REASON_MAX_CHARS. The prompt carries
+  the loop-line rule (the loop line closes on beat 0's shot), the settings and the tints. Gate 2 and
+  security review (validate.py). If a locked test cannot be passed as written, CONTRACT_CHANGE.md.
+paths_allowed:
+  - pipeline/script/director.py
+  - pipeline/script/validate.py
+tests:
+  - tests/script/test_beats.py
+  - tests/script/test_director.py
+acceptance: tests/script/test_director.py::test_direct_retries_once_with_the_first_reason
+context_files:
+  - .harness/handoffs/p3h-contracts.md
+  - .harness/handoffs/p3h-spike-director.md
+  - spike/director/beats.py
+  - spike/director/director.py
+  - pipeline/script/validate.py
+  - pipeline/script/gemini.py
+  - pipeline/schema.py
+  - tests/script/test_beats.py
+  - tests/script/test_director.py
+  - lessons.md
+max_turns: 40

@@ -347,6 +347,21 @@ Waves 10 to 12 (writer, batch, CSO, QA lead, phase review) were replaced on 2026
 
 Specialist reviews: visual QA for every task touching `pipeline/visuals/**`, `pipeline/render/**` or `assets/**`; security for p3-compose and p3-validate-visuals.
 
+## Phase 3h module order
+
+Planned 2026-12-19 by the Architect (p3h-contracts), task YAMLs in `.harness/tasks/phase3h/`, at most 2 in parallel:
+
+| Wave | Tasks | Criteria |
+|---|---|---|
+| 3 | p3h-look, p3h-director | R24.2, R24.3, R24.4 |
+| 4 | p3h-shots-a, p3h-critic | R24.4, R24.5 |
+| 5 | p3h-shots-b, p3h-act | R24.4 |
+| 6 | p3h-render, p3h-repaint (then the owner dispatches the repaint) | R24.6 |
+| 7 | p3h-workflow-a, p3h-writer-slim-tests | R24.5 |
+| 8 | p3h-writer-slim, p3h-cso (then the owner dispatches `shots` for the queue) | R24.3 |
+| gate | M3b blind test on a fresh script | R24.7 |
+| 9, 10 | p3h-retire-tests, then p3h-retire | |
+
 ## Phase 3c module order
 
 Planned 2026-11-28 by the Architect after the owner's M1 review (`.harness/handoffs/p3c-plan.md`): host retired, painted scenes, art overlays, deep male voice. Task files: `.harness/tasks/phase3c/`. Owner gates G1 to G4 are in the plan. Wave 1b, G2b and G5 were added after wave 1 (`.harness/handoffs/p3c-wave1b-plan.md`).

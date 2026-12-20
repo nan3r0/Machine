@@ -1,0 +1,23 @@
+id: p3h-retire
+title: Delete the spikes and the retired toon scene path (wave 10)
+depends_on: [p3h-retire-tests]
+role: implementer
+notes: |
+  Delete spike/shots, spike/act, spike/director, .github/workflows/spike_director.yml and the code
+  p3h-retire-tests listed (toon layout.py, scene build and cameras, member and ground checks, effects
+  ground and particles, layer.draw_frame, preflight.dry_flags and the ToonScene path in render_one).
+  Keep what the shot path reuses (types, sprites, globe, Calendar, captions, compose_toon,
+  key_flags, load_sprites, dry_timings). Full suite and ruff, mypy green. Gate 2 and security review
+  (workflows).
+paths_allowed:
+  - spike/**
+  - .github/workflows/spike_director.yml
+  - pipeline/visuals/toon/**
+  - pipeline/render_one.py
+  - pipeline/script/validate.py
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3h-retire-tests.md
+  - .harness/handoffs/p3h-plan.md
+max_turns: 40

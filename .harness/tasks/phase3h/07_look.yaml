@@ -1,0 +1,34 @@
+id: p3h-look
+title: The channel look in numpy - gradient, hard shadow, dust option, vignette, grain, sprite tints, shapes (wave 3)
+depends_on: [p3h-contracts]
+role: implementer
+notes: |
+  Wave 3 of .harness/handoffs/p3h-plan.md, in parallel with p3h-director. Implement
+  pipeline/visuals/shots/look.py and draw.py to their docstrings. Port spike/shots/look.py and the
+  look pass and rasterizer of spike/act (act.py _composite, raster.py), unified into one compose and
+  one set of shapes: every number and colour from the LOOK_* constants (the spike PALETTE and TUNE
+  blocks are gone), no glow, halo, bloom or blur anywhere, dust off unless asked and drawn behind the
+  front, grain one noise plane equal in R, G and B seeded from round(t x FPS). Bad params raise
+  ToonError, never KeyError. Reuse toon.sprites (mip_chain, draw, PARTS) and toon.types.ToonError.
+  Speed matters (the render budget assumes 0.9 s a frame at worst on one core): cache the
+  background, vignette and noise table; work on bounding boxes. Visual QA on stills of the spike
+  shots redrawn with this module. If a locked test cannot be passed as written, CONTRACT_CHANGE.md.
+paths_allowed:
+  - pipeline/visuals/shots/look.py
+  - pipeline/visuals/shots/draw.py
+tests:
+  - tests/visuals/shots/test_look.py
+acceptance: tests/visuals/shots/test_look.py::test_dust_draws_only_behind_the_subject
+context_files:
+  - .harness/handoffs/p3h-contracts.md
+  - .harness/handoffs/p3h-spike-look2.md
+  - spike/shots/look.py
+  - spike/shots/draw.py
+  - spike/act/act.py
+  - spike/act/raster.py
+  - pipeline/visuals/shots/types.py
+  - pipeline/visuals/toon/sprites.py
+  - tests/visuals/shots/test_look.py
+  - tests/visuals/shots/kit.py
+  - lessons.md
+max_turns: 40

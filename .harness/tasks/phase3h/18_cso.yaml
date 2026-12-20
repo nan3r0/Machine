@@ -1,0 +1,20 @@
+id: p3h-cso
+title: Threat model refresh for the director, critic and frames jobs (wave 8)
+depends_on: [p3h-workflow-a]
+role: cso
+notes: |
+  New integration trigger: rendered frames go to Google; two new GEMINI_API_KEY holders (direct,
+  critic, critic-final); the frames jobs decode untrusted Flux JPEGs with no secret; director and
+  critic output enters scripts and the PR body (strict enums, capped and code-quoted strings);
+  the repaint mode; the spike_director key holder until p3h-retire; the key report's missing cap
+  (P3c-2). Security notes in .harness/handoffs/p3h-plan.md. Owner signs off.
+paths_allowed:
+  - docs/threat-model.md
+tests: []
+acceptance: null
+context_files:
+  - docs/threat-model.md
+  - .harness/handoffs/p3h-plan.md
+  - .harness/handoffs/p3h-contracts.md
+  - .github/workflows/weekly_scripts.yml
+max_turns: 40

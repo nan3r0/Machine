@@ -1,0 +1,29 @@
+id: p3h-shots-a
+title: Posed shots - hero, many, versus, cause, detail (wave 4)
+depends_on: [p3h-look]
+role: implementer
+notes: |
+  Wave 4 of .harness/handoffs/p3h-plan.md, in parallel with p3h-critic. Implement
+  pipeline/visuals/shots/posed.py to its docstrings; hero ports spike/shots/shots.py (hero, marks).
+  Draw only through look and draw; numbers from SHOT_* and LOOK_*; mark glyph shapes may be data in
+  the module (glyph units, as the spike's QUESTION), not tuning numbers. Text goes through
+  render.captions_ass.escape_ass_text. Visual QA on a still of each kind at its critic time. If you
+  need a number that is not a constant, or a locked test cannot be passed as written,
+  CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/visuals/shots/posed.py
+tests:
+  - tests/visuals/shots/test_posed.py
+acceptance: tests/visuals/shots/test_posed.py::test_versus_puts_each_side_in_its_half_and_strikes_one
+context_files:
+  - .harness/handoffs/p3h-contracts.md
+  - .harness/handoffs/p3h-look.md
+  - spike/shots/shots.py
+  - pipeline/visuals/shots/look.py
+  - pipeline/visuals/shots/draw.py
+  - pipeline/visuals/shots/types.py
+  - pipeline/render/captions_ass.py
+  - tests/visuals/shots/test_posed.py
+  - tests/visuals/shots/kit.py
+  - lessons.md
+max_turns: 40

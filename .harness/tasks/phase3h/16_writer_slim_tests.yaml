@@ -1,0 +1,27 @@
+id: p3h-writer-slim-tests
+title: Retire the locked writer-spec tests the slim writer contradicts (wave 7)
+depends_on: [p3h-director]
+role: test_author
+notes: |
+  Before p3h-writer-slim, in parallel with p3h-workflow-a. The writer stops writing per-scene toon
+  specs (owner plan: the director plans the shots), so locked p3g tests that require the writer,
+  batch or validate to produce or check ToonScene data for new scripts contradict PLAN.md from Phase
+  3h on. Find them (tests/script/test_generate_toon.py, test_spec_writer.py, test_validate_toon.py,
+  test_batch_toon.py, test_spec_rules.py; another file needs the Architect), and narrow or delete only the cases about
+  writing or requiring specs; keep cases about the cast, sprites and respec of old files. Record each
+  change and its reason in the handoff. No pipeline code.
+paths_allowed:
+  - tests/script/test_generate_toon.py
+  - tests/script/test_spec_writer.py
+  - tests/script/test_validate_toon.py
+  - tests/script/test_batch_toon.py
+  - tests/script/test_spec_rules.py
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3h-contracts.md
+  - tests/script/test_writer_slim.py
+  - pipeline/script/generate.py
+  - pipeline/script/validate.py
+  - pipeline/script/batch.py
+max_turns: 40

@@ -37,6 +37,13 @@ def key_flags(scripts: Sequence[Script], images_dir: Path) -> list[Flag]:
     return flags
 
 
+def failing_sprites(scripts: Sequence[Script], images_dir: Path) -> list[tuple[str, str]]:
+    """(script id, cast id) of every cast sprite that is missing, fails to decode or fails its key
+    check, scripts and cast in order: the pairs `key_flags` flags (task p3h-repaint). `main --list`
+    writes them one "<script id>/<cast id>" line each for the repaint dispatch."""
+    raise NotImplementedError
+
+
 def _problem(jpeg: Path) -> str:
     """Why this sprite cannot be used, or "" when it keys."""
     if not jpeg.is_file():

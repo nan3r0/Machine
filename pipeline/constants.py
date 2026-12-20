@@ -318,11 +318,13 @@ TOON_THEORY_WORDS = ("theory", "theories", "guess", "guesses", "maybe", "perhaps
 # value formats of the same kind (counter or percent).
 # Sent in front of every cast prompt in place of FLUX_STYLE_PREFIX: black line art on a green key, the
 # look of the approved Bloop video (spike paint_sprites.STYLE_PREFIX at e2c22e7, owner 2026-12-08). A
-# change is a contracts change.
+# change is a contracts change. Stricter since p3h-contracts (owner 2026-12-17): the painter put green
+# on subjects and scenery round them, so 10 queued sprites failed the key check.
 SPRITE_STYLE_PREFIX = (
     "Clean black ink line art, thick even outlines, flat white fill, no shading, no text. One subject "
     "alone, fully visible with empty space around it, on a flat solid bright green background that fills "
-    "the entire image edge to edge. No border, no card, no vignette, no ground shadow. Subject: "
+    "the entire image edge to edge. The subject itself has no green anywhere. No scenery, no ground, no "
+    "water, no border, no card, no vignette, no ground shadow. Subject: "
 )
 
 # Toon renderer (p3g-contracts-render, wave 6). Numbers are the spike's at e2c22e7 (archive/p3d-toon)
@@ -662,6 +664,106 @@ TOON_SHADOW_W = 1.3
 TOON_SHADOW_PLACES = ("horizon", "ground", "on_water")
 TOON_CAP_BORD = 4
 TOON_KNOCK_HZ, TOON_KNOCK_DECAY_S, TOON_KNOCK_S, TOON_KNOCK_GAIN = 140, 0.04, 0.15, 0.5
+
+# Shot look (Phase 3h, p3h-contracts; owner G1 2026-12-19). From the PALETTE and TUNE blocks of
+# spike/shots/look.py and spike/act/look.py, unified: cartoon base, flat fills with outlines, a hard
+# drop shadow, a vignette and grain. No glow anywhere (deleted, not a zero knob). Colours are RGB
+# tuples. Where the two spikes disagreed the value is marked; the owner may change any of them.
+# A setting retints the background gradient (centre colour, edge colour) for a whole video; "sea" is
+# the approved style 4a. The other three keep its value range (owner to confirm at visual QA).
+LOOK_SETTINGS = {
+    "sea": ((24, 92, 124), (6, 24, 52)),
+    "ice": ((44, 104, 138), (10, 30, 58)),
+    "space": ((34, 46, 104), (6, 8, 30)),
+    "land": ((34, 96, 98), (8, 30, 38)),
+}
+LOOK_RGB = {
+    "line": (14, 16, 30),  # sprite ink and every outline
+    "xray": (8, 22, 48),  # the x-ray fill and the map sea
+    "scan": (90, 250, 220),  # the x-ray scan line
+    "text": (255, 255, 255),  # outlined map highlight, stickman skin and coat
+    "hot": (255, 200, 70),  # the question mark
+    "stroke": (10, 12, 24),  # mark outlines
+    "dust": (255, 210, 140),
+    "shadow": (0, 0, 0),
+    "alert": (236, 84, 72),  # the cross mark and the strike-through
+    "cloth": (40, 128, 176),  # act outfits and stage blue
+}
+# Two-stop sprite fills (light, dark), laid at LOOK_RAMP_DEG across the sprite. Only the keyed
+# silhouette and the line mask of a sprite are kept, so every sprite shares the look. gold, rock and
+# ice are the spikes'; red and wood are new (owner to confirm).
+LOOK_TINTS = {
+    "gold": ((255, 214, 84), (214, 112, 20)),
+    "rock": ((168, 158, 176), (70, 62, 92)),
+    "ice": ((150, 208, 244), (244, 251, 255)),
+    "red": ((236, 84, 72), (150, 30, 36)),
+    "wood": ((200, 146, 92), (110, 66, 34)),
+}
+LOOK_LAND = ((206, 228, 168), (96, 158, 124))  # map land (light), sea is LOOK_RGB["xray"] (dark)
+LOOK_RAMP_DEG = 30
+# Background gradient and vignette both reach full strength LOOK_FALLOFF of the frame from the centre
+# (the gradient about TOON_FOCUS, the vignette about the frame centre); the vignette darkens by up to
+# LOOK_VIGNETTE (shots spike 0.25, act spike 0.22: 0.25 kept).
+LOOK_FALLOFF = 0.75
+LOOK_VIGNETTE = 0.25
+# Hard shadow: the layer's alpha moved (dx, dy) px, darkening by LOOK_SHADOW_ALPHA (shots spike 90/255,
+# act spike 0.4 literal: 0.4 kept). No blur.
+LOOK_SHADOW_PX = (22, 32)
+LOOK_SHADOW_ALPHA = 0.4
+# Grain: one noise plane (sigma LOOK_GRAIN, 0 to 255) added equally to R, G and B, cut from a fixed
+# table of LOOK_NOISE_SEED at an offset (0 to LOOK_NOISE_MARGIN px) seeded from the frame index, so a
+# frame is a pure function of its time.
+LOOK_GRAIN = 3.0
+LOOK_NOISE_SEED = 7
+LOOK_NOISE_MARGIN = 64
+# Dust: off by default, a per-shot option on plain backgrounds (hero, xray), drawn behind the subject.
+# LOOK_DUST_COUNT motes of a radius in LOOK_DUST_RADIUS px rising at a speed in LOOK_DUST_SPEED px/s,
+# placed by LOOK_DUST_SEED.
+LOOK_DUST_COUNT = 70
+LOOK_DUST_RADIUS = (2.0, 6.0)
+LOOK_DUST_SPEED = (20.0, 70.0)
+LOOK_DUST_SEED = 4
+
+# Shot library (Phase 3h). A beat is one or more whole sentences of hook and scenes
+# (validate.sentence_pauses), joined while shorter than BEAT_MIN_S at TOON_DRY_WORD_S a word. Every shot
+# enters over SHOT_ENTER_S (back-ease pop) and pushes in by SHOT_PUSH of its size per second. A subject
+# draws at most SHOT_SUBJECT_BOX px (w, h) before the push, centred on TOON_FOCUS.
+BEAT_MIN_S = 2.0
+SHOT_ENTER_S = 0.45
+SHOT_PUSH = 0.03
+SHOT_SUBJECT_BOX = (780.0, 940.0)
+SHOT_TEXT_MAX_CHARS = 24  # number, start and end of a shot
+SHOT_MANY_MAX = 12  # copies a many shot draws, whatever its count
+SHOT_MARK_AT_S, SHOT_MARK_SIZE = 0.8, 170.0  # hero mark pop-in time; px per glyph unit
+SHOT_XRAY_CLOSE_S, SHOT_XRAY_SCAN_S = (0.7, 1.4), (1.9, 3.0)  # (start, end) after the cut
+SHOT_XRAY_INNER_SHARE = 0.45  # the hidden subject's width, as a share of the shell's
+SHOT_PAIR_GAP = 60.0  # px between the two subjects of versus and cause
+SHOT_CAUSE_ARROW_S = (0.6, 1.1)  # the arrow grows, then the effect enters
+SHOT_STRIKE_AT_S = 0.9  # versus: the struck side is crossed out
+SHOT_TRAVEL_PX_S = 260.0  # travel: the world slides past at this speed
+SHOT_DETAIL_ZOOM = 2.4  # detail: zoom on the focus part
+SHOT_CRACK_S = (0.5, 1.6)  # crack: the split opens over this span
+SHOT_TEXT_SIZE = 150  # px, ASS font size of a many number and a timeline year
+# Every SHOT_* span ends by SHOT_REVEAL_S on the shot clock (look.shot_time), which runs faster in a beat
+# shorter than SHOT_REVEAL_S / CRITIC_FRAME_AT, so the critic frame always shows the finished reveal.
+SHOT_REVEAL_S = 3.0
+# Text (timeline years, a many number) is ASS over the numpy frames, drawn by libass in compose, so
+# grain and vignette do not touch it, as with captions.
+
+# Act shot: a code-drawn stickman (spike/act). The figure stands on ACT_GROUND at ACT_CENTRE_X; the
+# stage scrolls past at ACT_SPEED px/s for the moving poses, ACT_STRIDE px per leg cycle; a pose change
+# blends over ACT_BLEND_S; ACT_OUTLINE_PX is the outline half-width.
+ACT_GROUND, ACT_CENTRE_X, ACT_OUTLINE_PX = 1400, 540, 6
+ACT_SPEED = {"walk": 150.0, "carry": 110.0, "run": 430.0}
+ACT_STRIDE, ACT_BLEND_S = 260.0, 0.25
+
+# Shot render budget. The spikes measured 0.4 to 0.9 s a frame on one core (14 to 29 min for 65 s);
+# frames are drawn by SHOTS_WORKERS processes (the runner has 4 cores) and the shot compose is allowed
+# SHOTS_RENDER_TIMEOUT_S. The render jobs of render.yml and daily_publish.yml get at least
+# RENDER_JOB_TIMEOUT_MIN (voice, frames, QA).
+SHOTS_WORKERS = 4
+SHOTS_RENDER_TIMEOUT_S = 1800
+RENDER_JOB_TIMEOUT_MIN = 60
 # The respec job (p3g-respec-guard) refuses the Gemini quota days of the writer's Workflow A runs,
 # so the two never share one day's quota (lessons 2026-12-05). The quota day is the Pacific date:
 # UTC minus GEMINI_QUOTA_LAG_HOURS (summer and winter time). The 06:00 UTC crons on Wednesday and
@@ -702,7 +804,10 @@ REASON_MAX_CHARS = 120  # a flag or meaning-check reason, clipped by its produce
 PR_BODY_MAX_CHARS = 60_000  # GitHub caps a PR body at 65536
 # The paint report that open-pr appends to the batch body (p3g-paint-sprites). 32 sprite flags with
 # long reasons can pass 5,000 characters, and 60,000 plus the report must stay under 65,536.
-PAINT_REPORT_MAX_CHARS = 5_000
+# Lowered from 5,000 at p3h-contracts to make room for the shots report (critic verdicts, "## Shots"),
+# which open-pr appends too: body, both headings and both reports stay under 65,536.
+PAINT_REPORT_MAX_CHARS = 3_000
+SHOTS_REPORT_MAX_CHARS = 2_400
 
 # Gemini (owner decision D5). Interactions API, read 2026-11-16 (PRD.md section 7). Writer and
 # checker are different models; never a gemini-2.5-* or preview model. Model ids retire: someone
@@ -728,6 +833,28 @@ GEMINI_TIMEOUT_S = 180  # owner O2 2026-12-12: toon spec answers took up to 114 
 GEMINI_RETRY_WAIT_S = 10  # wait before the single retry after HTTP 429, a 5xx or a timeout
 # Scripts in a row left out by GeminiError before the batch stops; an outage would burn the quota.
 GEMINI_MAX_CONSECUTIVE_ERRORS = 3
+# Director and critic (Phase 3h). Never the writer model: the writer's 20 a day is spent by the batch.
+# PENDING the owner's AI Studio dashboard numbers (PRD.md section 8): Google publishes no free limit
+# for the checker model, so both share it for now and the caps are conservative. The director makes
+# DIRECTOR_ATTEMPTS calls per script in the direct job (first try, one retry with the first rejection's
+# reason) and at most one redo per script after a critic fail: 3 calls, so up to 24 HTTP requests per
+# run of 4 scripts with the client's retry. The critic makes one call per script per critic job, two
+# jobs (first verdict, verdict after the redo): up to 16 HTTP. With the meaning check (up to 16), the
+# checker model carries up to 56 HTTP requests on one Pacific day.
+DIRECTOR_MODEL = CHECKER_MODEL
+CRITIC_MODEL = CHECKER_MODEL
+DIRECTOR_ATTEMPTS = 2
+CRITIC_ATTEMPTS = 2  # verdicts per script: first, and one after the director's redo
+DIRECTOR_MAX_CALLS_PER_BATCH = SCRIPTS_PER_BATCH * DIRECTOR_ATTEMPTS  # one direct job run
+CRITIC_MAX_CALLS_PER_BATCH = SCRIPTS_PER_BATCH  # one critic job run (each run also allows one redo a script)
+# Critic frames: one per beat at CRITIC_FRAME_AT of the beat (after the entrance), CRITIC_FRAME_W px wide
+# JPEG (FFmpeg mjpeg -q:v CRITIC_FRAME_JPEG_QUALITY, 2 best to 31 worst), each at most
+# CRITIC_FRAME_MAX_BYTES, sent at Gemini media resolution CRITIC_FRAME_RESOLUTION (280 tokens an image).
+CRITIC_FRAME_AT = 0.7
+CRITIC_FRAME_W = 540
+CRITIC_FRAME_JPEG_QUALITY = 4
+CRITIC_FRAME_MAX_BYTES = 200_000
+CRITIC_FRAME_RESOLUTION = "low"
 
 # YouTube (Phase 4, owner decisions O1 to O3 of 2026-11-21). Data API v3 videos.insert, resumable
 # upload, read 2026-11-21 (.harness/handoffs/p4-plan.md). One insert a day; no retry inside a run.

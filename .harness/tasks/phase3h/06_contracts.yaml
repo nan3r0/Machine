@@ -1,0 +1,30 @@
+id: p3h-contracts
+title: Phase 3h contracts - ShotPlan schema, LOOK and shot constants, module stubs, locked tests, task graph (wave 2)
+depends_on: [p3h-spike-shots, p3h-spike-act, p3h-spike-director, p3h-spike-look, p3h-spike-look2]
+role: architect
+notes: |
+  Wave 2 of .harness/handoffs/p3h-plan.md, after the owner's G1 (2026-12-19). Done by the Architect;
+  see .harness/handoffs/p3h-contracts.md. tests/test_schema_shots.py is listed by no task, so it
+  always runs.
+paths_allowed:
+  - pipeline/schema.py
+  - pipeline/constants.py
+  - pipeline/visuals/shots/**
+  - pipeline/script/director.py
+  - pipeline/script/shots_job.py
+  - pipeline/script/validate.py
+  - pipeline/script/gemini.py
+  - pipeline/visuals/critic.py
+  - pipeline/visuals/paint.py
+  - pipeline/visuals/toon/preflight.py
+  - tests/**
+  - .harness/**
+  - spec.md
+  - architecture.md
+  - PRD.md
+  - workflow.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3h-plan.md
+max_turns: 80

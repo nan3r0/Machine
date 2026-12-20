@@ -174,6 +174,19 @@ Rows locked by p3c-contracts-diagram-render (2026-12-02), from G6 and the p3c-di
 - R20d.3 A `DIAGRAM_TEMPLATES` script with at least one diagram key renders as a diagram video: the background for the whole video; each diagram over its own scene's span only, with that scene's statement line; a scene with no key shows no diagram and its statement large and centred in `DIAGRAM_AREA` (up to `DIAGRAM_BIG_STATEMENT_LINES` lines from `DIAGRAM_BIG_STATEMENT_FONT_SIZE` down to `DIAGRAM_BIG_STATEMENT_MIN_PX`) instead of the top line (owner, 2026-12-03, replacing the hold rule); no set, no overlays, no paintings. With no key at all it takes the flat set fallback. Captions are unchanged.
 - R20d.4 diagram-demo renders end to end with the real voice and passes QA; compose time scaled to a 90 s narration stays under `RENDER_BUDGET_S`; golden frames go to visual QA and the owner (M1b).
 
+### Phase 3h: shot library, director and critic
+
+Rows locked by p3h-contracts (2026-12-19), plan `.harness/handoffs/p3h-plan.md` (owner answers 2026-12-17, G1 2026-12-19).
+
+**R24. Shots.**
+- R24.1 A script may carry `shots`: one of 11 closed shot kinds per beat, a setting and per-cast tints; older files parse (`tests/test_schema_shots.py`).
+- R24.2 Beats follow the voice's sentence split, short sentences join, the loop line reuses beat 0's shot (`tests/script/test_beats.py`).
+- R24.3 The director (never the writer model) plans every new script; a rejected answer gets one retry with its reason, then the script is left out with a flag (`tests/script/test_director.py`).
+- R24.4 Every shot draws in the one look: flat fills with outlines, hard shadow, vignette, grain 3, no glow, dust only on request behind the subject (`tests/visuals/shots/`).
+- R24.5 The critic judges one frame per beat in one request, allows one redo and fails closed: a fail never reaches `queue/approved/` (`tests/visuals/test_critic.py`, `tests/script/test_shots_job.py`).
+- R24.6 A script with shots renders keyless with every beat showing its shot (`tests/visuals/shots/test_render.py::test_acceptance`) within the render budget.
+- R24.7 Done: the owner's yes on a blind test of a fresh, untouched script (gate M3b), then go-live (R17).
+
 ### Phase 3g: toon port (script side)
 
 Rows locked by p3g-contracts-spec (2026-12-09), plan `.harness/handoffs/p3g-toon-port-plan.md` (owner decisions 2026-12-08). Render rows wait for p3g-contracts-render.
@@ -278,6 +291,13 @@ Research for the Phase 2 plan, 2026-11-16 (Architect; facts, not decisions):
 - Gemini, aistudio.google.com/docs (pricing, rate limits, structured output): REST endpoint `https://generativelanguage.googleapis.com/v1beta/interactions`, key in the `x-goog-api-key` header, JSON output through `response_format` (`mime_type: application/json` plus a JSON Schema). `minLength` and `maxLength` in that schema are ignored, so field caps are checked in code. `gemini-2.5-flash` and `gemini-2.5-pro` are marked deprecated, routing to other models on 2026-12-01. The rate-limit page lists free figures for one model only and points to the AI Studio dashboard for real values, so the writer and checker model ids and their daily limits come from the owner's dashboard (open question below). Free-tier content may be used to improve Google's products.
 - Gemini Interactions API, aistudio.google.com/api-reference/interactions-api and docs/structured-output, read 2026-11-16 for p2-contracts: `response_format` is a top-level request field (`{"type": "text", "mime_type": "application/json", "schema": {...}}`); the structured-output curl examples send an `Api-Revision: 2026-05-20` header, which the reference page does not mention. The response holds `status` (`completed` when done) and `steps[]`; the model's text is in the `model_output` step's `content[]` parts of type `text`. Temperature is named only in the overview ("`generation_config` ... including `thinking_level`, `temperature`"); the reference's `GenerationConfig` block does not list it, so `generation_config.temperature` is unconfirmed until the first live call. No HTTP error body is documented.
 
+Research for Phase 3h, 2026-12-18 (Architect, p3h-quota-research; facts, not decisions):
+- Gemini rate limits, aistudio.google.com/docs/rate-limits (`ai.google.dev/gemini-api/docs/rate-limits` now 301s there; no last-updated date shown): limits are per project, not per key; RPD resets at midnight Pacific; "Specified rate limits are not guaranteed and actual capacity may vary"; real values are on the logged-in AI Studio dashboard (aistudio.google.com/rate-limit). The free table lists only Transcribe, Live and Decision models. It gives no free RPM, TPM or RPD for `gemini-3.8-flash` or `gemini-3.5-flash-lite`; both appear only in the Batch enqueued-token tables (paid tiers). The writer's 20 a day is still the only figure, measured from the 429 of 2026-11-23.
+- Model pages, aistudio.google.com/docs/models/gemini-3.8-flash (updated September 2026) and /gemini-3.5-flash-lite (updated July 2026): both stable, input text, image, video, audio and PDF, output text, 1,048,576 input and 65,536 output tokens, structured outputs and thinking supported, standard input and output free of charge. 3.8 Flash takes thinking low, medium or high only.
+- Image input, aistudio.google.com/docs/image-understanding: at most 3,600 images per request; inline data limits the whole request (text, system instructions, inline bytes) to 20 MB; PNG, JPEG, WEBP, HEIC, HEIF. In the Interactions API an image is an `input` item `{"type": "image", "data": <base64>, "mime_type": ...}` (or a `uri`). That page's older scheme (258 tokens up to 384 px, else 768 px tiles at 258 each) is replaced on Gemini 3 by media resolution.
+- Media resolution, aistudio.google.com/docs/media-resolution: per item, field `resolution` in the Interactions examples. Gemini 3 caps per image: unspecified (default) 1120 tokens, `low` 280, `medium` 560, `high` 1120, `ultra_high` 2240 (per item only).
+- Consequence for Phase 3h (detail in `.harness/handoffs/p3h-plan.md`, Quota): one critic request with all frames fits; the director does not fit on the writer model; the checker's and any director model's daily limits must come from the dashboard before p3h-contracts.
+
 Assumed by Claude (owner can overrule):
 - 2026-11-15: The hook learns the current task from the `LOOM_TASK` environment variable set at launch, not from a file the agent could edit.
 - 2026-11-15: Phase 1 background is a solid colour. Visual templates wait for Phase 3.
@@ -335,4 +355,4 @@ Assumed by Claude (owner can overrule):
 - Decided 2026-11-22: `sources/` is refilled by hand every second weekend, about 14 new files by PR (`docs/runbook.md`). There are 14 seeded sources.
 - To verify in Phase 4: one test upload confirms an unaudited YouTube project's uploads go public. Answered on paper 2026-11-21: the `videos.insert` reference says "Videos uploaded from unverified API projects are not restricted to private viewing mode"; R17 confirms it live. `publishAt` is not used in Phase 4.
 - Decided 2026-11-21 and 2026-11-22: O1 to O8 in `.harness/handoffs/p4-plan.md` (see section 7).
-- To verify in Phase 2: Gemini free-tier limits for the chosen models in the owner's AI Studio dashboard (published figures come from third parties). Each model's free daily limit must cover 28 requests, since a run can make up to 28 HTTP requests per model (CSO P2-6).
+- To verify in Phase 2: Gemini free-tier limits for the chosen models in the owner's AI Studio dashboard (published figures come from third parties). Each model's free daily limit must cover 28 requests, since a run can make up to 28 HTTP requests per model (CSO P2-6). Still open 2026-12-18: the docs publish no free limit for either model (section 7, "Research for Phase 3h"); Phase 3h adds the critic and a director model to the count.
