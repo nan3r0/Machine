@@ -1,0 +1,295 @@
+{
+  "schema_version": 1,
+  "id": "hubble-mirror",
+  "topic": "Why the Hubble Space Telescope sent blurry pictures",
+  "template": "story",
+  "hook": "A giant telescope opened blind eyes.",
+  "scenes": [
+    {
+      "narration": "A giant telescope opened blind eyes. Shuttle mission STS-31 launched into orbit. But the new optical system revealed a serious problem.",
+      "on_screen_text": "A flawed start in orbit",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "sky",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "space-telescope",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "telescope",
+              "camera": "wide",
+              "subject": "space-telescope",
+              "motion": "drift",
+              "frame": "fact"
+            },
+            {
+              "cue": "serious",
+              "camera": "detail",
+              "subject": "space-telescope",
+              "motion": "shake",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1401,
+        1402
+      ]
+    },
+    {
+      "narration": "Every pinprick of starlight arrived ruined. Distant stars spread over more than one arcsecond across, blurred into ghostlike smeared halos.",
+      "on_screen_text": "Starlight blurred into halos",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "sky",
+          "particles": "none",
+          "members": [
+            {
+              "id": "blurry-star",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "spread",
+              "camera": "detail",
+              "subject": "blurry-star",
+              "motion": "spread",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1403
+      ]
+    },
+    {
+      "narration": "What invisible flaw ruined the view? The main mirror had been ground into the wrong shape, creating severe spherical aberration.",
+      "on_screen_text": "The main mirror was flawed",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "primary-mirror",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "mirror",
+              "camera": "wide",
+              "subject": "primary-mirror",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "aberration",
+              "camera": "detail",
+              "subject": "primary-mirror",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1404
+      ]
+    },
+    {
+      "narration": "The physical error was microscopic. The edge of the mirror was too flat by about 2,200 nanometers, destroying the focus.",
+      "on_screen_text": "A microscopic mistake",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "primary-mirror",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "edge",
+              "camera": "detail",
+              "subject": "primary-mirror",
+              "motion": "tap",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "2200",
+          "counter_label": "nanometers",
+          "counter_cue": "nanometers"
+        }
+      },
+      "source_fact_ids": [
+        1405
+      ]
+    },
+    {
+      "narration": "Investigators discovered the cause. A testing device called the null corrector had been assembled incorrectly before polishing even started.",
+      "on_screen_text": "Test tool assembled wrong",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "test-device",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "corrector",
+              "camera": "detail",
+              "subject": "test-device",
+              "motion": "shake",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1406
+      ]
+    },
+    {
+      "narration": "Official blame fell on Perkin-Elmer, the manufacturing company responsible for fabricating and measuring the distorted glass reflector.",
+      "on_screen_text": "Blame on mirror maker",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "primary-mirror",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "blame",
+              "camera": "pull_out",
+              "subject": "primary-mirror",
+              "motion": "slide",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1407
+      ]
+    },
+    {
+      "narration": "In 1993, mission STS-61 installed corrective optics acting like spectacles, clearing the deep cosmos until",
+      "on_screen_text": "Corrective optics saved the view",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "sky",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "corrective-optics",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "optics",
+              "camera": "detail",
+              "subject": "corrective-optics",
+              "motion": "appear",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1408
+      ]
+    }
+  ],
+  "loop_line": "until",
+  "title": "Why Hubble Was Blind",
+  "description": "How a tiny flaw of 2,200 nanometers blurred the Hubble Space Telescope until corrective optics fixed it.",
+  "tags": [
+    "space",
+    "hubble",
+    "astronomy",
+    "science",
+    "nasa"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-12-27",
+  "cast": [
+    {
+      "id": "space-telescope",
+      "prompt": "Line art of a cylindrical space telescope in empty orbit with solar panels deployed",
+      "kind": "object"
+    },
+    {
+      "id": "blurry-star",
+      "prompt": "Line art showing a blurry smeared star halo with dispersed light rays",
+      "kind": "object"
+    },
+    {
+      "id": "primary-mirror",
+      "prompt": "Line art of a wide concave circular telescope mirror",
+      "kind": "object"
+    },
+    {
+      "id": "test-device",
+      "prompt": "Line art of an optical cylinder test instrument with lenses inside",
+      "kind": "object"
+    },
+    {
+      "id": "corrective-optics",
+      "prompt": "Line art of small robotic optical corrective mirrors shaped like miniature spectacles",
+      "kind": "object"
+    }
+  ],
+  "shots": null
+}

@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "id": "pioneer-anomaly",
+  "topic": "The Pioneer anomaly",
+  "template": "story",
+  "hook": "Spacecraft pulled backwards into deep dark space.",
+  "scenes": [
+    {
+      "narration": "Deep beyond the edge, two twin probes were leaving our solar system. Yet both vessels mysteriously drifted off their calculated trajectories.",
+      "on_screen_text": "Probes drifted from their paths",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "sky",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "spacecraft",
+              "place": "sky",
+              "count": 2,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "edge",
+              "camera": "wide",
+              "subject": "spacecraft",
+              "motion": "drift",
+              "frame": "fact"
+            },
+            {
+              "cue": "drifted",
+              "camera": "follow",
+              "subject": "spacecraft",
+              "motion": "slide",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        901
+      ]
+    },
+    {
+      "narration": "Instruments revealed an invisible drag. An extra acceleration was continuously pulling both spacecraft back toward the central Sun.",
+      "on_screen_text": "A mysterious inward tug",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "sky",
+          "particles": "none",
+          "members": [
+            {
+              "id": "spacecraft",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "sun",
+              "place": "horizon",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "drag",
+              "camera": "detail",
+              "subject": "spacecraft",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "Sun",
+              "camera": "wide",
+              "subject": "sun",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        902
+      ]
+    },
+    {
+      "narration": "The silent anomaly was first noticed early on, yet serious investigation lingered untouched across fourteen long, quiet years.",
+      "on_screen_text": "Ignored for fourteen years",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "scientist",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "anomaly",
+              "camera": "wide",
+              "subject": "scientist",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "untouched",
+              "camera": "detail",
+              "subject": "scientist",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        903
+      ]
+    },
+    {
+      "narration": "Was the cosmic vacuum hiding unseen forces? Some theorists proposed that our fundamental understanding of gravity was wrong.",
+      "on_screen_text": "Rethinking cosmic gravity",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "sky",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "spacecraft",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "vacuum",
+              "camera": "wide",
+              "subject": "spacecraft",
+              "motion": "still",
+              "frame": "theory"
+            },
+            {
+              "cue": "gravity",
+              "camera": "detail",
+              "subject": "spacecraft",
+              "motion": "pulse",
+              "frame": "theory"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        904
+      ]
+    },
+    {
+      "narration": "Researchers gathered decades of telemetry records. Turyshev and his colleagues published a decisive analysis that finally resolved the mystery.",
+      "on_screen_text": "A decisive publication",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "scientist",
+              "place": "ground",
+              "count": 2,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "records",
+              "camera": "wide",
+              "subject": "scientist",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "Turyshev",
+              "camera": "detail",
+              "subject": "scientist",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        905
+      ]
+    },
+    {
+      "narration": "The culprit was mundane physics: heat escaping unevenly from onboard electronics radiated recoil, nudging the ship backward silently.",
+      "on_screen_text": "Uneven thermal recoil",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "sky",
+          "particles": "none",
+          "members": [
+            {
+              "id": "spacecraft",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "thermal-plume",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "heat",
+              "camera": "detail",
+              "subject": "thermal-plume",
+              "motion": "spread",
+              "frame": "fact"
+            },
+            {
+              "cue": "backward",
+              "camera": "follow",
+              "subject": "spacecraft",
+              "motion": "slide",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        906
+      ]
+    },
+    {
+      "narration": "Accounting for thermal force erased the phantom deceleration entirely. No exotic laws remained to explain the ghostly vision of",
+      "on_screen_text": "The phantom anomaly solved",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "sky",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "spacecraft",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "force",
+              "camera": "wide",
+              "subject": "spacecraft",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "ghostly",
+              "camera": "detail",
+              "subject": "spacecraft",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        907
+      ]
+    }
+  ],
+  "loop_line": "ghostly vision of",
+  "title": "The Ghostly Tug on Pioneer",
+  "description": "The mystery of the Pioneer anomaly and how physics solved the probe's unexplained drift.",
+  "tags": [
+    "space",
+    "physics",
+    "science",
+    "astronomy",
+    "mystery"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-12-29",
+  "cast": [
+    {
+      "id": "spacecraft",
+      "prompt": "Minimal line art of a deep space probe with a large dish antenna",
+      "kind": "object"
+    },
+    {
+      "id": "sun",
+      "prompt": "Minimal line art radiating sphere representing the sun",
+      "kind": "object"
+    },
+    {
+      "id": "scientist",
+      "prompt": "Minimal line art outline of a researcher at a terminal",
+      "kind": "character"
+    },
+    {
+      "id": "thermal-plume",
+      "prompt": "Minimal line art faint heat waves radiating outward",
+      "kind": "object"
+    }
+  ],
+  "shots": null
+}
