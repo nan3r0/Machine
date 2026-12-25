@@ -764,6 +764,15 @@ SHOT_REVEAL_S = 3.0
 ACT_GROUND, ACT_CENTRE_X, ACT_OUTLINE_PX = 1400, 540, 6
 ACT_SPEED = {"walk": 150.0, "carry": 110.0, "run": 430.0}
 ACT_STRIDE, ACT_BLEND_S = 260.0, 0.25
+# Moving shots (shots/moving.py). SHOT_LINE_PX is the spike's rim width, used for the timeline page
+# outline, the globe rim and the xray scan bar; SHOT_GLOBE_LINE_PX (land, lit place) are the globe's
+# inner outlines, the lit one wide enough to leave fully opaque text pixels. A marine place lays
+# GLOBE_MARINE_RINGS caps at SHOT_GLOBE_CAP_ALPHA each. The timeline page flips over SHOT_FLIP_S
+# (start, end) on the shot clock.
+SHOT_LINE_PX = 2 * ACT_OUTLINE_PX
+SHOT_GLOBE_LINE_PX = (2, 4)
+SHOT_GLOBE_CAP_ALPHA = 0.28
+SHOT_FLIP_S = (1.5, 2.4)
 
 # Shot render budget. The spikes measured 0.4 to 0.9 s a frame on one core (14 to 29 min for 65 s);
 # frames are drawn by SHOTS_WORKERS processes (the runner has 4 cores) and the shot compose is allowed
