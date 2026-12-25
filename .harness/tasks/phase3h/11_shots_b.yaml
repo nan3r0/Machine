@@ -10,6 +10,22 @@ notes: |
   (escape_ass_text), the page is numpy. Visual QA on a still of each kind at its critic time. If you
   need a number that is not a constant, or a locked test cannot be passed as written,
   CONTRACT_CHANGE.md and stop.
+
+  Architect rulings (CONTRACT_CHANGE resolved, 2026-12-25):
+  - New constants, use these names: SHOT_LINE_PX (2 x ACT_OUTLINE_PX = 12: timeline page outline,
+    globe rim, xray scan bar thickness), SHOT_GLOBE_LINE_PX = (land, lit place) outline widths,
+    SHOT_GLOBE_CAP_ALPHA (numpy opacity of each of the GLOBE_MARINE_RINGS marine caps),
+    SHOT_FLIP_S (page flip span on the shot clock).
+  - Vetoed, derive instead: GLOBE_DISC_LINE_PX and SHOT_SCAN_BAR_PX are SHOT_LINE_PX. SHOT_PAGE is
+    TOON_CAL_SIZE fitted to SHOT_SUBJECT_BOX by look.fit's rule (width min(box_w, box_h x w / h),
+    780 x 741). SHOT_PAGE_HEADER is TOON_CAL_HEAD / TOON_CAL_SIZE[1] (about 0.25).
+  - The other derived values in the request are approved: xray inner at SHOT_XRAY_INNER_SHARE, halves
+    start WIDTH apart; entrance by look.pop plus SHOT_ENTER_FALL_PX; crack gap = measured piece
+    overlap + SHOT_PAIR_GAP over SHOT_CRACK_S; travel reaches TOON_FOCUS at SHOT_REVEAL_S and holds;
+    timeline page on TOON_FOCUS, date at the body centre at SHOT_TEXT_SIZE, timeline_texts inverts
+    the shot clock with the drawer's length.
+  - SHOT_ENTER_FALL_PX lives on PR #403 (shots-a constants). Rebase the task branch onto main after
+    #403 merges, before using it.
 paths_allowed:
   - pipeline/visuals/shots/moving.py
 tests:
