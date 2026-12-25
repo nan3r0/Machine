@@ -472,3 +472,11 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3g-checks | done (PR #376) | `pipeline/visuals/toon/checks.py`, wave 10; `test_checks.py` |
 | p3g-compose-toon | done (PR #377) | wave 10; `test_layer.py`, `test_compose_toon.py`, `test_captions_toon.py` |
 | p3g-wire | done (PR #378) | wave 11; `test_wire.py`, `test_render_one_toon.py`. Next: timed render of a cast script, visual QA, gate M3 |
+| p3h-spike-shots | done (PR #389) | wave 1; hero, x-ray and locate shots in the 4a look (`spike/shots/`) |
+| p3h-spike-act | done (PR #388) | wave 1; stickman act shot spike (`spike/act/`) |
+| p3h-spike-director | done (PR #390) | wave 1; beats, director dry run, critic probe, dispatch-only workflow. Run 50509939379: 20 beats and 20 shots valid first try, critic caught the swapped pair |
+| p3h-spike-look | done (PR #394) | look fix: dust opt-in, lit maps, ice tint, re-paired act stills |
+| p3h-spike-look2 | done (PR #396) | look fix: glow removed, grain 3 |
+| p3h-contracts | done (PR #397) | shot library contracts, locked tests, YAMLs 06 to 20 |
+| p3h-look | done (PR #399) | wave 3; channel look in numpy, one antialiased rasterizer |
+| p3h-director | done (PR #398) | wave 3; beat split, shot plan checks, Gemini director. Next: wave 4 p3h-shots-a (Gate 2 round 1 changes requested) and p3h-critic (gated, not pushed) |
