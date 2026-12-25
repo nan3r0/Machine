@@ -713,3 +713,19 @@ The first puppet spike drew a flat cartoon character on a realistic AI-painted s
 
 I asked the owner to open a pull request by hand, but `gh pr create` is not on the deny list (only `gh pr merge` and `git push` are). Rule: check the deny list before handing a step to the owner, and do every step the permissions allow.
 
+
+## 2026-12-25: planned from a stale checkout
+
+A session read the orchestrator handoff and PLAN docs from the main checkout, which lagged `origin/main` by days. It proposed a shot library, director and critic as a new plan, when Phase 3h already planned and partly built exactly that, and it asked the owner to settle a look that was decided on 2026-12-19. Rule: before planning, run `git fetch` and read the handoff and Status from `origin/main` (or a fresh worktree), never from a checkout that was not just updated.
+
+## 2026-12-25: a dependency CVE failed every pull request
+
+`pip-audit` in Gate 1 started reporting a CVE in the pinned `transformers`, so every open PR failed after a 20 minute run, while the Dependabot bump had sat unmerged for almost a month. Rule: when a Gate 1 run fails on `make audit`, bump the pinned version first (Dependabot PR or a branch of our own) and re-run; a version bump of an already approved dependency does not need the owner. Merge security bumps within days, not weeks.
+
+## 2026-12-25: asked the owner for a step the policy allows, again
+
+For the CVE above the orchestrator offered the owner a menu (bump or ignore the CVE) instead of bumping the version, and the owner said it could have done it itself. It repeats the 2026-12-17 lesson. Rule: ask only for what the rules deny or for a real choice between product outcomes: merging, pushing to `main` or `ledger`, force-push, new dependencies, relaxing a security check. Everything else, do and report.
+
+## 2026-12-25: a subagent cannot write outside the session's worktree
+
+An Architect subagent launched from a docs worktree could read but not write in the `p3h-shots-a` worktree, and its attempt to switch there was refused. Rule: switch the session into the target worktree with EnterWorktree `path` first, then launch the subagent; git commands also stay inside the current worktree, so move to a branch with `git checkout` there instead of `git worktree add` elsewhere.
