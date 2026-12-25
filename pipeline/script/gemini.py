@@ -99,12 +99,18 @@ def generate_json(
     The returned text is the text parts of the model_output steps joined in order. The output is
     untrusted: it is only parsed here, and callers validate it.
     """
+    return _generate(model, prompt, schema, temperature)
+
+
+def _generate(
+    model: str, model_input: Any, schema: dict[str, Any], temperature: float | None
+) -> dict[str, Any]:
     key = os.environ.get("GEMINI_API_KEY", "").strip()
     if not key:
         raise GeminiError("GEMINI_API_KEY is not set")
     payload: dict[str, Any] = {
         "model": model,
-        "input": prompt,
+        "input": model_input,
         "response_format": {"type": "text", "mime_type": "application/json", "schema": schema},
     }
     generation_config: dict[str, Any] = {}
@@ -137,7 +143,7 @@ def generate_json_parts(
     key in the header only, thinking level, temperature, the one retry, quota and redirect rules,
     the per-attempt log line, `requests_sent`, the answer parsing and every error. The two share one
     request builder, so they cannot drift."""
-    raise NotImplementedError
+    return _generate(model, parts, schema, temperature)
 
 
 def _send_with_one_retry(request: urllib.request.Request, model: str, key: str, size: int) -> bytes:
