@@ -744,6 +744,14 @@ SHOT_TRAVEL_PX_S = 260.0  # travel: the world slides past at this speed
 SHOT_DETAIL_ZOOM = 2.4  # detail: zoom on the focus part
 SHOT_CRACK_S = (0.5, 1.6)  # crack: the split opens over this span
 SHOT_TEXT_SIZE = 150  # px, ASS font size of a many number and a timeline year
+SHOT_ENTER_FALL_PX = 170.0  # a subject drops this far as it pops in (look.pop)
+SHOT_MARK_OFFSET = (290.0, -470.0)  # hero mark from TOON_FOCUS, px: above and right of the subject
+SHOT_GLYPH_STROKE, SHOT_GLYPH_OUTLINE = 0.27, 0.14  # glyph stroke, outline's extra width; per glyph unit
+SHOT_MANY_FIT = 0.9  # many: a copy's width as a share of its grid cell fit
+SHOT_VERSUS_FIT = 0.85  # versus: a side's width as a share of its half
+SHOT_CROSS_SHARE = 0.7  # versus: the cross-out's size as a share of the struck subject's width
+SHOT_CAUSE_ARROW_ROOM = 170.0  # cause: px between the two slots for the arrow (plus SHOT_PAIR_GAP each side)
+SHOT_CAUSE_HEAD = 85.0  # cause: arrow head size in px per glyph unit, when fully grown
 # Every SHOT_* span ends by SHOT_REVEAL_S on the shot clock (look.shot_time), which runs faster in a beat
 # shorter than SHOT_REVEAL_S / CRITIC_FRAME_AT, so the critic frame always shows the finished reveal.
 SHOT_REVEAL_S = 3.0
