@@ -136,9 +136,14 @@ def test_makefile_audits_only_project_requirements() -> None:
 def test_makefile_ignores_only_the_known_advisories() -> None:
     [audit] = makefile_recipes()["audit"]
     ignored = re.findall(r"--ignore-vuln (\S+)", audit)
-    assert sorted(ignored) == ["GHSA-xmj3-9gf7-h52w", "PYSEC-2025-194", "PYSEC-2026-3447"]
+    assert sorted(ignored) == [
+        "CVE-2026-145808",
+        "GHSA-xmj3-9gf7-h52w",
+        "PYSEC-2025-194",
+        "PYSEC-2026-3447",
+    ]
     makefile = (ROOT / "Makefile").read_text(encoding="utf-8")
-    assert makefile.count("--ignore-vuln") == 3, "the ignores live in one place"
+    assert makefile.count("--ignore-vuln") == 4, "the ignores live in one place"
 
 
 def test_ci_upgrades_setuptools_before_any_install() -> None:
