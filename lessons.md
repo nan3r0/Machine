@@ -729,3 +729,7 @@ For the CVE above the orchestrator offered the owner a menu (bump or ignore the 
 ## 2026-12-25: a subagent cannot write outside the session's worktree
 
 An Architect subagent launched from a docs worktree could read but not write in the `p3h-shots-a` worktree, and its attempt to switch there was refused. Rule: switch the session into the target worktree with EnterWorktree `path` first, then launch the subagent; git commands also stay inside the current worktree, so move to a branch with `git checkout` there instead of `git worktree add` elsewhere.
+
+## 2026-12-25: switching worktrees under a running subagent
+
+A subagent follows the session's current worktree at each tool call, so entering another worktree while an Architect or implementer was working made its writes fail ("pinned to worktree X"), and the brief had to be sent again. Rule: do not enter another worktree while a subagent runs; finish or wait for it first. Related: `git worktree add` outside the current worktree is refused, so use `git checkout -b` inside the current one, or launch the implementer with `isolation: worktree`.
