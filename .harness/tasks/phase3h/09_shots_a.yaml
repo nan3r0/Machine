@@ -10,6 +10,16 @@ notes: |
   render.captions_ass.escape_ass_text. Visual QA on a still of each kind at its critic time. If you
   need a number that is not a constant, or a locked test cannot be passed as written,
   CONTRACT_CHANGE.md and stop.
+
+  Round 2 (review round 1, .harness/reviews/p3h-shots-a-round1.md):
+  - many(): coverage grows with count. Size each copy from the SHOT_MANY_MAX grid cell and lay the
+    n copies out centred in that grid.
+  - versus(): the halves go either side of TOON_FOCUS[0], each
+    min(FOCUS_x - SAFE_LEFT_PX, SAFE_RIGHT_PX - FOCUS_x) - SHOT_PAIR_GAP/2 wide, and each side is sized
+    so width x push at SHOT_REVEAL_S x 1.1 overshoot stays inside its half.
+  - No tuning numbers in posed.py: use the new named constants (SHOT_ENTER_FALL_PX, SHOT_MARK_OFFSET,
+    SHOT_GLYPH_STROKE, SHOT_GLYPH_OUTLINE, SHOT_MANY_FIT, SHOT_VERSUS_FIT, SHOT_CROSS_SHARE,
+    SHOT_CAUSE_ARROW_ROOM, SHOT_CAUSE_HEAD). SHOT_MARK_SIZE is px per glyph unit only.
 paths_allowed:
   - pipeline/visuals/shots/posed.py
 tests:
