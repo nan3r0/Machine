@@ -374,7 +374,7 @@
     },
     {
       "id": "sun-beam",
-      "prompt": "diagonal beam of harsh light casting geometric shadows",
+      "prompt": "one solid wide wedge of bright sunlight",
       "kind": "object"
     },
     {
@@ -384,7 +384,7 @@
     },
     {
       "id": "pixel-grid",
-      "prompt": "coarse square pixel block pattern outline",
+      "prompt": "solid square mosaic of large pixel blocks in mixed shades",
       "kind": "object"
     },
     {

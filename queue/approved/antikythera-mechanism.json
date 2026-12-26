@@ -388,12 +388,12 @@
     },
     {
       "id": "mechanism-dial",
-      "prompt": "bronze astrological dial face etched with concentric rings and pointers",
+      "prompt": "round bronze gear machine front with sun and moon pointers and planet balls, no lettering",
       "kind": "object"
     },
     {
       "id": "mechanism-frame",
-      "prompt": "intricate wooden reconstruction frame housing complex bronze gearing",
+      "prompt": "small open box packed full of interlocking bronze gears with one round front dial",
       "kind": "object"
     }
   ]
