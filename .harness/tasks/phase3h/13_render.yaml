@@ -8,22 +8,44 @@ notes: |
   with shots to shots.render in render_one (a cast script without shots keeps toon.render), add
   `timeout_s: float = COMPOSE_TIMEOUT_S` to compose.compose_toon (used for the frames and the wait),
   and raise the render jobs of render.yml and daily_publish.yml to RENDER_JOB_TIMEOUT_MIN. Frames
-  come from a multiprocessing pool of SHOTS_WORKERS in order (imap), each opaque RGBA. jpeg() and
+  come from a ProcessPoolExecutor of SHOTS_WORKERS in order, each opaque RGBA. jpeg() and
   every FFmpeg call take argument lists. Gate 2, security review (compose.py, workflows) and visual
   QA of a render.yml run on a script with shots and painted sprites (blood-falls once p3h-repaint
   has run; name the run in the handoff). If a locked test cannot be passed as written,
   CONTRACT_CHANGE.md.
+
+  Architect rulings (CONTRACT_CHANGE resolved, 2026-12-26; reasons in
+  .harness/handoffs/p3h-render-rulings.md). Rebase onto main, keep main's docstrings and signatures in
+  shots/__init__.py, delete CONTRACT_CHANGE.md, then:
+  - shots/__main__.py: `sys.exit(main())` under the usual guard.
+  - jpeg(frame, over, t) burns the shot texts into the critic frame and steps down
+    CRITIC_FRAME_JPEG_QUALITIES only when the JPEG is too big. The piped frame starts at time 0, so
+    shift its timestamp to t before the subtitles filter and back to 0 after it, then scale.
+  - Workers write frames to files in a TemporaryDirectory and return the name (8 MB results hang the
+    pool's shutdown on Linux after a kill). pool.submit sits in the same error handling as the result.
+  - act_stage.py: `stage` starts from a clear layer (no "sea" ramp), so the plan's setting is the street's
+    sky; the road dash moves under SAFE_BOTTOM_PX, off the captions; the skyline's first window row
+    starts under the roof (today it floats 40 px over it). act.py: docstring only ("the lab is opaque
+    over the whole frame, the street from its skyline down").
+  - sprites.key raises ToonError ("no background ...") when background() is empty; say so in its docstring.
+  - main prints a script parse error on one line.
 paths_allowed:
   - pipeline/visuals/shots/__init__.py
+  - pipeline/visuals/shots/__main__.py
+  - pipeline/visuals/shots/act.py
+  - pipeline/visuals/shots/act_stage.py
+  - pipeline/visuals/toon/sprites.py
   - pipeline/render_one.py
   - pipeline/render/compose.py
   - .github/workflows/render.yml
   - .github/workflows/daily_publish.yml
 tests:
   - tests/visuals/shots/test_render.py
+  - tests/visuals/toon/test_sprites_ink_edge.py
   - tests/test_render_one_shots.py
 acceptance: tests/visuals/shots/test_render.py::test_acceptance
 context_files:
+  - .harness/handoffs/p3h-render-rulings.md
   - .harness/handoffs/p3h-contracts.md
   - pipeline/visuals/shots/__init__.py
   - pipeline/visuals/toon/__init__.py
