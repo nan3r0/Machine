@@ -205,7 +205,7 @@ Two layers, each with a clear job:
 
 ## 6. Avoiding YouTube's "Inauthentic Content" Policy
 
-The channel's look (whiteboard style B9, owner, 2026-12-26) is defined in `docs/DESIGN.md`; Phase 3i builds it.
+The channel's look (whiteboard style B9, owner, 2026-12-26) is defined in `docs/DESIGN.md`; Phase 3i builds it. It gives up the variety of several templates (point 1, and "Template variety" in section 10), so from then on videos differ by scenery, objects, actions, camera path and story, with points 2 to 7 unchanged. Whether that is enough variety for this policy is the owner's call at gate G3.
 
 1. **4–6 visual templates** chosen by content type (data → chart and process → steps as libass diagram videos; place → map and story → Flux paintings with motion layers and art overlays). Stock b-roll is retired (owner, 2026-12-05).
 2. **Custom data visuals** built from the script's own numbers.
@@ -251,7 +251,7 @@ The channel's look (whiteboard style B9, owner, 2026-12-26) is defined in `docs/
 2. Voice: Kokoro → `voice.wav`. A voice failure stops the run with an alert; it never continues with an empty or silent file.
 3. Timing: `stable-ts` aligns the **known script text** to the audio → per-word timings.
 4. Visuals: the template router plans the shots from the paintings already committed in `queue/images/<id>/` (painted by Workflow A) and draws the diagrams and overlays as libass events. No API is called at render time. Stock b-roll is retired (owner, 2026-12-05). From Phase 3i a script with a whiteboard plan is drawn by `visuals/board/` as one continuous take, also with no API call.
-5. Captions: build `captions.ass` (word pop/highlight, safe zones away from the platform UI).
+5. Captions: build `captions.ass` (word pop/highlight, safe zones away from the platform UI). The whiteboard look has one plain grey line instead (`docs/DESIGN.md`).
 6. Render with FFmpeg: visuals + voice + SFX + captions → `final.mp4`.
 7. **QA gate:** duration in range, no silence > 1.5 s, every script word aligned once, in order, with timings inside the audio, file size in range. Fail → skip, alert, try the next script.
 8. Publish:

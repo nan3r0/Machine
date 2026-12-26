@@ -56,7 +56,7 @@ A change to the look changes this file first, with the owner's yes.
 - The channel is `CHANNEL_NAME`. Its name is part of the drawing: printed on things in the scene, never laid over the picture as a logo or watermark.
 - It stands on the figure's chest in every outfit, one word a line (`CHANNEL_PRINT`), and moves with the body. A coat's seam, stripes or straps leave room for it.
 - It also stands on library props with room for it: the calendar's band, a boat's hull, signs, crates. Never on the globe, on a traced object or on a real thing whose name matters to the story.
-- It is legible in the opening and again at least every `BOARD_NAME_EVERY_S`, for `BOARD_NAME_HOLD_S`, so a trimmed clip still carries it. Legible means whole, uncovered and at least `BOARD_NAME_MIN_PX` high on screen.
+- It is legible in the view the video opens on and again at least every `BOARD_NAME_EVERY_S`, for `BOARD_NAME_HOLD_S`, so a trimmed clip still carries it. Legible means whole, uncovered and at least `BOARD_NAME_MIN_PX` high on screen.
 - A figure shown from head to foot is too small for that. The name is read when the camera is close (head to waist) or on a prop, so every video opens on such a view.
 
 ## Dates

@@ -827,8 +827,9 @@ BOARD_RIM_PX, BOARD_DETAIL_PX = 6.0, 3.0
 # The channel's name (owner, 2026-12-26), printed inside the scene, one word a line, on the figure's chest and
 # on library props, never as an overlay. It counts as legible when it is whole, uncovered and lettered at
 # least BOARD_NAME_MIN_PX high on screen (at phone size 24 px reads easily and 16 px does not) for
-# BOARD_NAME_HOLD_S. That must happen in the first BOARD_NAME_EVERY_S / 2 and then with no gap over
-# BOARD_NAME_EVERY_S, so a trimmed clip still carries it. Hold and interval are proposals until gate G2.
+# BOARD_NAME_HOLD_S. The view the video opens on shows it, from the moment it is drawn, and no gap after
+# that is over BOARD_NAME_EVERY_S, so a trimmed clip still carries it. Hold and interval are proposals
+# until gate G2.
 CHANNEL_NAME = "dailymysteriesexplained"
 CHANNEL_PRINT = ("DAILY", "MYSTERIES", "EXPLAINED")
 BOARD_NAME_MIN_PX = 24

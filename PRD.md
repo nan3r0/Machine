@@ -196,9 +196,9 @@ The look is `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md` (owner, 2026-
 - R25.2 A painted object becomes pen strokes that keep its drawing; one the pen cannot follow is refused with its measured match (`tests/visuals/board/test_trace.py`).
 - R25.3 Figure, calendar, globe, counts and scenery follow `docs/DESIGN.md` (tests from p3i-library-contracts).
 - R25.4 A plan that names things renders as one take, with every owner rule checked before the first frame (tests from p3i-scene-contracts). Gate G2: the owner's yes on antikythera-mechanism.
-- R25.7 The channel's name (`CHANNEL_NAME`) is printed inside the scene, on the figure's chest and on suitable props, legible at the opening and at least every `BOARD_NAME_EVERY_S` (tests from p3i-scene-contracts).
 - R25.5 An object that fails its painting, key check, trace or critic is replaced from the library in the director's one redo; a second failure leaves the script out with a flag.
 - R25.6 Done: a second, different script (clever-hans) planned by the director renders well with no hand edits (gate G3), then go-live (R17).
+- R25.7 The channel's name (`CHANNEL_NAME`) is printed inside the scene, on the figure's chest and on suitable props, legible at the opening and at least every `BOARD_NAME_EVERY_S` (tests from p3i-scene-contracts).
 
 ### Phase 3g: toon port (script side)
 

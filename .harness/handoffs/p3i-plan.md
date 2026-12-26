@@ -171,4 +171,9 @@ with its row in workflow.md once merged.
 
 ## Evidence
 - Wave 1 tests against a throwaway implementation: 58 passed (the channel name test came after) in 3.0 s; without `LOOM_TASK` they skip.
-- See the commit message for the final local run. FFmpeg and heavy tests were not run.
+- After the channel name test was added, the 46 p3i-ink tests passed against it again.
+- With `LOOM_TASK` set to each task, its tests fail on NotImplementedError only.
+- Full local suite 3468 passed, 533 skipped (heavy and unbuilt), started before the channel name edits; the
+  tests those edits can reach ran again afterwards: 309 passed, 59 skipped. Harness tests 90 passed. ruff,
+  `mypy --strict pipeline/` and the docs check are clean.
+- FFmpeg and heavy tests were not run; CI has not run.

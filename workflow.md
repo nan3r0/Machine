@@ -373,7 +373,7 @@ Planned 2026-12-26 by the Architect (p3i-plan), task YAMLs in `.harness/tasks/ph
 | 3 | p3i-figure, p3i-props | R25.3 |
 | 4 | p3i-globe, p3i-scenery | R25.3 |
 | 5 | p3i-scene-contracts | |
-| 6 | p3i-layout, p3i-checks | R25.4 |
+| 6 | p3i-layout, p3i-checks | R25.4, R25.7 |
 | 7 | p3i-render | R25.4 |
 | gate G2 | Owner watches antikythera-mechanism | R25.4 |
 | 8 | p3i-director, p3i-workflow-tests | R25.5 |
