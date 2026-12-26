@@ -1,6 +1,6 @@
-"""Workflow A's key check and dry build: key every cast sprite of a batch, dry-build each script whose
-sprites all key, and report the failures for the scripts PR (owner T2 2026-12-08: a sprite that fails
-its key check rejects its script, flagged in the PR, with no glyph fallback).
+"""Workflow A's key check and dry build: key every cast sprite of a batch, dry-build each toon-spec
+script whose sprites all key, and report the failures for the scripts PR (owner T2 2026-12-08: a
+sprite that fails its key check rejects its script, flagged in the PR, with no glyph fallback).
 
 Usage: python -m pipeline.visuals.toon.preflight SCRIPTS_DIR IMAGES_DIR REPORT_MD
        python -m pipeline.visuals.toon.preflight --list SCRIPTS_DIR IMAGES_DIR TARGETS_TXT
@@ -66,11 +66,11 @@ def dry_flags(scripts: Sequence[Script], images_dir: Path) -> list[Flag]:
     `toon.windows` ending at the dry voice length, `captions_ass.build_toon_ass` of the dry timings and
     `checks.check`, every step called through its module. A ToonError from any step gives one Flag
     (scene None) with the reason "rejected, dry build: " + its text, clipped to REASON_MAX_CHARS, and
-    the next script goes on. A script without a cast gives no flag. `main` calls it on the scripts
-    that got no key flag and writes its flags after the key flags."""
+    the next script goes on. A script without a cast, or with no visual.data yet, gives no flag.
+    `main` calls it on the scripts that got no key flag and writes its flags after the key flags."""
     flags = []
     for script in scripts:
-        if not script.cast:
+        if not script.cast or not any(sc.visual.data for sc in script.scenes):
             continue
         try:
             cast_sprites = toon.load_sprites(script, images_dir / script.id)

@@ -399,7 +399,7 @@ def _script_section(script: Script, source: SourceFile) -> str:
         if (drawn or script.cast) and scene.on_screen_text.strip():
             lines.append(f"Text: {_code(scene.on_screen_text, True)}")
         data = scene.visual.data
-        lines += [_spec_line(data)] if script.cast else _visual_lines(data)
+        lines += [_spec_line(data)] if script.cast and data else _visual_lines(data)
         for fact_id in scene.source_fact_ids:
             if fact_id not in shown:
                 shown.add(fact_id)
@@ -441,7 +441,8 @@ def pr_body(
     not draw it). Then the scene's camera and motion, overlay (kind, label, value) and diagram
     (kind, items) as code spans; image prompts are not shown (they are in the queue JSON in the same PR).
     A toon script (with a cast) lists its cast ids and prompts after the hook, shows every scene's
-    "Text: " line, and replaces the camera, overlay and diagram lines with one "Spec: " line.
+    "Text: " line, and replaces the camera, overlay and diagram lines with one "Spec: " line (none for
+    a scene with empty visual.data: the director plans its shots).
     Raises ValueError when the body would exceed `PR_BODY_MAX_CHARS`; never truncates.
     """
     parts = ["# Weekly scripts for approval"]
