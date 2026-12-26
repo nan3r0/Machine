@@ -3,6 +3,7 @@ compared to images.
 """
 
 import numpy as np
+import pytest
 
 from pipeline import constants as c
 from pipeline.schema import ActShot, WordTiming
@@ -15,14 +16,26 @@ def shot(**kw: str) -> ActShot:
     return ActShot.model_validate(fields | kw)
 
 
-def test_the_stage_is_an_opaque_back_and_the_figure_a_front() -> None:
+def test_the_stage_is_a_back_and_the_figure_a_front() -> None:
+    """The lab is opaque all over, the street from the ground down (its sky is tested in test_render.py)."""
     pic = act.act(shot(), 1.0, ctx([]))
+    lab = act.act(shot(stage="lab"), 1.0, ctx([]))
     assert pic.back is not None and pic.back.shape == (c.HEIGHT, c.WIDTH, 4)
-    assert (pic.back[..., 3] >= 254.5).all()
+    assert lab.back is not None and (lab.back[..., 3] >= 254.5).all()
+    assert (pic.back[c.ACT_GROUND:, :, 3] >= 254.5).all()
     x, y = centroid(pic.front)
     assert abs(x - c.ACT_CENTRE_X) < 200 and y < c.ACT_GROUND
     ys = np.nonzero(pic.front[..., 3].any(axis=1))[0]
     assert ys.max() <= c.ACT_GROUND + 40, "the figure stands on the ground"
+
+
+@pytest.mark.parametrize("pose", ["walk", "run", "point", "carry", "react", "sit"])
+def test_captions_never_cover_the_figure(pose: str) -> None:
+    for t in (0.3, 1.1):
+        front = act.act(shot(pose=pose, outfit="detective"), t, ctx([])).front
+        ys = np.nonzero(front[..., 3].any(axis=1))[0]
+        assert ys.max() < c.TOON_CAPTION_TOP, "clear of a two-line caption"
+        assert ys.min() >= c.SAFE_TOP_PX, "inside the safe zone"
 
 
 def test_outfits_poses_expressions_and_stages_change_the_picture() -> None:
