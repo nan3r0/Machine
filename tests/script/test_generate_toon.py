@@ -237,9 +237,14 @@ def test_write_spec_schema_asks_for_flat_scene_specs(monkeypatch: pytest.MonkeyP
     assert beat["frame"]["enum"] == list(c.TOON_FRAMES)
 
 
+def says(text: str, about: str, phrase: str) -> bool:
+    """A sentence about `about` holds `phrase`; a bare number also matches "Scene 4" or "40"."""
+    return any(about in s and re.search(rf"\b{phrase}\b", s) for s in sentences(text))
+
+
 def check_cast_rules(text: str) -> None:
-    for cap in (c.CAST_MAX, c.CAST_PROMPT_MAX_CHARS):
-        assert str(cap) in text, cap
+    assert says(text, "cast", f"at most {c.CAST_MAX}")
+    assert says(text, "cast prompt", f"at most {c.CAST_PROMPT_MAX_CHARS} characters")
     assert any("cast" in s and "letters" in s for s in sentences(text)), "no text or letters in a sprite"
     assert "overlay" not in text.lower() and "image prompt" not in text.lower(), "painted rules are gone"
 
@@ -247,15 +252,15 @@ def check_cast_rules(text: str) -> None:
 def test_prompt_carries_the_cast_rules(monkeypatch: pytest.MonkeyPatch) -> None:
     text = rules(monkeypatch)
     check_cast_rules(text)
-    assert str(c.ON_SCREEN_TEXT_MAX_CHARS) in text
+    assert says(text, "on_screen_text", f"at most {c.ON_SCREEN_TEXT_MAX_CHARS} characters")
 
 
 def test_write_spec_prompt_carries_the_spec_rules(monkeypatch: pytest.MonkeyPatch) -> None:
     text = spec_rules(monkeypatch)
     check_cast_rules(text)
     lines = sentences(text)
-    for cap in (c.TOON_MEMBERS_MAX, c.TOON_BEATS_MAX):
-        assert str(cap) in text, cap
+    assert says(text, "scene", f"{c.TOON_MEMBERS_MAX} members")
+    assert says(text, "scene", f"{c.TOON_BEATS_MAX} beats")
     assert any("cue" in s and "word" in s for s in lines), "cues are words the scene says"
     assert any("counter" in s and "cite" in s for s in lines), "counters use cited numbers"
     assert any("theory" in s and "narration" in s for s in lines), "a theory beat needs a named theory"

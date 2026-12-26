@@ -5,7 +5,8 @@ Narrow the locked p3g cases that make the writer, batch or validate produce or c
 scripts, keep the cast, sprite and respec cases, and check that YAML 17 is ready.
 
 ## Status
-done. Five test files and this file; no pipeline code. YAML 17 is **not** ready as written: see "Gaps in YAML 17".
+done. Five test files, then the contract change (branch `architect/p3h-writer-slim-contract`): YAML 17 and 20,
+`tests/script/test_writer_slim.py`, the backlog rows. No pipeline code. p3h-writer-slim is ready to launch.
 
 ## What changed (and why)
 All five files belong to done tasks, so they always run. Every case passes on today's code and on the slim writer.
@@ -63,99 +64,25 @@ was made, so none of this is proven on the real models; the first weekly run aft
 
 The rule does not repair prompts already in the queue, and a repaint sends the same words again: backlog row 1.
 
-## Gaps in YAML 17 (outside this task's paths, to apply before launch)
-Both crashes below come from running the scratch version; neither is caught by a locked test today.
-- **G1, blocks: the key check crashes on a slim script.** `preflight.dry_flags` calls `scene.build`, which raises
+## Gaps in YAML 17, closed by the contract change
+Both crashes came from running the scratch version; no locked test caught either before.
+- **G1: the key check crashes on a slim script.** `preflight.dry_flags` calls `scene.build`, which raises
   pydantic's `ValidationError` on `{}`; only `ToonError` is caught, so `main` dies. Today the PR then opens without its
   "Sprite keys" section; with p3h-workflow-a a failed key-check means no PR, so every weekly run with a slim script
-  whose sprites all key is lost. `preflight.py` is not in YAML 17's paths. Fix: skip a script with no visual.data.
-- **G2, blocks: the PR body crashes on a slim script.** `batch._spec_line({})` raises `KeyError: 'ground'` before any script
-  is written, so the whole batch is lost after its Gemini calls. In YAML 17's paths, but untested.
+  whose sprites all key is lost. `preflight.py` was not in YAML 17's paths. Fix: skip a script with no visual.data.
+- **G2: the PR body crashes on a slim script.** `batch._spec_line({})` raises `KeyError: 'ground'` before any script
+  is written, so the whole batch is lost after its Gemini calls. In YAML 17's paths, but it was untested.
 - **G3: `test_writer_slim.py` is weak.** Its writer case checks only the schema, so a prompt that keeps every spec rule
   passes. Its validate case already passes on today's code: the message is "scene 1: not a toon scene", which it does
-  not look for. The cases below close both.
+  not look for. The new cases close both.
 - **G4: merge order.** YAML 17 may be built beside p3h-workflow-a but must merge after it and p3h-shots-job: before
   that, a weekly run (Wednesday and Saturday, the workflow is active) opens a PR with scripts that have neither specs nor
-  shots, which cannot render. `depends_on` lacks it.
+  shots, which cannot render. `depends_on` now names p3h-workflow-a as a merge gate.
 
-YAML 17 changes:
-- `depends_on: [p3h-writer-slim-tests, p3h-workflow-a]` (or keep it and hold the merge).
-- `paths_allowed`: add `pipeline/visuals/toon/preflight.py`. No open task has it (p3h-shots-polish has `sprites.py`).
-- `context_files`: add `pipeline/visuals/toon/preflight.py`, `tests/script/test_generate_toon.py`.
-- `notes`, replace "validate and batch stop requiring ... Old files with specs still parse." with:
-  > When every scene's visual.data is empty, validate applies the cast rules only, batch writes no "Spec:" line and
-  > preflight.dry_flags skips the script; one empty scene beside specs stays a problem. Split the cast rules from
-  > _SPEC_RULES: the writer gets the cast rules, write_spec both. Add to the cast rules the two sentences in the handoff's
-  > rulings 1 and 2. A cast the cleaning empties is a GenerateError. write_spec, its schema and its cleaning stay for
-  > respec. Do not touch SPRITE_STYLE_PREFIX.
-
-Add to `tests/script/test_writer_slim.py`. All of them belong there, also the preflight one: any other file would be red
-on main until p3h-writer-slim is done. They pass on the scratch version with the preflight fix.
-```python
-from pathlib import Path
-
-from pipeline.visuals import toon
-from pipeline.visuals.toon import preflight
-from tests.script.test_batch_toon import CAST, run_one, slug
-from tests.script.test_batch_toon import toon as toon_script
-from tests.script.test_generate_toon import rules, sentences, spec_rules, toon_answer, write
-from tests.visuals.toon.toon_kit import blob
-from tests.visuals.toon.toon_kit import script as fixture
-
-
-def emptied(found: Script) -> Script:
-    scenes = [s.model_copy(update={"visual": s.visual.model_copy(update={"data": {}})}) for s in found.scenes]
-    return found.model_copy(update={"scenes": scenes})
-
-
-def test_the_writer_keeps_the_whole_cast_and_leaves_visual_data_empty(monkeypatch: pytest.MonkeyPatch) -> None:
-    data = toon_answer()
-    data["cast"][-1] = {"id": "lighthouse", "prompt": "a tall lighthouse, side view", "kind": "object"}
-    script = write(monkeypatch, data)
-    assert [m.model_dump() for m in script.cast] == data["cast"], "no scene names its cast any more"
-    assert all(s.visual.data == {} for s in script.scenes)
-
-
-def test_the_writer_prompt_has_no_spec_rules(monkeypatch: pytest.MonkeyPatch) -> None:
-    text = rules(monkeypatch).lower()
-    assert not [w for w in ("pull_out", "counter", "particles", "locate", "accent", " cue") if w in text]
-
-
-def test_both_prompts_ask_for_a_cast_the_image_model_can_draw(monkeypatch: pytest.MonkeyPatch) -> None:
-    for text in (rules(monkeypatch), spec_rules(monkeypatch)):
-        lines = sentences(text)
-        assert any("outline" in s for s in lines) and any("light" in s and "pattern" in s for s in lines)
-        assert any("whole" in s and "feet" in s for s in lines) and any("pose" in s for s in lines)
-
-
-def test_a_slim_script_still_gets_the_cast_rules() -> None:
-    found = emptied(fixture("sample-65s"))
-    assert validate.problems(found) == []
-    bad = found.cast[0].model_copy(update={"kind": None})
-    assert any(p.startswith("cast 1") for p in validate.problems(found.model_copy(update={"cast": [bad]})))
-
-
-def test_the_batch_writes_a_slim_script_and_its_body(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    dirs, _ = run_one(tmp_path, monkeypatch, emptied(toon_script({})))
-    body = dirs.body()
-    assert "Spec:" not in body and body.count("Text: ") == 7
-    assert all(m["id"] in body and m["prompt"] in body for m in CAST)
-    assert all(s.visual.data == {} for s in dirs.written()[slug(1)].scenes)
-
-
-def test_the_dry_build_skips_a_cast_script_with_no_spec(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr(toon, "load_sprites", lambda sc, images: {m.id: blob(m.id) for m in sc.cast})
-    assert preflight.dry_flags([emptied(fixture("sample-65s"))], tmp_path) == []
-```
-
-Backlog rows to add:
-- medium: three queue prompts need rewording in a scripts PR before the next repaint, which sends the same words
-  again: clever-hans `audience-member` (refused), face-on-mars `pixel-grid` and `sun-beam` (undrawable). `teacher` (clever-hans) gets
-  "whole figure, head to feet".
-- medium: `shots` loads every cast sprite, and one that fails its key check drops the script even when no shot draws it.
-  The slim writer keeps cast members nobody uses, so this gets likelier. Load only `schema.shot_cast_ids`.
-- medium: p3h-retire's paths lack `generate.py`, `batch.py` and `respec.py` and the workflow's respec mode, so `write_spec`,
-  `_check_spec`, `_spec_line` and `_keep_cues` would outlive ToonScene. Widen YAML 20 when p3h-retire-tests is planned.
+YAML 17 holds the rules for all four, with `preflight.py` in its paths. Six cases joined `test_writer_slim.py` and its validate
+case now asks for no problem at all. The preflight case is there too: any other file would be red on main until
+p3h-writer-slim is done. YAML 20 gets the paths of the respec code. The Gate 2 note on `test_generate_toon.py` is taken:
+each cap is matched with its words ("4 members"), since a bare digit also matched "Scene 4" or "40".
 
 ## Tried and abandoned
 - Deleting the spec cases: it would leave respec's cleaning with almost no test.
@@ -167,12 +94,12 @@ Backlog rows to add:
 - The prompt lines are untested on Gemini and Flux.
 
 ## Next step
-Merge this, apply the YAML 17 and `test_writer_slim.py` changes above in one Architect PR, then launch p3h-writer-slim.
+Merge both PRs, then launch p3h-writer-slim. It may be built beside p3h-workflow-a and merges after it.
 
 ## Docs
 - At p3h-writer-slim's close-out: PRD.md R23 (new scripts carry a cast and no spec; respec still writes one), spec.md
   Script row, architecture.md section on `weekly_scripts.yml`, workflow.md status row.
-- `.harness/status.yaml`: add p3h-writer-slim-tests; `.harness/backlog.md`: the three rows above.
+- `.harness/status.yaml`: add p3h-writer-slim-tests; the backlog rows are in.
 - lessons.md: when a producer stops filling a field, run every later job on its new output, not only the tests of the
   files that change (G1 sat two jobs downstream).
 
@@ -183,7 +110,9 @@ Merge this, apply the YAML 17 and `test_writer_slim.py` changes above in one Arc
   `tests/script` green; toon, shots, render_one and queue tests 407 passed, 62 skipped (before the preflight fix; after it
   `test_wire.py` and `test_preflight.py` pass). `mypy --strict pipeline/` and ruff clean. Patch, with the preflight fix, in
   `out/scratch/p3h-writer-slim.patch` of this worktree (uncommitted).
-- The cases above, in a copy of `test_writer_slim.py`: 8 passed on the scratch version, 7 of the 8 fail on today's code.
-- Six wrong variants. Caught by the edited files: an emptied cast accepted, an uncleaned cast, a per-scene skip, no cast
-  rules. Caught only by the proposed cases: the "Spec:" line on empty data (G2), the spec rules left in the prompt (G3).
+- Contract change: full suite on today's code 3306 passed, 439 skipped. `test_writer_slim.py` fails all 8 cases there; on the
+  scratch version it and the five files give 239 passed.
+- Ten wrong variants of the scratch version each fail: an emptied cast accepted, an uncleaned cast, a "Spec:" line on empty
+  data, spec rules left in the prompt, a per-scene skip, no cast rules, no preflight skip, and the members, beats or cast
+  cap missing from the prompt.
 - No FFmpeg, torch, heavy test or model call.
