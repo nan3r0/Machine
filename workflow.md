@@ -488,4 +488,6 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3h-repaint | done (PR #418, tests #413) | wave 6; `repaint` dispatch of weekly-scripts. First run 2026-12-26 (images PR #422) |
 | p3h-shots-polish | done (PR #423, rulings #420) | wave 6; visual fixes, `-max_pixels` decode limit |
 | p3h-workflow-a-tests | done (PR #421) | wave 7; contract of the shot jobs, artifact binding by id |
+| p3h-workflow-a | done (PR #426) | wave 7; director, frames and critic jobs and the `shots` dispatch in weekly-scripts. Never run on GitHub yet |
+| p3h-writer-slim-tests | done (PR #427, contract #428) | wave 7; toon spec tests moved to respec |
 | p3h-shots-job | done (PR #425) | wave 7; `shots_job.py`: direct, critic, report |
