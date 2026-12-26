@@ -26,6 +26,28 @@ notes: |
     the shot clock with the drawer's length.
   - SHOT_ENTER_FALL_PX lives on PR #403 (shots-a constants). Rebase the task branch onto main after
     #403 merges, before using it.
+
+  Architect rulings, Gate 2 round 1 (2026-12-25). All five findings stand; no new constant. Where
+  these differ from the rulings above, these win. Update the docstrings named here as given.
+  - Inner size, xray and crack (one shared helper): look.fit(inner, share x outer width, share x outer
+    height), share = SHOT_XRAY_INNER_SHARE. Not the full height: an outer shape narrows toward its
+    ends and the crack is off centre, so a full-height inner would still poke out. xray docstring:
+    "`inner` shows fitted to SHOT_XRAY_INNER_SHARE of the shell's width and height; ...".
+  - Crack inner place: x is the middle of the opened gap, fixed while it opens:
+    centre_x + ((last main column + 1 + first piece column) / 2 - w / 2) x scale.
+  - Crack size: the fully opened crack (subject + column overlap + SHOT_PAIR_GAP) fits
+    SHOT_SUBJECT_BOX, so width = look.fit(sprite, (box_w - SHOT_PAIR_GAP) / (1 + overlap / w), box_h);
+    then push and pop scale all of it, the gap too.
+  - Crack before it opens (apart == 0): only the whole sprite, no parts and no inner. crack docstring
+    gains "Until SHOT_CRACK_S starts only the whole subject is drawn."
+  - Timeline flip: the page turns about the date's line (_BODY_Y), not its middle. The date keeps its
+    \pos, and its linear squash stays inside the page's cosine one. Do not use \move: text_event
+    writes \pos first and libass keeps the first.
+  - Timeline date size: one line, SHOT_TEXT_SIZE or smaller so it fits the page inside its outline
+    with SHOT_LINE_PX of air each side (_PAGE_W - 4 x SHOT_LINE_PX). Reuse diagram._fit, which
+    measures the font. timeline_texts docstring: "at SHOT_TEXT_SIZE, smaller when a date is too wide
+    for the page".
+  - Rebase onto main once this branch merges; the locked tests for these are in test_moving.py.
 paths_allowed:
   - pipeline/visuals/shots/moving.py
 tests:
