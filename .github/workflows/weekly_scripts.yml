@@ -425,8 +425,8 @@ jobs:
           path: out/keys/report.md
           retention-days: 3
 
-  # Has the write token and no other credential. It only commits the artifact's script files and
-  # opens the PR; it never runs pipeline code.
+  # Has the write token and no other credential. It only commits the script files and images
+  # of the artifacts (images alone in repaint mode) and opens the PR; it never runs pipeline code.
   open-pr:
     needs: [generate, validate, repaint-list, paint, key-check]
     # Paint or the key check failing must not skip the PR, but a failed generate, validate or
@@ -517,15 +517,22 @@ jobs:
       # Only queue/images/<id>/<n>.jpg (n 1 to 99) or <id>/<cast id>.jpg for a script this PR adds, or
       # <id>/<cast id>.jpg for one it respecs (its paintings are tracked), comes across; any other path
       # under queue/images, or a link or other non-regular file, fails the job before a commit.
-      # In repaint mode only <id>/<cast id>.jpg where main's copy of that script has that cast id.
+      # In repaint mode only <id>/<cast id>.jpg where main's copy of that script has that cast id, and only
+      # after paint succeeded: a job before it could have uploaded a weekly-images artifact of its own.
       - name: Copy the new paintings from the artifact
         env:
           REPAINT: ${{ inputs.repaint }}
+          PAINT_RESULT: ${{ needs.paint.result }}
           GIT_CONFIG_COUNT: "1"
           GIT_CONFIG_KEY_0: core.hooksPath
           GIT_CONFIG_VALUE_0: /dev/null
         run: |
           export LC_ALL=C
+          if [ "${REPAINT:-}" = true ] && [ "${PAINT_RESULT:-}" != success ]; then
+            echo "the paint job did not succeed, nothing is committed"
+            exit 1
+          fi
+          max_bytes="$(sed -nE 's/^FLUX_IMAGE_MAX_BYTES = ([0-9_]+).*/\1/p' pipeline/constants.py | tr -d _)"
           src="$RUNNER_TEMP/images/queue/images"
           mkdir -p queue/images
           if [ ! -d "$src" ]; then
@@ -544,12 +551,14 @@ jobs:
           pattern='^([a-z0-9]+(-[a-z0-9]+)*)/([1-9][0-9]?|[a-z][a-z0-9]*(-[a-z0-9]+)*)\.jpg$'
           while IFS= read -r -d '' path; do
             name="${path#"$src"/}"
+            shown="$name"
+            if [ "${REPAINT:-}" = true ]; then printf -v shown '%q' "$name"; fi
             if [ -L "$path" ] || [ ! -f "$path" ]; then
-              echo "not a regular file in the artifact: $name"
+              echo "not a regular file in the artifact: $shown"
               exit 1
             fi
             if [[ ! "$name" =~ $pattern ]]; then
-              echo "unexpected painting in the artifact: $name"
+              echo "unexpected painting in the artifact: $shown"
               exit 1
             fi
             id="${BASH_REMATCH[1]}"
@@ -562,7 +571,13 @@ jobs:
               sprite_of=1
             fi
             if [ -z "${is_new[$id]:-}$sprite_of" ]; then
-              echo "unexpected painting in the artifact: $name"
+              echo "unexpected painting in the artifact: $shown"
+              exit 1
+            fi
+            # An unreadable limit makes the size test fail, so the image is refused.
+            if [ "${REPAINT:-}" = true ] && { ! [ "$(stat -c %s -- "$path")" -le "$max_bytes" ] ||
+                [ "$(head -c 3 -- "$path" | od -An -tx1 | tr -d ' ')" != ffd8ff ]; }; then
+              echo "too large or not a JPEG: $shown"
               exit 1
             fi
             mkdir -p "queue/images/$id"
@@ -571,12 +586,14 @@ jobs:
 
       # Only queue/approved and queue/images are added: byte-identical old scripts are unchanged, so just
       # the new files stage. Repaint mode adds queue/images alone. The GIT_CONFIG_* variables are
-      # `-c core.hooksPath=/dev/null` for every git call in the step (gh's included), so nothing in the checkout runs with the write token.
+      # `-c core.hooksPath=/dev/null` for every git call in the step (gh's included), so nothing in the
+      # checkout runs with the write token.
       - name: Commit the new scripts and open the PR
         env:
           GH_TOKEN: ${{ github.token }}
           RESPEC: ${{ inputs.respec }}
           REPAINT: ${{ inputs.repaint }}
+          KEYS_RESULT: ${{ needs.key-check.result }}
           GIT_CONFIG_COUNT: "1"
           GIT_CONFIG_KEY_0: core.hooksPath
           GIT_CONFIG_VALUE_0: /dev/null
@@ -609,22 +626,43 @@ jobs:
           else
             cp -- "$src" "$body"
           fi
+          # Repaint mode shows a report as an indented code block: printable ASCII, so no odd line break
+          # can end the block, and cut at the cap paint uses.
+          cap="$(sed -nE 's/^PAINT_REPORT_MAX_CHARS = ([0-9_]+).*/\1/p' pipeline/constants.py | tr -d _)"
+          inert() {
+            head -c "$cap" -- "$1" | LC_ALL=C tr -cd '\n -~' | sed 's/^/    /'
+            if [ "$(wc -c < "$1")" -gt "$cap" ]; then
+              printf '\n\nCut short: the whole report is in the job log.\n'
+            fi
+          }
           report="$RUNNER_TEMP/images/out/paint/report.md"
-          if [ -f "$report" ] && [ ! -L "$report" ]; then
+          if [ "${REPAINT:-}" = true ] && [ -z "$cap" ]; then
+            echo "PAINT_REPORT_MAX_CHARS not found"
+            exit 1
+          elif [ -f "$report" ] && [ ! -L "$report" ] && [ "${REPAINT:-}" = true ]; then
+            { printf '\n## Paintings\n\n'; inert "$report"; } >> "$body"
+          elif [ -f "$report" ] && [ ! -L "$report" ]; then
             { printf '\n## Paintings\n\n'; cat -- "$report"; } >> "$body"
           fi
           # A one-file artifact keeps no folders, so the report sits at its root.
           keys="$RUNNER_TEMP/keys/report.md"
-          if [ -f "$keys" ] && [ ! -L "$keys" ] && [ -s "$keys" ]; then
-            { printf '\n## Sprite keys\n\n'; cat -- "$keys"; } >> "$body"
-          elif [ "${REPAINT:-}" = true ] && [ ! -f "$keys" ]; then
+          if [ "${REPAINT:-}" != true ]; then
+            if [ -f "$keys" ] && [ ! -L "$keys" ] && [ -s "$keys" ]; then
+              { printf '\n## Sprite keys\n\n'; cat -- "$keys"; } >> "$body"
+            fi
+          elif [ "${KEYS_RESULT:-}" = success ] && [ -f "$keys" ] && [ ! -L "$keys" ]; then
+            if [ -s "$keys" ]; then { printf '\n## Sprite keys\n\n'; inert "$keys"; } >> "$body"; fi
+          else
             printf '\n## Sprite keys\n\nThe key check did not finish: these sprites are unchecked.\n' >> "$body"
           fi
           git switch -c "$branch"
           git add -- "${paths[@]}"
-          if [ "${REPAINT:-}" = true ] && git diff --cached --quiet; then
-            echo "no sprite was repainted, see the paint job log"
-            exit 1
+          if [ "${REPAINT:-}" = true ]; then
+            if git diff --cached --quiet; then
+              echo "no sprite was repainted, see the paint job log"
+              exit 1
+            fi
+            { printf '\n## Images changed\n\n'; git diff --cached --name-only | sed 's/^/    /'; } >> "$body"
           fi
           git commit -m "$message"
           git push origin "$branch"

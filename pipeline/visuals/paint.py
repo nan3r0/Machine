@@ -82,19 +82,33 @@ def repaint(scripts: Sequence[Script], images_dir: Path, targets: Sequence[tuple
     whose script or cast id is not in `scripts` gets a Flag and no call. `main --only TARGETS_TXT`
     reads the targets, one "<script id>/<cast id>" line each; a line that does not match the ScriptId
     and CastId patterns stops the run with exit 2 before any call."""
-    sprites = {(image.script_id, image.cast_id): image
-               for script in scripts for image in _images(script) if image.cast_id}
+    sprites = _sprites(scripts)
     wanted = list(dict.fromkeys(targets))  # a repeated target would spend a second call
     unknown = [Flag(script_id=target[0], scene=None, reason=f"sprite {target[1]}: unknown, not painted")
                for target in wanted if target not in sprites]
-    return unknown + _paint((sprites[target] for target in wanted if target in sprites), images_dir)
+    # Unknown targets go last, so a bad list cannot push real failures out of the capped report.
+    return _paint((sprites[target] for target in wanted if target in sprites), images_dir) + unknown
 
 
-def _read_targets(path: Path) -> list[tuple[str, str]]:
-    """The "<script id>/<cast id>" lines of `path`. The file is untrusted, so a ValueError names the
-    line by number only and never quotes it into the log of the job that holds the token."""
+def _sprites(scripts: Sequence[Script]) -> dict[tuple[str, str], _Image]:
+    return {(image.script_id, image.cast_id): image
+            for script in scripts for image in _images(script) if image.cast_id}
+
+
+def _read_targets(path: Path, scripts: Sequence[Script]) -> list[tuple[str, str]]:
+    """The "<script id>/<cast id>" lines of `path`. The file is untrusted, so it must be a regular file
+    no longer than a list of every sprite in `scripts`, and a ValueError names the line by number only
+    and never quotes it into the log of the job that holds the token."""
+    if path.is_symlink() or not path.is_file():
+        raise ValueError("not a regular file")
+    sprites = _sprites(scripts)
+    if path.stat().st_size > sum(len(f"{script_id}/{cast_id}\r\n") for script_id, cast_id in sprites):
+        raise ValueError("longer than a list of every sprite")
+    lines = path.read_text(encoding="utf-8").splitlines()
+    if len(lines) > len(sprites):
+        raise ValueError("more lines than there are sprites")
     targets = []
-    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+    for number, line in enumerate(lines, start=1):
         try:
             targets.append(_TARGET.validate_python(tuple(line.split("/"))))
         except ValueError:
@@ -124,7 +138,7 @@ def main(argv: list[str] | None = None) -> int:
     markdown list line per flag, up to PAINT_REPORT_MAX_CHARS (every line also goes to stdout).
     With --only TARGETS_TXT first, `repaint` only the sprites it lists.
     Returns 0 when it ran (flags or not) and 2 for a missing folder, a script that does not parse or
-    a bad target line, with the error on stderr."""
+    a bad target list, with the error on stderr."""
     args = sys.argv[1:] if argv is None else argv
     targets_file = Path(args[1]) if args[:1] == ["--only"] and len(args) > 1 else None
     if targets_file:
@@ -147,7 +161,7 @@ def main(argv: list[str] | None = None) -> int:
         return 2
     if targets_file:
         try:
-            targets = _read_targets(targets_file)
+            targets = _read_targets(targets_file, scripts)
         except (OSError, ValueError) as error:
             print(f"cannot read targets: {error}", file=sys.stderr)
             return 2
