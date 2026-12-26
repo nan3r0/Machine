@@ -55,7 +55,7 @@ done. Tests, docstrings, YAMLs and this file; no pipeline code and no workflow c
 
 ## Next step
 Open the PR. At close-out add p3h-workflow-a-tests to `.harness/status.yaml`; then p3h-shots-job, then
-p3h-workflow-a once p3h-render and p3h-repaint are merged.
+p3h-workflow-a (p3h-render and p3h-repaint are on main; `status.yaml` does not list them yet).
 
 ## Docs
 - docs/threat-model.md (p3h-cso): P2-4 with the final comparison; artifact ids close the p3h-repaint residual.
@@ -63,10 +63,10 @@ p3h-workflow-a once p3h-render and p3h-repaint are merged.
 - lessons.md (close-out): when a test replaces two artifacts, check that each binding fails it alone.
 
 ## Evidence
-- `ruff check .`, `mypy --strict pipeline/` (58 files) and `tests/docs_check.py` clean, origin/main merged in.
+- `ruff check .`, `mypy --strict pipeline/` (59 files) and `tests/docs_check.py` clean, origin/main merged in.
 - Windows, full suite on the final files: 3219 passed, 421 skipped (heavy, unbuilt tasks, Linux shell tests).
   `.harness/tests`: 90 passed.
-- WSL, uncommitted sketches, shell tests included. Nine always-run workflow test files on today's workflow: 211
+- WSL, uncommitted sketches, shell tests included. Nine always-run workflow test files on main's workflow: 211
   passed, 95 skipped (the 95 are test_weekly_shots.py, inactive). The same nine on p3h-repaint's workflow with
   test_weekly_repaint.py: 259 passed. On the finished sketch with both task files: 354 passed, 0 skipped.
 - 43 bad variants of the finished sketch (copy step, planted code in script and frame artifacts, P2-4, dropped
