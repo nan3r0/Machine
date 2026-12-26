@@ -570,6 +570,8 @@ def _meaning_problems(
 
 def _toon_problems(script: Script) -> Iterator[str]:
     yield from _cast_problems(script)
+    if not any(scene.visual.data for scene in script.scenes):
+        return  # no specs at all: the director plans the shots. A mix is a damaged toon script.
     kinds: dict[str, str | None] = {member.id: member.kind for member in script.cast}
     for number, scene in enumerate(script.scenes, 1):
         where = f"scene {number}"
@@ -616,11 +618,12 @@ def problems(script: Script) -> list[str]:
       Nl or No, or any character that NFKD-folds to an ASCII digit: full-width and Arabic-Indic
       digits, superscripts, fractions, Roman numerals, "1月" symbols), so the exact fact-check
       cannot be passed a wrong number it does not read. Checked on the raw text.
-    - A script with a non-empty `cast` is a toon script, whatever its template, and gets this rule
-      in place of the visual.data rule below: at most `CAST_MAX` members, ids at most
-      `CAST_ID_MAX_CHARS`, prompts at most `CAST_PROMPT_MAX_CHARS` and through the text checks.
-      Every scene's visual.data parses as a `ToonScene`; members are cast ids; at most
-      `TOON_MEMBERS_MAX` members, `TOON_BEATS_MAX` beats, counts inside `TOON_COUNT` and
+    - A script with a non-empty `cast` gets these rules in place of the visual.data rule below,
+      whatever its template: at most `CAST_MAX` members, ids at most `CAST_ID_MAX_CHARS`, prompts at
+      most `CAST_PROMPT_MAX_CHARS` and through the text checks, and every member has a `kind`. With
+      every scene's visual.data empty it waits for its shots and only these cast rules apply.
+      Otherwise it is a toon script: every scene's visual.data parses as a `ToonScene`; members are
+      cast ids; at most `TOON_MEMBERS_MAX` members, `TOON_BEATS_MAX` beats, counts inside `TOON_COUNT` and
       `TOON_GRID_CELLS_MAX` grid cells. Each beat, counter and locate cue passes the text checks, is at most
       `TOON_CUE_MAX_CHARS` and one word of its scene's narration (scene 1 also the hook, the last
       scene also the loop line), lower-cased with all but letters and digits dropped. A locate place
