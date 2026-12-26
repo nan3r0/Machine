@@ -101,7 +101,8 @@ def build_prompt(script: Script, beats: Sequence[Beat]) -> str:
     shows and its params, the allowed values of every closed list (marks, directions, foci, struck,
     outfits, stages, poses, expressions), the settings and the tints, and the rules: one shot per beat
     in order; subject fields are cast ids; never one kind twice in a row, except many with
-    different counts; every drawn cast id gets a tint, fixed for the video; numbers, years and places are written as in their beat; the known places
+    different counts; every drawn cast id gets a tint,
+    fixed for the video; numbers, years and places are written as in their beat; the known places
     (any other place needs another kind); xray or crack for what is inside something; dust only on
     hero and xray with a plain subject, rarely; and the loop line, quoted, is not a beat: it closes the
     video on beat 0's shot, so beat 0's shot must also work as the last image."""
@@ -114,7 +115,8 @@ def build_prompt(script: Script, beats: Sequence[Beat]) -> str:
         f"Answer with one shot per beat, in order, each with its beat index and kind, plus the setting "
         f"{_allowed(Setting)} and a tint {_allowed(Tint)} for every cast id you draw, fixed for the whole "
         "video. Fields that name a cast member must be cast ids from the list. Never use the same kind "
-        "twice in a row, except many when the two beats state different counts. Each shot shows what its beat says; use only the params the shot lists. Numbers, "
+        "twice in a row, except many when the two beats state different counts. Each shot "
+        "shows what its beat says; use only the params the shot lists. Numbers, "
         "years and places are written as they are in their beat. When a beat is about what is inside "
         "something, use xray or crack. Dust only on hero and xray, with a plain subject, and rarely.\n"
         f"Known places for locate: {', '.join(sorted(_place_names()))}. For any other place use another "
