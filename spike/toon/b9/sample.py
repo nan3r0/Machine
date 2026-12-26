@@ -22,6 +22,7 @@ from pipeline.visuals.shots.act_figure import rot  # noqa: E402
 HERE = Path("spike/toon/b9")
 OUT = Path("out/b9")
 W, H, FPS, LENGTH = 1080, 1920, 30, 14.2
+VOICE, TIMINGS = "voice.wav", "timings.json"
 CENTRE = np.array([540.0, 820.0])
 PAPER, INK, RED = (251, 252, 251), (22, 22, 24), (164, 30, 52)
 BRONZE, ROCK, SEA, GREY = (214, 160, 80), (214, 208, 200), (40, 110, 160), (130, 130, 134)
@@ -145,7 +146,7 @@ def globe(cx, cy, r, t0, land):
         out.append(("line", rim, INK, 9))
         return out
 
-    dyn(build, t0)
+    dyn(build, t0, 13.0)
 
 
 def write(text, cx, cy, size, t0, dur, rgb=INK, width=8, until=99):
@@ -221,11 +222,13 @@ def person(look, s, t0, pose, until=99):
                  shoe, 7)
         poly([lean(*v) for v in ((-44, -174), (44, -174), (58, -40), (66, 40), (-66, 40), (-58, -40))], coat)
         if look == "sailor":
-            for y in (-120, -60, 0):
-                out.append(("thick", np.array([lean(-48, y), lean(48, y)], float), sleeve, 18 * s))
+            out.append(("thick", np.array([lean(-56, 10), lean(56, 10)], float), sleeve, 18 * s))
         if look == "detective":
             out.append(("thick", np.array([lean(-60, -6), lean(60, -6)], float), (176, 112, 40), 20 * s))
-            out.append(("thick", np.array([lean(0, -170), lean(0, 36)], float), INK, 7 * s))
+            out.append(("thick", np.array([lean(0, -44), lean(0, 36)], float), INK, 7 * s))
+        for row, word in enumerate(("DAILY", "MYSTERIES", "EXPLAINED")):  # the channel's name
+            for _, pts in letters(word, 0, -128 + row * 24, 16 if row == 0 else 13):
+                out.append(("thick", np.array([lean(*v) for v in pts], float), INK, 3.2 * s))
         head = lean(0, -238)
         circle(head, 66, SKIN, 12)
         blink = (t + q["x"] / 97) % 2.7 < 0.12
@@ -255,7 +258,7 @@ def person(look, s, t0, pose, until=99):
         elif hat == "cap":
             poly([lean(*v) for v in ((-60, -282), (-56, -318), (0, -334), (56, -318), (60, -282))], WHITE)
             poly([lean(*v) for v in ((-66, -280), (66, -280), (64, -296), (-64, -296))], sleeve)
-        else:  # diver's helmet: a brass ring and collar round the face
+        elif hat == "helmet":  # diver's helmet: a brass ring and collar round the face
             ring_ = [(head[0] + 98 * s * math.cos(a), head[1] + 98 * s * math.sin(a))
                      for a in np.linspace(0, 2 * math.pi, 40)]
             out.append(("thick", np.array(ring_, float), INK, 30 * s))
@@ -591,7 +594,7 @@ def png(path, rgb):
 
 def captions():
     """One grey line at a time, broken at sentence ends and every five words."""
-    words = json.loads((HERE / "timings.json").read_text(encoding="utf-8"))
+    words = json.loads((HERE / TIMINGS).read_text(encoding="utf-8"))
     chunks, now = [], []
     for w in words:
         now.append(w)
@@ -601,7 +604,7 @@ def captions():
     chunks += [now] if now else []
 
     def stamp(s):
-        return f"0:00:{s:05.2f}"
+        return f"0:{int(s // 60):02d}:{s % 60:05.2f}"
 
     head = ("[Script Info]\nPlayResX: 1080\nPlayResY: 1920\n\n[V4+ Styles]\n"
             "Format: Name, Fontname, Fontsize, PrimaryColour, Bold, Alignment, BorderStyle, Outline, Shadow\n"
@@ -609,6 +612,7 @@ def captions():
     events = []
     for i, c in enumerate(chunks):
         end = chunks[i + 1][0]["start"] if i + 1 < len(chunks) else LENGTH
+        end = min(end, c[-1]["end"] + 0.9)
         text = " ".join(w["word"] for w in c)
         events.append(f"Dialogue: 0,{stamp(c[0]['start'])},{stamp(end)},D,{{\\pos(540,1500)}}{text}")
     return head + "\n".join(events) + "\n"

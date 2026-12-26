@@ -34,12 +34,12 @@ jobs:
           python -m pip install -q numpy pydantic pyyaml
 
       - name: Render the spike sample
-        run: python spike/toon/b9/sample.py
+        run: python spike/toon/b9/full.py
 
       - name: Upload sample
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: b9
-          path: out/b9/sample.mp4
+          path: out/b9full/sample.mp4
           if-no-files-found: error
           retention-days: 7
