@@ -131,7 +131,7 @@ def many_texts(shot: ManyShot, start: float, end: float) -> list[str]:
     if not text:
         return []
     white = "".join(f"{v:02X}" for v in c.LOOK_RGB["text"])
-    pos = (FOCUS[0],c.SAFE_TOP_PX + c.SHOT_TEXT_SIZE / 2)
+    pos = (FOCUS[0], c.SAFE_TOP_PX + c.SHOT_TEXT_SIZE / 2)
     return [ass_kit.text_event(text, start, end, 0, pos, c.SHOT_TEXT_SIZE, white)]
 
 
