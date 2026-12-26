@@ -124,3 +124,61 @@ def test_main_paints_the_listed_targets(tmp_path: Path, monkeypatch: pytest.Monk
     assert paint.main(args) == 0
     assert flux.calls == [("a ship", c.SPRITE_STYLE_PREFIX)]
     assert (tmp_path / "img" / "a-one" / "ship.jpg").is_file()
+
+
+def saved(tmp_path: Path) -> Path:
+    folder = tmp_path / "scripts"
+    folder.mkdir()
+    for sc in two():
+        (folder / f"{sc.id}.json").write_text(sc.model_dump_json(), encoding="utf-8")
+    return folder
+
+
+@pytest.mark.parametrize("case", ["too many lines", "too many bytes", "link"])
+def test_main_refuses_a_list_no_run_could_write(case: str, tmp_path: Path,
+                                                monkeypatch: pytest.MonkeyPatch) -> None:
+    """The list comes from a job that decodes images. The scripts have three sprites."""
+    flux = Flux()
+    monkeypatch.setattr(flux_cf, "generate_image", flux)
+    targets = tmp_path / "targets.txt"
+    if case == "link":
+        (tmp_path / "real.txt").write_text("a-one/ship\n", encoding="utf-8")
+        try:
+            targets.symlink_to(tmp_path / "real.txt")
+        except OSError:
+            pytest.skip("this account cannot make links")
+    else:
+        lines = "a-one/ship\n" * 4 if case == "too many lines" else f"a-one/{'s' * 5000}\n"
+        targets.write_text(lines, encoding="utf-8")
+    args = ["--only", str(targets), str(saved(tmp_path)), str(tmp_path / "img"), str(tmp_path / "r.md")]
+    assert paint.main(args) == 2 and flux.calls == []
+
+
+def test_unknown_targets_are_flagged_after_the_failures(tmp_path: Path,
+                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+    """The report is capped, so a bad list must not push real failures out of it."""
+    def broken(prompt: str, style_prefix: str = "") -> bytes:
+        raise flux_cf.FluxError("HTTP 500")
+
+    monkeypatch.setattr(flux_cf, "generate_image", broken)
+    flags = paint.repaint(two(), tmp_path, [("z-zed", "ship"), ("a-one", "kraken"), ("b-two", "rock")])
+    assert [flag.script_id for flag in flags] == ["b-two", "z-zed", "a-one"]
+
+
+@pytest.mark.parametrize("failing", [[("a-one", "whale"), ("b-two", "rock")], []])
+def test_list_writes_one_line_per_failing_sprite(failing: list[tuple[str, str]], tmp_path: Path,
+                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(preflight, "failing_sprites", lambda scripts, images_dir: failing)
+    out = tmp_path / "out" / "targets.txt"
+    (tmp_path / "img").mkdir()
+    assert preflight.main(["--list", str(saved(tmp_path)), str(tmp_path / "img"), str(out)]) == 0
+    assert out.read_text(encoding="utf-8") == "".join(f"{sid}/{cid}\n" for sid, cid in failing)
+
+
+def test_list_refuses_a_bad_script(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    folder = saved(tmp_path)
+    (folder / "c-three.json").write_text("{not json", encoding="utf-8")
+    (tmp_path / "img").mkdir()
+    out = tmp_path / "targets.txt"
+    assert preflight.main(["--list", str(folder), str(tmp_path / "img"), str(out)]) == 2
+    assert not out.exists() and capsys.readouterr().err
