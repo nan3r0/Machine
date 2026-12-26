@@ -396,5 +396,97 @@
       "prompt": "intricate wooden reconstruction frame housing complex bronze gearing",
       "kind": "object"
     }
-  ]
+  ],
+  "shots": {
+    "setting": "sea",
+    "tints": {
+      "diver": "gold",
+      "shipwreck": "rock",
+      "rock-lump": "rock",
+      "historian": "wood",
+      "bronze-gear": "gold",
+      "mechanism-dial": "gold",
+      "mechanism-frame": "wood"
+    },
+    "beats": [
+      {
+        "kind": "many",
+        "subject": "bronze-gear",
+        "count": 35,
+        "number": "Thirty-five"
+      },
+      {
+        "kind": "locate",
+        "place": "Greece"
+      },
+      {
+        "kind": "timeline",
+        "start": "sixty BC",
+        "end": ""
+      },
+      {
+        "kind": "hero",
+        "subject": "rock-lump",
+        "mark": "none",
+        "dust": false
+      },
+      {
+        "kind": "timeline",
+        "start": "two hundred five",
+        "end": "eighty seven BC"
+      },
+      {
+        "kind": "act",
+        "outfit": "detective",
+        "stage": "lab",
+        "pose": "sit",
+        "expression": "calm"
+      },
+      {
+        "kind": "hero",
+        "subject": "rock-lump",
+        "mark": "question",
+        "dust": false
+      },
+      {
+        "kind": "xray",
+        "shell": "rock-lump",
+        "inner": "bronze-gear",
+        "dust": false
+      },
+      {
+        "kind": "crack",
+        "subject": "rock-lump",
+        "inner": "bronze-gear"
+      },
+      {
+        "kind": "many",
+        "subject": "bronze-gear",
+        "count": 35,
+        "number": "thirty five"
+      },
+      {
+        "kind": "hero",
+        "subject": "mechanism-dial",
+        "mark": "check",
+        "dust": false
+      },
+      {
+        "kind": "detail",
+        "subject": "mechanism-dial",
+        "focus": "centre"
+      },
+      {
+        "kind": "timeline",
+        "start": "2021",
+        "end": ""
+      },
+      {
+        "kind": "hero",
+        "subject": "mechanism-frame",
+        "mark": "none",
+        "dust": false
+      }
+    ]
+  }
 }
