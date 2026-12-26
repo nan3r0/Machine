@@ -40,7 +40,8 @@ SHOTS: list[dict[str, Any]] = [
     *({"kind": "travel", "subject": "a", "direction": d} for d in ("up", "down", "left", "right")),
     *(ACT | {"pose": p} for p in ("walk", "point", "carry", "react", "sit")),  # run: puffs, see test_act.py
 ]
-# The globe and a detail fill the frame on purpose; the globe's lit place has a test of its own.
+# The globe fills the frame on purpose and a detail its top; the globe's lit place has a test of its own,
+# a detail's caption rows are in test_render_qa.py.
 FULL_FRAME = {"locate", "detail"}
 
 

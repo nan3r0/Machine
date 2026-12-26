@@ -1,0 +1,65 @@
+id: p3h-director-fix
+title: Hook beats, count and date checks, a tighter director request and a stricter critic
+depends_on: [p3h-director, p3h-critic]
+role: implementer
+notes: |
+  Owner findings on render 51983399240 and the first director run 51982977914 (3 of 4 scripts left out);
+  rulings in .harness/handoffs/p3h-preview-fixes.md. Runs in parallel with p3h-shots-fix (no shared path).
+  Never log prompts or answers. If a locked test cannot be passed as written, CONTRACT_CHANGE.md and stop.
+
+  validate.py. Do not change `timeline_years` and its helpers (p3h-shots-fix uses them).
+  - beats: every sentence of the hook is its own beat, however short, and never joins a scene. A hook part
+    that ends in an ellipsis is not a finished sentence: it joins the next hook part. Scene sentences join
+    under BEAT_MIN_S as before; a short tail joins the scene beat before it, never the hook. Update the
+    docstring.
+  - shot_problems, many: a count over SHOT_MANY_MAX; a `number` that is not exactly the count, in words or
+    digits (_number_words of both sides); an empty `number` when the beat states figures from 2 to
+    SHOT_MANY_MAX (factcheck.normalise.numbers) and count is none of them. The message gives the figure.
+  - A number or date in a beat must be the whole number there: "thirty" is not in "thirty-five", nor
+    "eighty" in "eighty seven". At least one match has no number word directly before or after it, joined by
+    a space or hyphen; "and" and punctuation end a number ("In 1901, 35 divers").
+  - shot_problems, timeline: what timeline_years refuses; a year whose words without BC or AD are not in the
+    beat ("205 BC" is fine for "between two hundred five and eighty seven BC"); a year the beat follows with
+    "BC" that is not BC, or a BC year in a beat that never says BC; one the beat follows with "years" (a
+    duration). Update the docstring.
+  director.py
+  - schema(cast_ids=()): with ids, every SHOT_CAST_FIELDS field and the tint id get them as an enum; count
+    gets minimum 2 and maximum SHOT_MANY_MAX. direct and redo pass the script's cast ids. `place` gets no
+    enum: 491 names are too many for a response schema.
+  - build_prompt lists the known places (validate._place_names, sorted) and says to use another kind for any
+    other place. _SHOWS: many is 2 to SHOT_MANY_MAX copies, `number` is the beat's figure alone and equals
+    count, and a beat with a higher figure needs another kind; timeline is a ruler with a marker sliding to a year, only for years the beat states (never a
+    duration or a decade), copied from the beat with its BC, with an optional subject above it. Add: when a
+    beat is about what is inside something, use xray or crack. "calendar" goes.
+  - parse collects instead of stopping at the first: every shot that does not build, else every shot_problems
+    entry. DirectorError keeps its message (the first reason, clipped to REASON_MAX_CHARS) and gains
+    `problems`, at most DIRECTOR_PROBLEMS_MAX reasons, each clipped. The retry's prompt lists them all.
+  - direct uses the latest rejection, not the first, for the next prompt and for the final error.
+    test_director.py keeps passing; update the docstrings that say "first".
+  critic.py
+  - A new question `contradicts` in QUESTIONS and SCHEMA; true fails the beat. INSTRUCTION asks whether a
+    number, date, place or named object in the frame differs from what the beat says. Digits and spelled
+    numbers are the same; a stickman may stand for any person; it should fail a clearly wrong number of
+    things (12 for "thirty-five"), not a count it cannot make exactly. Update judge's docstring.
+
+  Gate 2 and security review (validate.py, a Gemini caller).
+paths_allowed:
+  - pipeline/script/validate.py
+  - pipeline/script/director.py
+  - pipeline/visuals/critic.py
+tests:
+  - tests/script/test_director_fixes.py
+acceptance: tests/script/test_director_fixes.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3h-preview-fixes.md
+  - pipeline/script/validate.py
+  - pipeline/script/director.py
+  - pipeline/visuals/critic.py
+  - pipeline/schema.py
+  - tests/script/test_director_fixes.py
+  - tests/script/test_director.py
+  - tests/script/test_beats.py
+  - tests/script/test_timeline_years.py
+  - tests/visuals/test_critic.py
+  - lessons.md
+max_turns: 40

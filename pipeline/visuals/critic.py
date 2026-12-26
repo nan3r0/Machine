@@ -14,7 +14,7 @@ from pipeline.schema import BeatVerdict
 from pipeline.script import gemini
 
 JPEG_MAGIC = b"\xff\xd8\xff"
-QUESTIONS = ("subject_visible", "shows_idea", "cut_off")
+QUESTIONS = ("subject_visible", "shows_idea", "cut_off", "contradicts")
 SCHEMA: dict[str, Any] = {
     "type": "object",
     "properties": {
@@ -27,6 +27,7 @@ SCHEMA: dict[str, Any] = {
                     "subject_visible": {"type": "boolean"},
                     "shows_idea": {"type": "boolean"},
                     "cut_off": {"type": "boolean"},
+                    "contradicts": {"type": "boolean"},
                     "reason": {"type": "string"},
                 },
                 "required": ["beat", *QUESTIONS, "reason"],
@@ -39,7 +40,11 @@ INSTRUCTION = (
     "Each frame below is a still of a short cartoon video, with the narration beat it should show. "
     "For every beat answer: subject_visible (is the beat's main subject on screen), "
     "shows_idea (does the frame show the beat's idea), "
-    "cut_off (is anything cut off or covered), and a short reason. Use the beat numbers given."
+    "cut_off (is anything cut off or covered), "
+    "contradicts (does a number, date, place or named object in the frame differ from what the beat "
+    "says), and a short reason. Digits and spelled numbers are the same, and a stickman may stand for "
+    "any person. Answer contradicts true for a clearly wrong number of things, such as 12 for "
+    "\"thirty-five\", and false when you only cannot count them exactly. Use the beat numbers given."
 )
 
 log = logging.getLogger(__name__)
@@ -52,7 +57,8 @@ class CriticError(Exception):
 
 def build_input(beats: Sequence[str], frames: Sequence[bytes]) -> list[dict[str, Any]]:
     """The Interactions `input` list: one {"type": "text"} instruction (per beat: is its subject on
-    screen, does the frame show its idea, is anything cut off or covered), then per beat a text part
+    screen, does the frame show its idea, is anything cut off or covered, does the frame contradict the
+    beat), then per beat a text part
     "Beat <i>: <text>" and an image part {"type": "image", "data": <base64>, "mime_type": "image/jpeg",
     "resolution": CRITIC_FRAME_RESOLUTION}."""
     parts: list[dict[str, Any]] = [{"type": "text", "text": INSTRUCTION}]
@@ -69,8 +75,9 @@ def build_input(beats: Sequence[str], frames: Sequence[bytes]) -> list[dict[str,
 
 def judge(beats: Sequence[str], frames: Sequence[bytes]) -> list[BeatVerdict]:
     """One verdict per beat, in beat order, from one gemini.generate_json_parts(CRITIC_MODEL, ...)
-    call. A beat passes when the answer says its subject is visible, it shows the idea and nothing is
-    cut off. Reasons are clipped to REASON_MAX_CHARS (a blank reason becomes "no reason given").
+    call. A beat passes when the answer says its subject is visible, it shows the idea, nothing is
+    cut off and no number, date, place or named object contradicts the beat. Reasons are clipped to
+    REASON_MAX_CHARS (a blank reason becomes "no reason given").
     Raises CriticError before any request when the counts differ, there are no beats, or a frame
     lacks JPEG_MAGIC or is over CRITIC_FRAME_MAX_BYTES; and after it when the answer has a missing,
     repeated or out-of-range beat or a field of the wrong type. GeminiError propagates."""
@@ -106,9 +113,9 @@ def _verdict(row: object, count: int) -> BeatVerdict:
         raise CriticError("a verdict names a beat out of range")
     if not all(type(a) is bool for a in answers) or not isinstance(reason, str):
         raise CriticError(f"beat {beat}: a field has the wrong type")
-    subject_visible, shows_idea, cut_off = answers
+    subject_visible, shows_idea, cut_off, contradicts = answers
     return BeatVerdict(
         beat=beat,
-        passed=bool(subject_visible and shows_idea and not cut_off),
+        passed=bool(subject_visible and shows_idea and not cut_off and not contradicts),
         reason=reason.strip()[: c.REASON_MAX_CHARS] or "no reason given",
     )

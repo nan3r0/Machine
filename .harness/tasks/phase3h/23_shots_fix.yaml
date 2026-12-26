@@ -1,0 +1,55 @@
+id: p3h-shots-fix
+title: Renderer fixes after the first preview - real counts, a date ruler, a silent stickman
+depends_on: [p3h-shots-polish]
+role: implementer
+notes: |
+  Owner findings on render 51983399240; rulings in .harness/handoffs/p3h-preview-fixes.md. Runs in parallel
+  with p3h-director-fix (no shared path). The constants are in place. Do not change the look. If a locked
+  test cannot be passed as written, CONTRACT_CHANGE.md and stop.
+
+  many (posed.py): draw `count` copies, no clamp; a count over SHOT_MANY_MAX raises ToonError (validate has
+  already refused it). Docstring: "min(count, SHOT_MANY_MAX) copies" becomes "Exactly `count` copies" and
+  gains "A count over SHOT_MANY_MAX raises ToonError."
+  timeline (moving.py): delete the calendar page (_flip, the _PAGE_* and _BODY_Y geometry, _HEAD_TINTS) and
+  draw the ruler of the SHOT_RULER_* constants.
+  - Years come only from validate.timeline_years (its ValueError becomes a ToonError). Import it as
+    shots/__init__.py does (`from pipeline.script import validate`). Do not parse dates here.
+  - A white (LOOK_RGB["text"]) line and ticks outlined in LOOK_RGB["stroke"]; the marker is a triangle in
+    LOOK_RGB["hot"], outlined, its tip on the line. Nothing else on the ruler uses the hot colour. Ticks
+    never get a year of their own.
+  - Two dates: the marker rests on SHOT_RULER_STOPS[0], slides over SHOT_RULER_SLIDE_S (`_span`) to
+    SHOT_RULER_STOPS[1]. One date: it slides from the left end to the middle.
+  - `subject`, when set, enters like the other subjects (_entrance, look.push with ctx.length) in the box
+    from SAFE_TOP_PX to TOON_SUBJECT_GAP over the marker, and the ruler moves to SHOT_RULER_Y[1].
+  - timeline_texts: one still event a year (label from timeline_years), centred under its stop, clear of the
+    ticks, all in one size, SHOT_TEXT_SIZE or smaller so that two labels stay apart (diagram._fit). The
+    start's shows once the ruler has entered, the end's (and a lone date's) when the marker lands; all last
+    until the shot's end. Times run on the shot clock (look.shot_time).
+  act (act.py, act_figure.py): delete `_mouth`, the `mouth` parameter of draw_face and draw_mouth and the
+  open mouth shapes; keep the resting mouth and the blink. Module docstring: "the mouth opens on the beat's
+  words" becomes "the figure is not the narrator, so its mouth rests". Leave Ctx.words (types.py is locked).
+  No change needed for: the reveal speed in short beats (look.shot_time already does it), the xray opening
+  and the detail zoom (constants, done in the contracts PR).
+
+  Gate 2 and visual QA: stills of many at 35 with a painted gear, all four ruler cases (one date, two dates,
+  with and without a subject) with their text, a detail of a painted sprite, and an xray at 0.2, 0.5 and 2.5 s.
+paths_allowed:
+  - pipeline/visuals/shots/posed.py
+  - pipeline/visuals/shots/moving.py
+  - pipeline/visuals/shots/act.py
+  - pipeline/visuals/shots/act_figure.py
+tests:
+  - tests/visuals/shots/test_preview_fixes.py
+acceptance: tests/visuals/shots/test_preview_fixes.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3h-preview-fixes.md
+  - pipeline/visuals/shots/posed.py
+  - pipeline/visuals/shots/moving.py
+  - pipeline/visuals/shots/act.py
+  - pipeline/visuals/shots/act_figure.py
+  - pipeline/visuals/shots/look.py
+  - tests/visuals/shots/test_preview_fixes.py
+  - tests/visuals/shots/test_polish.py
+  - tests/script/test_timeline_years.py
+  - lessons.md
+max_turns: 40

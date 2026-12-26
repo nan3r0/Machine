@@ -1,0 +1,50 @@
+id: p3h-detail-xray
+title: Detail shots off the captions with smooth edges, and an xray that opens closed
+depends_on: [p3h-shots-fix]
+role: implementer
+notes: |
+  Visual QA findings on the antikythera test render; rulings in .harness/handoffs/p3h-render-qa.md. Runs in
+  parallel with p3h-director-counts (no shared path). Do not change the look otherwise. If a locked test
+  cannot be passed as written, CONTRACT_CHANGE.md and stop.
+
+  detail (posed.py): after look.put, clear the layer from row TOON_FIT_BOTTOM down and ink the last
+  SHOT_LINE_PX rows of what is left (LOOK_RGB["line"] times the pixel's own alpha; the layer is
+  premultiplied). Framing, zoom and entrance stay. Docstring: "so it overflows the frame on the other sides"
+  becomes "so it overflows the frame at the sides and the top. It is cut along an inked edge at
+  TOON_FIT_BOTTOM, clear of the captions."
+  smooth edges (look.py): the line mask and the keyed alpha are hard, so an enlarged sprite shows stairs (a
+  painted sprite is 580 to 900 px, a detail about 1300). `tinted` and `put` gain a last parameter
+  `smooth: bool = False`; only detail passes True. With it, level 0 of the premultiplied chain is smoothed
+  once with the 1-2-1 kernel along rows and columns before the smaller levels are made. Smooth the
+  premultiplied picture, not the masks: a soft alpha over the fill colour leaves a light fringe outside the
+  outline. The smooth chain has its own cache key and never changes the plain one. The kernel is fixed, so
+  no constant. One pass, not two: two leave 1 px lines dotted. tinted's docstring gains "With `smooth`,
+  level 0 gets one 1-2-1 pass, so an enlarged sprite shows no stairs."; put's first line names the parameter.
+  xray (moving.py): delete the closing halves and SHOT_XRAY_CLOSE_S's use. The whole shell enters like the
+  other subjects (_entrance: scaled by e, dropped by fall) and the inner subject is drawn only by
+  _see_through. Docstring: "`inner` shows fitted to SHOT_XRAY_INNER_SHARE of the shell's width and height;
+  the shell closes over it as two halves over SHOT_XRAY_CLOSE_S; a LOOK_RGB["scan"] line sweeps down over"
+  becomes "The shell enters whole and hides `inner`, which is fitted to SHOT_XRAY_INNER_SHARE of its width
+  and height; a LOOK_RGB["scan"] line sweeps down over". The constant itself goes with p3h-retire-tests.
+
+  Gate 2 and visual QA: stills of a detail of a painted sprite (centre and top) and
+  an xray at 0.1, 0.3, 1.0, 2.5 and 3.5 s.
+paths_allowed:
+  - pipeline/visuals/shots/look.py
+  - pipeline/visuals/shots/moving.py
+  - pipeline/visuals/shots/posed.py
+tests:
+  - tests/visuals/shots/test_render_qa.py
+acceptance: tests/visuals/shots/test_render_qa.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3h-render-qa.md
+  - pipeline/visuals/shots/look.py
+  - pipeline/visuals/shots/moving.py
+  - pipeline/visuals/shots/posed.py
+  - tests/visuals/shots/test_render_qa.py
+  - tests/visuals/shots/test_look.py
+  - tests/visuals/shots/test_moving.py
+  - tests/visuals/shots/test_preview_fixes.py
+  - tests/visuals/shots/kit.py
+  - lessons.md
+max_turns: 30

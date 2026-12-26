@@ -763,6 +763,22 @@ FFmpeg rounds the width up to its buffer alignment (at most 64) before it compar
 
 The slim writer leaves `visual.data` empty, which would have crashed the batch report and the key check job after the Gemini calls were spent. Rule: when a producer stops filling a field, run every later job on its new output, not only the tests of the files that change.
 
+## 2026-12-26: a silent cap put a wrong number on screen
+
+A `many` shot clamped its count to 12, so "Thirty-five bronze gears" showed 12, and the critic passed the frame. Rule: a renderer never clamps a value the narration states. Validation refuses what cannot be drawn, and a test counts what is drawn.
+
+## 2026-12-26: the director was never told what validation would refuse
+
+Three of four scripts failed on an unlisted place, a count of 1 and an invented cast id. The prompt did not list the places, the response schema allowed any string and any integer, and the retry carried only the first problem. Rule: put every closed list and range a check uses into the request, and send all problems back at once.
+
 ## 2026-12-26: a shot said thirty-five and drew twelve
 
 The `many` shot caps its copies, and the frame critic passed it. The owner saw it at once. Rule: a shot that states a number draws that number or does not state it, and a check covers the drawn count.
+
+## 2026-12-26: a sprite size was assumed, not measured
+
+The detail zoom was set for a sprite of about 900 px. The painted ones measured are 580 to 730 px wide, so a detail still doubled them and showed stair-steps, and a constant alone could not fix it. Rule: when a constant depends on an asset's size, measure the real assets, and look at a painted still before calling a visual fix done.
+
+## 2026-12-26: a rule against repeats fought a rule about numbers
+
+"No kind twice in a row" refused two beats that each state a count, though each stated number must be drawn in full. Rule: check a new rule for shots against the plan level rules on a real script's beats.
