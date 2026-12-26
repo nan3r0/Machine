@@ -4,13 +4,13 @@ depends_on: [p3i-layout, p3i-checks]
 role: implementer
 notes: |
   The test file named below does not exist until p3i-scene-contracts writes it; do not start before that merges.
-  pipeline/visuals/board/__init__.py (build, frame_at, critic frames, render through compose.compose_toon), the reusable frame
-  pool, the one-line caption, and render_one sending a script with `board` here. Security review (compose
+  pipeline/visuals/board/__init__.py (build, frame_at, critic frames, render through compose.compose_toon with board/frames.py),
+  the one-line caption, and render_one refusing a script with no `board` before any voicing. Until this merges
+  no video can be rendered (owner, 2026-12-26). Security review (compose
   path) and visual QA. The render of antikythera from its fixture plan is gate G2: name the run.
 paths_allowed:
   - pipeline/visuals/board/__init__.py
   - pipeline/visuals/board/__main__.py
-  - pipeline/visuals/shots/__init__.py
   - pipeline/render/captions_ass.py
   - pipeline/render_one.py
 tests:
@@ -20,7 +20,7 @@ context_files:
   - .harness/handoffs/p3i-plan.md
   - docs/DESIGN.md
   - pipeline/visuals/board/__init__.py
-  - pipeline/visuals/shots/__init__.py
+  - pipeline/visuals/board/frames.py
   - pipeline/render_one.py
   - pipeline/render/captions_ass.py
 max_turns: 60

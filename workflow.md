@@ -360,7 +360,7 @@ Planned 2026-12-19 by the Architect (p3h-contracts), task YAMLs in `.harness/tas
 | 7 | p3h-shots-job with p3h-writer-slim-tests, then p3h-workflow-a (after p3h-workflow-a-tests) | R24.5 |
 | 8 | p3h-writer-slim, p3h-cso (then the owner dispatches `shots` for the queue) | R24.3 |
 
-Waves 9 and 10 (retirement) and gate M3b were dropped on 2026-12-26, when the owner chose the whiteboard look: Phase 3i below retires both older looks.
+Waves 9 and 10 (retirement) and gate M3b were dropped on 2026-12-26, when the owner chose the whiteboard look: Phase 3i below retires every older look first.
 
 ## Phase 3i module order
 
@@ -368,18 +368,18 @@ Planned 2026-12-26 by the Architect (p3i-plan), task YAMLs in `.harness/tasks/ph
 
 | Wave | Tasks | Criteria |
 |---|---|---|
-| 1 | p3i-ink, p3i-trace | R25.1, R25.2 |
-| 2 | p3i-library-contracts | |
+| 0, before Wed 2026-12-30 06:00 UTC | p3i-weekly-text-tests, then p3i-weekly-text | R25.8 |
+| 1 | p3i-ink and p3i-trace in one lane; p3i-retire-tests, then p3i-retire-flat, then p3i-retire-painted in the other | R25.1, R25.2, R25.9 |
+| 2 | p3i-library-contracts (after p3i-retire-tests) | |
 | 3 | p3i-figure, p3i-props | R25.3 |
 | 4 | p3i-globe, p3i-scenery | R25.3 |
-| 5 | p3i-scene-contracts | |
+| 5 | p3i-scene-contracts (after p3i-retire-painted) | |
 | 6 | p3i-layout, p3i-checks | R25.4, R25.7 |
-| 7 | p3i-render | R25.4 |
+| 7 | p3i-render; no video can be rendered from p3i-retire-flat until here | R25.4 |
 | gate G2 | Owner watches antikythera-mechanism | R25.4 |
 | 8 | p3i-director, p3i-workflow-tests | R25.5 |
 | 9 | p3i-workflow, then p3i-cso | R25.5 |
 | gate G3 | clever-hans with no hand edits | R25.6 |
-| 10, 11 | p3i-retire-tests, then p3i-retire | |
 
 ## Phase 3c module order
 

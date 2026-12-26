@@ -1,0 +1,33 @@
+id: p3i-retire-flat
+title: Delete the flat shot library, the toon scenes and the spikes
+depends_on: [p3i-retire-tests]
+role: implementer
+notes: |
+  The test file named below does not exist until p3i-retire-tests writes it; do not start before that merges.
+  Move the frame pool to pipeline/visuals/board/frames.py first, then delete (.harness/handoffs/p3i-plan.md, "Old renderers go now"):
+  - visuals/shots/: act, act_figure, act_stage, look, moving, posed, __main__ and what is left of __init__.
+    Keep draw.py and types.py: ink.py and the trace tests use them. DRAWERS, TEXTERS and windows go.
+  - visuals/toon/: layout, scene, effects, layer, checks, and in __init__ `render` and `windows`. Keep types,
+    sprites, globe, `load_sprites` and `dry_timings`. preflight keeps key_flags, failing_sprites and --list
+    and loses dry_flags.
+  - render_one: every script goes to board.render. Voice, align and QA stay as they are.
+  - spike/shots, spike/act, spike/director and spike_director.yml.
+  Do not touch director.py, critic.py, shots_job.py, the Shot schema or shot validation: p3i-director replaces
+  them. grep every caller before deleting. Full suite, ruff and mypy green. Security review (workflow, compose).
+paths_allowed:
+  - spike/**
+  - .github/workflows/spike_director.yml
+  - pipeline/visuals/shots/**
+  - pipeline/visuals/toon/**
+  - pipeline/visuals/board/frames.py
+  - pipeline/render_one.py
+tests:
+  - tests/visuals/board/test_frames.py
+acceptance: tests/visuals/board/test_frames.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-plan.md
+  - pipeline/visuals/shots/__init__.py
+  - pipeline/visuals/toon/__init__.py
+  - pipeline/visuals/toon/preflight.py
+  - pipeline/render_one.py
+max_turns: 60

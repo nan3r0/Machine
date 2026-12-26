@@ -1,14 +1,15 @@
 id: p3i-library-contracts
 title: Contracts and locked tests of the drawing library (wave 2)
-depends_on: [p3i-ink, p3i-trace]
+depends_on: [p3i-ink, p3i-trace, p3i-retire-tests]
 role: architect
 notes: |
   Stubs, constants and locked tests for figure, props, globe and scenery (.harness/handoffs/p3i-plan.md, "Library"). Settle here:
   - Every library function is pure and returns marks: `f(params, t, length)`, t from its cue, with its box
-    and the time its reveal ends, which must hold in a 1 s beat (the shot clock of shots/look.shot_time).
-  - Figure: poses as joint positions the tests can read. `ik` and `rot` move into board/figure.py, since
-    their act modules retire. A pose moves some joint by a visible amount in every second of a beat, and no
-    hand crosses the face (seen on 2026-12-26 with the far arm reaching back).
+    and the time its reveal ends, which must hold in a 1 s beat (the shot clock `shot_time` of
+    visuals/shots/look.py, in git at 6a1d63d).
+  - Figure: poses as joint positions the tests can read. Port `ik` and `rot` into board/figure.py from git
+    (`git show 6a1d63d:pipeline/visuals/shots/act.py` and act_figure.py: p3i-retire-flat deletes them).
+    A pose moves some joint by a visible amount in every second of a beat, and no hand crosses the face (seen on 2026-12-26 with the far arm reaching back).
   - Channel name: CHANNEL_PRINT on the chest of every outfit, moving with the coat, on the calendar's band, a
     hull and signs (docs/DESIGN.md, "The channel's name"). A function that prints it also returns where and how
     high it stands, so p3i-checks can read it. A seam, stripes or a held prop leave it free.
@@ -18,7 +19,11 @@ notes: |
   - Globe: a fill, land, the named place and nothing else, so no added mark can exist. World.json names only.
   Measure points, not pixels; no FFmpeg. Mark counts bound the paint time.
 paths_allowed:
-  - pipeline/visuals/board/**
+  - pipeline/visuals/board/types.py
+  - pipeline/visuals/board/figure.py
+  - pipeline/visuals/board/props.py
+  - pipeline/visuals/board/globe.py
+  - pipeline/visuals/board/scenery/**
   - pipeline/constants.py
   - tests/visuals/board/**
   - .harness/**
@@ -30,7 +35,5 @@ context_files:
   - docs/DESIGN.md
   - pipeline/visuals/board/types.py
   - pipeline/visuals/board/ink.py
-  - pipeline/visuals/shots/act.py
-  - pipeline/visuals/shots/act_figure.py
   - pipeline/visuals/toon/globe.py
 max_turns: 80

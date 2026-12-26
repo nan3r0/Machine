@@ -6,11 +6,17 @@ notes: |
   What changes in weekly_scripts.yml, shots_job.py, generate.py and paint.py: `board` in place of `shots`, no
   painting for a person, trace failures reported by the key-check job (keyless, it already decodes), and the
   order paint, key check and trace, direct, frames, critic. Shell tests stay Linux only.
+  The five shot jobs left with p3i-weekly-text; take them back from `git show 6a1d63d:.github/workflows/
+  weekly_scripts.yml` with their rules (tests/test_weekly_shots.py, tests/weekly_chain.py) instead of writing
+  new ones. Scripts written since 2026-12-30 have a cast and no paintings: give approved scripts with no
+  `board` a mode that paints what they lack, then plans them. Delete the old Shot schema and its tests here.
 paths_allowed:
   - pipeline/script/shots_job.py
   - pipeline/script/generate.py
   - pipeline/visuals/paint.py
   - pipeline/visuals/toon/preflight.py
+  - pipeline/schema.py
+  - pipeline/constants.py
   - tests/**
   - .harness/**
 tests: []

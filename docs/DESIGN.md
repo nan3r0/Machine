@@ -10,6 +10,8 @@ The one source for how every video looks. Style B9, chosen by the owner on 2026-
 
 A change to the look changes this file first, with the owner's yes.
 
+**The only look.** The owner scrapped every older look on 2026-12-26: paintings with a camera move, diagrams, toon scenes and the flat shot library. Nothing new is planned, painted or fixed for them, and their code is removed before this look is finished. A painting is only raw material here, traced into pen strokes.
+
 ## Canvas and colour
 
 - Off-white paper everywhere (`BOARD_PAPER`): no gradient, texture, vignette, shadow or frame.

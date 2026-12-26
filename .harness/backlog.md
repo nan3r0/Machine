@@ -136,7 +136,7 @@ Severity: critical, high, medium, low. Source: the handoff or review that raised
 | low | `shots` mode directs the first 4 eligible scripts by name, so scripts that always fail can block later ones. |
 | medium | Reword queue cast prompts in a scripts PR before the next repaint, which sends the same words again: clever-hans `audience-member` (refused) and `teacher` (cut off), face-on-mars `pixel-grid` and `sun-beam` (no solid outline) | p3h-writer-slim-tests | |
 | medium | `shots` loads every cast sprite, so one that fails its key check drops the script even when no shot draws it. After p3h-writer-slim the cast keeps unused members, so this gets likelier. Load only `schema.shot_cast_ids` | p3h-writer-slim-tests | |
-| medium | p3h-retire's paths lacked generate.py, batch.py, respec.py and weekly_scripts.yml, so the respec code would have outlived ToonScene | p3h-writer-slim-tests | p3i-retire (replaces p3h-retire, 2026-12-26) |
+| medium | p3h-retire's paths lacked generate.py, batch.py, respec.py and weekly_scripts.yml, so the respec code would have outlived ToonScene | p3h-writer-slim-tests | p3i-weekly-text (workflow) and p3i-retire-painted (code), 2026-12-26 |
 
 - p3h-writer-slim review: `render_one` should raise `ScriptRejected` for a script waiting for shots before voicing; `pick` should skip it (go-live checklist).
 - p3h-writer-slim security note: the director prompt takes cast prompts outside a data block.

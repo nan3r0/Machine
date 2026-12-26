@@ -1,0 +1,31 @@
+id: p3i-retire-tests
+title: Unlock and delete the contracts of the old renderers, and the frame pool's new home
+depends_on: [p3i-weekly-text]
+role: architect
+notes: |
+  Needs the owner's go-ahead for the list of tests first, as p3i-weekly-text-tests did. What goes, what stays and
+  what has to move is in .harness/handoffs/p3i-plan.md, "Old renderers go now". In short:
+  - Contract pipeline/visuals/board/frames.py: the frame pool, `jpeg` and `_encode` of shots/__init__.py with a picklable frame
+    function as an argument. Port its tests (order, hang, dead worker, disk, long error), do not drop them.
+  - Contract stub `render` in pipeline/visuals/board/__init__.py with the signature of shots.render, which render_one calls for
+    every script. It raises until p3i-render builds it, so voice, align and QA wiring keep their tests.
+  - Trim shared helpers, do not delete them: tests/visuals/shots/kit.py (director, beats, schema, shots job and
+    repaint tests use it) and tests/visuals/toon/toon_kit.py (sprite, caption and writer tests use it).
+  - Every approved script still parses. Coverage has no minimum, but list what falls out of it.
+  - Update the criterion map in workflow.md, or the docs check fails.
+paths_allowed:
+  - tests/**
+  - pipeline/visuals/board/__init__.py
+  - pipeline/visuals/board/frames.py
+  - workflow.md
+  - .harness/**
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3i-plan.md
+  - pipeline/visuals/shots/__init__.py
+  - pipeline/render_one.py
+  - tests/visuals/shots/test_render.py
+  - tests/visuals/toon/toon_kit.py
+  - tests/visuals/shots/kit.py
+max_turns: 60

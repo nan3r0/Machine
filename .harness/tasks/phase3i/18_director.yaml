@@ -4,7 +4,7 @@ depends_on: [p3i-render]
 role: implementer
 notes: |
   The test file named below does not exist until p3i-scene-contracts writes it; do not start before that merges.
-  script/director.py asks for a BoardPlan, validate.py checks it, the critic's questions follow docs/DESIGN.md
+  script/director.py asks for a BoardPlan in place of a ShotPlan (its old code goes), validate.py checks it, the critic's questions follow docs/DESIGN.md
   (invented print on an object, an object cut off, the wrong thing). Send every closed list and every problem
   at once (lessons 2026-12-26). An object whose painting, key check or trace failed is taken off the list of
   the redo, so the director shows the beat with the library instead. Security review.
