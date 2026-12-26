@@ -243,7 +243,8 @@ class ShotPlan(_Strict):
     """The director's plan for a script (Phase 3h): one shot per beat (validate.beats), in order. The
     loop line is not a beat: the renderer reuses `beats[0]` for it. `setting` retints the background
     for the whole video; `tints` fixes each drawn cast member's fill for the whole video. This model
-    checks what the plan alone decides: no kind twice in a row. Script checks the cast ids."""
+    checks what the plan alone decides: no kind twice in a row, except two `many` shots whose counts
+    differ (two beats that each state a number both draw it). Script checks the cast ids."""
 
     setting: Setting
     tints: dict[CastId, Tint]
@@ -252,8 +253,11 @@ class ShotPlan(_Strict):
     @model_validator(mode="after")
     def _no_repeat(self) -> "ShotPlan":
         for i in range(1, len(self.beats)):
-            if self.beats[i].kind == self.beats[i - 1].kind:
-                raise ValueError(f"beat {i}: kind {self.beats[i].kind} twice in a row")
+            before, shot = self.beats[i - 1], self.beats[i]
+            if isinstance(before, ManyShot) and isinstance(shot, ManyShot) and before.count != shot.count:
+                continue
+            if shot.kind == before.kind:
+                raise ValueError(f"beat {i}: kind {shot.kind} twice in a row")
         return self
 
 

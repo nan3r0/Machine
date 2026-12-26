@@ -749,14 +749,15 @@ SHOT_SUBJECT_BOX = (780.0, TOON_FIT_BOTTOM - SAFE_TOP_PX)
 SHOT_TEXT_MAX_CHARS = 24  # number, start and end of a shot
 SHOT_MANY_MAX = 40  # the most copies a many shot may ask for; validate rejects more, nothing clamps
 SHOT_MARK_AT_S, SHOT_MARK_SIZE = 0.8, 130.0  # hero mark pop-in time; px per glyph unit
-# (start, end) after the cut. The shell comes in at once: the inner subject never stands alone.
+# (start, end) after the cut. The shell enters whole and the scan alone shows the inner subject;
+# SHOT_XRAY_CLOSE_S goes with p3h-retire-tests.
 SHOT_XRAY_CLOSE_S, SHOT_XRAY_SCAN_S = (0.0, 0.5), (1.9, 3.0)
 SHOT_XRAY_INNER_SHARE = 0.45  # xray, crack: the hidden subject fits this share of the outer one's w and h
 SHOT_PAIR_GAP = 60.0  # px between the two subjects of versus and cause
 SHOT_CAUSE_ARROW_S = (0.6, 1.1)  # the arrow grows, then the effect enters
 SHOT_STRIKE_AT_S = 0.9  # versus: the struck side is crossed out
 SHOT_TRAVEL_PX_S = 260.0  # travel: the world slides past at this speed
-SHOT_DETAIL_ZOOM = 1.6  # detail: zoom on the focus part; more enlarges a 1024 px sprite into jagged edges
+SHOT_DETAIL_ZOOM = 1.6  # detail: zoom on the focus part; about 2x a painted sprite's size (580 to 900 px)
 SHOT_CRACK_S = (0.5, 1.6)  # crack: the split opens over this span
 SHOT_TEXT_SIZE = 150  # px, ASS font size of a many number and a timeline year
 SHOT_ENTER_FALL_PX = 170.0  # a subject drops this far as it pops in (look.pop)

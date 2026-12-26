@@ -192,6 +192,15 @@ def test_the_subject_stands_over_the_ruler_and_its_marker(aspect: float) -> None
         assert abs(centroid(above)[0] - c.SHOT_FOCUS[0]) < 5
 
 
+@pytest.mark.parametrize("shot", [BC, dates("sixty BC"), dates("two hundred five", "eighty seven BC", "a")])
+def test_the_whole_ruler_stays_inside_the_safe_edges(shot: TimelineShot) -> None:
+    """Its outlined round end caps count too: they once ran past the right edge."""
+    for t in (0.1, c.SHOT_ENTER_S, c.CRITIC_FRAME_AT * LONG, LONG):
+        front = moving.timeline(shot, t, ctx(["a"], tint="rock")).front
+        xs = np.nonzero((front[..., 3] > 0).any(axis=0))[0]
+        assert xs[0] >= c.SAFE_LEFT_PX and xs[-1] < c.SAFE_RIGHT_PX, t
+
+
 def test_a_bad_ruler_is_a_toon_error() -> None:
     for shot in (dates("long ago"), dates("2015", "1998")):
         with pytest.raises(ToonError):
@@ -227,6 +236,7 @@ def test_the_resting_mouth_and_the_blink_stay(monkeypatch: pytest.MonkeyPatch) -
 
 
 def test_a_detail_does_not_blow_up_its_sprite() -> None:
-    """A 1024 px Flux picture gives a sprite of about 900 px; at twice that its edges are stairs."""
+    """A 1024 px Flux picture gives a sprite of 580 to 900 px. The edges of a smaller one are smoothed
+    (test_render_qa.py)."""
     assert c.SHOT_SUBJECT_BOX[1] * c.SHOT_DETAIL_ZOOM <= 1.6 * 900
     assert look.fit(blob("a"), *c.SHOT_SUBJECT_BOX) * c.SHOT_DETAIL_ZOOM > c.WIDTH, "still a close crop"

@@ -111,7 +111,7 @@ MISMATCHED = [(3.0, 0.4), (3.0, 1.0), (1.0, 0.4), (0.4, 3.0)]
 def test_xray_keeps_an_inner_of_any_shape_inside_the_shell(outer: float, inner: float) -> None:
     k = _pair(blob("outer", aspect=outer), blob("inner", aspect=inner))
     shot = XrayShot(kind="xray", shell="outer", inner="inner")
-    closed_t, scanned_t = (c.SHOT_XRAY_CLOSE_S[1] + c.SHOT_XRAY_SCAN_S[0]) / 2, c.SHOT_XRAY_SCAN_S[1] + 0.3
+    closed_t, scanned_t = c.SHOT_XRAY_SCAN_S[0] - 0.1, c.SHOT_XRAY_SCAN_S[1] + 0.3
     closed, scanned = moving.xray(shot, closed_t, k).front, moving.xray(shot, scanned_t, k).front
     assert not _shows_inner(closed), "the closed shell hides the inner"
     assert _shows_inner(scanned), "the scan shows the inner"

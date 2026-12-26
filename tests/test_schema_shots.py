@@ -73,6 +73,16 @@ def test_a_kind_twice_in_a_row_is_rejected() -> None:
     s.ShotPlan.model_validate(plan([hero, {"kind": "detail", "subject": "a", "focus": "top"}, hero]))
 
 
+def test_two_many_shots_in_a_row_need_different_counts() -> None:
+    """Two beats that each state a number both draw it in full; the same count again is a repeat."""
+    thirty, more = ({"kind": "many", "subject": "a", "count": n} for n in (30, 35))
+    parsed = s.ShotPlan.model_validate(plan([thirty, more, thirty]))
+    assert [b.count for b in parsed.beats if isinstance(b, s.ManyShot)] == [30, 35, 30]
+    for again in (more, more | {"subject": "b"}, more | {"number": "thirty-five"}):
+        with pytest.raises(ValidationError, match="beat 2: kind many twice in a row"):
+            s.ShotPlan.model_validate(plan([thirty, more, again]))
+
+
 def test_shot_cast_ids_must_be_in_the_cast_and_tinted() -> None:
     hero_c = {"kind": "hero", "subject": "c", "mark": "none"}
     with pytest.raises(ValidationError, match="not in the cast"):
