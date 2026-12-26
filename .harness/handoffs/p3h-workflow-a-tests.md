@@ -5,8 +5,7 @@ Write the locked tests p3h-workflow-a was owed (PR #413 security review, p3h-ren
 artifacts to their ids, and leave YAMLs an implementer can build from without asking.
 
 ## Status
-partial: stopped at the usage limit, committed as WIP, not pushed. All files are written. What is unproven is
-listed under Known risks.
+done. Tests, docstrings, YAMLs and this file; no pipeline code and no workflow change. Not pushed.
 
 ## What changed (and why)
 - `tests/test_weekly_shots.py` (new, p3h-workflow-a's): the shell contract of the shot jobs; its docstring is the
@@ -18,7 +17,7 @@ listed under Known risks.
   succeeded, every upload fails when empty, no continue-on-error; lost final frames do not stop the PR.
 - `tests/test_weekly_hardening.py`: `run_job` gives open-pr a stand-in weekly-final once critic-final exists.
 - `tests/script/test_shots_job.py`: quota stops, one failure loses one script, call caps, only `shots` changes in
-  a file, inert report. Its two workflow tests moved to `test_weekly_shots.py` and `test_weekly_modes.py`.
+  a file, inert report, the command line (`main` and `python -m`). Its two workflow tests moved to `test_weekly_shots.py` and `test_weekly_modes.py`.
 - `pipeline/script/shots_job.py`: docstrings only, for the same rules.
 - YAMLs: 15 rewritten (workflow only); new `15a` (this task, now in `depends_on`) and `15b` p3h-shots-job
   (`shots_job.py`). `workflow.md`: the wave 7 row.
@@ -39,7 +38,10 @@ listed under Known risks.
    missing or linked report fails the job.
 9. Frames jobs: at most 15 minutes, queue check first, FFmpeg from apt, repo root, empty output folder.
 10. shots mode reads no artifact but weekly-final, commits scripts only, branch `scripts/shots-<day>-<run id>`.
-11. The sprite decode cap belongs to p3h-shots-polish; not here, and not in `depends_on` (no test needs it).
+11. Key-check flags no longer reject a script before direct, as YAML 15 used to say. `toon.load_sprites` raises on
+    any cast sprite that fails its key check, so `frames` drops that script; the preflight's dry build judges
+    toon scenes, which a script with shots ignores. The cost is one director call.
+12. The sprite decode cap belongs to p3h-shots-polish; not here, and not in `depends_on` (no test needs it).
 
 ## Tried and abandoned
 - A sprite decode cap test here: removed when p3h-shots-polish took it.
@@ -47,19 +49,13 @@ listed under Known risks.
   passed it, because the replaced weekly-final failed first. Now weekly-final changes under its own id.
 
 ## Known risks
-Unproven, since the last edit was to the ids of `test_a_replaced_script_artifact_stops_the_run`:
-- that the good sketch passes the two changed cases, and that the `download-by-name` variant now fails there (it is
-  already caught by `test_weekly_modes.py::test_acceptance`);
-- the `shots-truthy` variant (the shots rule on for any non-empty value): no result was seen.
-Also open:
 - The chain models neither upload patterns nor GitHub itself; the first real run is the first full proof.
 - `tests/test_weekly_shots.py` adds about 2 minutes to CI.
 - shots mode picks every script on main with a cast and no shots, at most 4 a run, published ones included.
-- The final advisor check on the finished work was not made.
 
 ## Next step
-Run `tests/test_weekly_shots.py` on a good sketch and the two variants above, rerun the full suite, then set this to
-done, open the PR after #413, and add p3h-workflow-a-tests to `.harness/status.yaml` at close-out.
+Open the PR. At close-out add p3h-workflow-a-tests to `.harness/status.yaml`; then p3h-shots-job, then
+p3h-workflow-a once p3h-render and p3h-repaint are merged.
 
 ## Docs
 - docs/threat-model.md (p3h-cso): P2-4 with the final comparison; artifact ids close the p3h-repaint residual.
@@ -67,12 +63,13 @@ done, open the PR after #413, and add p3h-workflow-a-tests to `.harness/status.y
 - lessons.md (close-out): when a test replaces two artifacts, check that each binding fails it alone.
 
 ## Evidence
-Before that last edit:
-- `ruff check .`, `mypy --strict pipeline/` (58 files) and `tests/docs_check.py` clean. Windows, full suite: 3177
-  passed, 435 skipped (heavy, unbuilt tasks, Linux shell tests). `.harness/tests`: 90 passed.
+- `ruff check .`, `mypy --strict pipeline/` (58 files) and `tests/docs_check.py` clean, origin/main merged in.
+- Windows, full suite on the final files: 3219 passed, 421 skipped (heavy, unbuilt tasks, Linux shell tests).
+  `.harness/tests`: 90 passed.
 - WSL, uncommitted sketches, shell tests included. Nine always-run workflow test files on today's workflow: 211
-  passed, 94 skipped (the 94 are test_weekly_shots.py, inactive). The same on p3h-repaint's workflow with
-  test_weekly_repaint.py: 259 passed. On the finished sketch with both task files: 353 passed, 0 skipped.
-- Bad variants of the finished sketch: 43 written, 42 seen to fail; the other is `shots-truthy`.
-- `test_shots_job.py`: 16 passed on a scratch implementation; 8 bad variants of it each fail a test.
-After it: ruff only. No FFmpeg, Gemini or Cloudflare call and no dispatch was made.
+  passed, 95 skipped (the 95 are test_weekly_shots.py, inactive). The same nine on p3h-repaint's workflow with
+  test_weekly_repaint.py: 259 passed. On the finished sketch with both task files: 354 passed, 0 skipped.
+- 43 bad variants of the finished sketch (copy step, planted code in script and frame artifacts, P2-4, dropped
+  scripts and sprites, ids, modes, quiet or green empty runs) each fail at least one test.
+- `test_shots_job.py`: 21 passed on a scratch implementation; 12 bad variants of it each fail a test.
+- No heavy test, FFmpeg, Gemini or Cloudflare call and no dispatch was made.

@@ -51,6 +51,8 @@ def report(state: Path) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
-    """CLI (see the module docstring). Returns 0 when it ran, 2 for a missing folder or a script that
-    does not parse, FRAMES_DIR included, so a run with nothing to judge again still needs an empty one."""
+    """CLI (see the module docstring). Creates the folders of STATE_JSON and REPORT_MD. Returns 0 when it
+    ran, also when every script was left out, and 2 with one line on stderr for a missing SCRIPTS_DIR or
+    FRAMES_DIR or a script that does not parse. One line, since the error can hold untrusted text and a
+    line of its own could be a workflow command."""
     raise NotImplementedError

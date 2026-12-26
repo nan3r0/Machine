@@ -54,6 +54,8 @@ notes: |
     is weekly-images; in shots mode the checkout's queue/images. It must exist.
   - critic-final: `mkdir -p` the frames folder, since shots_job wants it to exist. frames-final may render
     every script or only the redone ones. A critic output for it: `jq '.redo | length > 0'` on the state.
+  - No job filters on the key-check flags. A sprite that fails its key check fails its script in `frames`, so
+    the critic leaves it out; the preflight's dry build judges toon scenes, which a script with shots ignores.
   - When a job has no script left it prints the report and exits 1, so no PR opens, the owner gets GitHub's
     failure mail and the log says why. The frames jobs exit 1 when nothing was drawn.
 

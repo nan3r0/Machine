@@ -4,6 +4,8 @@ faked; scripts are the shots fixture without its plan. Its workflow jobs: tests/
 
 import json
 import re
+import subprocess
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -15,6 +17,7 @@ from pipeline.script import director, gemini, shots_job
 from pipeline.visuals import critic
 from tests.visuals.shots.kit import FIXTURE, script
 
+ROOT = Path(__file__).resolve().parents[2]
 JPEG = b"\xff\xd8\xff" + b"\x00" * 8
 
 
@@ -267,3 +270,47 @@ def test_a_cut_report_counts_the_rest(tmp_path: Path) -> None:
     state.write_text(json.dumps({"flags": flags, "kept": {}, "redo": []}), encoding="utf-8")
     *shown, last = shots_job.report(state).strip().splitlines()
     assert shown and str(80 - len(shown)) in last
+
+
+def test_the_command_line(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """All three modes; --final reaches the critic; every script left out is still exit 0."""
+    folder, pics = batch(tmp_path, ["a-one"]), frames(tmp_path, ["a-one"])
+    state, target = tmp_path / "new" / "state.json", tmp_path / "other" / "report.md"
+    monkeypatch.setattr(director, "direct", lambda sc: script().shots)
+    monkeypatch.setattr(director, "redo", lambda sc, v: sc.shots)
+    monkeypatch.setattr(critic, "judge", lambda beats, data: verdicts(len(beats), {5}))
+    assert shots_job.main(["direct", str(folder), str(state)]) == 0
+    assert load(folder, "a-one").shots is not None
+    assert shots_job.main(["critic", str(folder), str(pics), str(state)]) == 0
+    assert (folder / "a-one.json").exists(), "without --final a rejected script gets a new plan"
+    assert shots_job.main(["critic", str(folder), str(pics), str(state), "--final"]) == 0
+    assert not (folder / "a-one.json").exists()
+    assert shots_job.main(["report", str(state), str(target)]) == 0
+    assert target.read_text(encoding="utf-8").strip() == shots_job.report(state).strip()
+
+
+@pytest.mark.parametrize("case", ["no scripts folder", "no frames folder", "bad script"])
+def test_the_command_line_refuses_bad_input(case: str, tmp_path: Path,
+                                            capsys: pytest.CaptureFixture[str]) -> None:
+    folder, pics = batch(tmp_path, ["a-one"], planned=True), frames(tmp_path, ["a-one"])
+    if case == "bad script":
+        raw = json.loads((folder / "a-one.json").read_text(encoding="utf-8"))
+        raw["x\n::error::planted"] = 1
+        (folder / "a-one.json").write_text(json.dumps(raw), encoding="utf-8")
+    scripts_dir = tmp_path / "none" if case == "no scripts folder" else folder
+    frames_dir = tmp_path / "none" if case == "no frames folder" else pics
+    state = str(tmp_path / "state.json")
+    assert shots_job.main(["critic", str(scripts_dir), str(frames_dir), state]) == 2
+    if case != "no frames folder":
+        capsys.readouterr()
+        assert shots_job.main(["direct", str(scripts_dir), state]) == 2
+    assert len(capsys.readouterr().err.strip().splitlines()) == 1
+
+
+def test_the_module_runs(tmp_path: Path) -> None:
+    """The workflow calls it with python -m; without a main guard that exits 0 and does nothing."""
+    state, target = tmp_path / "state.json", tmp_path / "report.md"
+    state.write_text(json.dumps({"flags": [], "kept": {"a-one": 12}, "redo": []}), encoding="utf-8")
+    args = [sys.executable, "-m", "pipeline.script.shots_job", "report", str(state), str(target)]
+    assert subprocess.run(args, cwd=ROOT, timeout=60).returncode == 0
+    assert "a-one" in target.read_text(encoding="utf-8")
