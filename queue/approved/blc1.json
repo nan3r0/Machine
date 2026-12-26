@@ -1,0 +1,365 @@
+{
+  "schema_version": 1,
+  "id": "blc1",
+  "topic": "BLC1, the radio signal from the direction of Proxima Centauri",
+  "template": "story",
+  "hook": "A silent star transmitted radio code.",
+  "scenes": [
+    {
+      "narration": "A silent star transmitted radio code. In Australia, a massive dish locked onto Proxima Centauri, our closest stellar neighbour in deep space.",
+      "on_screen_text": "A transmission from our neighbour",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "radio-telescope",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "star",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "silent",
+              "camera": "wide",
+              "subject": "star",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "dish",
+              "camera": "detail",
+              "subject": "radio-telescope",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none",
+          "locate": {
+            "place": "Australia",
+            "cue": "Australia"
+          }
+        }
+      },
+      "source_fact_ids": [
+        1003,
+        1004
+      ]
+    },
+    {
+      "narration": "Instruments logged a candidate transmission during spring observations. SETI researchers labelled the strange burst Breakthrough Listen Candidate 1, or BLC1.",
+      "on_screen_text": "Candidate 1 detected",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "astronomer",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "radio-wave",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "candidate",
+              "camera": "detail",
+              "subject": "radio-wave",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "researchers",
+              "camera": "wide",
+              "subject": "astronomer",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1001,
+        1002
+      ]
+    },
+    {
+      "narration": "The beam held a single clean tone at 982.002 MHz. Human craft rarely broadcast there. It seemed like an alien calling card.",
+      "on_screen_text": "A narrow frequency beam",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "none",
+          "particles": "none",
+          "members": [
+            {
+              "id": "radio-wave",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "clean",
+              "camera": "detail",
+              "subject": "radio-wave",
+              "motion": "pulse",
+              "frame": "fact"
+            },
+            {
+              "cue": "alien",
+              "camera": "wide",
+              "subject": "radio-wave",
+              "motion": "spread",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1005
+      ]
+    },
+    {
+      "narration": "A signal from the closest star to the Solar System. Was another civilization reaching out? On 18 December 2020, the news broke... sparking urgent checks.",
+      "on_screen_text": "Signals from the nearest star?",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "star",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "radio-telescope",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "civilization",
+              "camera": "detail",
+              "subject": "star",
+              "motion": "pulse",
+              "frame": "theory"
+            },
+            {
+              "cue": "checks",
+              "camera": "wide",
+              "subject": "radio-telescope",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1004,
+        1006
+      ]
+    },
+    {
+      "narration": "Months of forensic analysis tracked every microsecond of telemetry. Investigators checked whether this faint whisper was truly a genuine extraterrestrial technosignature.",
+      "on_screen_text": "Searching the raw data",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "astronomer",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "radio-wave",
+              "place": "sky",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "analysis",
+              "camera": "detail",
+              "subject": "astronomer",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "technosignature",
+              "camera": "wide",
+              "subject": "radio-wave",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1007
+      ]
+    },
+    {
+      "narration": "The verdict arrived firmly. The transmission was not alien. It matched known local electronic interference generated right here on Earth.",
+      "on_screen_text": "An echo from Earth",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "transmitter",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "verdict",
+              "camera": "wide",
+              "subject": "transmitter",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "interference",
+              "camera": "detail",
+              "subject": "transmitter",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1007,
+        1008
+      ]
+    },
+    {
+      "narration": "Flawed ground equipment created an illusion across the void, convincing observers that a silent star transmitted radio code.",
+      "on_screen_text": "Human noise in the void",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "transmitter",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            },
+            {
+              "id": "star",
+              "place": "sky",
+              "count": 1,
+              "accent": false
+            }
+          ],
+          "beats": [
+            {
+              "cue": "equipment",
+              "camera": "detail",
+              "subject": "transmitter",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "convinced",
+              "camera": "wide",
+              "subject": "star",
+              "motion": "pulse",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        1007,
+        1008
+      ]
+    }
+  ],
+  "loop_line": "Human equipment convinced observers that",
+  "title": "The Mystery of Signal BLC1",
+  "description": "How a mysterious radio signal from Proxima Centauri sparked alien theories until scientists found its true origin.",
+  "tags": [
+    "space",
+    "astronomy",
+    "seti",
+    "science",
+    "mystery"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-12-26",
+  "cast": [
+    {
+      "id": "star",
+      "prompt": "Line art of a single bright star with geometric rays on a plain background",
+      "kind": "object"
+    },
+    {
+      "id": "radio-telescope",
+      "prompt": "Line art of a large steerable parabolic dish radio telescope pointing upward",
+      "kind": "object"
+    },
+    {
+      "id": "radio-wave",
+      "prompt": "Line art of a narrow oscillating radio wave beam",
+      "kind": "object"
+    },
+    {
+      "id": "astronomer",
+      "prompt": "Line art silhouette of a scientist studying data printouts",
+      "kind": "character"
+    },
+    {
+      "id": "transmitter",
+      "prompt": "Line art of an electronic circuit transmitter box leaking wave patterns",
+      "kind": "object"
+    }
+  ],
+  "shots": null
+}
