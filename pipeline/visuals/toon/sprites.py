@@ -27,13 +27,14 @@ from pipeline.visuals.toon.types import ToonError
 
 TONES = ("plain", "accent", "ghost")
 PARTS = ("whole", "main", "piece")
-CHECKS = ("border", "opaque_share", "residue", "rim_ink")
+CHECKS = ("border", "opaque_share", "residue", "rim_ink", "hollow")
 
 
 @dataclass(frozen=True)
 class KeyReport:
     """What `key` measured. `key` is the sampled key colour as 6 upper-case hex digits. `failures`
-    names the failed checks, in CHECKS order; the sprite passes when it is empty."""
+    names the failed checks, in CHECKS order; the sprite passes when it is empty. `hollow_share` is the
+    share of opaque pixels that are ink strokes with nothing beside them."""
 
     key: str
     border_opaque_px: int
@@ -41,6 +42,7 @@ class KeyReport:
     residue_share: float
     rim_ink: float
     failures: tuple[str, ...]
+    hollow_share: float = 0.0
 
     @property
     def ok(self) -> bool:
@@ -92,17 +94,20 @@ def _spread(ids: np.ndarray, reached: np.ndarray) -> np.ndarray:
     return spread
 
 
-def _grow(img: np.ndarray, seeds: np.ndarray, allowed: np.ndarray) -> np.ndarray:
-    """`allowed` pixels joined to `seeds` by neighbour steps of at most SPRITE_KEY_STEP_MAX, grown
-    along whole runs of rows and columns, so it converges in a few passes."""
+def _grow(img: np.ndarray | None, seeds: np.ndarray, allowed: np.ndarray) -> np.ndarray:
+    """`allowed` pixels joined to `seeds` by neighbour steps (with `img`, only steps of at most
+    SPRITE_KEY_STEP_MAX), grown along whole runs of rows and columns, so it converges in a few passes."""
     h, w = allowed.shape
     step = c.SPRITE_KEY_STEP_MAX
     row_start = ~allowed
     row_start[:, 0] = True
-    row_start[:, 1:] |= ~allowed[:, :-1] | (np.abs(np.diff(img, axis=1)).max(-1) > step)
+    row_start[:, 1:] |= ~allowed[:, :-1]
     col_start = ~allowed.T
     col_start[:, 0] = True
-    col_start[:, 1:] |= ~allowed.T[:, :-1] | (np.abs(np.diff(img, axis=0)).max(-1) > step).T
+    col_start[:, 1:] |= ~allowed.T[:, :-1]
+    if img is not None:
+        row_start[:, 1:] |= np.abs(np.diff(img, axis=1)).max(-1) > step
+        col_start[:, 1:] |= (np.abs(np.diff(img, axis=0)).max(-1) > step).T
     row_ids = np.cumsum(row_start.ravel()).reshape(h, w)
     col_ids = np.cumsum(col_start.ravel()).reshape(w, h).T
     reached: np.ndarray = seeds & allowed
@@ -132,17 +137,59 @@ def background(img: np.ndarray) -> np.ndarray:
     return grown
 
 
+def _dilate(mask: np.ndarray, px: int) -> np.ndarray:
+    return ~erode(~mask, px)
+
+
+def _behind(open_px: np.ndarray, seeds: np.ndarray, px: int) -> np.ndarray:
+    """The `open_px` areas that `seeds` reach only through gaps of at most 2 x `px`, or not at all."""
+    core = erode(open_px, px)
+    behind: np.ndarray = _dilate(core & ~_grow(None, seeds, core), px)
+    return behind
+
+
+def _flood(keyed: np.ndarray, ink: np.ndarray, seeds: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """(flooded, enclosed). `flooded`: the light `keyed` pixels the background reaches from `seeds`,
+    a gap of up to 2 x SPRITE_GAP_PX counting as closed. `enclosed`: the other `keyed` pixels, green
+    the painter put inside the subject, with its soft rim against the ink. The outer edge's own soft
+    rim and the dark keyed pixels beside `flooded` are in neither."""
+    open_px = keyed & ~ink
+    plug = _behind(open_px, seeds, c.SPRITE_GAP_PX)
+    flooded = _grow(None, seeds, open_px & ~plug)
+    rim = _dilate(flooded, c.SPRITE_EDGE_PX)
+    pocket = keyed & ~flooded & ~(ink & rim)
+    return flooded, pocket | (_dilate(pocket, c.SPRITE_EDGE_PX) & ~rim)
+
+
+def _leak(img: np.ndarray, flooded: np.ndarray, tinted: np.ndarray, bg: np.ndarray,
+          seeds: np.ndarray) -> np.ndarray:
+    """The painted areas the background flooded: tinted `flooded` pixels off the background's colour
+    by more than SPRITE_KEY_STEP_MAX that lie behind a gap of at most 2 x SPRITE_LEAK_PX or that
+    `background` did not grow into. Background seen between two legs has the background's colour, so
+    it is none."""
+    behind = _behind(flooded, seeds, c.SPRITE_LEAK_PX)
+    plain = flooded & tinted & ~behind  # the colour away from the gap: a leak bends the sampled key
+    if not plain.any():
+        return np.zeros_like(flooded)
+    off = np.abs(img - np.median(img[plain], axis=0)).max(-1) > c.SPRITE_KEY_STEP_MAX
+    return erode(flooded & tinted & off & (behind | ~bg), 2)
+
+
 def key(img: np.ndarray) -> tuple[np.ndarray, np.ndarray, KeyReport]:
     """(alpha, line mask, report) of line art on any flat background.
 
     The key colour K is sampled where the background meets the subject; when K is white or grey and
-    a coloured card lies just inside it, the card is the key. A coloured K is also keyed everywhere by
-    its chroma share (SPRITE_KEY_CLEAR, SPRITE_KEY_SOLID), which clears enclosed pockets and soft
-    edges and drives the despill; a white or grey K is keyed only where grown, so white fill
-    survives. Alpha is eroded 1 px against JPEG fringes. The four checks are SPRITE_RING (border),
-    SPRITE_OPAQUE_SHARE, SPRITE_RESIDUE_T with SPRITE_RESIDUE_MAX (residue, inside the 2 px rim only:
-    a JPEG chroma fringe on the rim passes, a key-tinted pocket inside fails) and SPRITE_RIM_INK_MIN
-    (an unkeyed card has no ink on its rim). Raises ToonError when there is no background to key (an
+    a coloured card lies just inside it, the card is the key. A coloured K is also keyed by its chroma
+    share (SPRITE_KEY_CLEAR, SPRITE_KEY_SOLID), which clears soft edges and drives the despill, but only
+    where the background reaches: K or a tint of it that the drawing encloses is fill (opaque, no
+    line), dark green in there is line, and a gap of up to 2 x SPRITE_GAP_PX counts as closed. A true
+    hole (a ring, a handle) is filled too, since the painter's green looks the same in both. A white
+    or grey K is keyed only where grown, so white fill survives. Alpha is eroded 1 px against JPEG
+    fringes. The five checks are SPRITE_RING (border), SPRITE_OPAQUE_SHARE,
+    SPRITE_RESIDUE_T with SPRITE_RESIDUE_MAX (residue: tint left inside the 2 px rim, or a painted area
+    the background flooded through a wider gap), SPRITE_RIM_INK_MIN (an unkeyed card has no ink on its
+    rim) and SPRITE_HOLLOW_MAX (hollow: an outline whose inside was cleared). Raises ToonError when
+    there is no background to key (an
     ink-dark image edge). Deterministic."""
     bg = background(img)
     if not bg.any():
@@ -150,14 +197,23 @@ def key(img: np.ndarray) -> tuple[np.ndarray, np.ndarray, KeyReport]:
     k = _key_colour(img, bg)
     chroma_k = (k - k.mean()).astype(np.float32)
     t = np.zeros(bg.shape, np.float32)
+    ink = _luma(img) < c.SPRITE_LINE_LUMA
+    tinted = enclosed = leak = np.zeros(bg.shape, bool)
     if np.ptp(k) > c.SPRITE_KEY_CHROMA:
         t = (img - img.mean(-1, keepdims=True)) @ chroma_k / float(chroma_k @ chroma_k)
+        tinted = t > c.SPRITE_RESIDUE_T
+        seeds = bg.copy()
+        seeds[1:-1, 1:-1] = False  # flood from the image edge only
+        flooded, enclosed = _flood(tinted | bg, ink, seeds)
+        leak = _leak(img, flooded, tinted, bg, seeds)
     ramp = (c.SPRITE_KEY_CLEAR - t) / (c.SPRITE_KEY_CLEAR - c.SPRITE_KEY_SOLID)
-    alpha = np.where(bg, 0.0, np.clip(ramp, 0, 1))
+    alpha = np.where(enclosed, 1.0, np.where(bg, 0.0, np.clip(ramp, 0, 1)))
     solid = erode(alpha > 0.5, 1)
     alpha = np.where(solid, alpha, 0.0).astype(np.float32)
-    line = _luma(img - np.clip(t, 0, 1)[..., None] * chroma_k) < c.SPRITE_LINE_LUMA
-    return alpha, line, _check(k, t, alpha > 0.5, line)
+    despilled = _luma(img - np.clip(t, 0, 1)[..., None] * chroma_k)
+    # inside the subject green stands for white, and a despilled dark key would read as ink
+    line = np.where(enclosed, ink, despilled < c.SPRITE_LINE_LUMA)
+    return alpha, line, _check(k, tinted & ~enclosed, leak, alpha > 0.5, line)
 
 
 def _key_colour(img: np.ndarray, bg: np.ndarray) -> np.ndarray:
@@ -173,7 +229,8 @@ def _key_colour(img: np.ndarray, bg: np.ndarray) -> np.ndarray:
     return k_in if np.ptp(k_in) > c.SPRITE_KEY_CHROMA else k
 
 
-def _check(k: np.ndarray, t: np.ndarray, opaque: np.ndarray, line: np.ndarray) -> KeyReport:
+def _check(k: np.ndarray, tinted: np.ndarray, leak: np.ndarray, opaque: np.ndarray,
+           line: np.ndarray) -> KeyReport:
     h, w = opaque.shape
     ring = max(2, int(c.SPRITE_RING * min(h, w)))
     border = np.ones((h, w), bool)
@@ -183,14 +240,17 @@ def _check(k: np.ndarray, t: np.ndarray, opaque: np.ndarray, line: np.ndarray) -
     border_px = int((opaque & border).sum())
     share = round(float(opaque.mean()), 4)
     # inside the rim only: JPEG chroma fringe on the rim is not an unkeyed pocket
-    residue = round(float((inner & (t > c.SPRITE_RESIDUE_T)).sum() / max(1, int(inner.sum()))), 4)
+    residue = round(float(((inner & tinted) | leak).sum() / max(1, int(inner.sum()))), 4)
     rim_ink = round(float((line & rim).sum() / max(1, int(rim.sum()))), 4)
+    stroke = opaque & line & ~_dilate(erode(opaque, c.SPRITE_STROKE_PX), c.SPRITE_STROKE_PX)
+    hollow = round(float(stroke.sum() / max(1, int(opaque.sum()))), 4)
     low, high = c.SPRITE_OPAQUE_SHARE
     failed = (
         border_px != 0,
         not low <= share <= high,
         residue >= c.SPRITE_RESIDUE_MAX,
         rim_ink < c.SPRITE_RIM_INK_MIN,
+        hollow >= c.SPRITE_HOLLOW_MAX,
     )
     return KeyReport(
         key="".join(f"{round(float(v)):02X}" for v in k),
@@ -199,6 +259,7 @@ def _check(k: np.ndarray, t: np.ndarray, opaque: np.ndarray, line: np.ndarray) -
         residue_share=residue,
         rim_ink=rim_ink,
         failures=tuple(name for name, bad in zip(CHECKS, failed, strict=True) if bad),
+        hollow_share=hollow,
     )
 
 
@@ -316,7 +377,8 @@ def load(jpeg: Path, cast_id: str) -> tuple[Sprite, KeyReport]:
         raise ToonError(
             f"sprite {cast_id}: key check failed ({', '.join(report.failures)}): "
             f"border_opaque_px={report.border_opaque_px}, opaque_share={report.opaque_share}, "
-            f"residue_share={report.residue_share}, rim_ink={report.rim_ink}"
+            f"residue_share={report.residue_share}, rim_ink={report.rim_ink}, "
+            f"hollow_share={report.hollow_share}"
         )
     alpha, line = crop(alpha, line)
     return Sprite(alpha, line, cast_id), report
