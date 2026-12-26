@@ -733,3 +733,11 @@ An Architect subagent launched from a docs worktree could read but not write in 
 ## 2026-12-25: switching worktrees under a running subagent
 
 A subagent follows the session's current worktree at each tool call, so entering another worktree while an Architect or implementer was working made its writes fail ("pinned to worktree X"), and the brief had to be sent again. Rule: do not enter another worktree while a subagent runs; finish or wait for it first. Related: `git worktree add` outside the current worktree is refused, so use `git checkout -b` inside the current one, or launch the implementer with `isolation: worktree`.
+
+## 2026-12-26: a new workflow job against older locked tests
+
+p3h-repaint stopped at once because older locked tests pinned the exact inputs and job set of `weekly_scripts.yml`, and the contracts task had not touched them. Rule: a contracts task that adds a workflow input or job runs every older workflow test against a scratch version of that workflow and widens them in the same PR.
+
+## 2026-12-26: a status function in `if:` drops the default gate
+
+`!cancelled()` turns off GitHub's "needed jobs succeeded" gate, and a timed-out job reports `cancelled`, not `failure`. Tests that looked for text in the condition would have passed a job that ignores a failed validate. Rule: test which jobs run in each mode and after each failed or cancelled job, and compare results with `== 'success'`.
