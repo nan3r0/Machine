@@ -16,6 +16,8 @@ import numpy as np
 
 sys.path.insert(0, ".")
 from pipeline.visuals.shots import draw  # noqa: E402
+from pipeline.visuals.shots.act import ik  # noqa: E402
+from pipeline.visuals.shots.act_figure import rot  # noqa: E402
 
 HERE = Path("spike/toon/b9")
 OUT = Path("out/b9")
@@ -166,33 +168,160 @@ def write(text, cx, cy, size, t0, dur, rgb=INK, width=8, until=99):
         line(pts, t0 + i * each, each, rgb, width, until, amp=1.2)
 
 
-def man(x, ground, t0, arms, legs, s=1.0, until=99, move=None, face="calm", helmet=False):
-    """A stickman `230 * s` high standing on `ground`. arms and legs: two polylines each, relative
-    to the shoulder and the hip."""
-    neck = np.array([x, ground - 150 * s])
-    hip = np.array([x, ground - 70 * s])
-    head = np.array([x, ground - 208 * s])
-    kw = {"until": until, "move": move}
-    blob(ring(head[0], head[1], 56 * s, 58 * s), t0, 0.25, (255, 255, 255), **kw)
-    for dx in (-19, 19):
-        line([head + (dx * s, -10 * s), head + (dx * s, 2 * s)], t0 + 0.25, 0.05, width=11 * s, amp=0, **kw)
-    mouth = {"calm": [(-14, 26), (14, 24)], "smile": [(-18, 20), (0, 30), (18, 20)], "o": None}[face]
-    if mouth:
-        line([head + (mx * s, my * s) for mx, my in mouth], t0 + 0.3, 0.05, width=6, amp=0, **kw)
-    else:
-        line(ring(head[0], head[1] + 26 * s, 10 * s), t0 + 0.3, 0.05, width=6, amp=0, **kw)
-    line([neck, hip], t0 + 0.3, 0.12, **kw)
-    for arm in arms:
-        line([neck + (0, 12 * s)] + [neck + (ax * s, ay * s) for ax, ay in arm], t0 + 0.4, 0.15, **kw)
-    for leg in legs:
-        line([hip] + [hip + (lx * s, ly * s) for lx, ly in leg], t0 + 0.5, 0.15, **kw)
-    if helmet:
-        line(ring(head[0], head[1], 82 * s), t0 + 0.55, 0.2, SEA, 9, **kw)
+SKIN, WHITE = (255, 236, 214), (255, 255, 255)
+LOOKS = {  # coat, sleeves, trousers, shoes, hat
+    "detective": ((168, 158, 176), (168, 158, 176), (92, 84, 116), (176, 112, 40), "fedora"),
+    "sailor": (WHITE, (52, 96, 150), (52, 96, 150), (40, 40, 46), "cap"),
+    "diver": ((206, 160, 84), (206, 160, 84), (176, 130, 62), (70, 70, 80), "helmet"),
+}
 
 
-STAND = [[(-20, 40), (-30, 70)], [(20, 40), (30, 70)]]
-SWIM = [[(-50, 30), (-95, 5)], [(55, 25), (100, 55)]]
-KICK = [[(-25, 45), (-65, 70)], [(30, 40), (25, 85)]]
+def ease(t, a, b):
+    u = min(max((t - a) / (b - a), 0), 1)
+    return u * u * (3 - 2 * u)
+
+
+def mix(a, b, u):
+    return (a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u)
+
+
+def person(look, s, t0, pose, until=99):
+    """The earlier cartoon figure (coat, face, hat), jointed and posed afresh every frame.
+
+    `pose(t)` returns x, ground, lean, spin, bf, ff (feet as x, lift), bh, fh (hands from the
+    shoulders) and face ("calm", "smile", "shock")."""
+    coat, sleeve, pants, shoe, hat = LOOKS[look]
+
+    def build(t):
+        q = pose(t)
+        hip = q.get("hip", 242)
+        base = (q["x"], q["ground"] - hip * s)
+
+        def at(x, y):  # figure px from the hip to world, turned by `spin`
+            rx, ry = rot((x, y), q.get("spin", 0))
+            return (base[0] + rx * s, base[1] + ry * s)
+
+        def lean(x, y):
+            return at(*rot((x, y), q.get("lean", 0)))
+
+        out = []
+
+        def poly(pts, rgb, edge=9):
+            ring_ = np.array([*pts, pts[0]], float)
+            out.append(("fill", ring_, rgb, 0))
+            out.append(("thick", ring_, INK, edge * s))
+
+        def limb(pts, width, rgb):
+            out.append(("thick", np.array(pts, float), INK, (width + 16) * s))
+            out.append(("thick", np.array(pts, float), rgb, width * s))
+
+        def circle(c, r, rgb, edge=9):
+            poly([(c[0] + r * s * math.cos(a), c[1] + r * s * math.sin(a))
+                  for a in np.linspace(0, 2 * math.pi, 28)[:-1]], rgb, edge)
+
+        def arm(sx, hand):
+            shoulder = rot((sx, -160), q.get("lean", 0))
+            elbow, end = ik(shoulder, (shoulder[0] + hand[0], shoulder[1] + hand[1]), 105, 100, bend=1)
+            limb([at(*shoulder), at(*elbow), at(*end)], 24, sleeve)
+            circle(at(*end), 16, SKIN, 8)
+
+        arm(-26, q["bh"])
+        for side, (fx, lift) in ((-1, q["bf"]), (1, q["ff"])):
+            root = (side * 16, 0)
+            knee, foot = ik(root, (root[0] + fx, hip - 16 - lift), 125, 125, bend=-1)
+            limb([at(*root), at(*knee), at(*foot)], 30, pants)
+            poly([at(foot[0] + dx, foot[1] + dy) for dx, dy in ((-14, -10), (14, -8), (40, 8), (40, 18), (-16, 18))],
+                 shoe, 7)
+        poly([lean(*v) for v in ((-44, -174), (44, -174), (58, -40), (66, 40), (-66, 40), (-58, -40))], coat)
+        if look == "sailor":
+            for y in (-120, -60, 0):
+                out.append(("thick", np.array([lean(-48, y), lean(48, y)], float), sleeve, 18 * s))
+        if look == "detective":
+            out.append(("thick", np.array([lean(-60, -6), lean(60, -6)], float), (176, 112, 40), 20 * s))
+            out.append(("thick", np.array([lean(0, -170), lean(0, 36)], float), INK, 7 * s))
+        head = lean(0, -238)
+        circle(head, 66, SKIN, 12)
+        blink = (t + q["x"] / 97) % 2.7 < 0.12
+        face = q.get("face", "calm")
+        for dx in (-4, 34):
+            eye = lean(dx, -246)
+            if blink:
+                out.append(("thick", np.array([lean(dx - 10, -246), lean(dx + 10, -246)], float), INK, 8 * s))
+            elif face == "shock":
+                circle(eye, 17, WHITE, 7)
+                circle(eye, 6, INK, 2)
+            else:
+                circle(eye, 8, INK, 2)
+            high = -288 if face == "shock" else -270
+            out.append(("thick", np.array([lean(dx - 13, high + 2), lean(dx + 13, high - 2)], float), INK, 8 * s))
+        if face == "shock":
+            circle(lean(16, -212), 12, INK, 2)
+        else:
+            curve = 16 if face == "smile" else 5
+            out.append(("thick", np.array([lean(-2, -216), lean(16, -216 + curve), lean(36, -218)], float), INK,
+                        8 * s))
+        if hat == "fedora":
+            poly([lean(*v) for v in ((-48, -296), (-44, -348), (-16, -360), (20, -360), (44, -348), (48, -296))],
+                 (176, 112, 40))
+            poly([lean(*v) for v in ((-92, -284), (-52, -302), (52, -302), (92, -284), (52, -276), (-52, -276))],
+                 (176, 112, 40))
+        elif hat == "cap":
+            poly([lean(*v) for v in ((-60, -282), (-56, -318), (0, -334), (56, -318), (60, -282))], WHITE)
+            poly([lean(*v) for v in ((-66, -280), (66, -280), (64, -296), (-64, -296))], sleeve)
+        else:  # diver's helmet: a brass ring and collar round the face
+            ring_ = [(head[0] + 98 * s * math.cos(a), head[1] + 98 * s * math.sin(a))
+                     for a in np.linspace(0, 2 * math.pi, 40)]
+            out.append(("thick", np.array(ring_, float), INK, 30 * s))
+            out.append(("thick", np.array(ring_, float), (206, 160, 84), 18 * s))
+            poly([lean(*v) for v in ((-70, -168), (70, -168), (84, -130), (-84, -130))], (206, 160, 84))
+        arm(26, q["fh"])
+        return out
+
+    dyn(build, t0, until)
+
+
+def stand(x, ground, **more):
+    return {"x": x, "ground": ground, "bf": (-30, 0), "ff": (30, 0), "bh": (-24, 185), "fh": (24, 185), **more}
+
+
+def investigator(t):
+    """Walks in, points at the gears, then jumps back as the rock closes over them."""
+    walk = 1 - ease(t, 2.2, 2.45)
+    x = -560 + 330 * ease(t, 1.3, 2.4)
+    step = 11 * t
+    feet = [(70 * math.sin(step + k) * walk + side * 30 * (1 - walk), 44 * max(0, math.cos(step + k)) * walk)
+            for k, side in ((math.pi, -1), (0, 1))]
+    point = ease(t, 2.35, 2.65)
+    scare = ease(t, 3.15, 3.35)
+    hop = 70 * math.sin(math.pi * ease(t, 3.15, 3.65))
+    fh = mix(mix((55 * math.sin(step + math.pi) * walk + 24, 182), (185, -90), point), (90, -185), scare)
+    bh = mix((55 * math.sin(step) * walk - 24, 182), (-95, -180), scare)
+    return {"x": x, "ground": 600 - hop, "bf": feet[0], "ff": feet[1], "fh": fh, "bh": bh,
+            "lean": -0.22 * scare + 0.06 * walk, "face": "shock" if scare else "smile"}
+
+
+def waver(t):
+    wave_ = 45 * math.sin(9 * t)
+    return stand(-420, 1440 + 6 * math.sin(2.2 * t), fh=(115 + wave_, -120), face="smile")
+
+
+def diver(x, y, speed, start, aim=None):
+    """Kicks and strokes while sinking; with `aim`, stops and points."""
+
+    def pose(t):
+        kick = 8 * t + start
+        down = min(max(t - start, 0), 3.0) * speed
+        stop = ease(t, *aim) if aim else 0
+        swim = 1 - stop
+        feet = [(side * 20 + 55 * math.sin(kick + k) * swim, 40 + 40 * math.cos(kick + k) * swim)
+                for k, side in ((0, -1), (math.pi, 1))]
+        stroke_ = math.sin(kick / 2)
+        fh = mix((120 + 60 * stroke_, -40 - 110 * abs(stroke_)), (190, 60), stop)
+        bh = (-120 - 60 * stroke_, -40 - 110 * abs(stroke_))
+        return {"x": x + 18 * math.sin(2.2 * t + start), "ground": y + down, "bf": feet[0], "ff": feet[1],
+                "fh": fh, "bh": bh, "spin": 0.35 * math.sin(1.6 * t + start) * swim + 0.15, "hip": 160}
+
+    return pose
 
 
 def gears():
@@ -223,8 +352,7 @@ for crack in ([(-520, -200), (-430, -150), (-460, -60)], [(400, -480), (380, -38
 gears()
 # poses change by swapping figures, never by moving a mouth
 write("35", 0, -420, 190, 0.9, 0.6, RED, 14)
-man(-200, 580, 1.5, [[(-35, 35), (-40, 75)], [(60, -10), (105, -65)]], STAND, 1.05, until=3.2, face="smile")
-man(-200, 580, 3.2, [[(-55, -5), (-70, -55)], [(55, -5), (70, -55)]], STAND, 1.05, face="o")
+person("detective", 0.48, 1.3, investigator)
 
 # the trail from the rock down to the sea, drawn as the camera travels
 for i in range(7):
@@ -234,7 +362,7 @@ for i in range(7):
 water = [(x, 1500 + 16 * math.sin(x / 55)) for x in range(-1000, 341, 30)]
 line(water, 4.9, 0.9, SEA, 9, amp=0.5)
 blob([(-520, 1440), (-180, 1440), (-240, 1520), (-460, 1520), (-520, 1440)], 5.0, 0.4, (232, 222, 205))
-man(-420, 1440, 5.2, [[(30, 25), (70, 20)], [(40, 45), (85, 45)]], STAND, 0.7, face="o")
+person("sailor", 0.5, 5.2, waver)
 calendar(60, 1210, [["1990"], ["1960"], ["1930"], ["1901"]], 4.9, 6.1, until=8.3)
 
 
@@ -242,8 +370,8 @@ def sink(speed, start):
     return lambda t: (18 * math.sin(2.2 * t + start), min(max(t - start, 0), 3.0) * speed)
 
 
-man(-310, 1900, 6.0, SWIM, KICK, 1.1, move=sink(110, 6.0), helmet=True, until=8.8)
-man(260, 1800, 6.3, [[(-45, -20), (-90, -40)], [(50, 40), (80, 85)]], KICK, 1.1, move=sink(150, 6.3), helmet=True, until=8.8)
+person("diver", 0.6, 6.0, diver(-290, 1900, 110, 6.0), until=8.8)
+person("diver", 0.6, 6.3, diver(270, 1800, 150, 6.3), until=8.8)
 for i, (bx, by) in enumerate([(-260, 1700), (-230, 1640), (330, 1620), (350, 1560), (300, 1520)]):
     line(ring(bx, by, 14 + i % 3 * 6), 6.6 + i * 0.15, 0.2, SEA, 6, until=8.8, move=sink(-55, 6.6 + i * 0.15),
          amp=0.5)
@@ -280,8 +408,7 @@ for fx, fy, d in ((-430, 2330, 1), (390, 2260, -1)):
          SEA, 6, move=swim)
     line(ring(fx + d * 12, fy, 44, 24), 10.9, 0.25, SEA, 6, move=swim)
 
-man(-340, 2280, 10.6, [[(-45, -20), (-85, -35)], [(45, 25), (90, 65)]], KICK, 0.85, helmet=True,
-    move=lambda t: (0, 10 * math.sin(2.5 * t)))
+person("diver", 0.55, 10.4, diver(-340, 2150, 90, 10.4, aim=(12.0, 12.6)))
 
 # 5. the date
 calendar(0, 2900, [["1", "BC"], ["20", "BC"], ["40", "BC"], ["60", "BC"]], 11.2, 12.7)
@@ -326,7 +453,7 @@ def paint(layer, kind, pts, rgb, width, share, at, zoom):
         draw.polygon(layer, [pts], rgb)
         return
     pts = cut(pts, share)
-    thick = float(np.clip(width * zoom, 1.6, width * 2.2))
+    thick = float(width * zoom) if kind == "thick" else float(np.clip(width * zoom, 1.6, width * 2.2))
     for a, b in zip(pts[:-1], pts[1:]):
         if (np.maximum(a, b) > -20).all() and min(a[0], b[0]) < W + 20 and min(a[1], b[1]) < H + 20:
             draw.stroke(layer, [tuple(a), tuple(b)], thick, rgb)
