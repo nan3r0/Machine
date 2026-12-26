@@ -1,26 +1,49 @@
 id: p3h-writer-slim
 title: The writer keeps the cast and stops writing toon specs (wave 8)
-depends_on: [p3h-writer-slim-tests]
+depends_on: [p3h-writer-slim-tests, p3h-workflow-a]
 role: implementer
 notes: |
-  Wave 8 of .harness/handoffs/p3h-plan.md, in parallel with p3h-cso. The writer schema and prompt
-  keep the cast (id, prompt, kind) and drop the per-scene toon spec fields; scenes get visual.data
-  {} for a cast script; validate and batch stop requiring or checking a ToonScene when visual.data
-  is empty. Old files with specs still parse. Gate 2 and security review (validate.py, batch.py).
+  Wave 8 of .harness/handoffs/p3h-plan.md, in parallel with p3h-cso. New scripts carry a cast (id, prompt,
+  kind) and visual.data {} in every scene; the director plans their shots. Reasons and rulings:
+  .harness/handoffs/p3h-writer-slim-tests.md. Gate 2 and security review (validate.py, batch.py).
   If a locked test cannot be passed as written, CONTRACT_CHANGE.md.
+
+  Order: p3h-workflow-a is a merge gate. This task may be built and reviewed beside it, but it merges after
+  p3h-shots-job and p3h-workflow-a: before them a weekly run opens a PR with scripts that have neither specs
+  nor shots, which cannot render.
+
+  - generate.py, write_script: the schema and prompt drop the toon fields and spec rules. The cast is cleaned as
+    today (kind, id, prompt, repeats, cap); no scene names its cast, so unused members stay. A non-empty cast that
+    cleaning leaves empty is a GenerateError; an empty or missing one still gives a script with no cast.
+  - generate.py, prompt: split the cast rules from _SPEC_RULES. The writer gets the cast rules, write_spec both.
+    Add these sentences to the cast rules:
+      It is one solid thing with a clear outline: never light, a shadow, a pattern, a grid or an idea.
+      A character is one whole figure, head to feet, in a plain standing or sitting pose.
+    Do not touch SPRITE_STYLE_PREFIX.
+  - write_spec, its schema and its cleaning stay for the respec dispatch, until p3h-retire.
+  - validate.py: a cast script whose scenes ALL have empty visual.data gets the cast rules only. One empty scene
+    beside specs stays a problem. Old files with specs are judged as today.
+  - batch.py: a scene with empty visual.data gets no "Spec:" line in the PR body (`_spec_line({})` raises
+    KeyError today, before any script is written, so the whole batch would be lost).
+  - toon/preflight.py: `dry_flags` skips a cast script with no visual.data in any scene (today scene.build raises
+    a ValidationError nothing catches, the key-check job fails and no PR opens). Its sprites are still keyed.
+  Update the docstrings these changes make false.
 paths_allowed:
   - pipeline/script/generate.py
   - pipeline/script/validate.py
   - pipeline/script/batch.py
+  - pipeline/visuals/toon/preflight.py
 tests:
   - tests/script/test_writer_slim.py
-acceptance: tests/script/test_writer_slim.py::test_the_writer_asks_for_the_cast_and_no_toon_spec
+acceptance: tests/script/test_writer_slim.py::test_the_writer_keeps_the_cast_and_leaves_visual_data_empty
 context_files:
-  - .harness/handoffs/p3h-contracts.md
   - .harness/handoffs/p3h-writer-slim-tests.md
   - pipeline/script/generate.py
   - pipeline/script/validate.py
   - pipeline/script/batch.py
+  - pipeline/visuals/toon/preflight.py
   - tests/script/test_writer_slim.py
+  - tests/script/test_generate_toon.py
+  - tests/script/test_spec_writer.py
   - lessons.md
 max_turns: 40

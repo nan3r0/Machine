@@ -1,10 +1,13 @@
 """Toon rules of validate.problems for a script with a cast (task p3g-validate; plan in
 .harness/handoffs/p3g-toon-port-plan.md section 3, wave 2).
 
-A script with a non-empty `cast` is a toon script: every scene's visual.data is a ToonScene and the
-rules below apply, whatever its template. A script without one keeps today's painted and diagram
-rules until p3g-retire. Each cap is proven by a case at the cap that passes and one over it that
-fails, so the tests check behaviour, not message wording; a scene's problem names "scene N".
+A script with a non-empty `cast` and any visual.data is a toon script: every scene's visual.data is a
+ToonScene and the rules below apply, whatever its template, so one empty scene among them is still a
+problem. A cast script whose scenes are all empty waits for its shots (task p3h-writer-slim,
+tests/script/test_writer_slim.py) and gets the cast rules only. A script without a cast keeps today's
+painted and diagram rules until p3g-retire. Each cap is proven by a case at the cap that passes and
+one over it that fails, so the tests check behaviour, not message wording; a scene's problem names
+"scene N".
 
 Cue rule: a beat cue, a counter_cue and a locate cue are each one word of their scene's narration
 (scene 1 also counts the hook, the last scene also the loop line). Both sides are lower-cased and
@@ -77,7 +80,7 @@ def test_a_toon_script_passes_whatever_its_template(template: str) -> None:
     lambda d: d.pop("beats"),
     lambda d: d.clear(),
     lambda d: d.update(ground="lab"),
-], ids=["painted key", "camera key", "no beats", "empty", "bad ground"])
+], ids=["painted key", "camera key", "no beats", "empty beside specs", "bad ground"])
 def test_scene_data_that_is_not_a_toon_scene_is_a_problem(change: Any) -> None:
     data = raw()
     change(scene_data(data, 1))

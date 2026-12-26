@@ -1,7 +1,10 @@
 """Toon scripts in the weekly batch (task p3g-batch; plan in .harness/handoffs/p3g-toon-port-plan.md
 section 3, wave 3).
 
-Contract, for a script with a cast (a toon script, whatever its template):
+From Phase 3h new scripts have a cast and empty visual.data (p3h-writer-slim), so only the respec
+dispatch still brings specs here: it uses the same check and the same body until p3h-retire.
+
+Contract, for a script with a cast and toon specs (a toon script, whatever its template):
 - Exact check, no Gemini call: after any rewrite, each scene's counter label and value, its grid
   fill (as a number) and its locate place go through `exact.unsupported` unchanged against the texts
   of the facts that scene cites, with the same matching as overlays ("95" matches "95 percent").
