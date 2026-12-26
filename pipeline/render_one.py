@@ -51,6 +51,7 @@ def render(script_path: Path, out_dir: Path, cache_dir: Path) -> QAReport:
 
     kokoro.synthesize(script.narration_text(), voice_path, cache_dir)
     timings = align.align_words(voice_path, script.narration_text(), cache_dir)
+    (out_dir / "timings.json").write_text("[" + ",".join(t.model_dump_json() for t in timings) + "]", encoding="utf-8")
     if script.shots is not None:
         video_path = shots.render(script, timings, voice_path, images, out_dir, Path(FONTS_DIR))
     elif script.cast:
