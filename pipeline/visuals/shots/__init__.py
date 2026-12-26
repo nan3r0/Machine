@@ -173,13 +173,18 @@ def _init_worker(scene: Scene) -> None:
 
 
 def _write_frame(i: int, folder: str) -> str:
-    """Draw frame `i` in a worker, write its opaque RGBA bytes to a file in `folder` and return its name."""
+    """Draw frame `i` in a worker, write its opaque RGBA bytes to a file in `folder` and return its name.
+    An error is cut short, with no cause attached: the result pipe carries it twice, as the error and in
+    its traceback."""
     if _scene is None:
         raise RuntimeError("worker started without a scene")
     script, wins, timings, sprites = _scene
-    frame = frame_at(script, wins, timings, sprites, i / c.FPS)
     name = f"{i}.rgba"
-    Path(folder, name).write_bytes(np.dstack([frame, np.full(frame.shape[:2], 255, np.uint8)]).tobytes())
+    try:
+        frame = frame_at(script, wins, timings, sprites, i / c.FPS)
+        Path(folder, name).write_bytes(np.dstack([frame, np.full(frame.shape[:2], 255, np.uint8)]).tobytes())
+    except Exception as exc:
+        raise ToonError(f"{type(exc).__name__}: {exc}"[:c.SHOTS_ERROR_CHARS]) from None
     return name
 
 
@@ -241,7 +246,8 @@ def render(script: Script, timings: Sequence[WordTiming], voice: Path, images: P
     out. Frame bytes never go through the pool's result pipe: killing a worker in the middle of a long
     message hangs the pool's shutdown on Linux. Any error of a frame, a dead worker or a pool that breaks
     before a submit is a ToonError naming the beat ("beat <i>", as critic_times counts) of the first frame
-    not delivered, and frames still missing at SHOTS_RENDER_TIMEOUT_S are a ComposeError."""
+    not delivered, and frames still missing at SHOTS_RENDER_TIMEOUT_S are a ComposeError. A worker's error
+    is cut to SHOTS_ERROR_CHARS before it is sent."""
     sprites = toon.load_sprites(script, images)
     wins = windows(script, timings, compose._wav_seconds(voice))
     under, over, captions = out_dir / "under.ass", out_dir / "over.ass", out_dir / "captions.ass"

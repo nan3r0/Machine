@@ -8,6 +8,7 @@ Contract: signatures and docstrings are the Architect's.
 
 import math
 from collections.abc import Sequence
+from dataclasses import replace
 
 import numpy as np
 
@@ -38,6 +39,7 @@ from pipeline.visuals.shots.types import Ctx, Layer, Picture
 
 Pt = tuple[float, float]
 FIELDS = ("hip", "lean", "tilt", "ff_x", "ff_lift", "bf_x", "bf_lift", "fh_x", "fh_y", "bh_x", "bh_y")
+_SIT_HEM = 30.0  # a sitting coat ends at the seat
 
 
 def _ease(kind: str, u: float) -> float:
@@ -128,8 +130,8 @@ def _mouth(t: float, words: Sequence[WordTiming]) -> tuple[int, float] | None:
     return None
 
 
-def _stamps(layer: Layer, pose: str, u: float, head: Pt, hand: Pt) -> None:
-    """The flat extras of a pose: run puffs, the react burst and sweat drops, the point sparkle."""
+def _stamps(layer: Layer, pose: str, u: float, head: Pt) -> None:
+    """The flat extras of a pose: run puffs, the react burst and sweat drops."""
     if pose == "run":
         for i in range(3):
             age = (u + i * 0.15) % 0.45
@@ -147,17 +149,13 @@ def _stamps(layer: Layer, pose: str, u: float, head: Pt, hand: Pt) -> None:
         for side in (-1, 1):
             if u > 0.25:
                 draw.disc(layer, (head[0] + side * 105, head[1] - 20 + 160 * (u - 0.25)), 9, col("scan"))
-    elif pose == "point" and u > 0.3:
-        s = 22 + 8 * math.sin(u * 14)
-        for a in (0, math.pi / 2):
-            d = (math.cos(a) * s, math.sin(a) * s)
-            draw.stroke(layer, [(hand[0] + 40 - d[0], hand[1] - 40 - d[1]),
-                                (hand[0] + 40 + d[0], hand[1] - 40 + d[1])], 8, col("hot"))
 
 
-def _figure(layer: Layer, shot: ActShot, t: float, words: Sequence[WordTiming]) -> None:
+def _figure(layer: Layer, shot: ActShot, t: float, ctx: Ctx) -> None:
     b = _blend(t)
-    ph = 2 * math.pi * _scroll(shot.pose, t) / c.ACT_STRIDE
+    judged = _scroll(shot.pose, c.CRITIC_FRAME_AT * ctx.length)
+    # phase pi / 2 has both feet down and widest apart
+    ph = math.pi / 2 + 2 * math.pi * (_scroll(shot.pose, t) - judged) / c.ACT_STRIDE
     vec = IDLE + (_pose(shot.pose, t, ph) - IDLE) * b
     o = OUTFITS[shot.outfit]
     hip, lean, tilt, ff_x, ff_lift, bf_x, bf_lift, fh_x, fh_y, bh_x, bh_y = (float(v) for v in vec)
@@ -168,6 +166,7 @@ def _figure(layer: Layer, shot: ActShot, t: float, words: Sequence[WordTiming]) 
         return centre[0] + rx, centre[1] + ry
 
     if shot.pose == "sit":
+        o = replace(o, hem=o.hem + (_SIT_HEM - o.hem) * b)
         draw_bench(layer, c.ACT_CENTRE_X, GROUND, b)
     shoes = []
     for side, fx, lift in ((-1, bf_x, bf_lift), (1, ff_x, ff_lift)):
@@ -205,17 +204,18 @@ def _figure(layer: Layer, shot: ActShot, t: float, words: Sequence[WordTiming]) 
         return pivot[0] + rx, pivot[1] + ry
 
     blink = (t + 0.8) % 3.1 < 0.12
-    draw_face(layer, head, FACES[shot.expression], blink, _mouth(t, words))
+    draw_face(layer, head, FACES[shot.expression], blink, _mouth(t, ctx.words))
     if o.hat:
         o.hat(layer, head)
-    _stamps(layer, shot.pose, t, head(0, -HEAD_R), arms[1][2])
+    _stamps(layer, shot.pose, t, head(0, -HEAD_R))
 
 
 def act(shot: ActShot, t: float, ctx: Ctx) -> Picture:
     """`back` is the stage (the lab is opaque over the whole frame, the street from its skyline down),
     scrolling at ACT_SPEED[pose] for walk, carry and run (still for the others); `front` is the figure
     standing on ACT_GROUND about ACT_CENTRE_X, easing into `pose` over ACT_BLEND_S, with `expression`
-    and `outfit`. Different outfits, poses or expressions give different pictures at the same time."""
+    and `outfit`. Different outfits, poses or expressions give different pictures at the same time.
+    The moving poses are at full stride at the critic frame."""
     front = new_layer()
-    _figure(front, shot, t, ctx.words)
+    _figure(front, shot, t, ctx)
     return Picture(front, stage(shot.stage, round(_scroll(shot.pose, t), 2)))
