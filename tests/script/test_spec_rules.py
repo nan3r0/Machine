@@ -2,7 +2,8 @@
 .harness/handoffs/p3g-writer-retry-plan.md, "T8 decision folded in", and p3g-gen-check.md,
 "What T8 needs"). The owner decided T8 go on 2026-12-12.
 
-Each rule applies to a script with a cast, on top of the p3g-validate rules; a problem names
+Each rule applies to a script with a cast and toon specs, on top of the p3g-validate rules (a cast
+with empty visual.data, as written from Phase 3h on, gets the kind rule only); a problem names
 "scene N" (or "cast" for a cast member). What a scene says is its narration, with the hook before it
 in scene 1 and the loop line after it in the last scene. A word is compared as validate's cue rule
 does: lower-cased, every character that is not a letter or digit dropped.
