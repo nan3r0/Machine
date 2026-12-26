@@ -246,6 +246,36 @@ def condition(text: object, needs: dict[str, str], inputs: dict[str, bool], abov
     return bool(answer)
 
 
+OUTPUT_REF = re.compile(r"\$\{\{\s*(needs|steps)\.([\w-]+)\.outputs\.([\w-]+)\s*\}\}")
+
+
+def uploads(workflow: dict[str, Any], job_id: str) -> list[dict[str, Any]]:
+    return [s for s in workflow["jobs"][job_id].get("steps", [])
+            if str(s.get("uses", "")).startswith("actions/upload-artifact@")]
+
+
+def downloaded(workflow: dict[str, Any], job_id: str, step: dict[str, Any]) -> tuple[str, str]:
+    """(job that uploads it, artifact name) for a download step of `job_id`, by `name` or by an
+    `artifact-ids` that is one `${{ needs.<job>.outputs.<output> }}` holding an upload step's artifact-id.
+    Raises ValueError for anything else: with an empty id the action downloads every artifact of the run."""
+    given = step.get("with") or {}
+    if ("name" in given) == ("artifact-ids" in given):
+        raise ValueError(f"{job_id}: a download needs a name or an artifact id, not both: {given}")
+    if "name" in given:
+        name = str(given["name"])
+        makers = [j for j in workflow["jobs"] for s in uploads(workflow, j) if s["with"]["name"] == name]
+        return (makers or [""])[0], name
+    ref = OUTPUT_REF.fullmatch(str(given["artifact-ids"]))
+    if not ref or ref.group(1) != "needs" or ref.group(2) not in needs_of(workflow["jobs"][job_id]):
+        raise ValueError(f"{job_id}: not an output of a needed job: {given['artifact-ids']!r}")
+    maker = ref.group(2)
+    output = OUTPUT_REF.fullmatch(str((workflow["jobs"][maker].get("outputs") or {}).get(ref.group(3))))
+    for upload in uploads(workflow, maker):
+        if output and output.groups() == ("steps", upload.get("id"), "artifact-id"):
+            return maker, str(upload["with"]["name"])
+    raise ValueError(f"{job_id}: {maker}.{ref.group(3)} is not the artifact-id of an upload in {maker}")
+
+
 def needs_of(job: dict[str, Any]) -> list[str]:
     value = job.get("needs", [])
     return [value] if isinstance(value, str) else list(value)

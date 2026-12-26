@@ -1,0 +1,19 @@
+id: p3h-workflow-a-tests
+title: Locked shell tests, artifact binding and the split of p3h-workflow-a (before wave 7)
+depends_on: [p3h-contracts]
+role: test_author
+notes: |
+  Done by the Architect before p3h-shots-job and p3h-workflow-a may start: the tests the security review of
+  PR #413 left owed, the rulings of p3h-render-rulings.md item 10, and the binding of artifacts to their
+  ids. Rulings and evidence in .harness/handoffs/p3h-workflow-a-tests.md. No pipeline code, no workflow.
+paths_allowed:
+  - tests/**
+  - pipeline/script/shots_job.py
+  - .harness/tasks/phase3h/**
+  - workflow.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3h-weekly-workflow-tests.md
+  - .harness/handoffs/p3h-contracts.md
+max_turns: 60

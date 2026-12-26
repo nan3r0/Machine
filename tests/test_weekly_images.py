@@ -92,7 +92,7 @@ def test_open_pr_runs_when_paint_fails_and_only_after_validation() -> None:
     got = rules.job_results(workflow(), {}, {"paint": "failure"})
     assert got["open-pr"] == "success" or "critic" in got
     downloads = [s for s in uses(workflow(), "open-pr", "actions/download-artifact")
-                 if (s.get("with") or {}).get("name") == "weekly-images"]
+                 if rules.downloaded(workflow(), "open-pr", s)[1] == "weekly-images"]
     assert len(downloads) == 1
     tolerant = downloads[0].get("continue-on-error") is True or "needs.paint.result" in plain(
         downloads[0].get("if", ""))

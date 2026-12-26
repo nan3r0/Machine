@@ -11,6 +11,7 @@ id-named `queue/approved/*.json` files into the workspace before pytest or any g
 
 """
 
+import json
 import os
 import re
 import shutil
@@ -113,7 +114,7 @@ def test_artifact_never_lands_on_the_checkout(job: str) -> None:
     for step in downloads:
         given = step.get("with") or {}
         path = RUNNER_TEMP.sub("RT", str(given.get("path", ""))).rstrip("/")
-        assert path == DOWNLOADS.get(str(given.get("name"))), f"{job}: {given!r}"
+        assert path == DOWNLOADS.get(rules.downloaded(workflow(), job, step)[1]), f"{job}: {given!r}"
 
 
 def test_validate_job_is_explicitly_read_only_and_uncached() -> None:
@@ -202,7 +203,25 @@ FAKE_SUDO = "#!/bin/sh\nexit 0\n"
 
 
 RESULT = re.compile(r"\$\{\{\s*needs\.([a-z-]+)\.result\s*\}\}")
+OUTPUT = re.compile(r"\$\{\{\s*needs\.([a-z-]+)\.outputs\.[\w-]+\s*\}\}")
 INPUT = re.compile(r"\$\{\{\s*inputs\.([A-Za-z0-9_-]+)\s*\}\}")
+
+
+def stand_in_final(tmp_path: Path, repo: Path) -> None:
+    """open-pr commits only what the final critic passed (p3h-workflow-a). A test of its other steps gives it
+    one that passed every script of the batch unchanged. tests/test_weekly_shots.py tests the real one."""
+    source, final = artifact_of(tmp_path) / "queue" / "approved", tmp_path / "runner" / "final"
+    if final.exists() or not source.is_dir():
+        return
+    write(final / "out" / "shots" / "report.md", "- every script passed\n")
+    for path in source.glob("*.json"):
+        old = repo / "queue" / "approved" / path.name
+        if path.is_file() and not (old.is_file() and old.read_bytes() == path.read_bytes()):
+            try:
+                text = json.dumps({**json.loads(path.read_text(encoding="utf-8")), "shots": {}})
+            except ValueError:
+                text = "not json, so the copy step refuses it first"
+            write(final / "queue" / "approved" / path.name, text)
 
 
 def run_job(tmp_path: Path, repo: Path, job: str = "open-pr", inputs: dict[str, str] | None = None,
@@ -211,9 +230,12 @@ def run_job(tmp_path: Path, repo: Path, job: str = "open-pr", inputs: dict[str, 
     python first on PATH, RUNNER_TEMP set and `${{ runner.temp }}` in step env resolved to it;
     `${{ inputs.<name> }}` resolves from `inputs` when given (a dispatch with those inputs); any
     other expression becomes a dummy. The other jobs end as rules.job_results says, with `forced` results
-    if given, and `${{ needs.<job>.result }}` in step env resolves to that. Nothing runs when the job's
+    if given, and `${{ needs.<job>.result }}` in step env resolves to that; an output of a job that succeeded
+    is "1", which passes for an artifact id. Nothing runs when the job's
     `if:` does not hold, nor a step when its own does not. Returns the first non-zero exit code, else 0."""
     given = inputs or {}
+    if job == "open-pr" and "critic-final" in workflow()["jobs"]:
+        stand_in_final(tmp_path, repo)
     bin_dir = tmp_path / "bin"
     for name, text in (("gh", FAKE_GH), ("python", FAKE_PYTHON), ("sudo", FAKE_SUDO)):
         write(bin_dir / name, text)
@@ -233,10 +255,12 @@ def run_job(tmp_path: Path, repo: Path, job: str = "open-pr", inputs: dict[str, 
             continue
         script = tmp_path / f"{job}-step{number}.sh"
         script.write_text(str(step["run"]), encoding="utf-8")
+        outputs = {k: OUTPUT.sub(lambda m: "1" if states.get(m.group(1)) == "success" else "", str(v))
+                   for k, v in (step.get("env") or {}).items()}
         step_env = {k: INPUT.sub(lambda m: given.get(m.group(1), m.group(0)),
                                  RUNNER_TEMP.sub(lambda _: runner,
                                                  RESULT.sub(lambda m: states.get(m.group(1), ""), str(v))))
-                    for k, v in (step.get("env") or {}).items()}
+                    for k, v in outputs.items()}
         env = {**base_env, **{k: "dummy" if "${{" in v else v for k, v in step_env.items()}}
         result = subprocess.run([BASH, "-e", script.as_posix()], cwd=repo, env=env, capture_output=True,
                                 text=True, timeout=120)
