@@ -103,7 +103,7 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R20.1, R20.2 | `tests/visuals/test_router.py::test_acceptance` (spans with no host, shots, overlays only on paintings), `tests/render/test_compose_layers.py::test_acceptance`, `tests/visuals/test_ass_kit.py::test_acceptance` |
 | R20.3 | `tests/render/test_compose_stills.py::test_acceptance`, `tests/render/test_compose_motion.py::test_acceptance` (both heavy), `tests/visuals/test_overlays.py::test_acceptance`, `tests/test_render_constants_paint.py::test_acceptance` |
 | R20.4 | `tests/visuals/test_sets.py::test_acceptance`, `tests/visuals/test_sets_art.py::test_acceptance` |
-| R20.6 | `tests/visuals/test_paint.py::test_acceptance`, `tests/test_weekly_images.py::test_acceptance` (plus its shell tests, CI) |
+| R20.6 | `tests/visuals/test_paint.py::test_acceptance`, `tests/test_weekly_images.py::test_acceptance` (plus its shell tests, CI); repaint mode: `tests/visuals/test_repaint.py`, `tests/test_weekly_repaint.py`, `tests/test_weekly_modes.py` |
 | R20.5 | `tests/test_render_one_visuals.py::test_acceptance` (heavy; renders sample-65s and paint-demo, writes golden frames, the strip across the first picture change and consecutive frames) |
 | R21.1 | none since p3g-contracts-spec: the painted writer tests went with the writer's painted fields; the toon writer is `tests/script/test_generate_toon.py::test_acceptance` |
 | R21.2, R21.3 | tests/script/test_batch_visuals.py::test_acceptance (rewritten by p3c-contracts-script), `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body` |
@@ -483,3 +483,6 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3h-critic | done (PR #404) | wave 4; critic and the image-capable Gemini call |
 | p3h-shots-a | done (PR #410, constants #403) | wave 4; `posed.py`: hero, many, versus, cause, detail |
 | p3h-act | done (PR #407) | wave 5; the stickman act shot |
+| p3h-shots-b | done (PR #415, rulings #408, #409, #412) | wave 5; `moving.py`: locate, timeline, xray, crack, travel |
+| p3h-render | done (PR #417, rulings #414) | wave 6; `shots/__init__.py`, critic frames, routing. Owed: a render.yml run on painted sprites, its visual QA and frame time |
+| p3h-repaint | done (PR #418, tests #413) | wave 6; `repaint` dispatch of weekly-scripts. Next: the owner dispatches it once |
