@@ -579,6 +579,8 @@ def frame(t):
             continue
         pts = points + move(t) if move else points
         paint(layer, kind, pts, rgb, width, (t - t0) / dur if dur else 1, at, zoom)
+    fade = np.clip((np.arange(H) - 1340) / 80, 0, 1)[:, None, None]  # drawings never reach the caption
+    layer[..., :3] += (np.array(PAPER) - layer[..., :3]) * fade
     return np.clip(layer[..., :3] + 0.5, 0, 255).astype(np.uint8)
 
 
