@@ -35,6 +35,7 @@ from pipeline.constants import (
     OVERLAY_UNIT_MAX_CHARS,
     PAINTED_TEMPLATES,
     SCENES_MAX,
+    SHOT_MANY_MAX,
     SHOT_TEXT_MAX_CHARS,
     SHOT_YEAR_RANGE,
     SPEECH_QUESTION_PAUSE_S,
@@ -60,6 +61,7 @@ from pipeline.constants import (
     VISUAL_LABEL_MAX_CHARS,
     VISUAL_VALUE_MAX_CHARS,
 )
+from pipeline.factcheck.normalise import numbers
 from pipeline.schema import Script, ToonScene
 
 _WORLD = Path(__file__).resolve().parents[2] / "assets" / "geo" / "world.json"
@@ -94,6 +96,10 @@ _ONES = ("zero one two three four five six seven eight nine ten eleven twelve th
          "fifteen sixteen seventeen eighteen nineteen").split()
 _TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
 _SCALES = ((10**12, "trillion"), (10**9, "billion"), (10**6, "million"), (1000, "thousand"))
+_SCALE_WORDS = frozenset(("hundred", *(name for _, name in _SCALES)))
+_NUMBER_WORDS = frozenset((*_ONES, *_TENS[2:], *_SCALE_WORDS, "oh"))
+# A hook part ending like this is not a finished sentence.
+_ELLIPSIS_END = re.compile(r"(\.\.|…)[\"')\]”’]*$")
 
 
 def _cardinal(n: int) -> str:
@@ -223,40 +229,67 @@ class Beat(NamedTuple):
     hi: int
 
 
-def beats(script: Script) -> list[Beat]:
-    """The director beats (Phase 3h, task p3h-director): the sentences of the hook and the scenes, in
-    order, from `sentence_pauses` (so the voice's pauses and the beats agree; a sentence after an
-    ellipsis starts a sentence there too), each joined to the next while its words x TOON_DRY_WORD_S
-    is under BEAT_MIN_S; a short tail joins the beat before it (unless it is the only beat). The loop
-    line is never in a beat. Texts are the sentences joined by one space; ranges are contiguous from 0
-    and end where the loop line's words start."""
-    words = script.narration_words()
-    spoken = " ".join(words[: len(words) - len(script.loop_line.split())])
-    spans: list[list[int]] = []
-    lo = 0
+def _hook_lengths(hook: str) -> list[int]:
+    """Words of each hook beat: one per sentence; a part ending in an ellipsis joins the next."""
+    lengths: list[int] = []
     pending = 0
-    for sentence, _ in sentence_pauses(spoken, 0.0, 0.0):
+    for sentence, _ in sentence_pauses(hook, 0.0, 0.0):
+        pending += len(sentence.split())
+        if not _ELLIPSIS_END.search(sentence):
+            lengths.append(pending)
+            pending = 0
+    return [*lengths, pending] if pending else lengths
+
+
+def _scene_lengths(text: str) -> list[int]:
+    """Words of each scene beat: sentences joined up to BEAT_MIN_S, a short tail to the one before."""
+    lengths: list[int] = []
+    pending = 0
+    for sentence, _ in sentence_pauses(text, 0.0, 0.0):
         pending += len(sentence.split())
         if pending * TOON_DRY_WORD_S >= BEAT_MIN_S:
-            spans.append([lo, lo + pending])
-            lo += pending
+            lengths.append(pending)
             pending = 0
-    if pending and spans:
-        spans[-1][1] += pending
+    if pending and lengths:
+        lengths[-1] += pending
     elif pending:
-        spans.append([lo, lo + pending])
-    return [Beat(" ".join(words[a:b]), a, b) for a, b in spans]
+        lengths.append(pending)
+    return lengths
+
+
+def beats(script: Script) -> list[Beat]:
+    """The director beats (Phase 3h, task p3h-director), from `sentence_pauses` (so the voice's pauses
+    and the beats agree). Every sentence of the hook is its own beat, however short, and never joins a
+    scene; a hook part ending in an ellipsis is not a finished sentence and joins the next hook part.
+    Scene sentences (a sentence after an ellipsis starts one there) are each joined to the next while
+    their words x TOON_DRY_WORD_S is under BEAT_MIN_S; a short tail joins the scene beat before it,
+    never the hook. The loop line is never in a beat. Texts are the sentences joined by one space;
+    ranges are contiguous from 0 and end where the loop line's words start."""
+    words = script.narration_words()
+    start = len(script.hook.split())
+    stop = len(words) - len(script.loop_line.split())
+    found: list[Beat] = []
+    lo = 0
+    for length in _hook_lengths(script.hook) + _scene_lengths(" ".join(words[start:stop])):
+        found.append(Beat(" ".join(words[lo : lo + length]), lo, lo + length))
+        lo += length
+    return found
 
 
 def shot_problems(script: Script) -> list[str]:
     """Problems of a script's `shots` that the schema cannot see ([] when shots is None): the plan's
     beat count is not len(beats(script)); a locate place is not a name in assets/geo/world.json or
     over TOON_PLACE_MAX_CHARS; a number, start or end is over SHOT_TEXT_MAX_CHARS, fails the text rules
-    (control or invisible characters, ASS braces or backslashes), or does not appear in its beat (both
-    sides through spell_numbers, lowercased, compared as whole words); an xray, versus or cause shot
-    names the same cast id twice; a crack's inner is its subject. Each problem names the beat as
-    "beat <i>". `problems(script)` includes these for a script with shots, and for such a script
-    skips the ToonScene rules: its scenes' visual.data is ignored (Phase 3h plan, data model)."""
+    (control or invisible characters, ASS braces or backslashes), or is not the whole number or date in
+    its beat (both sides through spell_numbers, lowercased; no number word joined before or after it,
+    and "and" or punctuation ends a number); a many count is over SHOT_MANY_MAX, its `number` is not
+    exactly the count, or `number` is empty while the beat states figures from 2 to SHOT_MANY_MAX and
+    the count is none of them; a timeline is refused by `timeline_years`, its year without BC or AD is
+    not in the beat, the beat follows it with "years" (a duration), or with "BC" when it is not BC, or
+    it is BC in a beat that never says BC; an xray, versus or cause shot names the same cast id twice;
+    a crack's inner is its subject. Each problem names the beat as "beat <i>". `problems(script)`
+    includes these for a script with shots, and for such a script skips the ToonScene rules: its
+    scenes' visual.data is ignored (Phase 3h plan, data model)."""
     if script.shots is None:
         return []
     found: list[str] = []
@@ -272,32 +305,126 @@ _SHOT_PAIRS = (("xray", "shell", "inner"), ("versus", "left", "right"), ("cause"
                ("crack", "subject", "inner"))
 
 
-def _phrase_in(phrase: str, text: str) -> bool:
-    want = re.findall(r"\w+", spell_numbers(phrase).lower())
-    have = re.findall(r"\w+", spell_numbers(text).lower())
-    return any(have[i : i + len(want)] == want for i in range(len(have) - len(want) + 1))
+class _Word(NamedTuple):
+    text: str
+    joined: bool  # to the word before, by one space or hyphen
 
 
-def _shot_text_problem(field: str, value: str, beat_text: str) -> str | None:
+def _beat_words(text: str) -> list[_Word]:
+    spoken = spell_numbers(text).lower().replace("b.c.e.", "bce").replace("b.c.", "bc")
+    words: list[_Word] = []
+    end = 0
+    for match in re.finditer(r"\w+", spoken):
+        word = "oh" if match.group() == "o" else match.group()
+        words.append(_Word(word, spoken[end : match.start()] in (" ", "-")))
+        end = match.end()
+    return words
+
+
+def _is_number(words: list[_Word], i: int) -> bool:
+    if words[i].text != "point":
+        return words[i].text in _NUMBER_WORDS
+    return 0 < i < len(words) - 1 and {words[i - 1].text, words[i + 1].text} <= _NUMBER_WORDS
+
+
+def _without_and(words: list[_Word]) -> list[_Word]:
+    """`words` without the "and" of "two hundred and five", which `spell_numbers` never writes."""
+    kept: list[_Word] = []
+    for i, word in enumerate(words):
+        inside = (word.text == "and" and word.joined and kept and kept[-1].text in _SCALE_WORDS
+                  and i + 1 < len(words) and words[i + 1].joined and _is_number(words, i + 1))
+        if not inside:
+            kept.append(word)
+    return kept
+
+
+def _whole_matches(want: tuple[str, ...], beat_text: str) -> Iterator[str]:
+    """Each place `want` stands in the beat as a whole number, given as the word joined after it ("" if
+    none). The beat is read as written and with the "and" inside a number left out."""
+    if not want:
+        return
+    words = _beat_words(beat_text)
+    for reading in (words, _without_and(words)):
+        for i in range(len(reading) - len(want) + 1):
+            j = i + len(want)
+            if tuple(w.text for w in reading[i:j]) != want:
+                continue
+            after = j < len(reading) and reading[j].joined
+            if want[0] in _NUMBER_WORDS and reading[i].joined and _is_number(reading, i - 1):
+                continue
+            if want[-1] in _NUMBER_WORDS and after and _is_number(reading, j):
+                continue
+            yield reading[j].text if after else ""
+
+
+def _clean_problem(field: str, value: str) -> str | None:
     if len(value) > SHOT_TEXT_MAX_CHARS:
         return f"{field}: {len(value)} characters, at most {SHOT_TEXT_MAX_CHARS}"
     if message := _text_problem(field, value):
         return message
     if any(char in value for char in "{}\\"):
         return f"{field}: contains a brace or backslash"
-    if not _phrase_in(value, beat_text):
-        return f"{field}: {value!r} is not in the beat"
     return None
+
+
+def _many_problem(shot: Any, beat_text: str) -> str | None:
+    if shot.count > SHOT_MANY_MAX:
+        return f"count: {shot.count}, at most {SHOT_MANY_MAX}"
+    if not shot.number:
+        figures = [n for n in numbers(beat_text) if n.isdigit() and 2 <= int(n) <= SHOT_MANY_MAX]
+        if figures and str(shot.count) not in figures:
+            return f"count: {shot.count}, but the beat says {', '.join(figures)}"
+        return None
+    if message := _clean_problem("number", shot.number):
+        return message
+    words = _number_words(shot.number)
+    if next(_whole_matches(words, beat_text), None) is None:
+        return f"number: {shot.number!r} is not the whole number in the beat"
+    if words != _number_words(str(shot.count)):
+        return f"number: {shot.number!r} is not the count {shot.count}"
+    return None
+
+
+def _year_problem(field: str, value: str, year: Year, beat_text: str) -> str | None:
+    words = _number_words(value)
+    if words and words[-1] in _ERAS:
+        words = words[:-1]
+    elif words and words[0] in _ERAS:
+        words = words[1:]
+    after = list(_whole_matches(words, beat_text))
+    if not after:
+        return f"{field}: {value!r} is not the whole date in the beat"
+    dated = [word for word in after if word not in ("year", "years")]
+    if not dated:
+        return f"{field}: {value!r} is a duration in the beat, not a year"
+    if year.value >= 0 and all(_ERAS.get(word) == "BC" for word in dated):
+        return f"{field}: {value!r} is BC in the beat"
+    if year.value < 0 and not any(_ERAS.get(w.text) == "BC" for w in _beat_words(beat_text)):
+        return f"{field}: {value!r} is BC, but the beat never says BC"
+    return None
+
+
+def _timeline_problem(shot: Any, beat_text: str) -> str | None:
+    given = [(f, v) for f, v in (("start", shot.start), ("end", shot.end)) if v]
+    # Clean, short text only reaches timeline_years, which quotes it in its errors.
+    for field, value in given:
+        if message := _clean_problem(field, value):
+            return message
+    try:
+        years = timeline_years(shot.start, shot.end)
+    except ValueError as error:
+        return str(error)
+    found = (_year_problem(f, v, year, beat_text) for (f, v), year in zip(given, years, strict=True))
+    return next((message for message in found if message), None)
 
 
 def _shot_problems(shot: Any, beat_text: str) -> Iterator[str]:
     if shot.kind == "locate":
         if len(shot.place) > TOON_PLACE_MAX_CHARS or shot.place.lower() not in _place_names():
             yield f"place: {shot.place[:TOON_PLACE_MAX_CHARS]!r} is not a known place"
-    for field in ("start", "end", "number"):
-        value = getattr(shot, field, "")
-        if value and (message := _shot_text_problem(field, value, beat_text)):
-            yield message
+    check = {"many": _many_problem, "timeline": _timeline_problem}.get(shot.kind)
+    if check and (message := check(shot, beat_text)):
+        yield message
     for kind, first, second in _SHOT_PAIRS:
         if shot.kind == kind and getattr(shot, first) == getattr(shot, second):
             yield f"{kind} names {getattr(shot, first)!r} twice"
