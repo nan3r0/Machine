@@ -27,45 +27,19 @@ jobs:
           cache: pip
           cache-dependency-path: requirements*.txt
 
-      - name: Install system packages
+      - name: Install FFmpeg and numpy
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q --no-install-recommends ffmpeg espeak-ng
+          sudo apt-get install -y -q --no-install-recommends ffmpeg
+          python -m pip install -q numpy pydantic
 
-      - name: Install torch from the PyTorch CPU index only
-        run: |
-          python -m pip install -q --no-deps --require-hashes --index-url https://download.pytorch.org/whl/cpu -r requirements-render-torch.txt
-          python -m pip install -q --require-hashes -r requirements-render.txt
+      - name: Render the spike sample
+        run: python spike/toon/b9/sample.py
 
-      - name: Cache model weights
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: .cache/models
-          key: models-${{ hashFiles('requirements-heavy.txt', 'pipeline/constants.py') }}
-
-      - name: Render
-        env:
-          SCRIPT_PATH: ${{ inputs.script }}
-        run: python -m pipeline.render_one "$SCRIPT_PATH" out/render --cache-dir .cache/models
-
-      - name: Extract golden frames
-        if: ${{ !cancelled() && hashFiles('out/render/final.mp4') != '' }}
-        run: python -c "from pathlib import Path; from tests import media; media.extract_golden_frames(Path('out/render/final.mp4'))"
-
-      - name: Upload render output
-        if: ${{ !cancelled() && hashFiles('out/render/final.mp4') != '' }}
+      - name: Upload sample
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: render
-          path: out/render/
+          name: b9
+          path: out/b9/sample.mp4
           if-no-files-found: error
-          retention-days: 3
-
-      - name: Upload frames for visual QA
-        if: ${{ !cancelled() && hashFiles('out/frames/*.png') != '' }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: frames
-          path: out/frames/
-          if-no-files-found: error
-          retention-days: 3
+          retention-days: 7
