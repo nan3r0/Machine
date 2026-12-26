@@ -377,8 +377,9 @@ Planned 2026-12-26 by the Architect (p3i-plan), task YAMLs in `.harness/tasks/ph
 | 6 | p3i-layout, p3i-checks | R25.4, R25.7 |
 | 7 | p3i-render; no video can be rendered from p3i-retire-flat until here | R25.4 |
 | gate G2 | Owner watches antikythera-mechanism | R25.4 |
-| 8 | p3i-director, p3i-workflow-tests | R25.5 |
-| 9 | p3i-workflow, then p3i-cso | R25.5 |
+| 8 | p3i-director | R25.5 |
+| 9 | p3i-workflow-tests | |
+| 10, 11 | p3i-workflow, then p3i-cso | R25.5 |
 | gate G3 | clever-hans with no hand edits | R25.6 |
 
 ## Phase 3c module order

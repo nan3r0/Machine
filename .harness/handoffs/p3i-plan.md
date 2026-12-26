@@ -39,10 +39,10 @@ published yet, so it is accepted that no video can be rendered until p3i-render.
 |---|---|
 | `shots/`: act, act_figure, act_stage, look, moving, posed, `__main__`, the drawers and windows of `__init__` | p3i-retire-flat |
 | `toon/`: layout, scene, effects, layer, checks, `render`, `windows`; `preflight.dry_flags` | p3i-retire-flat |
-| `spike/shots`, `spike/act`, `spike/director`, `spike_director.yml` and its entry in `tests/workflow_rules.py` | p3i-retire-flat |
+| `spike/shots`, `spike/act`, `spike/director`, `spike_director.yml` | p3i-retire-flat |
 | `router`, `sets`, `overlays`, `diagram`, `ass_kit.shape_event`; `compose.compose` and its painted graph; `build_ass` if unused | p3i-retire-painted |
 | `respec.py`, `write_spec` with its cleaning and `_keep_cues`, `_check_spec`, `_check_overlay`, `_spec_line`; the ToonScene and painting rules in validate | p3i-retire-painted |
-| Locked leftovers: `art.py`, `ToonScene` and its parts, `TOON_*`, `LOOK_*`, `ACT_*`, `SHOT_*` and painting constants nothing uses | p3i-scene-contracts |
+| Locked leftovers: the `spike_director.yml` entry in `tests/workflow_rules.py`, `art.py`, `ToonScene` and its parts, `TOON_*`, `LOOK_*`, `ACT_*`, `SHOT_*` and painting constants nothing uses | p3i-scene-contracts |
 | `Shot`, `ShotPlan`, `Script.shots`, shot validation, the old director prompt | p3i-director, p3i-workflow-tests |
 
 | Stays | Why |
@@ -64,7 +64,7 @@ published yet, so it is accepted that no video can be rendered until p3i-render.
 
 **Locked tests p3i-weekly-text needs cleared.** The permission check refused these edits in the planning session
 (it reads removing or skipping locked tests as undermining oversight), so none was made. They need the owner's
-yes. Tried on Linux with a throwaway version of the workflow: the new test passes (35), and of the existing
+yes. Tried on Linux with a throwaway version of the workflow: the new test passes (37), and of the existing
 weekly tests exactly these fail, because they demand what the owner scrapped.
 
 | File | Edit |
@@ -72,7 +72,7 @@ weekly tests exactly these fail, because they demand what the owner scrapped.
 | `tests/test_weekly_shots.py` | 114 of 131 fail: they run the five shot jobs. Skip the module when `direct` is not a job, with p3i-workflow as the reason. p3i-workflow-tests rewrites it. The three rules that outlive the jobs (replaced images, id checks, hostile file names) are in the new test |
 | `tests/test_weekly_respec.py` | 5 of 22 fail: they run the respec mode. Delete the tests. Move the helpers that three other files import (`SAMPLE`, `PAINTED`, `TOON`, `DEMOS`, `text`, `approved`, `sprites`, `checkout`, `needs_jq`) to `tests/weekly_kit.py` |
 | `tests/test_weekly_images.py` | Delete `test_paint_job_paints_only_the_new_scripts`: paint no longer runs for new scripts |
-| `tests/test_weekly_modes.py` | In `mode_problems` a schedule must no longer run paint and key-check (`writing` becomes generate and validate). In the same edit make two rules stricter: `binding_problems` and `unready_downloads` run only while a `critic` job exists, so removing that job would switch them off in silence. Run them always |
+| `tests/test_weekly_modes.py` | In `mode_problems` a schedule must no longer run paint and key-check (`writing` becomes generate and validate). In the same edit make two rules stricter: `binding_problems` and `unready_downloads` run only while a `critic` job exists, so removing that job would switch them off in silence. Run them always. The new test already asks both of the new workflow |
 
 Rows R20.6 and R23.5 of the criterion map in workflow.md change with them.
 
@@ -175,8 +175,9 @@ At most 2 in parallel; no two parallel tasks share a path.
 | 6 | p3i-layout, p3i-checks |
 | 7 | p3i-render: videos can be rendered again |
 | gate G2 | Owner watches antikythera-mechanism, built by code from a fixture plan that names things and gives no positions. The look is confirmed before any director or workflow work |
-| 8 | p3i-director, p3i-workflow-tests (Architect) |
-| 9 | p3i-workflow, then p3i-cso (owner signs off) |
+| 8 | p3i-director |
+| 9 | p3i-workflow-tests (Architect), after the director since it deletes the `Shot` schema |
+| 10, 11 | p3i-workflow, then p3i-cso (owner signs off) |
 | gate G3 | Second script, planned by the director, no hand edits: clever-hans. No sea, so none of the reference's scenery helps; it needs people, a horse, a room and a street. All six of its images pass the key check |
 
 p3i-ink and p3i-trace may start before wave 0 is done: they share no path with it.
@@ -237,7 +238,7 @@ retirement tasks: the module lists in spec.md and architecture.md, and `docs/run
 - Full local suite 3468 passed, 533 skipped (heavy and unbuilt), started before the channel name edits; the
   tests those edits can reach ran again afterwards: 309 passed, 59 skipped. Harness tests 90 passed. ruff,
   `mypy --strict pipeline/` and the docs check are clean.
-- New order: `tests/test_weekly_text_only.py` on Linux (WSL, bash, git, jq): 35 pass on a throwaway version of the
+- New order: `tests/test_weekly_text_only.py` on Linux (WSL, bash, git, jq): 37 pass on a throwaway version of the
   new workflow, 7 fail on today's. The existing weekly, workflow and batch split tests on that version: only the
   ones listed under "Locked tests" fail. On today's workflow nothing changes, since the new file is skipped.
 - FFmpeg and heavy tests were not run; CI has not run.

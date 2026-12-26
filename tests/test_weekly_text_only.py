@@ -20,6 +20,7 @@ import pytest
 
 from tests import workflow_rules as rules
 from tests.test_weekly_hardening import bash_and_git, pushed, run_job
+from tests.test_weekly_modes import binding_problems, unready_downloads
 from tests.test_weekly_respec import PAINTED, SAMPLE, TOON, approved, checkout, needs_jq, text
 from tests.test_weekly_shots import (
     HOSTILE_IDS,
@@ -57,6 +58,17 @@ def test_a_weekly_run_only_writes_checks_and_opens_the_pr(inputs: dict[str, bool
 @pytest.mark.parametrize("job", ["generate", "validate"])
 def test_an_unchecked_script_opens_no_pr(job: str, state: str) -> None:
     assert "open-pr" not in running({}, {job: state})
+
+
+@pytest.mark.parametrize("inputs", [{}, REPAINT], ids=["schedule", "repaint"])
+def test_every_download_is_bound_to_a_job_that_succeeded(inputs: dict[str, bool]) -> None:
+    """The rules for downloads by artifact id outlive the shot jobs they were written for."""
+    wf = workflow()
+    assert binding_problems(wf) == []
+    for output in ("true", ""):
+        for forced in ({}, *({job: state} for job in wf["jobs"] for state in ("failure", "cancelled"))):
+            results = rules.job_results(wf, inputs, forced, output)
+            assert unready_downloads(wf, inputs, results, output) == [], forced
 
 
 def test_repaint_still_runs_its_jobs() -> None:

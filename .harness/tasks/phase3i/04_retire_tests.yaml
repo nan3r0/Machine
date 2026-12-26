@@ -11,6 +11,9 @@ notes: |
     every script. It raises until p3i-render builds it, so voice, align and QA wiring keep their tests.
   - Trim shared helpers, do not delete them: tests/visuals/shots/kit.py (director, beats, schema, shots job and
     repaint tests use it) and tests/visuals/toon/toon_kit.py (sprite, caption and writer tests use it).
+  - Every edit must hold for the code before and after the task that deletes it, since this merges first. A test
+    that only passes afterwards (render_one calling board.render, a module that is gone) goes in a new file
+    listed under `tests:` of p3i-retire-flat or p3i-retire-painted.
   - Every approved script still parses. Coverage has no minimum, but list what falls out of it.
   - Update the criterion map in workflow.md, or the docs check fails.
 paths_allowed:
