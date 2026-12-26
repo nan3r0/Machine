@@ -11,6 +11,8 @@ notes: |
   - One script's DirectorError, CriticError, GeminiError or missing frames costs that script only. A
     GeminiQuotaError stops the calls; scripts already directed or judged stay, the rest are left out.
     Catch GeminiQuotaError before GeminiError, its base class.
+  - Frames are untrusted files: no links, size before reading, any OSError is a missing frame.
+  - Nothing printed or reported holds "##[", which the runner reads as a command anywhere in a line.
   - The state is saved also when every script is left out. main never prints model text; the workflow prints
     the report, which is inert.
   Gate 2 and security review (Gemini caller). If a locked test cannot be passed as written,

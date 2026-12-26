@@ -11,10 +11,13 @@ Contract, besides those files:
   into an empty folder, on the sprites of this run (weekly-images; in shots mode main's).
 - A script that is left out is in no later artifact, and its sprites are not committed; the others go on.
 - With no script left some job fails, its log has the report, and no PR opens.
-- open-pr commits a script from weekly-final when it equals its validated copy in everything but `shots`. The
-  validated copy is what the shared copy step brought in, in shots mode main's script. In shots mode it
-  commits scripts only and reads no artifact but weekly-final. A weekly-final without scripts or without a
-  regular report file fails the job.
+- open-pr commits a script from weekly-final when it equals its validated copy in everything but `shots`, an
+  object. The validated copy is what the shared copy step brought in, in shots mode main's script. In shots
+  mode it commits scripts only and reads no artifact but weekly-final. A weekly-final without scripts or
+  without a regular report file fails the job.
+- Every job checks the artifact ids it uses, in a run step before its first download: an id whose producer
+  succeeded must be digits only, the whole value (`[[ $id =~ ^[0-9]+$ ]]`; grep looks at one line at a time).
+- A file name from an artifact is printed with `printf '%q'`, never as it is.
 - The PR body ends with "## Shots" and the report; its other sections stay.
 Shell tests need bash, git and jq (Linux CI).
 """
@@ -251,6 +254,9 @@ FINAL_EDITS: dict[str, Callable[[Path], object]] = {
     "linked script": linked(approved(KEPT)),
     "linked report": lambda f: linked(report_of(f))(f),
     "no report": lambda f: (f / report_of(f)).unlink(),
+    "no shots": lambda f: write(f / approved(KEPT), a_script(KEPT)),
+    "shots null": lambda f: write(f / approved(KEPT), a_script(KEPT, shots=None)),
+    "shots as text": lambda f: write(f / approved(KEPT), a_script(KEPT, shots="text")),
     "no scripts": lambda f: [path.unlink() for path in (f / "queue" / "approved").iterdir()],
 }
 
@@ -329,6 +335,108 @@ def test_shots_mode_reads_no_artifact_of_a_job_that_did_not_run(tmp_path: Path) 
     chain.run()
     assert set(committed(chain)) == {approved(KEPT), approved(REDONE)}
     assert "marker" not in chain.body() and "batch body" not in chain.body()
+
+
+HOSTILE_IDS = ["", "1,2", "1\n2"]
+
+
+def set_id(job: str, artifact: str, value: str | None = None) -> Callable[[Chain], None]:
+    """`job` ends green but puts out `value`, or the id of `artifact`, in place of its artifact id."""
+    def hook(chain: Chain) -> None:
+        ids = {str(number) for number in chain.latest.values()}
+        [name] = [n for n, v in chain.outputs[job].items() if v in ids]
+        chain.outputs[job][name] = str(chain.latest[artifact]) if value is None else value
+    return hook
+
+
+@bash_and_git
+@needs_jq
+@pytest.mark.parametrize("value", HOSTILE_IDS, ids=["empty", "two", "two lines"])
+@pytest.mark.parametrize("job", ["key-check", "frames", "frames-final"])
+def test_a_job_that_puts_out_no_single_id_stops_the_run(tmp_path: Path, job: str, value: str) -> None:
+    chain = a_chain(tmp_path, after={job: set_id(job, "", value)}).run()
+    assert chain.results[job] == "success" and no_pr(chain)
+
+
+@bash_and_git
+@needs_jq
+@pytest.mark.parametrize(("job", "artifact", "kept"), [
+    ("key-check", "weekly-scripts", [KEPT, REDONE]), ("key-check", "weekly-images", [KEPT, REDONE]),
+    ("frames", "weekly-directed", []), ("frames-final", "weekly-judged", [KEPT])])
+def test_the_id_of_another_artifact_gains_nothing(tmp_path: Path, job: str, artifact: str,
+                                                  kept: list[str]) -> None:
+    """It fetches bytes the hostile job could as well have uploaded itself, into the same folder. Without
+    frames a script is left out. (frames-final naming weekly-frames gets the redone script judged on old
+    pictures; forged ones would do the same, and only its pictures' verdict is at stake.)"""
+    chain = a_chain(tmp_path, after={job: set_id(job, artifact)}).run()
+    if not kept:
+        assert no_pr(chain)
+        return
+    files = committed(chain)
+    assert set(files) == {*map(approved, kept), *sprites(kept)}
+    assert json.loads(files[approved(KEPT)]) == json.loads(a_script(KEPT, shots={"version": 1}))
+    assert ("key flag marker" in chain.body()) == (job != "key-check")
+
+
+def ids_pass(tmp_path: Path, job: str, mode: dict[str, bool], results: dict[str, str],
+             ids: dict[tuple[str, str], str]) -> bool:
+    """Runs the steps of `job` before its first download."""
+    chain = Chain(tmp_path, {}, {}, mode, results=results)
+    for (producer, name), value in ids.items():
+        chain.outputs.setdefault(producer, {})[name] = value
+    (tmp_path / job / "repo").mkdir(parents=True, exist_ok=True)
+    steps = job_steps(workflow(), job)
+    first = next(i for i, s in enumerate(steps) if "download-artifact@" in str(s.get("uses")))
+    runs = [(i, s) for i, s in enumerate(steps[:first]) if "run" in s]
+    return all(chain._shell(job, i, s["run"], {k: chain._value(v, job, {}) for k, v in
+                                              (s.get("env") or {}).items()})[0] for i, s in runs)
+
+
+@bash_and_git
+@pytest.mark.parametrize(("mode", "forced"), [
+    ("normal", {}), ("shots", {}), ("repaint", {}), ("normal", {"frames-final": "failure"}),
+    ("repaint", {"key-check": "cancelled"})], ids=str)
+def test_every_job_checks_its_ids_before_the_first_download(tmp_path: Path, mode: str,
+                                                            forced: dict[str, str]) -> None:
+    """An id whose producer did not succeed is empty, is not used and does not stop the job."""
+    wf = workflow()
+    inputs = {"repaint": True} if mode == "repaint" else MODES[mode]
+    switches = {"respec": False, "repaint": False, "shots": False, **inputs}
+    results = rules.job_results(wf, switches, forced)
+    for job_id, job in wf["jobs"].items():
+        states = {n: results[n] for n in rules.needs_of(job)}
+        refs = [rules.OUTPUT_REF.fullmatch(s["with"]["artifact-ids"]) for s in job["steps"]
+                if "download-artifact@" in str(s.get("uses"))]
+        ids = {(r.group(2), r.group(3)): "11" if states[r.group(2)] == "success" else "" for r in refs if r}
+        if results[job_id] == "skipped" or not ids:
+            continue
+        assert ids_pass(tmp_path, job_id, inputs, results, ids), f"{job_id} refuses good ids"
+        for used in [key for key, value in ids.items() if value and not forced]:
+            for value in HOSTILE_IDS:
+                bad = {**ids, used: value}
+                assert not ids_pass(tmp_path, job_id, inputs, results, bad), f"{job_id}: {used} {value!r}"
+
+
+def commands(log: str) -> list[str]:
+    """What the runner reads as a workflow command: `::name::` at the start of a line, the older `##[name]`
+    anywhere in it."""
+    return [line for line in log.splitlines() if line.strip().startswith("::") or "##[" in line]
+
+
+@bash_and_git
+@needs_jq
+@pytest.mark.parametrize("name", ["a\n::add-mask::1", "##[add-mask]1", "a\r::error::b"])
+@pytest.mark.parametrize("place", ["scripts", "images", "final"])
+def test_a_file_name_in_the_log_is_no_command(tmp_path: Path, place: str, name: str) -> None:
+    chain = a_chain(tmp_path)
+    if place == "scripts":
+        chain.given["weekly-scripts"][f"queue/approved/{name}.json"] = b"{}"
+    elif place == "images":
+        chain.given["weekly-images"][f"{IMAGES_DIR}/{KEPT}/{name}.jpg"] = b"x"
+    else:
+        chain.after = {"critic-final": in_final(lambda f: write(f / "queue" / "approved" / f"{name}.json"))}
+    assert no_pr(chain.run())
+    assert commands("".join(chain.logs.values())) == []
 
 
 def copy_step(job: str) -> dict[str, Any]:

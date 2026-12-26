@@ -240,7 +240,9 @@ class Chain:
         if given.get("name"):
             wanted = [self.latest[given["name"]]] if given["name"] in self.latest else []
         elif given.get("artifact-ids"):
-            wanted = [n for n in self.latest.values() if str(n) == given["artifact-ids"]]
+            ids = [re.match(r"\s*(\d+)", part) for part in given["artifact-ids"].split(",")]
+            asked = {int(m.group(1)) for m in ids if m}  # the action reads each part with parseInt
+            wanted = [n for n in self.latest.values() if n in asked]
         else:
             wanted = list(self.latest.values())
         if not wanted:

@@ -33,7 +33,9 @@ def critic(scripts_dir: Path, frames_dir: Path, state: Path, final: bool) -> int
     bytes). All beats pass: kept, its verdict recorded. A fail on the first run: director.redo with the
     failed verdicts, the new plan written and the script marked for new frames; a fail with --final,
     a redo that raises, missing frames, CriticError or GeminiError: left out with a Flag (fails
-    closed). So is a script without shots. The reason of a script that fails with --final names the first
+    closed). So is a script without shots. The frames come from a job that decodes untrusted images: a link,
+    anything but a regular file and a file over CRITIC_FRAME_MAX_BYTES (checked before it is read) count as
+    missing, and so does any OSError. The reason of a script that fails with --final names the first
     failed beat and its verdict's reason. At most CRITIC_MAX_CALLS_PER_BATCH judge calls per run; scripts
     past it are left out, and at a GeminiQuotaError, from judge or redo, so are that script and the rest
     still to judge, without another call. Returns the number kept or redone."""
@@ -45,8 +47,9 @@ def report(state: Path) -> str:
     line per left-out script (id and its reason), then one per kept script (id, beats passed), each
     starting "- ". Every string from the state (ids too) is clipped to REASON_MAX_CHARS and stands in
     inline code that no backtick can break, on one line, with anything but printable ASCII replaced.
-    Whole lines while they fit SHOTS_REPORT_MAX_CHARS, then one line counting the rest. With no script
-    in the state, one line saying so."""
+    "##[" never appears: the runner reads it as a command anywhere in a log line. Whole lines while they
+    fit SHOTS_REPORT_MAX_CHARS, then one line counting the rest. With no script in the state, one line
+    saying so."""
     raise NotImplementedError
 
 
@@ -54,5 +57,5 @@ def main(argv: list[str] | None = None) -> int:
     """CLI (see the module docstring). Creates the folders of STATE_JSON and REPORT_MD. Returns 0 when it
     ran, also when every script was left out, and 2 with one line on stderr for a missing SCRIPTS_DIR or
     FRAMES_DIR or a script that does not parse. One line, since the error can hold untrusted text and a
-    line of its own could be a workflow command."""
+    line of its own could be a workflow command; for the same reason it holds no "##["."""
     raise NotImplementedError

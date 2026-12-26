@@ -121,6 +121,41 @@ def test_missing_frames_leave_the_script_out(tmp_path: Path, monkeypatch: pytest
     assert not (folder / "a-one.json").exists()
 
 
+@pytest.mark.parametrize("kind", ["too big", "folder", "link"])
+def test_an_odd_frame_counts_as_missing(kind: str, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ids = ["a-one", "b-two"]
+    folder, pics = batch(tmp_path, ids, planned=True), frames(tmp_path, ids)
+    odd = pics / "a-one" / "1.jpg"
+    odd.unlink()
+    if kind == "too big":
+        odd.write_bytes(JPEG.ljust(c.CRITIC_FRAME_MAX_BYTES + 1, b"x"))
+    elif kind == "folder":
+        odd.mkdir()
+    else:
+        try:
+            odd.symlink_to(pics / "b-two" / "1.jpg")
+        except OSError:
+            pytest.skip("this account may not make links (Windows)")
+    read = Path.read_bytes
+
+    def small(self: Path) -> bytes:
+        assert self.stat().st_size <= c.CRITIC_FRAME_MAX_BYTES, "read before its size was checked"
+        return read(self)
+
+    judged: list[int] = []
+
+    def judge(beats: list[str], data: list[bytes]) -> list[BeatVerdict]:
+        judged.append(len(data))
+        return verdicts(len(beats), set())
+
+    monkeypatch.setattr(Path, "read_bytes", small)
+    monkeypatch.setattr(critic, "judge", judge)
+    state = tmp_path / "state.json"
+    assert shots_job.critic(folder, pics, state, final=False) == 1
+    assert len(judged) == 1 and [p.stem for p in folder.glob("*.json")] == ["b-two"]
+    assert "a-one" in shots_job.report(state)
+
+
 def test_the_report_is_capped_and_code_quotes_model_text(tmp_path: Path) -> None:
     state = tmp_path / "state.json"
     flags = [{"script_id": f"s-{i}", "scene": None, "reason": "`x` " + "y" * 200} for i in range(80)]
@@ -246,18 +281,20 @@ def test_only_shots_changes_in_a_script_file(tmp_path: Path, monkeypatch: pytest
 
 
 HOSTILE = ["`x` <img src=x> @someone", "a\n## Approved\n- b", "```\n</details>", "[x](http://e.example)",
-           "a\r::error::b", "\u202eevil\u2028# c", "<!-- ", "``", "`", " ", "\x1b[2J", "caf\u00e9 | x"]
+           "a\r::error::b", "\u202eevil\u2028# c", "<!-- ", "``", "`", " ", "\x1b[2J", "caf\u00e9 | x",
+           "a ##[add-mask]1", "a ##[set-output name=redo]true", "###[error]x"]
 
 
 def test_hostile_text_stays_in_inline_code(tmp_path: Path) -> None:
     """Each entry is one line; outside inline code there are only plain words."""
     state = tmp_path / "state.json"
     flags = [{"script_id": f"s-{i}", "scene": None, "reason": text} for i, text in enumerate(HOSTILE)]
-    flags += [{"script_id": text, "scene": None, "reason": "ok"} for text in HOSTILE[:4]]
+    flags += [{"script_id": text, "scene": None, "reason": "ok"} for text in [*HOSTILE[:4], *HOSTILE[-3:]]]
     state.write_text(json.dumps({"flags": flags, "kept": {"a-one": 12}, "redo": []}), encoding="utf-8")
     text = shots_job.report(state)
     lines = text.splitlines()
     assert len(lines) == len(flags) + 1 and re.fullmatch(r"[\n -~]*", text)
+    assert "##[" not in text, "the runner would run it"
     for line in lines:
         outside = re.sub(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", "", line)
         assert re.fullmatch(r"- [\w ,.:;()-]*", outside), line
@@ -295,7 +332,7 @@ def test_the_command_line_refuses_bad_input(case: str, tmp_path: Path,
     folder, pics = batch(tmp_path, ["a-one"], planned=True), frames(tmp_path, ["a-one"])
     if case == "bad script":
         raw = json.loads((folder / "a-one.json").read_text(encoding="utf-8"))
-        raw["x\n::error::planted"] = 1
+        raw["x ##[add-mask]1\n::error::planted"] = 1
         (folder / "a-one.json").write_text(json.dumps(raw), encoding="utf-8")
     scripts_dir = tmp_path / "none" if case == "no scripts folder" else folder
     frames_dir = tmp_path / "none" if case == "no frames folder" else pics
@@ -304,7 +341,8 @@ def test_the_command_line_refuses_bad_input(case: str, tmp_path: Path,
     if case != "no frames folder":
         capsys.readouterr()
         assert shots_job.main(["direct", str(scripts_dir), state]) == 2
-    assert len(capsys.readouterr().err.strip().splitlines()) == 1
+    error = capsys.readouterr().err.strip()
+    assert len(error.splitlines()) == 1 and "##[" not in error
 
 
 def test_the_module_runs(tmp_path: Path) -> None:

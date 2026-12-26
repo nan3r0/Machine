@@ -34,13 +34,21 @@ notes: |
     out as a job output. Every download has exactly `artifact-ids: ${{ needs.<job>.outputs.<name> }}` and
     `path`, never `name`; the job needs the producer directly. This includes validate, paint, key-check and
     open-pr in weekly, respec and repaint mode.
-  - An empty id downloads every artifact of the run, so a download only runs when its producer succeeded:
-    through the job's `if:` or `if: ${{ needs.<job>.result == 'success' }}` on the step.
+  - An empty id downloads every artifact of the run and "1,2" two of them, so a download only runs when its
+    producer succeeded: through the job's `if:` or `if: ${{ needs.<job>.result == 'success' }}` on the step.
+  - That does not cover a hostile producer: code in repaint-list, key-check, frames or frames-final can set its
+    job's outputs and still end green. So every job with a download starts it with a run step, without `if:`,
+    that takes each id it uses and its producer's result through env and exits 1 when the result is success and
+    the id is not digits only: `[[ "$id" =~ ^[0-9]+$ ]]`, not grep, which matches one line of several.
+    The id of another artifact is harmless: the hostile job could have uploaded those bytes itself.
   - No continue-on-error is left: it would hide a replaced weekly-images. Gate those two on the result.
   - Names and folders: weekly-directed and weekly-judged to ${{ runner.temp }}/artifact, weekly-final to
     ${{ runner.temp }}/final, weekly-frames and weekly-frames-final to ${{ runner.temp }}/frames. No job
     downloads two into one folder. The three script sets hold queue/approved/ plus out/shots/ (state and one
     .md report). Easiest: build a folder under runner.temp and upload that one path.
+
+  File names from an artifact are printed with `printf '%q'`, in the shared copy step, the paintings step (all
+  modes) and the weekly-final step: a newline in one could start a workflow command.
 
   Scripts from job to job
   - The shared copy step stays the same text in every job that has it, before any pipeline code, now with a
@@ -62,8 +70,8 @@ notes: |
   open-pr
   - The shared copy step brings weekly-scripts in (not in shots mode). The paintings step runs next. Then a
     step of its own takes weekly-final: each script there must be one the copy step brought in (in shots mode
-    one main has), be a regular file (no link, folder or odd name), and equal it in everything but `shots`, which the
-    old copy must lack; exactly one JSON document each. Anything else fails the job before a push.
+    one main has), be a regular file (no link, folder or odd name), and equal it in everything but `shots`: an object
+    there, missing or null in the old copy; exactly one JSON document each. Anything else fails the job before a push.
   - Then drop what weekly-final lacks: a new script is removed, a respecced one goes back to main's copy,
     and their new sprites go too. Doing this before the paintings step makes that step refuse the
     sprites of a dropped script and lose the whole PR.
