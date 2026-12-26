@@ -212,10 +212,10 @@ def _figure(layer: Layer, shot: ActShot, t: float, words: Sequence[WordTiming]) 
 
 
 def act(shot: ActShot, t: float, ctx: Ctx) -> Picture:
-    """`back` is the stage, opaque over the whole frame, scrolling at ACT_SPEED[pose] for walk, carry
-    and run (still for the others); `front` is the figure standing on ACT_GROUND about ACT_CENTRE_X,
-    easing into `pose` over ACT_BLEND_S, with `expression` and `outfit`. Different outfits, poses or
-    expressions give different pictures at the same time."""
+    """`back` is the stage (the lab is opaque over the whole frame, the street from its skyline down),
+    scrolling at ACT_SPEED[pose] for walk, carry and run (still for the others); `front` is the figure
+    standing on ACT_GROUND about ACT_CENTRE_X, easing into `pose` over ACT_BLEND_S, with `expression`
+    and `outfit`. Different outfits, poses or expressions give different pictures at the same time."""
     front = new_layer()
     _figure(front, shot, t, ctx.words)
     return Picture(front, stage(shot.stage, round(_scroll(shot.pose, t), 2)))

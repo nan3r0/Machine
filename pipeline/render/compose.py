@@ -379,14 +379,14 @@ def build_toon_args(voice: Path, under: Path, over: Path, captions: Path, out: P
 
 def compose_toon(voice: Path, under: Path, over: Path, captions: Path,
                  frames: Callable[[int], Iterator[bytes]], out: Path, fonts_dir: Path, log_path: Path,
-                 knocks: Sequence[float] = ()) -> Path:
+                 knocks: Sequence[float] = (), timeout_s: float = constants.COMPOSE_TIMEOUT_S) -> Path:
     """Render a toon `out` and return it. Checks every input file exists (ComposeError "input missing")
     and creates `log_path` first, as `compose`; reads voice_s from the wav; n_frames is
     round(voice_s x FPS). Runs `build_toon_measure_args` (through `_run_ffmpeg`), then
     `build_toon_args` with subprocess.Popen, stdin a pipe and stderr appended to `log_path` (never a
     pipe: a full stderr pipe would block FFmpeg while this writes frames), and writes every frame of
     `frames(n_frames)` to stdin, then closes it and waits. Raises ComposeError, with the log's tail, when
-    the frames and the wait together take over COMPOSE_TIMEOUT_S (FFmpeg is killed), when FFmpeg exits
+    the frames and the wait together take over `timeout_s` (FFmpeg is killed), when FFmpeg exits
     non-zero or stops reading, or when `out` is missing or empty. FFmpeg is killed on any error while
     frames are written."""
     for name in (voice, under, over, captions):
@@ -398,7 +398,7 @@ def compose_toon(voice: Path, under: Path, over: Path, captions: Path,
     n_frames = round(voice_s * constants.FPS)
     measured = parse_loudnorm_json(_run_ffmpeg(build_toon_measure_args(voice, knocks, voice_s), log_path))
     args = build_toon_args(voice, under, over, captions, out, fonts_dir, measured, n_frames, knocks, voice_s)
-    code = _pipe_frames(args, frames(n_frames), log_path)
+    code = _pipe_frames(args, frames(n_frames), log_path, timeout_s)
     if code != 0:
         raise ComposeError(f"ffmpeg exited {code}:\n{_log_tail(log_path)}")
     if not out.is_file() or out.stat().st_size == 0:
@@ -406,10 +406,11 @@ def compose_toon(voice: Path, under: Path, over: Path, captions: Path,
     return out
 
 
-def _pipe_frames(args: list[str], frames: Iterator[bytes], log_path: Path) -> int:
-    """Run FFmpeg with `frames` on its stdin and return its exit code. FFmpeg is killed on any error."""
-    deadline = time.monotonic() + constants.COMPOSE_TIMEOUT_S
-    timed_out = f"ffmpeg timed out after {constants.COMPOSE_TIMEOUT_S} s"
+def _pipe_frames(args: list[str], frames: Iterator[bytes], log_path: Path, timeout_s: float) -> int:
+    """Run FFmpeg with `frames` on its stdin and return its exit code. FFmpeg is killed on any error
+    and after `timeout_s`."""
+    deadline = time.monotonic() + timeout_s
+    timed_out = f"ffmpeg timed out after {timeout_s:g} s"
     with log_path.open("ab") as err:
         try:
             proc = subprocess.Popen(args, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=err)
@@ -419,7 +420,7 @@ def _pipe_frames(args: list[str], frames: Iterator[bytes], log_path: Path) -> in
             proc.kill()
             raise ComposeError("ffmpeg started without a stdin pipe")
         # A write to a hung FFmpeg blocks, so the deadline checks below never run without this.
-        watchdog = threading.Timer(constants.COMPOSE_TIMEOUT_S, proc.kill)
+        watchdog = threading.Timer(timeout_s, proc.kill)
         watchdog.start()
         try:
             for frame in frames:
