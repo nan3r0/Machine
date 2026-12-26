@@ -762,3 +762,11 @@ FFmpeg rounds the width up to its buffer alignment (at most 64) before it compar
 ## 2026-12-26: a field the writer stops filling broke a job two steps later
 
 The slim writer leaves `visual.data` empty, which would have crashed the batch report and the key check job after the Gemini calls were spent. Rule: when a producer stops filling a field, run every later job on its new output, not only the tests of the files that change.
+
+## 2026-12-26: a silent cap put a wrong number on screen
+
+A `many` shot clamped its count to 12, so "Thirty-five bronze gears" showed 12, and the critic passed the frame. Rule: a renderer never clamps a value the narration states. Validation refuses what cannot be drawn, and a test counts what is drawn.
+
+## 2026-12-26: the director was never told what validation would refuse
+
+Three of four scripts failed on an unlisted place, a count of 1 and an invented cast id. The prompt did not list the places, the response schema allowed any string and any integer, and the retry carried only the first problem. Rule: put every closed list and range a check uses into the request, and send all problems back at once.

@@ -144,16 +144,16 @@ def gray(data: bytes) -> np.ndarray:
 
 @pytest.mark.heavy
 def test_jpeg_burns_the_text_of_its_time_into_the_frame(tmp_path: Path) -> None:
-    """On a white frame the only ink is the calendar date, and only at the timeline beat's time."""
+    """On a grey frame the only ink, light or dark, is the timeline's year, and only at its beat's time."""
     sc, timings, voice_s, _ = dry()
     wins = shots.windows(sc, timings, voice_s)
     over = tmp_path / "over.ass"
     over.write_text(shots.over_ass(wins), encoding="utf-8")
-    white = np.full((c.HEIGHT, c.WIDTH, 3), 255, np.uint8)
+    grey = np.full((c.HEIGHT, c.WIDTH, 3), 128, np.uint8)
     ink = {}
     for t, (_, _, shot) in zip(shots.critic_times(wins), wins, strict=False):
         if shot.kind in ("hero", "timeline"):
-            ink[shot.kind] = int((gray(shots.jpeg(white, over, t)) < 100).sum())
+            ink[shot.kind] = int((abs(gray(shots.jpeg(grey, over, t)).astype(int) - 128) > 60).sum())
     assert ink["hero"] == 0 and ink["timeline"] > 500
 
 

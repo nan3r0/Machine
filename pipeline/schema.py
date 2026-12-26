@@ -113,8 +113,8 @@ class ToonScene(_Strict):
 
 
 ShotText = Annotated[str, Field(pattern=r"\S")]
-"""A number, year or place as written in its beat. Length caps and the "appears in its beat" rule are
-validate.py's (SHOT_TEXT_MAX_CHARS, TOON_PLACE_MAX_CHARS)."""
+"""A number or year as written in its beat, or a known place. Length caps and the "appears in its beat" rule
+are validate.py's (SHOT_TEXT_MAX_CHARS, TOON_PLACE_MAX_CHARS)."""
 Mark = Literal["none", "question", "check", "cross"]
 Direction = Literal["down", "up", "left", "right"]
 Focus = Literal["centre", "top", "bottom", "left", "right"]
@@ -144,16 +144,19 @@ class LocateShot(_Strict):
 
 
 class TimelineShot(_Strict):
-    """A calendar from `start` to `end` (empty for a single date), both as written in the beat."""
+    """A ruler with a marker that slides to a year: from `start` to `end`, or to `start` alone when `end`
+    is empty. Both hold a year as written in the beat; validate.timeline_years turns them into the digits
+    shown. `subject`, when set, stands above the ruler."""
 
     kind: Literal["timeline"]
     start: ShotText
     end: str = ""
+    subject: CastId | None = None
 
 
 class ManyShot(_Strict):
-    """`count` copies of one subject (at most SHOT_MANY_MAX drawn), with `number` shown when the beat
-    names a figure."""
+    """Exactly `count` copies of one subject, with `number` shown when the beat names a figure. validate
+    rejects a count over SHOT_MANY_MAX and a `number` that is not the count."""
 
     kind: Literal["many"]
     subject: CastId
@@ -396,8 +399,8 @@ class LineVerdict(_Strict):
 
 class BeatVerdict(_Strict):
     """The critic's answer for one beat's frame (Phase 3h): `passed` is true when the beat's subject is
-    on screen, the frame shows the beat's idea and nothing is cut off or covered. `reason` is clipped
-    to REASON_MAX_CHARS by the critic."""
+    on screen, the frame shows the beat's idea, contradicts nothing it says, and nothing is cut off or
+    covered. `reason` is clipped to REASON_MAX_CHARS by the critic."""
 
     beat: Annotated[int, Field(ge=0)]
     passed: bool

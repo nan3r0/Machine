@@ -48,13 +48,10 @@ def test_a_missing_sprite_raises_toon_error() -> None:
         posed.hero(hero(), 1.0, ctx(["b"]))
 
 
-def test_many_draws_more_copies_for_a_bigger_count_up_to_the_cap() -> None:
+def test_many_draws_more_copies_for_a_bigger_count() -> None:
     k = ctx(["a"])
     two, six = (posed.many(ManyShot(kind="many", subject="a", count=n), 2.0, k).front for n in (2, 6))
     assert area(two) < area(six)
-    cap = posed.many(ManyShot(kind="many", subject="a", count=c.SHOT_MANY_MAX), 2.0, k).front
-    over = posed.many(ManyShot(kind="many", subject="a", count=c.SHOT_MANY_MAX * 5), 2.0, k).front
-    assert np.array_equal(cap, over)
     xs = np.nonzero(six[..., 3].any(axis=0))[0]
     assert xs.min() >= c.SAFE_LEFT_PX - 10 and xs.max() <= c.SAFE_RIGHT_PX + 10
 
