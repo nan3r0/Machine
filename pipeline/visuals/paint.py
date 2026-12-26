@@ -1,7 +1,7 @@
 """Paint a batch: one Flux call per cast sprite or scene image, for Workflow A's paint job
 (tasks p3c-paint, p3g-paint-sprites).
 
-Usage: python -m pipeline.visuals.paint SCRIPTS_DIR IMAGES_DIR REPORT_MD
+Usage: python -m pipeline.visuals.paint [--only TARGETS_TXT] SCRIPTS_DIR IMAGES_DIR REPORT_MD
 
 Calls go through the module (`flux_cf.generate_image`), never imported by name, so tests can replace
 it. The token and the image bytes are never logged or written anywhere but the image file.
@@ -9,13 +9,17 @@ it. The token and the image bytes are never logged or written anywhere but the i
 
 import re
 import sys
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from pathlib import Path
 from typing import NamedTuple
 
+from pydantic import TypeAdapter
+
 from pipeline import constants
-from pipeline.schema import Flag, Script
+from pipeline.schema import CastId, Flag, Script, ScriptId
 from pipeline.visuals import flux_cf
+
+_TARGET = TypeAdapter(tuple[ScriptId, CastId])
 
 
 class _Image(NamedTuple):
@@ -43,10 +47,14 @@ def paint_batch(scripts: Sequence[Script], images_dir: Path) -> list[Flag]:
     that got no image (an error, the quota or a cap) gets a Flag naming its script and either the
     scene (Flag.scene is the 0-based scene index, as in batch.py) or the cast id.
     """
+    return _paint((image for script in scripts for image in _images(script)), images_dir)
+
+
+def _paint(images: Iterable[_Image], images_dir: Path) -> list[Flag]:
     flags: list[Flag] = []
     calls = 0
     stopped = ""
-    for image in (image for script in scripts for image in _images(script)):
+    for image in images:
         if not stopped and calls >= constants.FLUX_MAX_IMAGES_PER_BATCH:
             stopped = "batch image cap reached, not painted"
         if stopped or image.over_cap:
@@ -74,7 +82,24 @@ def repaint(scripts: Sequence[Script], images_dir: Path, targets: Sequence[tuple
     whose script or cast id is not in `scripts` gets a Flag and no call. `main --only TARGETS_TXT`
     reads the targets, one "<script id>/<cast id>" line each; a line that does not match the ScriptId
     and CastId patterns stops the run with exit 2 before any call."""
-    raise NotImplementedError
+    sprites = {(image.script_id, image.cast_id): image
+               for script in scripts for image in _images(script) if image.cast_id}
+    wanted = list(dict.fromkeys(targets))  # a repeated target would spend a second call
+    unknown = [Flag(script_id=target[0], scene=None, reason=f"sprite {target[1]}: unknown, not painted")
+               for target in wanted if target not in sprites]
+    return unknown + _paint((sprites[target] for target in wanted if target in sprites), images_dir)
+
+
+def _read_targets(path: Path) -> list[tuple[str, str]]:
+    """The "<script id>/<cast id>" lines of `path`. The file is untrusted, so a ValueError names the
+    line by number only and never quotes it into the log of the job that holds the token."""
+    targets = []
+    for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), start=1):
+        try:
+            targets.append(_TARGET.validate_python(tuple(line.split("/"))))
+        except ValueError:
+            raise ValueError(f"line {number} is not <script id>/<cast id>") from None
+    return targets
 
 
 def _images(script: Script) -> Iterator[_Image]:
@@ -97,11 +122,16 @@ def _generate(image: _Image) -> bytes:
 def main(argv: list[str] | None = None) -> int:
     """CLI: paint every *.json script in SCRIPTS_DIR into IMAGES_DIR and write REPORT_MD, one
     markdown list line per flag, up to PAINT_REPORT_MAX_CHARS (every line also goes to stdout).
-    Returns 0 when it ran (flags or not) and 2 for a missing folder or a script that does not parse,
-    with the error on stderr."""
+    With --only TARGETS_TXT first, `repaint` only the sprites it lists.
+    Returns 0 when it ran (flags or not) and 2 for a missing folder, a script that does not parse or
+    a bad target line, with the error on stderr."""
     args = sys.argv[1:] if argv is None else argv
+    targets_file = Path(args[1]) if args[:1] == ["--only"] and len(args) > 1 else None
+    if targets_file:
+        args = args[2:]
     if len(args) != 3:
-        print("usage: python -m pipeline.visuals.paint SCRIPTS_DIR IMAGES_DIR REPORT_MD", file=sys.stderr)
+        usage = "python -m pipeline.visuals.paint [--only TARGETS_TXT] SCRIPTS_DIR IMAGES_DIR REPORT_MD"
+        print(f"usage: {usage}", file=sys.stderr)
         return 2
     scripts_dir, images_dir, report = Path(args[0]), Path(args[1]), Path(args[2])
     if not scripts_dir.is_dir():
@@ -115,7 +145,16 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as error:
         print(f"cannot read scripts: {error}", file=sys.stderr)
         return 2
-    lines = [_flag_line(f) for f in paint_batch(scripts, images_dir)]
+    if targets_file:
+        try:
+            targets = _read_targets(targets_file)
+        except (OSError, ValueError) as error:
+            print(f"cannot read targets: {error}", file=sys.stderr)
+            return 2
+        flags = repaint(scripts, images_dir, targets)
+    else:
+        flags = paint_batch(scripts, images_dir)
+    lines = [_flag_line(f) for f in flags]
     print("".join(lines), end="")
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(_report(lines), encoding="utf-8")
