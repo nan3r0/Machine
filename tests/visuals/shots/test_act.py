@@ -6,7 +6,7 @@ import numpy as np
 import pytest
 
 from pipeline import constants as c
-from pipeline.schema import ActShot, WordTiming
+from pipeline.schema import ActShot
 from pipeline.visuals.shots import act
 from tests.visuals.shots.kit import centroid, ctx
 
@@ -53,14 +53,6 @@ def test_moving_poses_scroll_the_stage_and_still_ones_do_not() -> None:
     sit = [act.act(shot(pose="sit"), t, k).back for t in (1.0, 2.0)]
     assert walk[0] is not None and walk[1] is not None and not np.array_equal(walk[0], walk[1])
     assert sit[0] is not None and sit[1] is not None and np.array_equal(sit[0], sit[1])
-
-
-def test_the_mouth_moves_while_a_word_is_spoken() -> None:
-    words = [WordTiming(word="Look", start=1.0, end=1.6)]
-    speaking = ctx([], words=words)
-    quiet = ctx([])
-    during = act.act(shot(), 1.3, speaking).front
-    assert not np.array_equal(during, act.act(shot(), 1.3, quiet).front)
 
 
 def test_the_look_has_no_glow_and_uses_the_palette_line() -> None:

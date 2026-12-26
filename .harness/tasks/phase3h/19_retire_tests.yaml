@@ -1,6 +1,6 @@
 id: p3h-retire-tests
 title: Unlock and delete the tests and contracts of the retired toon scene path and the spikes (wave 9)
-depends_on: [p3h-cso, p3h-writer-slim]
+depends_on: [p3h-cso, p3h-writer-slim, p3h-shots-fix, p3h-director-fix]
 role: architect
 notes: |
   After the owner's blind test (gate M3b) passes. Delete tests/spike/**, the spike_director.yml
@@ -8,11 +8,14 @@ notes: |
   member and ground checks, effects ground and particles, layer.draw_frame and the ToonScene
   validate rules; remove ToonScene, ToonMember, ToonBeat and ToonLocate and their TOON_* constants
   from the contracts if nothing else uses them; make `shots` required for a cast script if the queue
-  allows. List every deletion in the handoff for p3h-retire.
+  allows. Delete SHOT_FLIP_S (the calendar page is gone) and shots.types.Ctx.words with its uses in
+  kit.py and test_render.py (nothing reads it since p3h-shots-fix); shots/__init__.py stops filling it in
+  p3h-retire. List every deletion in the handoff for p3h-retire.
 paths_allowed:
   - tests/**
   - pipeline/schema.py
   - pipeline/constants.py
+  - pipeline/visuals/shots/types.py
   - .harness/locks.yaml
 tests: []
 acceptance: null

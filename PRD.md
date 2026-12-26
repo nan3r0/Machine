@@ -180,7 +180,7 @@ Rows locked by p3h-contracts (2026-12-19), plan `.harness/handoffs/p3h-plan.md` 
 
 **R24. Shots.**
 - R24.1 A script may carry `shots`: one of 11 closed shot kinds per beat, a setting and per-cast tints; older files parse (`tests/test_schema_shots.py`).
-- R24.2 Beats follow the voice's sentence split, short sentences join, the loop line reuses beat 0's shot (`tests/script/test_beats.py`).
+- R24.2 Beats follow the voice's sentence split, short scene sentences join, every hook sentence is its own beat, the loop line reuses beat 0's shot (`tests/script/test_beats.py`).
 - R24.3 The director (never the writer model) plans every new script; a rejected answer gets one retry with its reason, then the script is left out with a flag (`tests/script/test_director.py`).
 - R24.4 Every shot draws in the one look: flat fills with outlines, hard shadow, vignette, grain 3, no glow, dust only on request behind the subject (`tests/visuals/shots/`).
 - R24.5 The critic judges one frame per beat in one request, allows one redo and fails closed: a fail never reaches `queue/approved/` (`tests/visuals/test_critic.py`, `tests/script/test_shots_job.py`).

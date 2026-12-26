@@ -2,8 +2,6 @@
 and travel, with blob sprites and the real assets/geo/world.json.
 """
 
-import re
-
 import numpy as np
 import pytest
 
@@ -13,7 +11,6 @@ from pipeline.visuals.shots import look, moving
 from pipeline.visuals.shots.types import Ctx, Layer
 from pipeline.visuals.toon.sprites import Sprite
 from pipeline.visuals.toon.types import ToonError
-from tests.visuals.font_widths import drawn_px
 from tests.visuals.shots.kit import LONG, area, blob, centroid, ctx, has_rgb, opaque
 
 
@@ -47,14 +44,6 @@ def test_timeline_texts_show_start_then_end_inside_the_window() -> None:
     assert first_1998 < first_2015
     single = moving.timeline_texts(TimelineShot(kind="timeline", start="1911"), 0.0, 3.0)
     assert single and all("1911" in e for e in single)
-
-
-def test_timeline_draws_a_page_that_flips_only_with_an_end() -> None:
-    k = ctx([])
-    one = TimelineShot(kind="timeline", start="1911")
-    two = TimelineShot(kind="timeline", start="1998", end="2015")
-    assert area(moving.timeline(one, 1.0, k).front) > 0
-    assert not np.array_equal(moving.timeline(two, 0.6, k).front, moving.timeline(two, 2.5, k).front)
 
 
 def test_xray_scans_the_shell_to_the_xray_colour_with_the_inner_inside() -> None:
@@ -174,74 +163,6 @@ def test_an_unopened_crack_shows_no_seam() -> None:
     solid = opaque(front)
     inside = np.maximum.accumulate(solid, axis=1) & np.maximum.accumulate(solid[:, ::-1], axis=1)[:, ::-1]
     assert solid.any() and not (inside & ~solid).any()
-
-
-def _seconds(stamp: str) -> float:
-    h, m, s = stamp.split(":")
-    return int(h) * 3600 + int(m) * 60 + float(s)
-
-
-def _date_box(event: str, at: float) -> tuple[float, float, float, float] | None:
-    """(x0, y0, x1, y1) of an event's text at the time `at`, None while it is off. Reads \\pos or \\move,
-    \\fs, and \\fscy with \\t, for centred text (CARD_STYLE); a line is as tall as its font size."""
-    fields = event.split(",", 9)
-    start, end = _seconds(fields[1]), _seconds(fields[2])
-    if not start <= at < end:
-        return None
-    ms = (at - start) * 1000
-
-    def part(a: float, b: float) -> float:
-        return min(1.0, max(0.0, (ms - a) / max(b - a, 1)))
-
-    tags, body = fields[9][1:].split("}", 1)
-    place = re.search(r"\\(?:pos|move)\(([^)]*)\)", tags)
-    still = re.sub(r"\\t\([^)]*\)", "", tags)
-    size = re.search(r"\\fs(\d+)", still)
-    assert place and size, "the date sets its place and size"
-    at_px = [float(v) for v in place[1].split(",")]
-    x, y = at_px[:2]
-    if len(at_px) > 2:
-        k = part(*(at_px[4:] or [0, (end - start) * 1000]))
-        x, y = x + (at_px[2] - x) * k, y + (at_px[3] - y) * k
-    squash = re.search(r"\\fscy([\d.]+)", still)
-    scale = float(squash[1]) if squash else 100.0
-    for a, b, to in re.findall(r"\\t\(([\d.]+),([\d.]+),\\fscy([\d.]+)\)", tags):
-        scale += (float(to) - scale) * part(float(a), float(b))
-    lines = body.split("\\N")
-    half_w = max(drawn_px(line, float(size[1])) for line in lines) / 2
-    half_h = len(lines) * float(size[1]) * scale / 100 / 2
-    return x - half_w, y - half_h, x + half_w, y + half_h
-
-
-@pytest.mark.parametrize("length", [LONG, 2.1])
-def test_the_date_stays_on_the_page_while_it_flips(length: float) -> None:
-    shot, k = TimelineShot(kind="timeline", start="1998", end="2015"), ctx([], length=length)
-    events = moving.timeline_texts(shot, 2.0, 2.0 + length)
-    flip_from, flip_to = c.SHOT_FLIP_S
-    for share in (0.05, 0.25, 0.4, 0.45, 0.48, 0.52, 0.55, 0.6, 0.75, 0.95):
-        t = (flip_from + (flip_to - flip_from) * share) / look.shot_time(1.0, length)
-        rows = np.nonzero(opaque(moving.timeline(shot, t, k).front).any(axis=1))[0]
-        for box in filter(None, (_date_box(e, 2.0 + t) for e in events)):
-            assert rows[0] - 3 <= box[1] and box[3] <= rows[-1] + 4, (share, box, rows[0], rows[-1])
-
-
-@pytest.mark.parametrize("date", ["1998", "24 September 1998, night", "W" * c.SHOT_TEXT_MAX_CHARS])
-def test_a_date_of_any_valid_length_sits_on_the_blank_of_the_page(date: str) -> None:
-    assert len(date) <= c.SHOT_TEXT_MAX_CHARS
-    shot, k = TimelineShot(kind="timeline", start=date, end=date), ctx([])
-    events = moving.timeline_texts(shot, 2.0, 2.0 + LONG)
-    for t in (c.SHOT_FLIP_S[0] - 0.2, c.SHOT_FLIP_S[1] + 0.2):
-        boxes = [b for b in (_date_box(e, 2.0 + t) for e in events) if b]
-        assert boxes, "a date shows on the resting page"
-        front = moving.timeline(shot, t, k).front
-        for x0, y0, x1, y1 in boxes:
-            under = front[int(y0) : int(y1) + 1, int(x0) : int(x1) + 1]
-            assert (np.abs(under[..., :3] - np.array(c.LOOK_RGB["text"])) <= 1).all()
-
-
-def test_a_short_date_keeps_the_full_text_size() -> None:
-    (event,) = moving.timeline_texts(TimelineShot(kind="timeline", start="1911"), 0.0, 3.0)
-    assert f"\\fs{c.SHOT_TEXT_SIZE}" in event
 
 
 @pytest.mark.parametrize(("direction", "axis", "sign"), [
