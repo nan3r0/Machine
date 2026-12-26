@@ -16,7 +16,7 @@ from pipeline.visuals.toon import sprites
 from pipeline.visuals.toon.sprites import Sprite
 from pipeline.visuals.toon.types import ToonError
 
-_chains: WeakKeyDictionary[Sprite, dict[tuple[str, str], list[np.ndarray]]] = WeakKeyDictionary()
+_chains: WeakKeyDictionary[Sprite, dict[tuple[str, str, bool], list[np.ndarray]]] = WeakKeyDictionary()
 
 
 def new_layer() -> Layer:
@@ -54,19 +54,31 @@ def _ramp(h: int, w: int) -> np.ndarray:
     return ramp
 
 
-def tinted(sprite: Sprite, tint: str, part: str = "whole") -> list[np.ndarray]:
+def _smoothed(colour: np.ndarray, alpha: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """One 1-2-1 pass along rows and columns over the premultiplied picture, clear outside it; back as
+    (colour, alpha) for mip_chain."""
+    p = np.pad(np.dstack([colour * alpha[..., None], alpha]).astype(np.float32), ((1, 1), (1, 1), (0, 0)))
+    p = 0.25 * (p[:-2] + 2 * p[1:-1] + p[2:])
+    p = 0.25 * (p[:, :-2] + 2 * p[:, 1:-1] + p[:, 2:])
+    a = p[..., 3]
+    return p[..., :3] / np.where(a > 0, a, 1)[..., None], a
+
+
+def tinted(sprite: Sprite, tint: str, part: str = "whole", smooth: bool = False) -> list[np.ndarray]:
     """The sprite's mip chain (toon.sprites.mip_chain) refilled for the look: ink LOOK_RGB["line"] on its
     line mask, elsewhere a two-stop LOOK_TINTS[tint] ramp at LOOK_RAMP_DEG (light at the top left), or
     flat LOOK_RGB["xray"] for tint "xray". Alpha is the sprite's (times the piece mask for part
-    "piece", its complement for "main"). A part also has an ink line along the cut. Cached: the same
-    arguments return the same list object. Raises ToonError for a tint not in LOOK_TINTS and not "xray",
+    "piece", its complement for "main"). A part also has an ink line along the cut. With `smooth`,
+    level 0 gets one 1-2-1 pass, so an enlarged sprite shows no stairs. Cached: the same arguments return
+    the same list object. Raises ToonError for a tint not in LOOK_TINTS and not "xray",
     or a part not in sprites.PARTS."""
     if tint != "xray" and tint not in c.LOOK_TINTS:
         raise ToonError(f"unknown tint {tint!r}")
     if part not in sprites.PARTS:
         raise ToonError(f"unknown sprite part {part!r}")
     cached = _chains.setdefault(sprite, {})
-    if (tint, part) not in cached:
+    key = (tint, part, smooth)
+    if key not in cached:
         if tint == "xray":
             fill = np.array(c.LOOK_RGB["xray"], np.float32)
         else:
@@ -80,15 +92,17 @@ def tinted(sprite: Sprite, tint: str, part: str = "whole") -> list[np.ndarray]:
             line = line | (mask & ~sprites.erode(mask, max(1, ink_px)))
             alpha = alpha * mask
         colour = np.where(line[..., None], np.array(c.LOOK_RGB["line"], np.float32), fill)
-        cached[(tint, part)] = sprites.mip_chain(colour, alpha)
-    return cached[(tint, part)]
+        if smooth:
+            colour, alpha = _smoothed(colour, alpha)
+        cached[key] = sprites.mip_chain(colour, alpha)
+    return cached[key]
 
 
 def put(layer: Layer, sprite: Sprite, tint: str, centre: tuple[float, float], width: float,
-        angle: float = 0.0, part: str = "whole") -> None:
-    """Draw `tinted(sprite, tint, part)` onto `layer` in place, `width` px wide (height to scale), its
+        angle: float = 0.0, part: str = "whole", smooth: bool = False) -> None:
+    """Draw `tinted(sprite, tint, part, smooth)` onto `layer` in place, `width` px wide (height to scale), its
     middle at `centre`, turned `angle` degrees. A width under 1 px draws nothing."""
-    chain = tinted(sprite, tint, part)
+    chain = tinted(sprite, tint, part, smooth)
     if width < 1:
         return
     r = math.radians(angle)
