@@ -192,7 +192,7 @@ def tamper_problems(wf: Workflow, job_id: str) -> list[str]:
         found += [f"{job_id}: uses {name}" for name in ("GITHUB_ENV", "GITHUB_PATH", "actions/cache")
                   if name in str(job)]
         cached = any("cache" in (s.get("with") or {}) for s in uses(wf, job_id, "actions/setup-python"))
-        if cached and job_id != "generate":  # generate's pip cache is older; its installs are hashed
+        if cached:
             found.append(f"{job_id}: restores a pip cache")
     return found
 
