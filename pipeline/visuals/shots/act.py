@@ -1,19 +1,18 @@
 """The act shot (Phase 3h, task p3h-act; port of spike/act): a code-drawn stickman in a closed-list
 outfit on a flat cartoon stage. Same head, limbs and proportions in every outfit. Drawn with
 shots.draw, coloured from LOOK_RGB and LOOK_TINTS, numbers in ACT_* constants (the pose vectors below
-are drawing data). One pose per beat (no cue list); the mouth opens on the beat's words (`ctx.words`).
+are drawing data). One pose per beat (no cue list); the figure is not the narrator, so its mouth rests.
 Outfits, stages, poses and expressions are the schema's Literals; more are a contract change.
 Contract: signatures and docstrings are the Architect's.
 """
 
 import math
-from collections.abc import Sequence
 from dataclasses import replace
 
 import numpy as np
 
 from pipeline import constants as c
-from pipeline.schema import ActShot, WordTiming
+from pipeline.schema import ActShot
 from pipeline.visuals.shots import draw
 from pipeline.visuals.shots.act_figure import (
     ARM1,
@@ -122,14 +121,6 @@ def _scroll(pose: str, t: float) -> float:
     return v * c.ACT_BLEND_S * (u**3 - u**4 / 2)
 
 
-def _mouth(t: float, words: Sequence[WordTiming]) -> tuple[int, float] | None:
-    """The mouth shape switches at each word onset and opens and closes inside the word."""
-    for i, w in enumerate(words):
-        if w.start <= t < w.end:
-            return i % 3, 0.55 + 0.45 * math.sin(math.pi * (t - w.start) / (w.end - w.start))
-    return None
-
-
 def _stamps(layer: Layer, pose: str, u: float, head: Pt) -> None:
     """The flat extras of a pose: run puffs, the react burst and sweat drops."""
     if pose == "run":
@@ -204,7 +195,7 @@ def _figure(layer: Layer, shot: ActShot, t: float, ctx: Ctx) -> None:
         return pivot[0] + rx, pivot[1] + ry
 
     blink = (t + 0.8) % 3.1 < 0.12
-    draw_face(layer, head, FACES[shot.expression], blink, _mouth(t, ctx.words))
+    draw_face(layer, head, FACES[shot.expression], blink)
     if o.hat:
         o.hat(layer, head)
     _stamps(layer, shot.pose, t, head(0, -HEAD_R))
