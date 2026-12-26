@@ -344,24 +344,35 @@ TOON_RGB = {
 }
 # Keying (toon/sprites.py). The background grows from the image edge across neighbour steps of at most
 # SPRITE_KEY_STEP_MAX (max over channels). A key whose max - min channel is over SPRITE_KEY_CHROMA is
-# coloured and is also keyed everywhere by its chroma share: at or above SPRITE_KEY_CLEAR a pixel is key,
-# at or below SPRITE_KEY_SOLID it is subject. Luma under SPRITE_LINE_LUMA is line, above it fill.
+# coloured and is also keyed by its chroma share: at or above SPRITE_KEY_CLEAR a pixel is key, at or below
+# SPRITE_KEY_SOLID it is subject. Luma under SPRITE_LINE_LUMA is line, above it fill. Key colour that the
+# background reaches only through a gap of at most 2 x SPRITE_GAP_PX, or not at all, is fill like white
+# (p3h-key-fill). The soft rim of an edge is SPRITE_EDGE_PX wide.
 SPRITE_KEY_STEP_MAX = 24
 SPRITE_KEY_CHROMA = 30
 SPRITE_KEY_CLEAR = 0.6
 SPRITE_KEY_SOLID = 0.3
 SPRITE_LINE_LUMA = 110
 SPRITE_LUMA_WEIGHTS = (0.3, 0.59, 0.11)
+SPRITE_GAP_PX = 3
+SPRITE_EDGE_PX = 2
 # Key checks (owner T2 2026-12-08: a failed check rejects the script, no glyph fallback). The border
 # ring (SPRITE_RING of the shorter side, at least 2 px) holds no opaque pixel; the opaque share of the
 # image lies in SPRITE_OPAQUE_SHARE; inside the 2 px rim, an opaque pixel holding over SPRITE_RESIDUE_T
-# of the key's chroma is residue, and residue stays under SPRITE_RESIDUE_MAX of the inner area (a green
-# subject keys out: p3g-gen-check crusted-lump 0.059); at least SPRITE_RIM_INK_MIN of the rim is ink.
+# of the key's chroma is residue unless it is enclosed, and so is a painted area the background flooded:
+# off the background's colour by more than SPRITE_KEY_STEP_MAX, behind a gap of at most 2 x SPRITE_LEAK_PX or
+# not grown into. Residue stays under SPRITE_RESIDUE_MAX of the inner area. At least SPRITE_RIM_INK_MIN of the
+# rim is ink. Ink strokes with nothing beside them (gone when the opaque area is opened by SPRITE_STROKE_PX)
+# stay under SPRITE_HOLLOW_MAX of the opaque area: an outline whose inside was cleared. Of 66 painted sprites
+# the good ones measured at most 0.019, those with a cleared body 0.05 and up.
 SPRITE_RING = 0.02
 SPRITE_OPAQUE_SHARE = (0.03, 0.75)
 SPRITE_RESIDUE_T = 0.2
 SPRITE_RESIDUE_MAX = 0.01
 SPRITE_RIM_INK_MIN = 0.2
+SPRITE_LEAK_PX = 15
+SPRITE_STROKE_PX = 6
+SPRITE_HOLLOW_MAX = 0.04
 SPRITE_DECODE_TIMEOUT_S = 60  # FFmpeg decode of one sprite JPEG
 SPRITE_CROP_PAD = 4  # clear px kept round the cropped sprite
 SPRITE_FOOT_ROWS = 0.1  # bottom share of the sprite whose opaque width is its foot

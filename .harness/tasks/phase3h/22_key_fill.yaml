@@ -1,0 +1,53 @@
+id: p3h-key-fill
+title: Green inside a sprite's outline is fill, and a flooded sprite is refused
+depends_on: [p3h-shots-polish]
+role: implementer
+notes: |
+  Change `key` and its checks in sprites.py so that only green the background reaches from the image edge is
+  background. Rulings, measurements and reasons: .harness/handoffs/p3h-key-fill-plan.md. The constants are in
+  place. If a locked test cannot be passed as written, CONTRACT_CHANGE.md and stop. Do not touch `decode`
+  (p3h-shots-polish changed it) or the Flux prompt.
+
+  Fill, for a coloured key only (a white or grey key works as today):
+  - Keyed pixels hold over SPRITE_RESIDUE_T of the key's chroma, or are in `background`. Those lighter than
+    SPRITE_LINE_LUMA are open. Flood the open ones from the image edge pixels that are in `background`, with
+    no colour step limit (`_grow` can take the image as an optional argument).
+  - A gap of at most 2 x SPRITE_GAP_PX counts as closed: erode the open pixels by SPRITE_GAP_PX, take the
+    cores the flood does not reach, grow them back as a plug, then flood again around the plug.
+  - Keyed pixels not flooded are enclosed, together with SPRITE_EDGE_PX of soft rim round them. Leave the
+    dark pixels within SPRITE_EDGE_PX of the flooded area out: they are the outer edge and keep today's ramp.
+  - Enclosed pixels get alpha 1 before the 1 px erosion, so no hairline opens beside the ink. Their line mask
+    is the undespilled luma under SPRITE_LINE_LUMA: a despilled dark key would read as ink. The rest of the
+    image keeps today's formulas.
+  - A true hole (a ring, a gear, a handle) is filled as well.
+  Checks:
+  - residue (same limit, SPRITE_RESIDUE_MAX of the inner area) counts what it counts today outside the
+    enclosed pixels, plus painted areas the background flooded: keyed, flooded pixels, 2 px inside their
+    area, whose largest channel difference from the background's median is over SPRITE_KEY_STEP_MAX, and
+    which lie behind a gap of at most 2 x SPRITE_LEAK_PX or are not in `background`. Take the median over
+    the tinted flooded pixels that are not behind such a gap: a leak can bend the sampled key colour,
+    and a white frame is not the key.
+  - hollow (new, last in CHECKS): opaque line pixels that are gone when the opaque area is eroded and
+    grown back by SPRITE_STROKE_PX, as a share of the opaque area, fail at SPRITE_HOLLOW_MAX.
+    KeyReport gains `hollow_share: float = 0.0` as its last field (tests build it with six arguments), and
+    load's error names it.
+  - paint, preflight and the renderer keep calling `sprites.key`: one definition.
+  Docstrings: key's says that enclosed key colour is fill, dark green in there is line, gaps up to
+  2 x SPRITE_GAP_PX count as closed, true holes are filled, and lists the five checks.
+  numpy only, no loop over pixels: about 0.7 to 1.5 s for a 1024 px sprite. Put your time in the handoff.
+
+  Gate 2 and visual QA. For visual QA key the sprites under queue/images and look at the cutouts on a colour
+  the art does not use.
+paths_allowed:
+  - pipeline/visuals/toon/sprites.py
+tests:
+  - tests/visuals/toon/test_key_fill.py
+acceptance: tests/visuals/toon/test_key_fill.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3h-key-fill-plan.md
+  - pipeline/visuals/toon/sprites.py
+  - pipeline/visuals/toon/preflight.py
+  - tests/visuals/toon/test_key_fill.py
+  - tests/visuals/toon/test_sprites.py
+  - lessons.md
+max_turns: 30

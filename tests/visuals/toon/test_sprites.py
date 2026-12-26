@@ -1,7 +1,7 @@
 """Toon sprite contract (p3g-sprites): keying, key checks, crop, crack, mip chains and drawing.
 
 The key cases are the spike's key_check.py cases (round 6) on a synthetic outlined subject, since
-production has no glyphs. Locked.
+production has no glyphs. Green inside the outline is test_key_fill.py's. Locked.
 """
 
 import shutil
@@ -73,15 +73,10 @@ def cases() -> dict[str, tuple[np.ndarray, bool]]:
     box[100:440, 80:340] = True
     box_ink = box & ~sprites_free_erode(box, 9)
     out["box_subject"] = (soften(paint(box, box_ink, LIME)), True)
-    inner = sprites_free_erode(inside, 12)
-    iy, ix = (float(np.median(v)) for v in np.nonzero(inner))
-    for name, region, want in (
-        ("edge_fringe", inside & ~sprites_free_erode(inside, 2), True),
-        ("tinted_pocket", inner & (np.hypot(yy - iy, xx - ix) <= 20), False),
-    ):
-        img = paint(inside, ink, LIME)
-        img[region] = 0.7 * img[region] + 0.3 * np.array(LIME, np.float32)
-        out[name] = (img, want)
+    fringe = inside & ~sprites_free_erode(inside, 2)
+    img = paint(inside, ink, LIME)
+    img[fringe] = 0.7 * img[fringe] + 0.3 * np.array(LIME, np.float32)
+    out["edge_fringe"] = (img, True)
     tiny_in, tiny_ink = ellipse(30, 30, 285)
     out["thin_subject"] = (soften(paint(tiny_in, tiny_ink, LIME)), False)
     return out
@@ -123,7 +118,6 @@ def test_keyed_alpha_is_the_subject(name: str) -> None:
 @pytest.mark.parametrize(("name", "check"), [
     ("touching_edge", "border"),
     ("thin_subject", "opaque_share"),
-    ("tinted_pocket", "residue"),
 ])
 def test_failures_name_the_failed_check(name: str, check: str) -> None:
     report = sprites.key(cases()[name][0])[2]
@@ -137,11 +131,6 @@ def test_report_samples_the_key_colour() -> None:
     assert report.key == report.key.upper() and len(report.key) == 6
     assert np.abs(got - np.array(LIME)).max() <= 6
     assert report.failures == () and report.border_opaque_px == 0
-
-
-def test_a_green_pocket_inside_the_subject_is_residue_over_the_limit() -> None:
-    report = sprites.key(cases()["tinted_pocket"][0])[2]
-    assert report.residue_share >= c.SPRITE_RESIDUE_MAX
 
 
 def test_background_never_takes_ink() -> None:
