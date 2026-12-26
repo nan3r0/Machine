@@ -138,13 +138,19 @@ def _table(layer: Layer, x: float, i: int) -> None:
     draw.disc(layer, (x + 320, GROUND - 235), 36, col("hot"))
 
 
+def _seam(layer: Layer, x: float, i: int) -> None:
+    draw.stroke(layer, [(x, c.SAFE_BOTTOM_PX + 40), (x - 90, c.HEIGHT + 20)], 6, col("rock_lo", 0.5))
+
+
 def _lab(layer: Layer, scroll: float) -> None:
     rect(layer, -20, -20, c.WIDTH + 20, GROUND, col("cloth", 0.55), 0)
     _tiled(layer, 300, 0.3, scroll, _wall)
     _tiled(layer, 1100, 0.4, scroll, _window)
     _tiled(layer, 700, 0.6, scroll, _shelf)
-    rect(layer, -20, GROUND - 4, c.WIDTH + 20, c.HEIGHT + 20, col("rock_lo", 0.8), 0)
-    draw.stroke(layer, [(-20, GROUND), (c.WIDTH + 20, GROUND)], 10, col("line"))
+    rect(layer, -20, GROUND, c.WIDTH + 20, c.HEIGHT + 20, col("rock_lo", 0.8), 0)
+    rect(layer, -20, GROUND + 5, c.WIDTH + 20, GROUND + 31, col("rock_hi", 0.8), 5)
+    fill(layer, 0, c.SAFE_BOTTOM_PX + 37, c.WIDTH, c.SAFE_BOTTOM_PX + 43, col("rock_lo", 0.5))
+    _tiled(layer, 260, 1.0, scroll, _seam)
     _tiled(layer, 1200, 1.0, scroll, _table)
 
 

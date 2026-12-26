@@ -40,9 +40,10 @@ def shot_time(t: float, length: float) -> float:
     return float(t * max(1.0, c.SHOT_REVEAL_S / (c.CRITIC_FRAME_AT * length)))
 
 
-def push(t: float) -> float:
-    """The slow camera push `t` seconds after the cut: 1 + SHOT_PUSH x t."""
-    return 1 + c.SHOT_PUSH * t
+def push(t: float, length: float = 0.0) -> float:
+    """The slow camera push `t` seconds after the cut: grows by SHOT_PUSH a second. Given the beat's
+    `length` it is 1 at the end of the beat, so a subject fitted to a box ends inside it."""
+    return (1 + c.SHOT_PUSH * t) / (1 + c.SHOT_PUSH * length)
 
 
 def _ramp(h: int, w: int) -> np.ndarray:
@@ -57,8 +58,9 @@ def tinted(sprite: Sprite, tint: str, part: str = "whole") -> list[np.ndarray]:
     """The sprite's mip chain (toon.sprites.mip_chain) refilled for the look: ink LOOK_RGB["line"] on its
     line mask, elsewhere a two-stop LOOK_TINTS[tint] ramp at LOOK_RAMP_DEG (light at the top left), or
     flat LOOK_RGB["xray"] for tint "xray". Alpha is the sprite's (times the piece mask for part
-    "piece", its complement for "main"). Cached: the same arguments return the same list object.
-    Raises ToonError for a tint not in LOOK_TINTS and not "xray", or a part not in sprites.PARTS."""
+    "piece", its complement for "main"). A part also has an ink line along the cut. Cached: the same
+    arguments return the same list object. Raises ToonError for a tint not in LOOK_TINTS and not "xray",
+    or a part not in sprites.PARTS."""
     if tint != "xray" and tint not in c.LOOK_TINTS:
         raise ToonError(f"unknown tint {tint!r}")
     if part not in sprites.PARTS:
@@ -70,10 +72,14 @@ def tinted(sprite: Sprite, tint: str, part: str = "whole") -> list[np.ndarray]:
         else:
             light, dark = (np.array(v, np.float32) for v in c.LOOK_TINTS[tint])
             fill = light + (dark - light) * _ramp(sprite.h, sprite.w)[..., None]
-        colour = np.where(sprite.line[..., None], np.array(c.LOOK_RGB["line"], np.float32), fill)
-        alpha = sprite.alpha
+        alpha, line = sprite.alpha, sprite.line
         if part != "whole":
-            alpha = alpha * (sprite.piece if part == "piece" else ~sprite.piece)
+            mask = sprite.piece if part == "piece" else ~sprite.piece
+            box_w, box_h = c.SHOT_SUBJECT_BOX
+            ink_px = round(c.SHOT_LINE_PX * max(sprite.w / box_w, sprite.h / box_h))  # in sprite px
+            line = line | (mask & ~sprites.erode(mask, max(1, ink_px)))
+            alpha = alpha * mask
+        colour = np.where(line[..., None], np.array(c.LOOK_RGB["line"], np.float32), fill)
         cached[(tint, part)] = sprites.mip_chain(colour, alpha)
     return cached[(tint, part)]
 

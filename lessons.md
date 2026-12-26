@@ -746,3 +746,19 @@ p3h-repaint stopped at once because older locked tests pinned the exact inputs a
 
 The shot renderer returned 8 MB frames through ProcessPoolExecutor's result pipe and killed its workers on an error. On Linux a worker killed in the middle of such a message leaves the pool's reader waiting for the rest, so `shutdown` never returns and the real error is never printed (10 hangs in 15 tries under WSL, 0 in 15 with 100 byte results). The Windows check could not show it, because pipe messages there are whole. Rule: workers hand large results over in files and return a name of at most PIPE_BUF (4096) bytes, and process code is checked on Linux before it counts as checked.
 Test added: `tests/visuals/shots/test_render.py::test_pooled_frames_equal_frame_at_and_stay_off_the_result_pipe`.
+
+## 2026-12-26: the key check passed a bird as a pixel grid
+
+The repaint run gave face-on-mars a clean bird for "coarse square pixel block pattern outline", and it passed: the key check judges edges, not content. The same PR replaced a full-body teacher with one cut off at the waist. Rule: look at every picture in an images PR and compare it with its prompt and with the file it replaces before merging; prompts name one solid thing with a clear outline.
+
+## 2026-12-26: `printf '%q'` does not make a file name safe for the log
+
+For a name with a control character bash prints `$'a\n##[add-mask]1'`, so `##[` survives and the Actions runner may act on it. Rule: replace every character outside `[A-Za-z0-9._/-]` (LC_ALL=C) before printing an untrusted name.
+
+## 2026-12-26: FFmpeg checks -max_pixels against the aligned width
+
+FFmpeg rounds the width up to its buffer alignment (at most 64) before it compares, so a cap of exactly w x h refuses a valid 660 px wide JPEG. Rule: round the width up to 64 in the cap; the exact byte count check still holds.
+
+## 2026-12-26: a field the writer stops filling broke a job two steps later
+
+The slim writer leaves `visual.data` empty, which would have crashed the batch report and the key check job after the Gemini calls were spent. Rule: when a producer stops filling a field, run every later job on its new output, not only the tests of the files that change.
