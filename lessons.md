@@ -741,3 +741,8 @@ p3h-repaint stopped at once because older locked tests pinned the exact inputs a
 ## 2026-12-26: a status function in `if:` drops the default gate
 
 `!cancelled()` turns off GitHub's "needed jobs succeeded" gate, and a timed-out job reports `cancelled`, not `failure`. Tests that looked for text in the condition would have passed a job that ignores a failed validate. Rule: test which jobs run in each mode and after each failed or cancelled job, and compare results with `== 'success'`.
+
+## 2026-12-26: a killed worker hung the process pool on Linux only
+
+The shot renderer returned 8 MB frames through ProcessPoolExecutor's result pipe and killed its workers on an error. On Linux a worker killed in the middle of such a message leaves the pool's reader waiting for the rest, so `shutdown` never returns and the real error is never printed (10 hangs in 15 tries under WSL, 0 in 15 with 100 byte results). The Windows check could not show it, because pipe messages there are whole. Rule: workers hand large results over in files and return a name of at most PIPE_BUF (4096) bytes, and process code is checked on Linux before it counts as checked.
+Test added: `tests/visuals/shots/test_render.py::test_pooled_frames_equal_frame_at_and_stay_off_the_result_pipe`.
