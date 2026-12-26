@@ -20,7 +20,7 @@ from pipeline.visuals.toon.types import ToonError, ease
 
 Pt = tuple[float, float]
 Rgb = tuple[int, int, int]
-FOCUS = c.TOON_FOCUS
+FOCUS = c.SHOT_FOCUS
 BOX_W, BOX_H = c.SHOT_SUBJECT_BOX
 _WHITE: Rgb = (255, 255, 255)
 
@@ -238,7 +238,7 @@ def xray(shot: XrayShot, t: float, ctx: Ctx) -> Picture:
     shell, shell_tint = _subject(ctx, shot.shell)
     inner, inner_tint = _subject(ctx, shot.inner)
     ts = look.shot_time(t, ctx.length)
-    shell_w = look.fit(shell, BOX_W, BOX_H) * look.push(t)
+    shell_w = look.fit(shell, BOX_W, BOX_H) * look.push(t, ctx.length)
     e, fall = _entrance(ts)
     inner_w, inner_at = _inner_width(inner, shell, shell_w) * e, (FOCUS[0], FOCUS[1] - fall)
     layer = look.new_layer()
@@ -283,8 +283,8 @@ def crack(shot: CrackShot, t: float, ctx: Ctx) -> Picture:
     ts = look.shot_time(t, ctx.length)
     e, fall = _entrance(ts)
     overlap, middle = _crack_seam(sprite)
-    zoom = look.push(t) * e
-    # the fully opened crack, gap included, fits the subject box before the zoom
+    zoom = look.push(t, ctx.length) * e
+    # the fully opened crack, gap included, fits the subject box at the end of the push
     width = look.fit(sprite, (BOX_W - c.SHOT_PAIR_GAP) / (1 + overlap / sprite.w), BOX_H) * zoom
     scale = width / sprite.w
     apart = (overlap * scale + c.SHOT_PAIR_GAP * zoom) * _span(ts, c.SHOT_CRACK_S)
@@ -306,9 +306,9 @@ def travel(shot: TravelShot, t: float, ctx: Ctx) -> Picture:
     middle at a later t lies further that way."""
     sprite, tint = _subject(ctx, shot.subject)
     ts = look.shot_time(t, ctx.length)
-    behind = max(0.0, c.SHOT_REVEAL_S - ts) * c.SHOT_TRAVEL_PX_S  # it reaches TOON_FOCUS at SHOT_REVEAL_S
+    behind = max(0.0, c.SHOT_REVEAL_S - ts) * c.SHOT_TRAVEL_PX_S  # it reaches SHOT_FOCUS at SHOT_REVEAL_S
     dx, dy = _TRAVEL_STEP[shot.direction]
     layer = look.new_layer()
     look.put(layer, sprite, tint, (FOCUS[0] - dx * behind, FOCUS[1] - dy * behind),
-             look.fit(sprite, BOX_W, BOX_H) * look.push(t))
+             look.fit(sprite, BOX_W, BOX_H) * look.push(t, ctx.length))
     return Picture(layer)

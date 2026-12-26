@@ -28,6 +28,9 @@ from pipeline.visuals.toon.types import ToonError
 TONES = ("plain", "accent", "ghost")
 PARTS = ("whole", "main", "piece")
 CHECKS = ("border", "opaque_share", "residue", "rim_ink")
+# FFmpeg counts -max_pixels on the width rounded up to its buffer alignment, at most 64 (AVX-512 builds),
+# so a plain w x h would refuse a valid 660 px wide JPEG.
+_FFMPEG_ALIGN = 64
 
 
 @dataclass(frozen=True)
@@ -68,10 +71,13 @@ def erode(mask: np.ndarray, px: int) -> np.ndarray:
 
 def decode(jpeg: Path) -> np.ndarray:
     """The RGB image of a JPEG, decoded by FFmpeg (argument list, no shell, `-nostdin`, rgb24 raw out,
-    SPRITE_DECODE_TIMEOUT_S). Raises ToonError when FFmpeg fails or the byte count is not w x h x 3."""
+    SPRITE_DECODE_TIMEOUT_S; one frame of about the header's size at most, since the output is held in
+    memory). Raises ToonError when FFmpeg fails or the byte count is not w x h x 3."""
     try:
         w, h = flux_cf.image_size(jpeg.read_bytes())
-        args = ["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-i", str(jpeg)]
+        max_pixels = math.ceil(w / _FFMPEG_ALIGN) * _FFMPEG_ALIGN * h
+        args = ["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error"]
+        args += ["-max_pixels", str(max_pixels), "-i", str(jpeg), "-frames:v", "1"]
         args += ["-f", "rawvideo", "-pix_fmt", "rgb24", "-"]
         run = subprocess.run(args, capture_output=True, timeout=c.SPRITE_DECODE_TIMEOUT_S, check=True)
     except (OSError, flux_cf.FluxError, subprocess.SubprocessError) as error:
