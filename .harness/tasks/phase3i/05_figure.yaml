@@ -1,0 +1,22 @@
+id: p3i-figure
+title: The cartoon figure, its outfits and its actions (wave 3)
+depends_on: [p3i-library-contracts]
+role: implementer
+notes: |
+  The test file named below does not exist until p3i-library-contracts writes it; do not start before that merges.
+  Port `person` and its poses. Reference code: `git show origin/spike/b9-sample:spike/toon/b9/sample.py` (in Git Bash set MSYS_NO_PATHCONV=1). Outfits: detective, sailor, diver, doctor and a plain one for anybody
+  else. Actions: walk, point, react, carry, sit, wave, swim, look. The mouth never talks.
+  CHANNEL_PRINT stands on the chest of every outfit. Take what is still
+  missing from shots/act.py and act_figure.py; do not import from them (they retire).
+paths_allowed:
+  - pipeline/visuals/board/figure.py
+tests:
+  - tests/visuals/board/test_figure.py
+acceptance: tests/visuals/board/test_figure.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-plan.md
+  - docs/DESIGN.md
+  - pipeline/visuals/board/types.py
+  - pipeline/visuals/board/figure.py
+  - pipeline/visuals/shots/act.py
+max_turns: 40

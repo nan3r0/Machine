@@ -1,0 +1,23 @@
+id: p3i-scenery
+title: Scenery sets, sea, seabed, land, ice, street, room, sky (wave 4)
+depends_on: [p3i-library-contracts]
+role: implementer
+notes: |
+  The test file named below does not exist until p3i-library-contracts writes it; do not start before that merges.
+  Port the seabed, water, weed, amphorae, coral and fish. Reference code: `git show origin/spike/b9-sample:spike/toon/b9/sample.py` (in Git Bash set MSYS_NO_PATHCONV=1). Build the other sets to the same detail bar
+  (docs/DESIGN.md): at least three depths, several different things, something that moves. A set leaves its
+  middle free for the beat's subject, and no rope or line passes behind a drawing. Hulls and signs carry
+  CHANNEL_PRINT. Split sets into more files
+  under board/scenery/ if one passes about 300 lines. If it does not fit one session, hand off as partial;
+  sea, seabed and land come first.
+paths_allowed:
+  - pipeline/visuals/board/scenery/**
+tests:
+  - tests/visuals/board/test_scenery.py
+acceptance: tests/visuals/board/test_scenery.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-plan.md
+  - docs/DESIGN.md
+  - pipeline/visuals/board/types.py
+  - pipeline/visuals/board/ink.py
+max_turns: 60

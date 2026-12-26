@@ -1,0 +1,20 @@
+id: p3i-checks
+title: The owner's rules as checks on the built scene (wave 6)
+depends_on: [p3i-scene-contracts]
+role: implementer
+notes: |
+  The test file named below does not exist until p3i-scene-contracts writes it; do not start before that merges.
+  pipeline/visuals/board/checks.py: one function per rule of docs/DESIGN.md, reading marks, boxes and camera keys, never pixels.
+  The channel name rule counts letter height on screen, whole words and marks drawn over them.
+  Runs before the first frame is drawn; a problem names the beat and stops the render.
+paths_allowed:
+  - pipeline/visuals/board/checks.py
+tests:
+  - tests/visuals/board/test_checks.py
+acceptance: tests/visuals/board/test_checks.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-plan.md
+  - docs/DESIGN.md
+  - pipeline/visuals/board/types.py
+  - pipeline/visuals/board/checks.py
+max_turns: 40

@@ -359,8 +359,27 @@ Planned 2026-12-19 by the Architect (p3h-contracts), task YAMLs in `.harness/tas
 | 6 | p3h-render, p3h-repaint (then the owner dispatches the repaint) | R24.6 |
 | 7 | p3h-shots-job with p3h-writer-slim-tests, then p3h-workflow-a (after p3h-workflow-a-tests) | R24.5 |
 | 8 | p3h-writer-slim, p3h-cso (then the owner dispatches `shots` for the queue) | R24.3 |
-| gate | M3b blind test on a fresh script | R24.7 |
-| 9, 10 | p3h-retire-tests, then p3h-retire | |
+
+Waves 9 and 10 (retirement) and gate M3b were dropped on 2026-12-26, when the owner chose the whiteboard look: Phase 3i below retires both older looks.
+
+## Phase 3i module order
+
+Planned 2026-12-26 by the Architect (p3i-plan), task YAMLs in `.harness/tasks/phase3i/`, at most 2 in parallel. The look is `docs/DESIGN.md`:
+
+| Wave | Tasks | Criteria |
+|---|---|---|
+| 1 | p3i-ink, p3i-trace | R25.1, R25.2 |
+| 2 | p3i-library-contracts | |
+| 3 | p3i-figure, p3i-props | R25.3 |
+| 4 | p3i-globe, p3i-scenery | R25.3 |
+| 5 | p3i-scene-contracts | |
+| 6 | p3i-layout, p3i-checks | R25.4 |
+| 7 | p3i-render | R25.4 |
+| gate G2 | Owner watches antikythera-mechanism | R25.4 |
+| 8 | p3i-director, p3i-workflow-tests | R25.5 |
+| 9 | p3i-workflow, then p3i-cso | R25.5 |
+| gate G3 | clever-hans with no hand edits | R25.6 |
+| 10, 11 | p3i-retire-tests, then p3i-retire | |
 
 ## Phase 3c module order
 

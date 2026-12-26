@@ -1,0 +1,27 @@
+id: p3i-plan
+title: Phase 3i plan, whiteboard contracts and the locked tests of wave 1
+depends_on: []
+role: architect
+notes: |
+  Owner direction and plan of 2026-12-26. Done by the Architect, see .harness/handoffs/p3i-plan.md. Adds
+  pipeline/visuals/board/ (types.py locked, the rest stubs), the BOARD_* and TRACE_* constants,
+  docs/DESIGN.md and the task graph. Replaces p3h-retire-tests and p3h-retire.
+paths_allowed:
+  - pipeline/visuals/board/**
+  - pipeline/constants.py
+  - tests/**
+  - .harness/**
+  - docs/DESIGN.md
+  - PLAN.md
+  - PRD.md
+  - spec.md
+  - architecture.md
+  - workflow.md
+  - lessons.md
+  - CLAUDE.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3h-plan.md
+  - HARNESS.md
+max_turns: 80

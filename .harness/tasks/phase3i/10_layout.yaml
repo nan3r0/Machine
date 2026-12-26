@@ -1,0 +1,20 @@
+id: p3i-layout
+title: Stations and the camera path from the beats (wave 6)
+depends_on: [p3i-scene-contracts]
+role: implementer
+notes: |
+  The test file named below does not exist until p3i-scene-contracts writes it; do not start before that merges.
+  pipeline/visuals/board/layout.py: a plan and its timings to placed drawings and camera keys (.harness/handoffs/p3i-plan.md, "Canvas and camera"
+  and "Channel name"). The opening view and one at least every BOARD_NAME_EVERY_S show the name legibly.
+paths_allowed:
+  - pipeline/visuals/board/layout.py
+tests:
+  - tests/visuals/board/test_layout.py
+acceptance: tests/visuals/board/test_layout.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-plan.md
+  - docs/DESIGN.md
+  - pipeline/visuals/board/types.py
+  - pipeline/visuals/board/layout.py
+  - pipeline/visuals/board/camera.py
+max_turns: 40
