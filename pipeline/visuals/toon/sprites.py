@@ -189,8 +189,7 @@ def key(img: np.ndarray) -> tuple[np.ndarray, np.ndarray, KeyReport]:
     SPRITE_RESIDUE_T with SPRITE_RESIDUE_MAX (residue: tint left inside the 2 px rim, or a painted area
     the background flooded through a wider gap), SPRITE_RIM_INK_MIN (an unkeyed card has no ink on its
     rim) and SPRITE_HOLLOW_MAX (hollow: an outline whose inside was cleared). Raises ToonError when
-    there is no background to key (an
-    ink-dark image edge). Deterministic."""
+    there is no background to key (an ink-dark image edge). Deterministic."""
     bg = background(img)
     if not bg.any():
         raise ToonError("no background to key: the image edge is ink-dark")
