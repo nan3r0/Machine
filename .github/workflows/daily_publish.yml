@@ -21,7 +21,7 @@ jobs:
     # A branch run would render a script main may not hold, so only main publishes.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     outputs:
       script_id: ${{ steps.pick.outputs.script_id }}
       script_blob: ${{ steps.pick.outputs.script_blob }}
