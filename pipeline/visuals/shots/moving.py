@@ -11,7 +11,7 @@ import numpy as np
 
 from pipeline import constants as c
 from pipeline.schema import CrackShot, LocateShot, TimelineShot, TravelShot, XrayShot
-from pipeline.visuals import ass_kit
+from pipeline.visuals import ass_kit, diagram
 from pipeline.visuals.shots import draw, look
 from pipeline.visuals.shots.types import Ctx, Layer, Picture
 from pipeline.visuals.toon import globe
@@ -156,7 +156,7 @@ def locate(shot: LocateShot, t: float, ctx: Ctx) -> Picture:
 
 def _flip(shot: TimelineShot, ts: float) -> tuple[float, int]:
     """(the page's height as a share of its full height, 0 for the start page or 1 for the end page):
-    the page turns about its middle, showing the end page once past the halfway turn."""
+    the page turns about the date's line, showing the end page once past the halfway turn."""
     if not shot.end:
         return 1.0, 0
     p = min(1.0, max(0.0, (ts - c.SHOT_FLIP_S[0]) / (c.SHOT_FLIP_S[1] - c.SHOT_FLIP_S[0])))
@@ -169,13 +169,14 @@ def timeline(shot: TimelineShot, t: float, ctx: Ctx) -> Picture:
     ts = look.shot_time(t, ctx.length)
     scale, side = _flip(shot, ts)
     _, fall = _entrance(ts)
-    cy = FOCUS[1] - fall
     ink, edge = c.LOOK_RGB["line"], c.SHOT_LINE_PX
-    half_w, half_h = _PAGE_W / 2, max(_PAGE_H * scale, edge) / 2  # edge on, the page never vanishes
-    top, bottom = cy - half_h, cy + half_h
+    half_w, height = _PAGE_W / 2, max(_PAGE_H * scale, edge)  # edge on, the page never vanishes
+    above = (_BODY_Y - FOCUS[1] + _PAGE_H / 2) / _PAGE_H  # share of the page above the date's line
+    top = _BODY_Y - fall - height * above
+    bottom = top + height
     layer = look.new_layer()
     draw.polygon(layer, [_rect(FOCUS[0] - half_w, top, FOCUS[0] + half_w, bottom)], ink)
-    if 2 * half_h > 2 * edge:
+    if height > 2 * edge:
         left, right = FOCUS[0] - half_w + edge, FOCUS[0] + half_w - edge
         head = top + _PAGE_HEAD * scale
         draw.polygon(layer, [_rect(left, top + edge, right, bottom - edge)], c.LOOK_RGB["text"])
@@ -187,8 +188,9 @@ def timeline(shot: TimelineShot, t: float, ctx: Ctx) -> Picture:
 
 
 def timeline_texts(shot: TimelineShot, start: float, end: float) -> list[str]:
-    """ASS Dialogue events on the calendar page at SHOT_TEXT_SIZE: `start` from `start`, then, when
-    `end` is set, `end` from the flip until `end`; ASS-escaped. Every event lies within [start, end]."""
+    """ASS Dialogue events on the calendar page at SHOT_TEXT_SIZE, smaller when a date is too wide
+    for the page: `start` from `start`, then, when `end` is set, `end` from the flip until `end`;
+    ASS-escaped. Every event lies within [start, end]."""
     speed = look.shot_time(1.0, end - start)  # the drawer's shot clock, run backwards
     landed = start + c.SHOT_ENTER_S / speed  # the page has settled; the date sits still on it
     flip_from, flip_to = (start + s / speed for s in c.SHOT_FLIP_S)
@@ -196,7 +198,9 @@ def timeline_texts(shot: TimelineShot, start: float, end: float) -> list[str]:
     ink, pos = _hex(c.LOOK_RGB["line"]), (FOCUS[0], _BODY_Y)
 
     def event(text: str, a: float, b: float, tags: str = "") -> str:
-        return ass_kit.text_event(" ".join(text.split()), a, b, 0, pos, c.SHOT_TEXT_SIZE, ink, tags)
+        line = " ".join(text.split())
+        size = diagram._fit([line], c.SHOT_TEXT_SIZE, _PAGE_W - 4 * c.SHOT_LINE_PX)
+        return ass_kit.text_event(line, a, b, 0, pos, size, ink, tags)
 
     if not shot.end:
         return [event(shot.start, landed, end)]
@@ -219,16 +223,24 @@ def _see_through(layer: Layer, shell: Sprite, inner: tuple[Sprite, str], inner_a
     layer[:y] = flat[:y]
 
 
+def _inner_width(inner: Sprite, outer: Sprite, outer_w: float) -> float:
+    """The width of a subject hidden in `outer` drawn `outer_w` wide: it fits SHOT_XRAY_INNER_SHARE of
+    the outer one's width and height."""
+    share = c.SHOT_XRAY_INNER_SHARE
+    return look.fit(inner, share * outer_w, share * outer_w * outer.h / outer.w)
+
+
 def xray(shot: XrayShot, t: float, ctx: Ctx) -> Picture:
-    """`inner` shows at SHOT_XRAY_INNER_SHARE of the shell's width; the shell closes over it as two
-    halves over SHOT_XRAY_CLOSE_S; a LOOK_RGB["scan"] line sweeps down over SHOT_XRAY_SCAN_S and the
-    shell it has passed turns flat LOOK_RGB["xray"] with the inner subject visible inside."""
+    """`inner` shows fitted to SHOT_XRAY_INNER_SHARE of the shell's width and height; the shell closes
+    over it as two halves over SHOT_XRAY_CLOSE_S; a LOOK_RGB["scan"] line sweeps down over
+    SHOT_XRAY_SCAN_S and the shell it has passed turns flat LOOK_RGB["xray"] with the inner subject
+    visible inside."""
     shell, shell_tint = _subject(ctx, shot.shell)
     inner, inner_tint = _subject(ctx, shot.inner)
     ts = look.shot_time(t, ctx.length)
     shell_w = look.fit(shell, BOX_W, BOX_H) * look.push(t)
     e, fall = _entrance(ts)
-    inner_w, inner_at = shell_w * c.SHOT_XRAY_INNER_SHARE * e, (FOCUS[0], FOCUS[1] - fall)
+    inner_w, inner_at = _inner_width(inner, shell, shell_w) * e, (FOCUS[0], FOCUS[1] - fall)
     layer = look.new_layer()
     look.put(layer, inner, inner_tint, inner_at, inner_w)
     close = _span(ts, c.SHOT_XRAY_CLOSE_S)
@@ -250,29 +262,40 @@ def xray(shot: XrayShot, t: float, ctx: Ctx) -> Picture:
     return Picture(layer)
 
 
-def _crack_overlap(sprite: Sprite) -> float:
-    """How far (sprite px) the main part's columns run past the piece's first column. The crack is
-    jagged, so the parts overlap in x until they are moved apart by at least this much."""
+def _crack_seam(sprite: Sprite) -> tuple[float, float]:
+    """(overlap, middle) of the crack's columns in sprite px: how far the main part runs past the
+    piece's first column, and the column midway between those two edges. The crack is jagged, so the
+    parts overlap in x until they are moved apart by at least the overlap."""
     main = np.nonzero((sprite.alpha * ~sprite.piece).max(axis=0) > 0)[0]
     piece = np.nonzero((sprite.alpha * sprite.piece).max(axis=0) > 0)[0]
     if not len(main) or not len(piece):
-        return 0.0
-    return float(max(0, main[-1] - piece[0] + 1))
+        return 0.0, sprite.w / 2
+    main_end, piece_start = float(main[-1] + 1), float(piece[0])
+    return max(0.0, main_end - piece_start), (main_end + piece_start) / 2
 
 
 def crack(shot: CrackShot, t: float, ctx: Ctx) -> Picture:
     """The subject's crack (its Sprite.piece split) grows and the two parts move apart over
-    SHOT_CRACK_S, leaving a clear gap between them; `inner`, when set, shows in the gap."""
+    SHOT_CRACK_S, leaving a clear gap between them; `inner`, when set, shows in the gap. Until
+    SHOT_CRACK_S starts only the whole subject is drawn."""
     sprite, tint = _subject(ctx, shot.subject)
     inner = _subject(ctx, shot.inner) if shot.inner else None
     ts = look.shot_time(t, ctx.length)
     e, fall = _entrance(ts)
-    width = look.fit(sprite, BOX_W, BOX_H) * look.push(t) * e
+    overlap, middle = _crack_seam(sprite)
+    zoom = look.push(t) * e
+    # the fully opened crack, gap included, fits the subject box before the zoom
+    width = look.fit(sprite, (BOX_W - c.SHOT_PAIR_GAP) / (1 + overlap / sprite.w), BOX_H) * zoom
+    scale = width / sprite.w
+    apart = (overlap * scale + c.SHOT_PAIR_GAP * zoom) * _span(ts, c.SHOT_CRACK_S)
     centre = (FOCUS[0], FOCUS[1] - fall)
-    apart = (_crack_overlap(sprite) * width / sprite.w + c.SHOT_PAIR_GAP) * _span(ts, c.SHOT_CRACK_S)
     layer = look.new_layer()
+    if not apart:  # two parts side by side would show the seam
+        look.put(layer, sprite, tint, centre, width)
+        return Picture(layer)
     if inner:
-        look.put(layer, inner[0], inner[1], centre, width * c.SHOT_XRAY_INNER_SHARE)
+        at = (centre[0] + (middle - sprite.w / 2) * scale, centre[1])
+        look.put(layer, inner[0], inner[1], at, _inner_width(inner[0], sprite, width))
     look.put(layer, sprite, tint, (centre[0] - apart / 2, centre[1]), width, part="main")
     look.put(layer, sprite, tint, (centre[0] + apart / 2, centre[1]), width, part="piece")
     return Picture(layer)

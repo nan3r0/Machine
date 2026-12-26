@@ -2,87 +2,74 @@
 
 ## Goal
 Implement `pipeline/visuals/shots/moving.py` (locate, timeline, timeline_texts, xray, crack, travel) to
-its docstrings and the locked tests in `tests/visuals/shots/test_moving.py`.
+its docstrings, the locked tests in `tests/visuals/shots/test_moving.py` and the Gate 2 round 1 rulings
+(task YAML notes, `.harness/handoffs/p3h-shots-b-round1.md`).
 
 ## Status
-Partial: code done, 11 of 12 locked tests pass. `test_crack_opens_a_gap` cannot pass as written: line 87
-reads `area(with_inner)` on a `Picture` (needs `.front`), which raises TypeError for any drawer.
-`CONTRACT_CHANGE.md` has the one-line fix. With `.front` the assertion holds (areas 583002 > 542829,
-checked by hand). The acceptance test (`test_xray_scans_the_shell_...`) passes. Not run: heavy tests (none
-in this task).
+Done, ready for Gate 2 round 2. All 36 cases in `test_moving.py` pass. The task has no heavy tests.
 
 ## What changed (and why)
-- `pipeline/visuals/shots/moving.py`: all six functions, using the Architect's rulings (SHOT_LINE_PX,
-  SHOT_GLOBE_LINE_PX, SHOT_GLOBE_CAP_ALPHA, SHOT_FLIP_S, derived page size and header).
+- `pipeline/visuals/shots/moving.py`
   - locate: `globe.find` / `globe.paths` rings. The sea is an `_ellipse` polygon whose chord count follows
-    `draw.POLYGON_SUPERSAMPLE` (not `draw.disc`, which does not clip its grid and would allocate about 6.5k
-    x 6.5k at full zoom). Land, marine caps, country and state are filled into a scratch mask per call and
-    composited through a vertical two-stop gradient (`_gradient_fill`); outlines are traced per segment
-    with off-screen culling (`_trace`). A pop under 1 px returns an empty layer (`globe.paths` divides by r0).
+    `draw.POLYGON_SUPERSAMPLE`. Land, marine caps, country and state go through a scratch mask and a
+    vertical two-stop gradient (`_gradient_fill`); outlines are traced per segment with off-screen culling
+    (`_trace`). A pop under 1 px returns an empty layer (`globe.paths` divides by r0).
   - timeline: page (TOON_CAL_SIZE fitted to SHOT_SUBJECT_BOX = 780 x 741, header TOON_CAL_HEAD share) with
-    two hinge holes (TOON_CAL_HOLE scaled to the page), ink outline SHOT_LINE_PX, falls in with look.pop +
-    SHOT_ENTER_FALL_PX. With an end date it turns about its middle over SHOT_FLIP_S (height
-    |cos(pi p)|, never thinner than the outline), start page header gold, end page header red.
-  - timeline_texts: `ass_kit.text_event` (like shots-a's `many_texts`), `LOOK_RGB["line"]` ink at the page
-    body centre. The shot clock is inverted with `look.shot_time(1.0, end - start)`. Dates appear when the
-    page has landed; the start date flattens (`\t \fscy0`) up to the halfway turn, the end date unfolds
-    (`\fscy0 \t \fscy100`) from it.
-  - xray: inner at SHOT_XRAY_INNER_SHARE (entrance pop + fall), shell halves close over SHOT_XRAY_CLOSE_S
-    from WIDTH apart (a whole shell once closed, to avoid a seam), scan bar `draw.stroke` of SHOT_LINE_PX
-    across the shell's width, rows above it replaced by flat xray shell with the inner clipped inside.
-  - crack: halves moved apart by (measured column overlap of main and piece + SHOT_PAIR_GAP) over
-    SHOT_CRACK_S; `inner` behind them at SHOT_XRAY_INNER_SHARE of the subject's width.
-  - travel: subject reaches TOON_FOCUS at SHOT_REVEAL_S on the shot clock and holds; before that it is
-    `SHOT_TRAVEL_PX_S x (SHOT_REVEAL_S - ts)` back along the direction.
-- `CONTRACT_CHANGE.md`: the test typo above.
-- The branch carries the cherry-picked constants commit bffbae4 (from `origin/architect/p3h-shots-a-constants`,
-  e424692: `SHOT_ENTER_FALL_PX`, PR #403). It is a dev-only commit: drop it when the branch is rebased onto main
-  after #403 merges. `scope_check.py` flags it (and the Architect's two task YAML edits) as violations: expected.
+    two hinge holes and an ink outline of SHOT_LINE_PX; falls in with look.pop + SHOT_ENTER_FALL_PX. With
+    an end date it flips over SHOT_FLIP_S about the date's line (height |cos(pi p)|, never thinner than the
+    outline), start header gold, end header red.
+  - timeline_texts: `ass_kit.text_event`, `LOOK_RGB["line"]` ink at the page body centre, shot clock
+    inverted with `look.shot_time`. The start date flattens (`\t \fscy0`) up to the halfway turn, the end
+    date unfolds from it. Each date is one line, SHOT_TEXT_SIZE or smaller (`diagram._fit`) so it fits
+    `_PAGE_W - 4 * SHOT_LINE_PX`.
+  - xray: inner fitted to SHOT_XRAY_INNER_SHARE of the shell's width and height (`_inner_width`), shell
+    halves close over SHOT_XRAY_CLOSE_S, scan bar of SHOT_LINE_PX, rows above it replaced by flat xray
+    shell with the inner clipped inside.
+  - crack: the fully opened crack (subject + column overlap + SHOT_PAIR_GAP) fits SHOT_SUBJECT_BOX, then
+    push and pop scale all of it, gap included. Inner sized by `_inner_width` and held at the middle of the
+    gap. Until the crack opens only the whole sprite is drawn.
+  - travel: subject reaches TOON_FOCUS at SHOT_REVEAL_S on the shot clock and holds.
+- The branch sits on `origin/architect/p3h-shots-b-round1`. The old cherry-picked constants and
+  CONTRACT_CHANGE commits were dropped (all upstream). The line 87 test typo reported earlier in
+  CONTRACT_CHANGE.md is resolved by the Architect; that file is gone.
 
 ## Decisions made
-- Text style is `ass_kit.text_event` (CARD_STYLE), matching shots-a, not `captions_ass.STYLE_NAME` as the
-  earlier partial handoff planned: p3h-render's `over_ass` then needs one style header for both texters.
-- No new constants. Numbers I derived: scan bar half width is the shell's half width (its round caps add
-  half the bar thickness, no spike overhang); hole radius scales TOON_CAL_HOLE[0] by page width over
-  TOON_CAL_SIZE[0]; header colours of the two timeline pages are LOOK_TINTS gold then red (the page must
-  look different after the flip or the numpy frame would repeat, which the locked test also needs).
-- The globe uses the shot clock like every shot (`ts = look.shot_time`), so a short beat plays it faster.
-- `_subject` is a copy of shots-a's private helper (posed.py is not merged yet); fold the two once both
-  tasks are on main (a one-line move into `look` or `types`).
+- Text style is `ass_kit.text_event` (CARD_STYLE), matching shots-a. CARD_STYLE margins leave 820 px, wider
+  than the date limit, so no `\q2` is needed.
+- `diagram._fit` is private; reused because the ruling names it.
+- No new constants. Derived: scan bar half width is the shell's half width; hole radius scales
+  TOON_CAL_HOLE[0] by page width; page headers are LOOK_TINTS gold then red.
+- `_subject` is a copy of shots-a's private helper; fold the two once both are on main.
 
 ## Tried and abandoned
-- `draw.disc` for the globe sea: unclipped grid, memory blow-up when zoomed. Replaced by an `_ellipse` polygon.
-- `draw.outline` per ring for globe outlines: seconds per frame. Replaced by per-segment `_trace` with culling.
-- A hinge-at-top page flip: the date text (ASS, scaled about its own centre) would drift off the page.
-  Turning about the page middle keeps the squashing text inside it.
-- Writing module-local line widths and flip spans: dropped for the Architect's constants (earlier round).
+- `draw.disc` for the globe sea: unclipped grid, memory blow-up when zoomed.
+- `draw.outline` per ring for globe outlines: seconds per frame.
+- Turning the timeline page about its middle: the date does not move, so it left the squashing page (the
+  earlier claim that it stayed inside was wrong). A hinge-at-top flip had the same problem.
+- Inner at a share of the outer width only: it poked out of flat shells.
 
 ## Known risks
-- Visual QA (stills at critic times with blob sprites, `out/qa/`, not committed): locate, timeline,
-  xray, crack, travel look right in the toon look (flat fills, ink outline, hard shadow, no glow, no dust).
-  Real sprites untested. The blob fixture draws small nubs at four points; that is the fixture, not the drawer.
-- Locate: `GLOBE_ZOOM_AT + GLOBE_ZOOM_S` = 3.2 s is past SHOT_REVEAL_S = 3.0, so on a short beat the critic
-  frame shows the zoom about 5 per cent short. Untested.
-- Locate cost: about 3 s for a fully zoomed Greece frame in the test (many rings); a 4 s beat is about 120
-  frames, spread over SHOTS_WORKERS. Measure on CI.
-- Travel is static after SHOT_REVEAL_S apart from the push; a long beat has no motion after 3 s.
+- Visual QA used blob sprites only. Stills in `out/qa/` (not committed). Date text in them is a Pillow
+  approximation ("approx" in the name), not libass output. Real sprites and libass untested.
+- The share rule hides the inner behind convex outer shapes; a sprite with holes or a deep notch in the
+  middle can still show it early.
+- A very flat shell with a tall inner gives a very small inner (visible in the x-ray still).
+- A 24 character date shrinks a lot (all capitals to about 35 px). Typical dates stay large.
+- A strongly slanted crack makes the subject smaller, since the opened width has to fit the box.
+- Locate: the zoom ends at 3.2 s, past SHOT_REVEAL_S, so a short beat's critic frame shows it about 5 per
+  cent short. A zoomed frame takes a few seconds; measure on CI.
+- Travel is static after SHOT_REVEAL_S apart from the push.
 - Crack draws no ink along the cut edges (`look.tinted` ignores `Sprite.stages`).
-- A long timeline date (up to 24 chars, SHOT_TEXT_SIZE 150) is wider than the page; libass wraps it inside
-  the CARD_STYLE margins. Judge on real dates at the first render.
 - The date text is ASS over the frame, so grain and vignette do not touch it, as with captions.
 
 ## Next step
-Architect applies the one-line change in `CONTRACT_CHANGE.md` to the locked test, then this task passes
-Gate 1 in full. Rebase onto main after #403 merges and drop commit bffbae4.
+Gate 2 round 2 with visual QA.
 
 ## Docs
-- none (spec.md and architecture.md list SHOT_* by the Architect already). Once p3h-render lands, its
-  `over_ass` header needs the Card style that `ass_kit.text_event` uses.
+- none. Once p3h-render lands, its `over_ass` header needs the Card style that `ass_kit.text_event` uses.
 
 ## Evidence
-- `pytest tests/visuals/shots/test_moving.py`: 11 passed, 1 failed (the line 87 typo). `pytest
-  tests/visuals/shots`: 1 failed, 11 passed, 47 skipped (the other tasks' stubs).
-- `ruff check .`: clean. `mypy --strict pipeline/`: no issues in 56 files.
-- Full `pytest`: 3059 passed, 319 skipped, 1 failed (the same test).
-- `scope_check.py task/p3h-shots-b origin/main`: violations only for the two Architect YAML edits and the
-  cherry-picked `pipeline/constants.py` (expected).
+- `pytest tests/visuals/shots/test_moving.py`: 36 passed.
+- `ruff check .`: clean. `mypy --strict pipeline/`: no issues in 58 files.
+- Full `pytest`: 3160 passed, 243 skipped (heavy and other tasks' stubs). `tests/docs_check.py`: passed.
+- `tests/scope_check.py task/p3h-shots-b origin/architect/p3h-shots-b-round1`: no violations.
