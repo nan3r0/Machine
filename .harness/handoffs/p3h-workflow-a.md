@@ -51,8 +51,11 @@ Only `.github/workflows/weekly_scripts.yml`.
   already does.
 
 ## Next step
+**Do not merge this until `p3h-shots-job` is on main, or disable weekly-scripts until it is.** The cron runs
+Wednesday and Saturday at 06:00 UTC. With `shots_job` still a stub, a run would spend the writer and paint
+quota and then fail at `direct`, with no PR.
+
 Open the PR for this branch (its base is `architect/p3h-workflow-a-tests`, PR #421, which merges first).
-`p3h-shots-job` must be on main before any dispatch: `shots_job` is still a stub here.
 
 ## Docs
 None are inside paths_allowed. Owed at close-out:
