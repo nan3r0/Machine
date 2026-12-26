@@ -98,36 +98,23 @@ def dyn(build, t0, until=99):
     ITEMS.append(("dyn", build, None, 0, t0, 0, until, None))
 
 
-def calendar(cx, cy, pages, t0, land, until=99):
-    """A tear-off calendar that flips through `pages` (lines of text) and stops on the last at `land`."""
-    w, h = 150, 140
-    sheet = np.array([(cx - w, cy - h), (cx + w, cy - h), (cx + w, cy + h), (cx - w, cy + h), (cx - w, cy - h)], float)
-    head = np.array([(cx - w, cy - h), (cx + w, cy - h), (cx + w, cy - h + 62), (cx - w, cy - h + 62),
-                     (cx - w, cy - h)], float)
-    step = (land - t0 - 0.2) / (len(pages) - 1)
+def calendar(cx, cy, rows, t0, until=99):
+    """A wall calendar drawn stroke by stroke, then `rows` of text written inside it."""
+    w, h = 170, 150
 
-    def page(lines, drop=0.0, slide=0.0):
-        move = np.array([slide, drop])
-        out = [("fill", sheet + move, (255, 255, 255), 0), ("fill", head + move, RED, 0),
-               ("line", sheet + move, INK, 8), ("line", head + move, INK, 8)]
-        size = 92 if len(lines) == 1 else 80
-        top = cy + 30 - (len(lines) - 1) * 48
-        for row, text in enumerate(lines):
-            out += [("line", pts + move, INK, 10) for _, pts in letters(text, cx, top + row * 96, size)]
-        return out
+    def box(y0, y1):
+        return [(cx - w, y0), (cx + w, y0), (cx + w, y1), (cx - w, y1), (cx - w, y0)]
 
-    def build(t):
-        at = max(0.0, t - t0 - 0.2) / step
-        i = min(int(at), len(pages) - 1)
-        out = page(pages[i])
-        since = (at - i) * step
-        if 0 < i and t < land + 0.25 and since < 0.22:  # the torn page falls away
-            out += page(pages[i - 1], 900 * since * since + 260 * since, 500 * since)
-        for x in (cx - 70, cx + 70):
-            out.append(("line", np.array([(x, cy - h - 26), (x, cy - h + 22)], float), INK, 11))
-        return out
-
-    dyn(build, t0, until)
+    fill(box(cy - h, cy + h), t0 + 0.2, (255, 255, 255), until)
+    fill(box(cy - h, cy - h + 66), t0 + 0.35, RED, until)
+    line(box(cy - h, cy + h), t0, 0.35, width=8, until=until, amp=1)
+    line(box(cy - h, cy - h + 66), t0 + 0.2, 0.25, width=8, until=until, amp=1)
+    for x in (cx - 80, cx + 80):
+        line([(x, cy - h - 28), (x, cy - h + 24)], t0 + 0.4, 0.1, width=12, until=until, amp=0)
+    for row, text in enumerate(rows):
+        size = min(96 if len(rows) == 1 else 82, (2 * w - 70) * 6 / (len(text) * 5.4 - 1.4))
+        y = cy + 34 if len(rows) == 1 else cy - 8 + row * 100
+        write(text, cx, y, size, t0 + 0.5 + row * 0.3, 0.5, width=11, until=until)
 
 
 def globe(cx, cy, r, t0, land):
@@ -354,16 +341,12 @@ gears()
 write("35", 0, -420, 190, 0.9, 0.6, RED, 14)
 person("detective", 0.48, 1.3, investigator)
 
-# the trail from the rock down to the sea, drawn as the camera travels
-for i in range(7):
-    line([(0, 720 + i * 105), (0, 775 + i * 105)], 4.7 + i * 0.09, 0.1, GREY, 8, amp=1)
-
 # 3. 1901, divers, the wreck
 water = [(x, 1500 + 16 * math.sin(x / 55)) for x in range(-1000, 341, 30)]
 line(water, 4.9, 0.9, SEA, 9, amp=0.5)
 blob([(-520, 1440), (-180, 1440), (-240, 1520), (-460, 1520), (-520, 1440)], 5.0, 0.4, (232, 222, 205))
 person("sailor", 0.5, 5.2, waver)
-calendar(60, 1210, [["1990"], ["1960"], ["1930"], ["1901"]], 4.9, 6.1, until=8.3)
+calendar(60, 1200, ["1901"], 4.9, until=8.3)
 
 
 def sink(speed, start):
@@ -379,8 +362,6 @@ for i, (bx, by) in enumerate([(-260, 1700), (-230, 1640), (330, 1620), (350, 156
 # 4. the globe turns to Greece, and the camera dives into it
 GX, GY = 650, 1380
 globe(GX, GY, 330, 7.6, 8.8)
-line([(GX - 9, GY - 9), (GX + 9, GY + 9)], 9.0, 0.15, RED, 3.4, amp=0)
-line([(GX + 9, GY - 9), (GX - 9, GY + 9)], 9.15, 0.15, RED, 3.4, amp=0)
 for text, dy, size, rgb, t0 in (("ANTIKYTHERA", 34, 14, INK, 9.0), ("GREECE", -52, 17, RED, 9.4)):
     half, top = len(text) * 5.4 * size / 12 + 5, GY + dy - size / 2 - 5
     plate = [(GX - half, top), (GX + half, top), (GX + half, top + size + 10), (GX - half, top + size + 10),
@@ -390,28 +371,152 @@ for text, dy, size, rgb, t0 in (("ANTIKYTHERA", 34, 14, INK, 9.0), ("GREECE", -5
     write(text, GX, GY + dy, size, t0, 0.7, rgb, 2.6)
 
 # 3 and 5. the wreck on the seabed, with the rock in it
-bed = [(x, 2640 + 22 * math.sin(x / 130)) for x in range(-800, 801, 60)]
-line(bed, 6.4, 0.8)
-hull = [(-340, 2460), (-280, 2600), (-90, 2650), (200, 2620), (330, 2520), (360, 2420), (210, 2480),
-        (60, 2455), (-10, 2530), (-90, 2470), (-200, 2500), (-340, 2460)]
-blob(hull, 6.8, 0.9, (203, 172, 132))
-for plank in ([(-290, 2540), (-120, 2560)], [(60, 2560), (280, 2530)], [(-240, 2590), (90, 2600)]):
-    line(plank, 7.5, 0.2, width=5)
-line([(-90, 2470), (-200, 2230)], 7.6, 0.25, width=12)
-line([(-175, 2275), (-60, 2250), (-105, 2350), (-165, 2320)], 7.8, 0.3, width=6)
-lump = [(70, 2600), (95, 2535), (165, 2515), (225, 2550), (235, 2610), (150, 2635), (70, 2600)]
-blob(lump, 11.0, 0.4, ROCK)
-line(ring(152, 2575, 24), 11.5, 0.3, (150, 100, 40), 7)
-for fx, fy, d in ((-430, 2330, 1), (390, 2260, -1)):
-    swim = lambda t, d=d: (d * 40 * (t - 11.0), 12 * math.sin(3 * t))
-    line([(fx - d * 60, fy - 28), (fx - d * 30, fy), (fx - d * 60, fy + 28), (fx - d * 60, fy - 28)], 10.9, 0.2,
-         SEA, 6, move=swim)
-    line(ring(fx + d * 12, fy, 44, 24), 10.9, 0.25, SEA, 6, move=swim)
+SAND, DARK, WOOD, PLANK = (236, 218, 174), (176, 148, 108), (190, 148, 104), (146, 108, 72)
+CLAY, WEED, CORAL = (198, 112, 74), (62, 134, 86), (224, 110, 120)
+top = [(x, 2630 + 24 * math.sin(x / 130)) for x in range(-800, 801, 40)]
+fill(top + [(800, 2770), (-800, 2790)], 6.7, SAND)
+line(top, 6.4, 0.8)
+line([(x, 2780 + 8 * math.sin(x / 90)) for x in range(-800, 801, 60)], 6.9, 0.6, DARK, 4)
+for x, y in zip(rng.uniform(-620, 620, 60), rng.uniform(2675, 2762, 60)):
+    line([(x, y), (x + rng.uniform(3, 12), y + rng.uniform(-3, 3))], 7.0 + rng.uniform(0, 0.8), 0.1, DARK, 5, amp=0)
+for x, y, rx, ry in ((-420, 2668, 46, 26), (-372, 2680, 26, 18), (430, 2676, 58, 30), (300, 2725, 22, 14)):
+    blob(ring(x, y, rx, ry, 11), 7.2, 0.3, (170, 166, 160), width=6, amp=3)
+    line([(x - rx * 0.4, y - ry * 0.2), (x, y - ry * 0.55), (x + rx * 0.3, y - ry * 0.4)], 7.5, 0.1, width=3, amp=1)
+star = [(240 + r * math.cos(a), 2710 + r * 0.8 * math.sin(a))
+        for i, a in enumerate(np.linspace(-1.57, 4.71, 11)) for r in [34 if i % 2 == 0 else 13]]
+blob(star, 7.6, 0.4, (236, 140, 72), width=5, amp=0.5)
+for i, a in enumerate(np.linspace(math.pi, 2 * math.pi, 6)):  # a scallop shell
+    line([(-190, 2735), (-190 + 42 * math.cos(a), 2735 + 34 * math.sin(a))], 7.7, 0.15, width=4, amp=0.5)
+line([(-190 + 42 * math.cos(a), 2735 + 34 * math.sin(a)) for a in np.linspace(math.pi, 2 * math.pi, 12)], 7.8, 0.2,
+     width=5, amp=1)
 
-person("diver", 0.55, 10.4, diver(-340, 2150, 90, 10.4, aim=(12.0, 12.6)))
+
+def weed(x, y, height, phase, t0=7.0):
+    def build(t):
+        out = []
+        grow = ease(t, t0, t0 + 0.8)
+        for dx, share in ((-22, 0.7), (0, 1.0), (24, 0.55)):
+            up = np.linspace(0, 1, 10)
+            sway = np.sin(2.4 * t + phase + up * 4 + dx) * 22 * up
+            pts = np.c_[x + dx + sway, y - up * height * share * grow]
+            out += [("thick", pts, INK, 17), ("thick", pts, WEED, 10)]
+        return out
+
+    dyn(build, t0)
+
+
+def amphora(x, y, tilt, t0):
+    """A clay storage jar lying on the sand."""
+
+    def at(pts):
+        return [(x + rot((px, py), tilt)[0], y + rot((px, py), tilt)[1]) for px, py in pts]
+
+    for side in (-1, 1):
+        line(at([(side * 14, -62), (side * 40, -50), (side * 34, -26)]), t0, 0.2, width=8)
+    body = [(-12, -74), (12, -74), (14, -52), (34, -28), (36, 4), (22, 40), (6, 66), (-6, 66), (-22, 40),
+            (-36, 4), (-34, -28), (-14, -52), (-12, -74)]
+    blob(at(body), t0 + 0.1, 0.4, CLAY, width=6, amp=0.8)
+    line(at([(-20, -74), (20, -74)]), t0 + 0.4, 0.1, width=9)
+    for py in (-24, -10):
+        line(at([(-33, py), (0, py + 6), (33, py)]), t0 + 0.5, 0.15, width=4, amp=0.5)
+
+
+weed(-470, 2640, 240, 0.0)
+weed(455, 2645, 190, 2.0)
+weed(-330, 2775, 90, 4.0, 7.4)
+amphora(375, 2585, 0.5, 7.0)
+amphora(-385, 2600, -1.25, 7.3)
+for i, (bx, h_) in enumerate(((365, 3), (-455, 2))):  # coral
+    for k in range(h_ + 1):
+        a = -1.57 + (k - h_ / 2) * 0.5
+        base = (bx + 70 * (i == 0), 2655)
+        mid = (base[0] + 46 * math.cos(a), base[1] + 56 * math.sin(a))
+        for branch in ([base, mid, (mid[0] + 30 * math.cos(a - 0.5), mid[1] + 40 * math.sin(a - 0.5))],
+                       [mid, (mid[0] + 26 * math.cos(a + 0.6), mid[1] + 34 * math.sin(a + 0.6))]):
+            line(branch, 7.6, 0.3, CORAL, 11)
+
+# the ship: hull, planks, ribs, a broken mast with a torn sail
+hull = [(-340, 2455), (-300, 2430), (-280, 2600), (-90, 2650), (200, 2620), (330, 2520), (362, 2400), (335, 2440),
+        (210, 2480), (60, 2455), (-10, 2530), (-90, 2470), (-200, 2500), (-340, 2455)]
+for x, y in ((-20, 2505), (30, 2470), (-60, 2470)):  # broken ribs showing through the gap
+    line([(x, 2540), (x - 8, y - 45), (x + 6, y - 62)], 7.3, 0.2, PLANK, 14)
+line([(-90, 2470), (-200, 2210)], 7.6, 0.25, PLANK, 22)
+line([(-248, 2262), (-70, 2222)], 7.7, 0.2, PLANK, 12)
+sail = [(-236, 2262), (-84, 2228), (-66, 2300), (-102, 2288), (-96, 2352), (-132, 2322), (-160, 2372),
+        (-176, 2330), (-214, 2346), (-236, 2262)]
+blob(sail, 7.9, 0.4, (240, 232, 208), width=6)
+line([(-200, 2275), (-178, 2322)], 8.1, 0.1, DARK, 4)
+line([(-200, 2212), (-336, 2440)], 8.0, 0.2, width=3)
+line([(-200, 2212), (-20, 2462)], 8.0, 0.2, width=3)
+blob(hull, 6.8, 0.9, WOOD)
+for dy in (2520, 2555, 2590):
+    line([(-292, dy - 14), (-170, dy + 8), (-40, dy + 16), (120, dy + 6), (262, dy - 22)], 7.5, 0.3, PLANK, 5)
+for x, y in ((-230, 2538), (-120, 2582), (10, 2560), (120, 2590), (205, 2548), (-205, 2585)):
+    line([(x, y - 14), (x + 3, y + 14)], 7.8, 0.1, PLANK, 4, amp=0)
+    line([(x + 12, y)], 7.9, 0.05)
+    fill(ring(x + 16, y + 2, 5, n=8), 7.9, INK)
+for x, y in ((-262, 2486), (232, 2512)):
+    fill(ring(x, y, 17, n=14), 8.0, (70, 56, 44))
+    line(ring(x, y, 17, n=14), 8.0, 0.2, width=5, amp=0.5)
+
+# the crusted lump, a gear showing through its broken face
+lump = [(60, 2605), (78, 2548), (118, 2522), (168, 2510), (214, 2530), (246, 2570), (240, 2614), (196, 2640),
+        (120, 2642), (60, 2605)]
+blob(lump, 11.0, 0.4, (160, 164, 140), amp=4)
+teeth = [(154 + r * math.cos(a), 2576 + r * math.sin(a))
+         for i, a in enumerate(np.linspace(0, 2 * math.pi, 41)) for r in [46 if i % 4 < 2 else 36]]
+blob(teeth, 11.3, 0.4, BRONZE, width=4, amp=0)
+fill(ring(154, 2576, 13, n=12), 11.6, (160, 164, 140))
+line(ring(154, 2576, 13, n=12), 11.6, 0.1, width=4, amp=0)
+for crack in ([(78, 2555), (104, 2574), (92, 2604)], [(214, 2536), (206, 2556), (232, 2572)],
+              [(118, 2638), (130, 2616), (116, 2606)]):
+    line(crack, 11.7, 0.2, width=4)
+for x, y in ((90, 2586), (222, 2600), (190, 2626), (104, 2540)):
+    fill(ring(x, y, 7, n=8), 11.5, (112, 124, 96))
+
+
+def fish(x, y, way, speed, rgb, size, t0):
+    """A fish with tail, fins, gill, eye and stripes, swimming and flicking its tail."""
+
+    def build(t):
+        cx = x + way * speed * (t - t0)
+        cy = y + 14 * math.sin(3 * t + x)
+        flick = 14 * math.sin(11 * t + x)
+
+        def at(pts):
+            return np.array([(cx + way * px * size, cy + py * size) for px, py in pts], float)
+
+        body = at([(62, 0), (44, -24), (8, -34), (-30, -22), (-48, -5), (-48, 5), (-30, 22), (8, 34), (44, 24),
+                   (62, 0)])
+        tail = at([(-46, 0), (-82, -30 + flick), (-70, flick * 0.6), (-82, 30 + flick), (-46, 0)])
+        back = at([(-8, -32), (-16, -54), (22, -31), (-8, -32)])
+        belly = at([(0, 33), (-12, 50), (18, 32), (0, 33)])
+        out = []
+        for part in (tail, back, belly, body):
+            out += [("fill", part, rgb, 0), ("line", part, INK, 5)]
+        for px in (-24, -6):
+            out.append(("line", at([(px, -24), (px - 8, 0), (px, 24)]), (255, 255, 255), 6))
+        out.append(("line", at([(28, -24), (20, 0), (28, 24)]), INK, 4))  # gill
+        out.append(("line", at([(8, 6), (-6, 18), (12, 14)]), INK, 4))  # side fin
+        out.append(("fill", ring(cx + way * 42 * size, cy - 7 * size, 10 * size, n=12), (255, 255, 255), 0))
+        out.append(("line", ring(cx + way * 42 * size, cy - 7 * size, 10 * size, n=12), INK, 3))
+        out.append(("fill", ring(cx + way * 45 * size, cy - 7 * size, 5 * size, n=8), INK, 0))
+        out.append(("line", at([(62, 2), (50, 8)]), INK, 4))  # mouth
+        return out
+
+    dyn(build, t0)
+
+
+fish(330, 2240, -1, 45, (242, 156, 62), 1.0, 10.4)
+fish(400, 2330, -1, 45, (242, 156, 62), 0.6, 10.4)
+fish(-520, 2440, 1, 60, (86, 152, 196), 0.75, 10.4)
+for i, (bx, by) in enumerate(((-240, 2190), (-262, 2150), (150, 2470), (168, 2420), (-430, 2380))):
+    line(ring(bx, by, 9 + i % 3 * 4), 11.0 + i * 0.2, 0.2, SEA, 5, move=lambda t: (0, -30 * (t - 11.0)), amp=0.3)
+
+person("diver", 0.55, 10.4, diver(-360, 2080, 80, 10.4, aim=(12.0, 12.6)))
 
 # 5. the date
-calendar(0, 2900, [["1", "BC"], ["20", "BC"], ["40", "BC"], ["60", "BC"]], 11.2, 12.7)
+calendar(0, 2960, ["60", "BC"], 11.9)
 
 CAMERA = [  # time, centre x, centre y, zoom
     (0.0, -240, -140, 3.4), (1.8, 0, 65, 1.14), (2.7, 0, 65, 1.1), (3.8, 0, 75, 0.82),
