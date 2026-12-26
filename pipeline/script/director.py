@@ -27,7 +27,8 @@ _SHOWS = {
     "timeline": "a ruler with a marker sliding to a year, only for years the beat states (never a duration "
                 "or a decade), copied from the beat with its BC, with an optional subject above it",
     "many": f"2 to {c.SHOT_MANY_MAX} copies of one subject; number is the beat's figure alone and equals "
-            "count; a beat with a higher figure needs another kind",
+            "count; a beat with a higher figure needs another kind; use it whenever a beat counts things and "
+            "the figure is in that range",
     "xray": "a shell scanned to show what is inside: shell is the outer, inner the hidden one",
     "crack": "a subject breaking open; inner is what shows inside, optional",
     "versus": "myth against answer: left and right side by side, struck is the one crossed out",
@@ -99,8 +100,9 @@ def build_prompt(script: Script, beats: Sequence[Beat]) -> str:
     """The request: the beats (index and text), the cast (id, kind, prompt), each kind with what it
     shows and its params, the allowed values of every closed list (marks, directions, foci, struck,
     outfits, stages, poses, expressions), the settings and the tints, and the rules: one shot per beat
-    in order; subject fields are cast ids; never one kind twice in a row; every drawn cast id gets a
-    tint, fixed for the video; numbers, years and places are written as in their beat; the known places
+    in order; subject fields are cast ids; never one kind twice in a row, except many with
+    different counts; every drawn cast id gets a tint,
+    fixed for the video; numbers, years and places are written as in their beat; the known places
     (any other place needs another kind); xray or crack for what is inside something; dust only on
     hero and xray with a plain subject, rarely; and the loop line, quoted, is not a beat: it closes the
     video on beat 0's shot, so beat 0's shot must also work as the last image."""
@@ -113,7 +115,8 @@ def build_prompt(script: Script, beats: Sequence[Beat]) -> str:
         f"Answer with one shot per beat, in order, each with its beat index and kind, plus the setting "
         f"{_allowed(Setting)} and a tint {_allowed(Tint)} for every cast id you draw, fixed for the whole "
         "video. Fields that name a cast member must be cast ids from the list. Never use the same kind "
-        "twice in a row. Each shot shows what its beat says; use only the params the shot lists. Numbers, "
+        "twice in a row, except many when the two beats state different counts. Each shot "
+        "shows what its beat says; use only the params the shot lists. Numbers, "
         "years and places are written as they are in their beat. When a beat is about what is inside "
         "something, use xray or crack. Dust only on hero and xray, with a plain subject, and rarely.\n"
         f"Known places for locate: {', '.join(sorted(_place_names()))}. For any other place use another "
