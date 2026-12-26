@@ -148,7 +148,7 @@ for crack in ([(-520, -200), (-430, -150), (-460, -60)], [(400, -480), (380, -38
 gears()
 # poses change by swapping figures, never by moving a mouth
 write("35", 0, -420, 190, 0.9, 0.6, RED, 14)
-man(-200, 580, 0.5, [[(-35, 35), (-40, 75)], [(60, -10), (105, -65)]], STAND, 1.05, until=3.2, face="smile")
+man(-200, 580, 1.5, [[(-35, 35), (-40, 75)], [(60, -10), (105, -65)]], STAND, 1.05, until=3.2, face="smile")
 man(-200, 580, 3.2, [[(-55, -5), (-70, -55)], [(55, -5), (70, -55)]], STAND, 1.05, face="o")
 
 # the trail from the rock down to the sea, drawn as the camera travels
@@ -294,7 +294,7 @@ def captions():
 
     head = ("[Script Info]\nPlayResX: 1080\nPlayResY: 1920\n\n[V4+ Styles]\n"
             "Format: Name, Fontname, Fontsize, PrimaryColour, Bold, Alignment, BorderStyle, Outline, Shadow\n"
-            "Style: D,Montserrat,56,&H00555555,0,5,1,0,0\n\n[Events]\nFormat: Layer, Start, End, Style, Text\n")
+            "Style: D,Montserrat,64,&H00555555,0,5,1,0,0\n\n[Events]\nFormat: Layer, Start, End, Style, Text\n")
     events = []
     for i, c in enumerate(chunks):
         end = chunks[i + 1][0]["start"] if i + 1 < len(chunks) else LENGTH
