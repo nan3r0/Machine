@@ -491,3 +491,5 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3h-workflow-a | done (PR #426) | wave 7; director, frames and critic jobs and the `shots` dispatch in weekly-scripts. Never run on GitHub yet |
 | p3h-writer-slim-tests | done (PR #427, contract #428) | wave 7; toon spec tests moved to respec |
 | p3h-shots-job | done (PR #425) | wave 7; `shots_job.py`: direct, critic, report |
+| p3h-key-fill | done (PR #429) | key check and cutout fill; sprites are judged on edges |
+| p3h-writer-slim | done (PR #432) | wave 8; the writer keeps the cast and writes no toon spec. P3h-4 closed by PR #433 |

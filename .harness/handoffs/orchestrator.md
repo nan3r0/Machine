@@ -26,24 +26,22 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-26, 64th session, replaces all earlier State blocks)
-- Phases 1 and 2 closed. Phase 3h open (plan `.harness/handoffs/p3h-plan.md`): 11 shots, a Gemini director, a critic (frames to the Gemini free tier, owner accepted), blind test M3b, then go-live (R17). `daily-publish` stays disabled until R17. Roadmap: https://claude.ai/artifact/NsQ87HCeD2skcvR7zbXxfp
-- **Owner rules (2026-12-25):** fully hands-off; notify only when a video is ready to review or a blocker only the owner can clear. Merge green, reviewed PRs yourself (`gh pr merge N --merge`), never to main directly, never force-push. `git push origin main|ledger` and `gh workflow run daily-publish|weekly-scripts` are denied. Ask Opus, not the owner. Subagents are fine, but keep the PC free: no FFmpeg, heavy tests or big local loads. Look is final: cartoon, no glow (G1).
-- **Merged:** #402 to #425 except the open ones below. The owner ran the repaint; its images are in (#422).
-- **Merged too:** #426 p3h-workflow-a, #427 p3h-writer-slim-tests, #428 writer-slim contract. **Open:** #429 p3h-key-fill (reviewed, merge on green) and #431 p3h-cso (draft, never merge before the owner's sign-off).
-- **Next, in order:**
-  1. p3h-writer-slim: built and pushed (`task/p3h-writer-slim`, 4c3218b, base 46cdf03, worktree `agent-a993791d76585ce8a`), no review yet. Run Gate 2 and the security review, open its PR, then merge (#426 and #428 are in).
-  2. p3h-cso: version 5 is written (#431, ranked gaps in `p3h-cso.md` on that branch). The owner was asked on 2026-12-26 for four answers (section 7, items 1 to 4); item 2, who merges PRs, is theirs alone. Fix P3h-4 (drop `cache: pip` in `generate`) before the next cron run.
-  3. After #426 and #429 merge, ask the owner for one command: `! gh workflow run weekly_scripts.yml --ref main -f shots=true`. It directs up to 4 approved scripts with a cast; blood-falls has all 7 sprites and all pass with p3h-key-fill. Merge its PR after reading "## Shots".
-  4. Render blood-falls with render.yml, visual QA, note the real frame time (budget 3 s a locate frame), then send the owner the mp4 (blind test M3b). Then p3h-retire-tests and p3h-retire.
-- **Sprites:** the cutout judges edges, not content. face-on-mars `pixel-grid` (would become a plain square) and `sun-beam` (no outline) need new prompts in a scripts PR; clever-hans `teacher` and `audience-member` pass with their old pictures after p3h-key-fill.
-- **Close-out owed after merge:** status.yaml ids p3h-key-fill and p3h-writer-slim; workflow.md rows for these; the Docs section of `p3h-workflow-a.md` (PRD R20.6, architecture.md, PLAN.md, runbook `shots` dispatch).
-- The weekly-scripts run of 2026-12-26 failed on Gemini 503s and timeouts; nothing to fix unless it repeats. Next cron run: Wednesday 06:00 UTC.
-- **Harness facts:** `git -C <worktree>` works for every worktree; subagents with `isolation: worktree` are safe beside each other. A branch checked out in one worktree must be detached there before another can use it. In Git Bash `git show ref:path` needs `MSYS_NO_PATHCONV=1`. Implementers reuse `.claude/worktrees/p3h-look/.venv` with `PYTHONPATH=.`; WSL runs the Linux shell tests. Architect commits go on their own `architect/*` PR first, else the scope check fails. CI takes 20 to 35 minutes. Artifacts from an image-decoding job are hostile, in name and in content.
-- **Context:** the 64th session reached 75% because nobody checked. The hook did not warn. Estimate usage at every launch and close-out, and stop launching at 50%.
-- **Autopilot:** recreate with CronCreate (7,27,47 * * * *): merge green reviewed PRs, refresh stale ones, continue the order above.
-- CVE: the Makefile ignores transformers CVE-2026-145808 (PR #406); drop it at the next transformers bump. Keep `.claude/worktrees/gen-check` until M3. Never touch the uncommitted `.claude/settings.json` in the main checkout. Do NOT revoke shorts-uploader at Third-party access. Spike code is deleted at p3h-retire. Scripts PRs #391 and #401 await the owner; never merge them.
-- **Owner open:** per-model Gemini limits from aistudio.google.com/rate-limit (checker `gemini-3.5-flash-lite`, shared with the director); TikTok Creator Rewards for 60 s videos; confirm `main` and `ledger` rulesets (CSO P1-2); sign-off of the p3h-cso threat model; mobile push is off in `/config`; R17 only after M3b.
+## State (2026-12-26, 65th session, replaces all earlier State blocks)
+- Phases 1 and 2 closed. Phase 3h open (plan `.harness/handoffs/p3h-plan.md`). `daily-publish` stays disabled until R17. Roadmap: https://claude.ai/artifact/NsQ87HCeD2skcvR7zbXxfp
+- **Owner rules:** fully hands-off; notify only when a video is ready or only the owner can clear a blocker. Merge green, reviewed PRs yourself (`gh pr merge N --merge`), never to main directly, never force-push. `git push origin main|ledger` and `gh workflow run daily-publish|weekly-scripts` are denied (the owner types the dispatch with `!`). Look is final: cartoon, no glow (G1).
+- **Merged this session:** #429, #432 (writer-slim), #433 (P3h-4). #431 p3h-cso stays a draft until the owner signs off. Scripts PRs #391 and #401 await the owner.
+- **First shots run (51982977914):** only antikythera passed. blood-falls (`count` below 2), clever-hans (cast ids not in the cast) and face-on-mars (unknown place "Cydonia") used up their attempts. Its PR #434 must NOT be merged: it holds rejected shots, and a script with shots is not planned again.
+- **Owner rejected the antikythera preview (render 51983399240, 7 minutes for 80 s).** Proposed plan, waiting for the owner's pick on the date card:
+  1. `many`: draw the real count up to 40 (`SHOT_MANY_MAX` is 12, so "Thirty-five" showed 12 gears).
+  2. Beats: stop joining the two short hook sentences (`BEAT_MIN_S` 2.0), so "Inside a lump of rock" gets its own `crack` shot.
+  3. Dates: replace the calendar card with a timeline ruler and digits with BC (recommended), or digits stamped over the subject. The owner dislikes the card.
+  4. `act`: no mouth movement (`act.py` `_mouth`), keep the blink. The owner asked whether it has to move.
+  Then a new `shots` run, render, and M3b blind test on a script the owner has not seen. The frame critic passed the 12-gear shot; check what it is asked.
+- **Owed:** Docs section of `p3h-workflow-a.md` (PRD R20.6, architecture.md, PLAN.md, runbook `shots` dispatch); `docs/threat-model.md` P3h-4 (after #431); render_one should reject a script waiting for shots before voicing (backlog).
+- **Sprites:** face-on-mars `pixel-grid` and `sun-beam` need new prompts in a scripts PR.
+- **Harness facts:** `git -C <worktree>` works for every worktree. In Git Bash `git show ref:path` needs `MSYS_NO_PATHCONV=1`. Reuse `.claude/worktrees/p3h-look/.venv` with `PYTHONPATH=.`. Architect commits go on their own `architect/*` PR first, else the scope check fails. CI takes about 37 minutes. Artifacts from an image-decoding job are hostile.
+- Keep `.claude/worktrees/gen-check` until M3. Never touch the uncommitted `.claude/settings.json` in the main checkout. Do NOT revoke shorts-uploader. CVE ignore (PR #406) drops at the next transformers bump.
+- **Owner open:** Gemini per-model limits; TikTok Creator Rewards for 60 s videos; confirm `main` and `ledger` rulesets (CSO P1-2); threat model sign-off (#431); R17 only after M3b.
 
 ## Open items
 Owner:
