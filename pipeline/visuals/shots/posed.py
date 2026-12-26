@@ -98,12 +98,15 @@ def hero(shot: HeroShot, t: float, ctx: Ctx) -> Picture:
 
 
 def many(shot: ManyShot, t: float, ctx: Ctx) -> Picture:
-    """min(count, SHOT_MANY_MAX) copies of the subject, all between SAFE_LEFT_PX and SAFE_RIGHT_PX,
+    """Exactly `count` copies of the subject, all between SAFE_LEFT_PX and SAFE_RIGHT_PX,
     entering in a quick stagger, in the grid that lets them be biggest, centred on SHOT_FOCUS's x. The
-    number, if any, is text (`many_texts`). With a number the copies stand under it."""
+    number, if any, is text (`many_texts`). With a number the copies stand under it. A count over
+    SHOT_MANY_MAX raises ToonError."""
     sprite, tint = _subject(ctx, shot.subject)
     ts = look.shot_time(t, ctx.length)
-    n = min(shot.count, c.SHOT_MANY_MAX)
+    n = shot.count
+    if n > c.SHOT_MANY_MAX:
+        raise ToonError(f"many: {n} copies, at most {c.SHOT_MANY_MAX} can be drawn")
     top: float = c.SAFE_TOP_PX
     if shot.number.strip():
         top += c.SHOT_TEXT_SIZE + c.TOON_SUBJECT_GAP

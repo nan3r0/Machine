@@ -121,27 +121,18 @@ FACES = {
 BROWS = {"flat": (0, 0), "up": (-14, -14), "angry": (-10, 6), "skew": (-4, -12)}
 
 
-def draw_mouth(layer: Layer, head: Place, face: Face, mouth: tuple[int, float] | None) -> None:
+def draw_mouth(layer: Layer, head: Place, face: Face) -> None:
     line = col("line")
     mx, my = 14, -34
-    if mouth is None:
-        if face.eyes == "wide":
-            draw.disc(layer, head(mx, my), 10, line)
-        else:
-            curve = 7 * face.smile
-            smile = [head(mx - 14, my), head(mx, my + curve), head(mx + 16, my - curve * 0.4)]
-            draw.stroke(layer, smile, 6, line)
-        return
-    shape, amount = mouth
-    if shape == 1:
-        w, h = 20, 3 + 9 * amount
-        poly(layer, [head(mx - w, my - h / 2), head(mx + w, my - h / 2), head(mx + w - 4, my + h),
-                     head(mx - w + 4, my + h)], line, 2)
+    if face.eyes == "wide":
+        draw.disc(layer, head(mx, my), 10, line)
     else:
-        draw.disc(layer, head(mx, my), (5 + 9 * amount) if shape == 0 else (4 + 4 * amount), line)
+        curve = 7 * face.smile
+        smile = [head(mx - 14, my), head(mx, my + curve), head(mx + 16, my - curve * 0.4)]
+        draw.stroke(layer, smile, 6, line)
 
 
-def draw_face(layer: Layer, head: Place, face: Face, blink: bool, mouth: tuple[int, float] | None) -> None:
+def draw_face(layer: Layer, head: Place, face: Face, blink: bool) -> None:
     line, skin = col("line"), col("text")
     draw.disc(layer, head(0, -HEAD_R), HEAD_R + 8, line)
     draw.disc(layer, head(0, -HEAD_R), HEAD_R, skin)
@@ -157,7 +148,7 @@ def draw_face(layer: Layer, head: Place, face: Face, blink: bool, mouth: tuple[i
             draw.disc(layer, head(x + 3 * face.look, ey), 7.5, line)
     for x, dy in zip(ex, BROWS[face.brow], strict=True):
         draw.stroke(layer, [head(x - 11, ey - 24 + dy), head(x + 11, ey - 26 - dy * 0.4)], 6, line)
-    draw_mouth(layer, head, face, mouth)
+    draw_mouth(layer, head, face)
 
 
 def draw_shoe(layer: Layer, ankle: Pt) -> None:

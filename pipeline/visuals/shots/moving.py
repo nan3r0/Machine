@@ -11,6 +11,7 @@ import numpy as np
 
 from pipeline import constants as c
 from pipeline.schema import CrackShot, LocateShot, TimelineShot, TravelShot, XrayShot
+from pipeline.script import validate
 from pipeline.visuals import ass_kit, diagram
 from pipeline.visuals.shots import draw, look
 from pipeline.visuals.shots.types import Ctx, Layer, Picture
@@ -23,13 +24,6 @@ Rgb = tuple[int, int, int]
 FOCUS = c.SHOT_FOCUS
 BOX_W, BOX_H = c.SHOT_SUBJECT_BOX
 _WHITE: Rgb = (255, 255, 255)
-
-# The timeline page: TOON_CAL_SIZE fitted to the subject box (look.fit's rule), its header a share of it.
-_PAGE_W = min(BOX_W, BOX_H * c.TOON_CAL_SIZE[0] / c.TOON_CAL_SIZE[1])
-_PAGE_H = _PAGE_W * c.TOON_CAL_SIZE[1] / c.TOON_CAL_SIZE[0]
-_PAGE_HEAD = _PAGE_H * c.TOON_CAL_HEAD / c.TOON_CAL_SIZE[1]
-_BODY_Y = FOCUS[1] - _PAGE_H / 2 + _PAGE_HEAD + (_PAGE_H - _PAGE_HEAD) / 2  # where the date sits
-_HEAD_TINTS = ("gold", "red")  # header colour of the start page, then of the end page
 
 _TRAVEL_STEP = {"right": (1.0, 0.0), "left": (-1.0, 0.0), "down": (0.0, 1.0), "up": (0.0, -1.0)}
 
@@ -76,10 +70,6 @@ def _ellipse(centre: Pt, rx: float, ry: float) -> np.ndarray:
     n = max(8, math.ceil(math.pi / math.acos(1 - 1 / (draw.POLYGON_SUPERSAMPLE * r))))
     a = np.linspace(0, 2 * math.pi, n, endpoint=False)
     return np.stack([centre[0] + rx * np.cos(a), centre[1] + ry * np.sin(a)], axis=1)
-
-
-def _rect(x0: float, y0: float, x1: float, y1: float) -> np.ndarray:
-    return np.array([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], np.float64)
 
 
 def _trace(layer: Layer, ring: np.ndarray, width: float, rgb: Rgb) -> None:
@@ -154,59 +144,82 @@ def locate(shot: LocateShot, t: float, ctx: Ctx) -> Picture:
     return Picture(layer)
 
 
-def _flip(shot: TimelineShot, ts: float) -> tuple[float, int]:
-    """(the page's height as a share of its full height, 0 for the start page or 1 for the end page):
-    the page turns about the date's line, showing the end page once past the halfway turn."""
-    if not shot.end:
-        return 1.0, 0
-    p = min(1.0, max(0.0, (ts - c.SHOT_FLIP_S[0]) / (c.SHOT_FLIP_S[1] - c.SHOT_FLIP_S[0])))
-    return abs(math.cos(math.pi * p)), int(p >= 0.5)
+def _years(shot: TimelineShot) -> list[validate.Year]:
+    try:
+        return validate.timeline_years(shot.start, shot.end)
+    except ValueError as err:
+        raise ToonError(f"timeline: {err}") from err
+
+
+def _stops(years: list[validate.Year]) -> tuple[float, ...]:
+    """Where the years stand, as shares of the ruler's width."""
+    return c.SHOT_RULER_STOPS if len(years) == 2 else (0.5,)
+
+
+def _ruler_x(share: float) -> float:
+    return float(FOCUS[0] + (share - 0.5) * c.SHOT_RULER_W)
+
+
+def _ruler_y(shot: TimelineShot) -> float:
+    return float(c.SHOT_RULER_Y[1 if shot.subject else 0])
+
+
+def _ruler(layer: Layer, line_y: float, marker_x: float) -> None:
+    """The line with its ticks, outlines first so the joins show no seams, then the marker on it."""
+    left, right = _ruler_x(0), _ruler_x(1)
+    strokes = [([(left, line_y), (right, line_y)], 2 * c.SHOT_LINE_PX)]
+    for x in np.linspace(left, right, c.SHOT_RULER_TICKS):
+        strokes.append(([(float(x), line_y), (float(x), line_y + c.SHOT_RULER_TICK_PX)], c.SHOT_LINE_PX))
+    for rgb, grow in ((c.LOOK_RGB["stroke"], c.SHOT_LINE_PX), (c.LOOK_RGB["text"], 0)):
+        for points, width in strokes:
+            draw.stroke(layer, points, width + grow, rgb)
+    half, top = c.SHOT_RULER_MARKER_PX / 2, line_y - c.SHOT_RULER_MARKER_PX
+    marker = np.array([[marker_x - half, top], [marker_x + half, top], [marker_x, line_y]])
+    draw.outline(layer, [marker], c.SHOT_LINE_PX, c.LOOK_RGB["stroke"])
+    draw.polygon(layer, [marker], c.LOOK_RGB["hot"])
 
 
 def timeline(shot: TimelineShot, t: float, ctx: Ctx) -> Picture:
-    """A calendar page drawn in numpy (flat fill, outline) that enters and, when `end` is set, flips
-    once toward the end date. The dates themselves are text (`timeline_texts`)."""
+    """A date ruler drawn in numpy that drops in, its marker sliding from the start's stop to the
+    end's (for a lone date: from the left end to the middle), under `subject` when set. The years
+    themselves are text (`timeline_texts`). Dates that are not years raise ToonError."""
+    stops = _stops(_years(shot))
     ts = look.shot_time(t, ctx.length)
-    scale, side = _flip(shot, ts)
-    _, fall = _entrance(ts)
-    ink, edge = c.LOOK_RGB["line"], c.SHOT_LINE_PX
-    half_w, height = _PAGE_W / 2, max(_PAGE_H * scale, edge)  # edge on, the page never vanishes
-    above = (_BODY_Y - FOCUS[1] + _PAGE_H / 2) / _PAGE_H  # share of the page above the date's line
-    top = _BODY_Y - fall - height * above
-    bottom = top + height
+    e, fall = _entrance(ts)
+    line_y = _ruler_y(shot)
     layer = look.new_layer()
-    draw.polygon(layer, [_rect(FOCUS[0] - half_w, top, FOCUS[0] + half_w, bottom)], ink)
-    if height > 2 * edge:
-        left, right = FOCUS[0] - half_w + edge, FOCUS[0] + half_w - edge
-        head = top + _PAGE_HEAD * scale
-        draw.polygon(layer, [_rect(left, top + edge, right, bottom - edge)], c.LOOK_RGB["text"])
-        draw.polygon(layer, [_rect(left, top + edge, right, head)], c.LOOK_TINTS[_HEAD_TINTS[side]][0])
-        hole = c.TOON_CAL_HOLE[0] * _PAGE_W / c.TOON_CAL_SIZE[0]
-        for x in (FOCUS[0] - half_w / 2, FOCUS[0] + half_w / 2):
-            draw.polygon(layer, [_ellipse((x, (top + head) / 2), hole, hole * scale)], ink)
+    if shot.subject:
+        sprite, tint = _subject(ctx, shot.subject)
+        bottom = line_y - c.SHOT_RULER_MARKER_PX - c.TOON_SUBJECT_GAP
+        width = look.fit(sprite, BOX_W, bottom - c.SAFE_TOP_PX) * look.push(t, ctx.length)
+        look.put(layer, sprite, tint, (FOCUS[0], (c.SAFE_TOP_PX + bottom) / 2 - fall), width * e)
+    first = stops[0] if len(stops) == 2 else 0.0
+    share = first + (stops[-1] - first) * _span(ts, c.SHOT_RULER_SLIDE_S)
+    _ruler(layer, line_y - fall, _ruler_x(share))
     return Picture(layer)
 
 
 def timeline_texts(shot: TimelineShot, start: float, end: float) -> list[str]:
-    """ASS Dialogue events on the calendar page at SHOT_TEXT_SIZE, smaller when a date is too wide
-    for the page: `start` from `start`, then, when `end` is set, `end` from the flip until `end`;
-    ASS-escaped. Every event lies within [start, end]."""
+    """One still ASS Dialogue event a year, under its stop, all in one size (SHOT_TEXT_SIZE, smaller
+    so that two stay apart): the start's once the ruler has entered, the end's (and a lone date's)
+    when the marker lands, each until `end`. Dates that are not years raise ToonError."""
+    years = _years(shot)
+    labels = [year.label for year in years]
+    stops = _stops(years)
+    room = c.SHOT_RULER_W
+    if len(stops) == 2:
+        room = round((stops[1] - stops[0]) * room) - c.TOON_SUBJECT_GAP
+    size = diagram._fit(labels, c.SHOT_TEXT_SIZE, room)
+    y = _ruler_y(shot) + c.SHOT_RULER_TICK_PX + c.TOON_SUBJECT_GAP + size / 2
     speed = look.shot_time(1.0, end - start)  # the drawer's shot clock, run backwards
-    landed = start + c.SHOT_ENTER_S / speed  # the page has settled; the date sits still on it
-    flip_from, flip_to = (start + s / speed for s in c.SHOT_FLIP_S)
-    turn = (flip_from + flip_to) / 2
-    ink, pos = _hex(c.LOOK_RGB["line"]), (FOCUS[0], _BODY_Y)
-
-    def event(text: str, a: float, b: float, tags: str = "") -> str:
-        line = " ".join(text.split())
-        size = diagram._fit([line], c.SHOT_TEXT_SIZE, _PAGE_W - 4 * c.SHOT_LINE_PX)
-        return ass_kit.text_event(line, a, b, 0, pos, size, ink, tags)
-
-    if not shot.end:
-        return [event(shot.start, landed, end)]
-    flatten = f"\\t({(flip_from - landed) * 1000:.0f},{(turn - landed) * 1000:.0f},\\fscy0)"
-    unfold = f"\\fscy0\\t(0,{(flip_to - turn) * 1000:.0f},\\fscy100)"
-    return [event(shot.start, landed, turn, flatten), event(shot.end, turn, end, unfold)]
+    shown = [c.SHOT_RULER_SLIDE_S[1]]
+    if len(years) == 2:
+        shown.insert(0, c.SHOT_ENTER_S)
+    ink = _hex(c.LOOK_RGB["text"])
+    return [
+        ass_kit.text_event(label, start + after / speed, end, 0, (_ruler_x(share), y), size, ink)
+        for label, share, after in zip(labels, stops, shown, strict=True)
+    ]
 
 
 def _see_through(layer: Layer, shell: Sprite, inner: tuple[Sprite, str], inner_at: Pt, inner_w: float,
