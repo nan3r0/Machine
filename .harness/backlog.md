@@ -134,3 +134,6 @@ Severity: critical, high, medium, low. Source: the handoff or review that raised
 | low | Keyed sprites have a thinner outer ink line than their inner lines (the 1 px erosion). Judge it in the first rendered video. |
 | low | The batch PR body still shows scripts the critic dropped; only "## Shots" says they are gone. Add one line near the top. |
 | low | `shots` mode directs the first 4 eligible scripts by name, so scripts that always fail can block later ones. |
+| medium | Reword queue cast prompts in a scripts PR before the next repaint, which sends the same words again: clever-hans `audience-member` (refused) and `teacher` (cut off), face-on-mars `pixel-grid` and `sun-beam` (no solid outline) | p3h-writer-slim-tests | |
+| medium | `shots` loads every cast sprite, so one that fails its key check drops the script even when no shot draws it. After p3h-writer-slim the cast keeps unused members, so this gets likelier. Load only `schema.shot_cast_ids` | p3h-writer-slim-tests | |
+| medium | p3h-retire's paths lacked generate.py, batch.py, respec.py and weekly_scripts.yml, so the respec code would have outlived ToonScene | p3h-writer-slim-tests | p3h-retire (YAML 20 widened 2026-12-26) |
