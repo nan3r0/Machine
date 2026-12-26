@@ -291,7 +291,7 @@ def write_spec(script: Script, source: SourceFile) -> Script:
     prompt = "\n\n".join([
         "Plan the cast and the visuals of the finished video script below. Do not change its words.",
         _CAST_RULES, _SPEC_RULES, _DATA_RULE,
-        f"Hook:{clean(script.hook)}",
+        f"Hook: {clean(script.hook)}",
         *(f"Scene {number} narration: {clean(scene.narration)}\n"
           f"Scene {number} on_screen_text: {clean(scene.on_screen_text)}\n"
           f"Scene {number} cites facts: {scene.source_fact_ids}"
