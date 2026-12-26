@@ -64,9 +64,16 @@ None are inside paths_allowed. Owed at close-out:
   `weekly-final`; P2-4 now includes the final comparison (only `shots` may differ); binding by artifact id
   closes the p3h-repaint residual; file names are sanitized in logs; section 4.7 line references are stale.
 - `docs/runbook.md`: the `shots` dispatch; a red weekly run can mean no script passed (the job log has the
-  report); a paint or key check failure now means no PR.
+  report); a paint or key check failure now means no PR. Section 7 step 3 ("Scripts already written are in the
+  PR") no longer holds for scripts the shot jobs leave out. When the Flux allowance is gone the visible
+  failure is in `frames`, not `paint`. Scripts that always fail in `shots` mode keep their place in line.
+- `PRD.md` R20.6: the scripts PR no longer "still opens when the paint job fails"; in weekly and respec mode a
+  failed paint or key check means no PR.
 - `architecture.md`: the Workflow A job graph (direct, frames, critic, frames-final, critic-final, open-pr)
-  and the `shots` mode.
+  and the `shots` mode. Two sentences become false: "A failed `paint` still opens the PR, except in repaint
+  mode", and "three core jobs" with the copy step's `cast` and `visual.data` rule and what open-pr needs.
+- `PLAN.md`: the section 2 diagram and the Workflow A steps in section 7 (direct, frames and critic between
+  paint and the PR).
 - `CLAUDE.md` Status and `.harness/status.yaml` at close-out.
 
 ## Evidence
