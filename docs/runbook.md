@@ -154,3 +154,19 @@ Approved scripts written before the toon port have no cast. Dispatching `weekly-
 5. Repeat from step 1 until a run ends red with "0 scripts respecced" in the generate job log. That red run means nothing is left, and it is expected.
 
 A script that fails every time keeps its place in name order, so a run can stop on the same four scripts. If the log shows the same scripts left as they were on two runs, read the reasons in the log before dispatching again.
+
+## 10. Repaint sprites that fail the key check
+
+Use this when approved scripts have sprites that are missing or fail the key check (listed under "Sprite keys" in a scripts PR).
+
+1. Merge or close any earlier repaint PR first. The list is made from `main`, so a second run would paint the same sprites again and spend the daily allowance twice.
+2. Start it: `gh workflow run weekly_scripts.yml --ref main -f repaint=true`. It writes no scripts, paints at most 32 sprites and shares the daily Cloudflare allowance with the weekly run.
+3. Review the PR on branch `scripts/repaint-<day>-<run id>`. "Images changed" lists what was painted, "Sprite keys" what still fails. Merge it if the pictures are right.
+
+What a run without a PR means:
+
+- Green, no PR: nothing needed repainting.
+- "no sprite was repainted": the paint job made no picture, often because the daily allowance was gone. Read its log and try another day.
+- The paint job did not succeed: nothing is committed, so start it again.
+
+"The key check did not finish" in the PR means the new sprites are unchecked: look at each one, or close the PR and run the repaint again.
