@@ -9,6 +9,8 @@ SCRIPTS_DIR holds this run's scripts (<id>.json). A script that is left out is d
 SCRIPTS_DIR, so open-pr never adds it, and gets a Flag in STATE_JSON. STATE_JSON is {"flags": [Flag
 as JSON], "kept": {script id: beats passed}, "redo": [script ids that need new frames]}, created when
 missing and carried between jobs as an artifact; it holds model text and is treated as data.
+A script file only ever gains or changes its `shots` key: every other key and value stays as it was read,
+with none added (a pydantic dump would add defaults), because open-pr refuses any other difference.
 director and critic are called through their modules, so tests can replace them. Logs counts and
 script ids only. Contract: signatures and docstrings are the Architect's.
 """
@@ -31,20 +33,24 @@ def critic(scripts_dir: Path, frames_dir: Path, state: Path, final: bool) -> int
     bytes). All beats pass: kept, its verdict recorded. A fail on the first run: director.redo with the
     failed verdicts, the new plan written and the script marked for new frames; a fail with --final,
     a redo that raises, missing frames, CriticError or GeminiError: left out with a Flag (fails
-    closed). At most CRITIC_MAX_CALLS_PER_BATCH judge calls per run; scripts past it are left out.
-    Returns the number kept or redone."""
+    closed). So is a script without shots. The reason of a script that fails with --final names the first
+    failed beat and its verdict's reason. At most CRITIC_MAX_CALLS_PER_BATCH judge calls per run; scripts
+    past it are left out, and at a GeminiQuotaError, from judge or redo, so are that script and the rest
+    still to judge, without another call. Returns the number kept or redone."""
     raise NotImplementedError
 
 
 def report(state: Path) -> str:
-    """The "## Shots" PR section body: one line per kept script (id, beats passed) and one per left-out
-    script (id and its reason), reasons already clipped to REASON_MAX_CHARS, every model text in inline
-    code that no backtick can break; whole lines while they fit SHOTS_REPORT_MAX_CHARS, then one line
-    counting the rest."""
+    """The "## Shots" PR section body, without the heading; open-pr and the job log show it as it is. One
+    line per left-out script (id and its reason), then one per kept script (id, beats passed), each
+    starting "- ". Every string from the state (ids too) is clipped to REASON_MAX_CHARS and stands in
+    inline code that no backtick can break, on one line, with anything but printable ASCII replaced.
+    Whole lines while they fit SHOTS_REPORT_MAX_CHARS, then one line counting the rest. With no script
+    in the state, one line saying so."""
     raise NotImplementedError
 
 
 def main(argv: list[str] | None = None) -> int:
     """CLI (see the module docstring). Returns 0 when it ran, 2 for a missing folder or a script that
-    does not parse."""
+    does not parse, FRAMES_DIR included, so a run with nothing to judge again still needs an empty one."""
     raise NotImplementedError

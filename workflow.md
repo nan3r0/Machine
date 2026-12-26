@@ -357,7 +357,7 @@ Planned 2026-12-19 by the Architect (p3h-contracts), task YAMLs in `.harness/tas
 | 4 | p3h-shots-a, p3h-critic | R24.4, R24.5 |
 | 5 | p3h-shots-b, p3h-act | R24.4 |
 | 6 | p3h-render, p3h-repaint (then the owner dispatches the repaint) | R24.6 |
-| 7 | p3h-workflow-a, p3h-writer-slim-tests | R24.5 |
+| 7 | p3h-shots-job with p3h-writer-slim-tests, then p3h-workflow-a (after p3h-workflow-a-tests) | R24.5 |
 | 8 | p3h-writer-slim, p3h-cso (then the owner dispatches `shots` for the queue) | R24.3 |
 | gate | M3b blind test on a fresh script | R24.7 |
 | 9, 10 | p3h-retire-tests, then p3h-retire | |

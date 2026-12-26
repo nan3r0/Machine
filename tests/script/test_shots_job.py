@@ -1,21 +1,20 @@
-"""Locked tests of pipeline/script/shots_job.py and its weekly_scripts.yml jobs (task p3h-workflow-a).
-director, critic and the frames are faked; scripts are the shots fixture without its plan.
+"""Locked tests of pipeline/script/shots_job.py (task p3h-shots-job). director, critic and the frames are
+faked; scripts are the shots fixture without its plan. Its workflow jobs: tests/test_weekly_shots.py.
 """
 
 import json
+import re
 from pathlib import Path
 from typing import Any
 
 import pytest
-import yaml
 
 from pipeline import constants as c
 from pipeline.schema import BeatVerdict, Script
 from pipeline.script import director, gemini, shots_job
 from pipeline.visuals import critic
-from tests.visuals.shots.kit import script
+from tests.visuals.shots.kit import FIXTURE, script
 
-ROOT = Path(__file__).resolve().parents[2]
 JPEG = b"\xff\xd8\xff" + b"\x00" * 8
 
 
@@ -127,28 +126,144 @@ def test_the_report_is_capped_and_code_quotes_model_text(tmp_path: Path) -> None
     assert len(text) <= c.SHOTS_REPORT_MAX_CHARS and "s-0" in text
 
 
-def jobs() -> dict[str, Any]:
-    data = yaml.safe_load((ROOT / ".github" / "workflows" / "weekly_scripts.yml").read_text(encoding="utf-8"))
-    return data["jobs"]  # type: ignore[no-any-return]
+def test_a_quota_stop_keeps_what_was_directed(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    folder = batch(tmp_path, ["a-one", "b-two", "c-three"])
+    calls: list[str] = []
+
+    def fake(sc: Script) -> Any:
+        calls.append(sc.id)
+        if sc.id == "b-two":
+            raise gemini.GeminiQuotaError("per day")
+        return script().shots
+
+    monkeypatch.setattr(director, "direct", fake)
+    state = tmp_path / "state.json"
+    assert shots_job.direct(folder, state) == 1
+    assert calls == ["a-one", "b-two"] and [p.stem for p in folder.glob("*.json")] == ["a-one"]
+    assert all(name in shots_job.report(state) for name in ("b-two", "c-three"))
 
 
-def secrets_of(job: dict[str, Any]) -> str:
-    return json.dumps(job)
+@pytest.mark.parametrize("where", ["judge", "redo"])
+def test_a_quota_stop_keeps_what_was_judged(where: str, tmp_path: Path,
+                                            monkeypatch: pytest.MonkeyPatch) -> None:
+    ids = ["a-one", "b-two", "c-three"]
+    folder, pics = batch(tmp_path, ids, planned=True), frames(tmp_path, ids)
+    calls: list[int] = []
+
+    def judge(beats: list[str], data: list[bytes]) -> list[BeatVerdict]:
+        calls.append(1)
+        if len(calls) == 2 and where == "judge":
+            raise gemini.GeminiQuotaError("per day")
+        return verdicts(len(beats), {1} if len(calls) == 2 else set())
+
+    def redo(sc: Script, failed: list[BeatVerdict]) -> Any:
+        raise gemini.GeminiQuotaError("per day")
+
+    monkeypatch.setattr(critic, "judge", judge)
+    monkeypatch.setattr(director, "redo", redo)
+    state = tmp_path / "state.json"
+    assert shots_job.critic(folder, pics, state, final=False) == 1
+    assert len(calls) == 2 and [p.stem for p in folder.glob("*.json")] == ["a-one"]
+    assert all(name in shots_job.report(state) for name in ids)
 
 
-def test_the_key_is_only_in_the_direct_and_critic_jobs_and_frames_hold_no_secret() -> None:
-    all_jobs = jobs()
-    for name in ("direct", "frames", "critic", "frames-final", "critic-final"):
-        assert name in all_jobs, name
-    for name in ("frames", "frames-final"):
-        assert "secrets." not in secrets_of(all_jobs[name]), f"{name} decodes untrusted JPEGs"
-    for name in ("direct", "critic", "critic-final"):
-        steps = all_jobs[name]["steps"]
-        keyed = [s for s in steps if "GEMINI_API_KEY" in json.dumps(s)]
-        assert len(keyed) == 1 and "GEMINI_API_KEY" in keyed[0].get("env", {}), name
-    assert "GEMINI_API_KEY" not in json.dumps(all_jobs["open-pr"])
+def test_one_bad_answer_loses_one_script(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    ids = ["a-one", "b-two", "c-three"]
+    folder, pics = batch(tmp_path, ids, planned=True), frames(tmp_path, ids)
+    calls: list[int] = []
+
+    def judge(beats: list[str], data: list[bytes]) -> list[BeatVerdict]:
+        calls.append(1)
+        if len(calls) == 1:
+            raise critic.CriticError("beat 2 missing")
+        return verdicts(len(beats), {1} if len(calls) == 2 else set())
+
+    def redo(sc: Script, failed: list[BeatVerdict]) -> Any:
+        raise director.DirectorError("beat 3: kind repeats")
+
+    monkeypatch.setattr(critic, "judge", judge)
+    monkeypatch.setattr(director, "redo", redo)
+    state = tmp_path / "state.json"
+    assert shots_job.critic(folder, pics, state, final=False) == 1
+    assert [p.stem for p in folder.glob("*.json")] == ["c-three"]
+    text = shots_job.report(state)
+    assert "beat 2 missing" in text and "kind repeats" in text and "c-three" in text
 
 
-def test_open_pr_waits_for_the_final_critic() -> None:
-    needs = jobs()["open-pr"]["needs"]
-    assert "critic-final" in (needs if isinstance(needs, list) else [needs])
+def test_a_script_rejected_twice_is_named_with_its_beat(tmp_path: Path,
+                                                        monkeypatch: pytest.MonkeyPatch) -> None:
+    folder, pics = batch(tmp_path, ["a-one"], planned=True), frames(tmp_path, ["a-one"])
+    monkeypatch.setattr(critic, "judge", lambda beats, data: verdicts(len(beats), {5}))
+    monkeypatch.setattr(director, "redo", lambda sc, v: sc.shots)
+    state = tmp_path / "state.json"
+    for final in (False, True):
+        shots_job.critic(folder, pics, state, final=final)
+    [line] = [x for x in shots_job.report(state).splitlines() if "a-one" in x]
+    assert "cut off" in line and "5" in line and not list(folder.glob("*.json"))
+
+
+def test_calls_are_capped_and_a_script_without_shots_is_left_out(tmp_path: Path,
+                                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    ids = [f"s-{i}" for i in range(c.CRITIC_MAX_CALLS_PER_BATCH + 2)]
+    folder, pics = batch(tmp_path, ids), frames(tmp_path, ids)
+    monkeypatch.setattr(director, "direct", lambda sc: script().shots)
+    monkeypatch.setattr(critic, "judge", lambda beats, data: verdicts(len(beats), set()))
+    state = tmp_path / "state.json"
+    most = c.DIRECTOR_MAX_CALLS_PER_BATCH // c.DIRECTOR_ATTEMPTS
+    assert shots_job.direct(folder, state) == most and len(list(folder.glob("*.json"))) == most
+    for path in folder.glob("*.json"):
+        path.unlink()
+    for i in ids:
+        sc = script().model_copy(update={"id": i, "shots": None if i == "s-0" else script().shots})
+        (folder / f"{i}.json").write_text(sc.model_dump_json(), encoding="utf-8")
+    assert shots_job.critic(folder, pics, state, final=False) == c.CRITIC_MAX_CALLS_PER_BATCH
+    assert not (folder / "s-0.json").exists()
+
+
+def test_only_shots_changes_in_a_script_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """open-pr compares the rest with what validate checked; a default written out is a change."""
+    raw = {k: v for k, v in json.loads(FIXTURE.read_text(encoding="utf-8")).items() if k != "shots"}
+    raw.pop("schema_version", None)
+    folder = tmp_path / "scripts"
+    folder.mkdir()
+    path = folder / f"{raw['id']}.json"
+    path.write_text(json.dumps(raw), encoding="utf-8")
+    monkeypatch.setattr(director, "direct", lambda sc: script().shots)
+    state = tmp_path / "state.json"
+    shots_job.direct(folder, state)
+    plan = script().shots
+    assert plan is not None
+    other = plan.model_copy(update={"setting": next(s for s in ("sea", "ice") if s != plan.setting)})
+    for expected in (plan, other):
+        found = json.loads(path.read_text(encoding="utf-8"))
+        assert found.pop("shots") == expected.model_dump(mode="json") and found == raw
+        monkeypatch.setattr(critic, "judge", lambda beats, data: verdicts(len(beats), {0}))
+        monkeypatch.setattr(director, "redo", lambda sc, v: other)
+        shots_job.critic(folder, frames(tmp_path / expected.setting, [raw["id"]]), state, final=False)
+
+
+HOSTILE = ["`x` <img src=x> @someone", "a\n## Approved\n- b", "```\n</details>", "[x](http://e.example)",
+           "a\r::error::b", "\u202eevil\u2028# c", "<!-- ", "``", "`", " ", "\x1b[2J", "caf\u00e9 | x"]
+
+
+def test_hostile_text_stays_in_inline_code(tmp_path: Path) -> None:
+    """Each entry is one line; outside inline code there are only plain words."""
+    state = tmp_path / "state.json"
+    flags = [{"script_id": f"s-{i}", "scene": None, "reason": text} for i, text in enumerate(HOSTILE)]
+    flags += [{"script_id": text, "scene": None, "reason": "ok"} for text in HOSTILE[:4]]
+    state.write_text(json.dumps({"flags": flags, "kept": {"a-one": 12}, "redo": []}), encoding="utf-8")
+    text = shots_job.report(state)
+    lines = text.splitlines()
+    assert len(lines) == len(flags) + 1 and re.fullmatch(r"[\n -~]*", text)
+    for line in lines:
+        outside = re.sub(r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)", "", line)
+        assert re.fullmatch(r"- [\w ,.:;()-]*", outside), line
+    assert any("a-one" in line and "12" in line for line in lines)
+
+
+def test_a_cut_report_counts_the_rest(tmp_path: Path) -> None:
+    state = tmp_path / "state.json"
+    flags = [{"script_id": f"s-{i}", "scene": None, "reason": "y" * 100} for i in range(80)]
+    state.write_text(json.dumps({"flags": flags, "kept": {}, "redo": []}), encoding="utf-8")
+    *shown, last = shots_job.report(state).strip().splitlines()
+    assert shown and str(80 - len(shown)) in last

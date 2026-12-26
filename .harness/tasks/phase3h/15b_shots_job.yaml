@@ -1,0 +1,31 @@
+id: p3h-shots-job
+title: The director and critic steps of Workflow A (wave 7)
+depends_on: [p3h-director, p3h-critic, p3h-workflow-a-tests]
+role: implementer
+notes: |
+  Split from p3h-workflow-a (Architect, 2026-12-26): the Python half, no workflow change. Implement
+  pipeline/script/shots_job.py to its docstrings, with the usual `if __name__ == "__main__"` guard. The
+  sprite decode cap is p3h-shots-polish's. Rulings in .harness/handoffs/p3h-workflow-a-tests.md:
+  - Write a plan into the script's own JSON (json.loads, set "shots", json.dumps), never a pydantic dump of
+    the script: open-pr refuses any other difference, and a dump writes defaults the file did not have.
+  - One script's DirectorError, CriticError, GeminiError or missing frames costs that script only. A
+    GeminiQuotaError stops the calls; scripts already directed or judged stay, the rest are left out.
+    Catch GeminiQuotaError before GeminiError, its base class.
+  - The state is saved also when every script is left out. main never prints model text; the workflow prints
+    the report, which is inert.
+  Gate 2 and security review (Gemini caller). If a locked test cannot be passed as written,
+  CONTRACT_CHANGE.md.
+paths_allowed:
+  - pipeline/script/shots_job.py
+tests:
+  - tests/script/test_shots_job.py
+acceptance: tests/script/test_shots_job.py::test_critic_keeps_passes_redoes_fails_and_drops_on_the_final_run
+context_files:
+  - .harness/handoffs/p3h-workflow-a-tests.md
+  - pipeline/script/shots_job.py
+  - pipeline/script/director.py
+  - pipeline/script/validate.py
+  - pipeline/visuals/critic.py
+  - tests/script/test_shots_job.py
+  - lessons.md
+max_turns: 30
