@@ -1,7 +1,7 @@
 """Shots that pose cast sprites in frame (Phase 3h, task p3h-shots-a): hero, many, versus, cause, detail.
 
 Each drawer follows shots.types.Drawer: one subject idea, its entrance over SHOT_ENTER_S (look.pop),
-the slow push (look.push), sprites through look.put with the plan's tint, about TOON_FOCUS, inside
+the slow push (look.push), sprites through look.put with the plan's tint, about SHOT_FOCUS, inside
 SHOT_SUBJECT_BOX. A cast id with no sprite raises ToonError. Contract: signatures and docstrings are
 the Architect's.
 """
@@ -20,12 +20,11 @@ from pipeline.visuals.toon.sprites import Sprite
 from pipeline.visuals.toon.types import ToonError
 
 Pt = tuple[float, float]
-FOCUS = c.TOON_FOCUS
+FOCUS = c.SHOT_FOCUS
 BOX_W, BOX_H = c.SHOT_SUBJECT_BOX
 _GRID_X = (c.SAFE_LEFT_PX + c.SAFE_RIGHT_PX) / 2  # the many grid's middle, and its number's
 _GRID_COLS = math.ceil(math.sqrt(c.SHOT_MANY_MAX))  # the cap's grid; every count lays out in it
 _GRID_ROWS = math.ceil(c.SHOT_MANY_MAX / _GRID_COLS)
-_OVERSHOOT = max(look.pop(i / 100) for i in range(101))  # the entrance's peak scale
 
 # Glyph geometry in glyph units (data, not tuning): marks and arrows are drawn as polylines times a size.
 _ARC = np.radians(np.linspace(190, -70, 24))
@@ -79,22 +78,23 @@ def _mark(layer: Layer, kind: str, ts: float) -> None:
             draw.disc(layer, (origin[0] + x * size, origin[1] + y * size), size * (r + extra), rgb)
 
 
-def _drop(layer: Layer, sprite: Sprite, tint: str, centre: Pt, width: float, ts: float, t: float) -> None:
-    """One subject popping in (scale and a short fall) and pushing in: `width` is its settled width."""
+def _drop(layer: Layer, sprite: Sprite, tint: str, centre: Pt, width: float, ts: float) -> None:
+    """One subject popping in (scale and a short fall): `width` is its width once settled, with the
+    camera push in it."""
     e = look.pop(ts / c.SHOT_ENTER_S)
     fall = (1 - e) * c.SHOT_ENTER_FALL_PX
-    look.put(layer, sprite, tint, (centre[0], centre[1] - fall), width * look.push(t) * e)
+    look.put(layer, sprite, tint, (centre[0], centre[1] - fall), width * e)
 
 
 def hero(shot: HeroShot, t: float, ctx: Ctx) -> Picture:
-    """The subject drops in centred on TOON_FOCUS's x; its mark (question, check, cross; none draws
+    """The subject drops in centred on SHOT_FOCUS; its mark (question, check, cross; none draws
     nothing) pops in at SHOT_MARK_AT_S above and to the right of it: the question mark in
     LOOK_RGB["hot"], the check in a LOOK_TINTS["gold"] colour, the cross in LOOK_RGB["alert"], each
     outlined in LOOK_RGB["stroke"]. The mark never covers the subject's middle."""
     sprite, tint = _subject(ctx, shot.subject)
     ts = look.shot_time(t, ctx.length)
     layer = look.new_layer()
-    _drop(layer, sprite, tint, FOCUS, look.fit(sprite, BOX_W, BOX_H), ts, t)
+    _drop(layer, sprite, tint, FOCUS, look.fit(sprite, BOX_W, BOX_H) * look.push(t, ctx.length), ts)
     _mark(layer, shot.mark, ts)
     return Picture(layer)
 
@@ -102,20 +102,25 @@ def hero(shot: HeroShot, t: float, ctx: Ctx) -> Picture:
 def many(shot: ManyShot, t: float, ctx: Ctx) -> Picture:
     """min(count, SHOT_MANY_MAX) copies of the subject, all between SAFE_LEFT_PX and SAFE_RIGHT_PX,
     entering in a quick stagger; more copies cover more of the frame. The number, if any, is text
-    (`many_texts`)."""
+    (`many_texts`). With a number the copies stand under it."""
     sprite, tint = _subject(ctx, shot.subject)
     ts = look.shot_time(t, ctx.length)
     n = min(shot.count, c.SHOT_MANY_MAX)
     rows = math.ceil(n / _GRID_COLS)
-    cell_w, cell_h = (c.SAFE_RIGHT_PX - c.SAFE_LEFT_PX) / _GRID_COLS, BOX_H / _GRID_ROWS
-    width = look.fit(sprite, cell_w, cell_h) * c.SHOT_MANY_FIT
+    top: float = c.SAFE_TOP_PX
+    if shot.number.strip():
+        top += c.SHOT_TEXT_SIZE + c.TOON_SUBJECT_GAP
+    middle = (top + c.TOON_FIT_BOTTOM) / 2
+    cell_w = (c.SAFE_RIGHT_PX - c.SAFE_LEFT_PX) / _GRID_COLS
+    cell_h = (c.TOON_FIT_BOTTOM - top) / _GRID_ROWS
+    width = look.fit(sprite, cell_w, cell_h) * c.SHOT_MANY_FIT * look.push(t, ctx.length)
     layer = look.new_layer()
     for i in range(n):
         row, col = divmod(i, _GRID_COLS)
         in_row = min(_GRID_COLS, n - row * _GRID_COLS)  # the last row is centred
         x = _GRID_X + (col - (in_row - 1) / 2) * cell_w
-        y = FOCUS[1] + (row - (rows - 1) / 2) * cell_h
-        _drop(layer, sprite, tint, (x, y), width, ts - i * c.SHOT_ENTER_S / c.SHOT_MANY_MAX, t)
+        y = middle + (row - (rows - 1) / 2) * cell_h
+        _drop(layer, sprite, tint, (x, y), width, ts - i * c.SHOT_ENTER_S / c.SHOT_MANY_MAX)
     return Picture(layer)
 
 
@@ -126,7 +131,7 @@ def many_texts(shot: ManyShot, start: float, end: float) -> list[str]:
     if not text:
         return []
     white = "".join(f"{v:02X}" for v in c.LOOK_RGB["text"])
-    pos = (_GRID_X, c.SAFE_TOP_PX + c.SHOT_TEXT_SIZE)
+    pos = (_GRID_X, c.SAFE_TOP_PX + c.SHOT_TEXT_SIZE / 2)
     return [ass_kit.text_event(text, start, end, 0, pos, c.SHOT_TEXT_SIZE, white)]
 
 
@@ -140,17 +145,16 @@ def versus(shot: VersusShot, t: float, ctx: Ctx) -> Picture:
     other side."""
     ts = look.shot_time(t, ctx.length)
     half = min(FOCUS[0] - c.SAFE_LEFT_PX, c.SAFE_RIGHT_PX - FOCUS[0]) - c.SHOT_PAIR_GAP / 2
-    reach = look.push(c.SHOT_REVEAL_S) * _OVERSHOOT  # the most a side grows past its settled width
     offset = (c.SHOT_PAIR_GAP + half) / 2
     sides = {"left": (shot.left, FOCUS[0] - offset), "right": (shot.right, FOCUS[0] + offset)}
     layer = look.new_layer()
     s = look.pop((ts - c.SHOT_STRIKE_AT_S) / c.SHOT_ENTER_S)
     for side, (cast_id, x) in sides.items():
         sprite, tint = _subject(ctx, cast_id)
-        width = look.fit(sprite, half * min(c.SHOT_VERSUS_FIT, 1 / reach), BOX_H)
-        _drop(layer, sprite, tint, (x, FOCUS[1]), width, ts, t)
+        width = look.fit(sprite, half * c.SHOT_VERSUS_FIT, BOX_H) * look.push(t, ctx.length)
+        _drop(layer, sprite, tint, (x, FOCUS[1]), width, ts)
         if side == shot.struck and s > 0:
-            _cross_out(layer, (x, FOCUS[1]), width * look.push(t) * c.SHOT_CROSS_SHARE, s)
+            _cross_out(layer, (x, FOCUS[1]), width * c.SHOT_CROSS_SHARE, s)
     return Picture(layer)
 
 
@@ -166,8 +170,9 @@ def cause(shot: CauseShot, t: float, ctx: Ctx) -> Picture:
     slot = (BOX_H - room) / 2
     top_y = FOCUS[1] - BOX_H / 2 + slot / 2
     bottom_y = FOCUS[1] + BOX_H / 2 - slot / 2
+    push = look.push(t, ctx.length)
     layer = look.new_layer()
-    _drop(layer, first, first_tint, (FOCUS[0], top_y), look.fit(first, BOX_W, slot), ts, t)
+    _drop(layer, first, first_tint, (FOCUS[0], top_y), look.fit(first, BOX_W, slot) * push, ts)
     grown = min(1.0, max(0.0, (ts - arrow_s[0]) / (arrow_s[1] - arrow_s[0])))
     if grown > 0:
         y0, y1 = top_y + slot / 2 + c.SHOT_PAIR_GAP, bottom_y - slot / 2 - c.SHOT_PAIR_GAP
@@ -175,7 +180,8 @@ def cause(shot: CauseShot, t: float, ctx: Ctx) -> Picture:
         shaft = np.array([[0.0, 0.0], [0.0, length / head]])  # in head units, so its stroke stays the head's
         _glyph(layer, [shaft], "hot", (FOCUS[0], y0), head)
         _glyph(layer, [_ARROW_HEAD], "hot", (FOCUS[0], y0 + length), head)
-    _drop(layer, second, second_tint, (FOCUS[0], bottom_y), look.fit(second, BOX_W, slot), ts - arrow_s[1], t)
+    width = look.fit(second, BOX_W, slot) * push
+    _drop(layer, second, second_tint, (FOCUS[0], bottom_y), width, ts - arrow_s[1])
     return Picture(layer)
 
 
