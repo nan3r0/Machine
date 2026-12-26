@@ -166,7 +166,8 @@ def _ruler_y(shot: TimelineShot) -> float:
 
 def _ruler(layer: Layer, line_y: float, marker_x: float) -> None:
     """The line with its ticks, outlines first so the joins show no seams, then the marker on it."""
-    left, right = _ruler_x(0), _ruler_x(1)
+    cap = 1.5 * c.SHOT_LINE_PX  # the outlined round cap, kept inside SHOT_RULER_W and so the safe edge
+    left, right = _ruler_x(0) + cap, _ruler_x(1) - cap
     strokes = [([(left, line_y), (right, line_y)], 2 * c.SHOT_LINE_PX)]
     for x in np.linspace(left, right, c.SHOT_RULER_TICKS):
         strokes.append(([(float(x), line_y), (float(x), line_y + c.SHOT_RULER_TICK_PX)], c.SHOT_LINE_PX))
