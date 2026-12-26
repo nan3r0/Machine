@@ -191,7 +191,8 @@ def cause(shot: CauseShot, t: float, ctx: Ctx) -> Picture:
 
 def detail(shot: DetailShot, t: float, ctx: Ctx) -> Picture:
     """The subject at SHOT_DETAIL_ZOOM times its hero size, framed on its `focus` part (centre, top,
-    bottom, left or right of the sprite), so it overflows the frame on the other sides."""
+    bottom, left or right of the sprite), so it overflows the frame at the sides and the top. It is cut
+    along an inked edge at TOON_FIT_BOTTOM, clear of the captions."""
     sprite, tint = _subject(ctx, shot.subject)
     if shot.focus not in _FOCUS_AT:
         raise ToonError(f"detail: unknown focus {shot.focus!r}")
@@ -202,5 +203,9 @@ def detail(shot: DetailShot, t: float, ctx: Ctx) -> Picture:
     ax, ay = _FOCUS_AT[shot.focus]
     centre = (FOCUS[0] + (0.5 - ax) * width * e, FOCUS[1] + (0.5 - ay) * height * e)
     layer = look.new_layer()
-    look.put(layer, sprite, tint, centre, width)
+    look.put(layer, sprite, tint, centre, width, smooth=True)
+    bottom = int(c.TOON_FIT_BOTTOM)
+    layer[bottom:] = 0
+    edge = layer[bottom - c.SHOT_LINE_PX : bottom]
+    edge[..., :3] = np.array(c.LOOK_RGB["line"], np.float32) * edge[..., 3:] / 255  # premultiplied
     return Picture(layer)

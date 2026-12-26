@@ -245,8 +245,8 @@ def _inner_width(inner: Sprite, outer: Sprite, outer_w: float) -> float:
 
 
 def xray(shot: XrayShot, t: float, ctx: Ctx) -> Picture:
-    """`inner` shows fitted to SHOT_XRAY_INNER_SHARE of the shell's width and height; the shell closes
-    over it as two halves over SHOT_XRAY_CLOSE_S; a LOOK_RGB["scan"] line sweeps down over
+    """The shell enters whole and hides `inner`, which is fitted to SHOT_XRAY_INNER_SHARE of its width
+    and height; a LOOK_RGB["scan"] line sweeps down over
     SHOT_XRAY_SCAN_S and the shell it has passed turns flat LOOK_RGB["xray"] with the inner subject
     visible inside."""
     shell, shell_tint = _subject(ctx, shot.shell)
@@ -254,21 +254,14 @@ def xray(shot: XrayShot, t: float, ctx: Ctx) -> Picture:
     ts = look.shot_time(t, ctx.length)
     shell_w = look.fit(shell, BOX_W, BOX_H) * look.push(t, ctx.length)
     e, fall = _entrance(ts)
-    inner_w, inner_at = _inner_width(inner, shell, shell_w) * e, (FOCUS[0], FOCUS[1] - fall)
     layer = look.new_layer()
-    look.put(layer, inner, inner_tint, inner_at, inner_w)
-    close = _span(ts, c.SHOT_XRAY_CLOSE_S)
-    if close >= 1:  # two halves would leave a faint seam
-        look.put(layer, shell, shell_tint, FOCUS, shell_w)
-    elif close > 0:
-        reach = (1 - close) * c.WIDTH
-        look.put(layer, shell, shell_tint, (FOCUS[0] - reach, FOCUS[1]), shell_w, part="main")
-        look.put(layer, shell, shell_tint, (FOCUS[0] + reach, FOCUS[1]), shell_w, part="piece")
+    look.put(layer, shell, shell_tint, (FOCUS[0], FOCUS[1] - fall), shell_w * e)
     scan = _span(ts, c.SHOT_XRAY_SCAN_S)
     if scan > 0:
         shell_h = shell_w * shell.h / shell.w
         y = round(FOCUS[1] - shell_h / 2 + shell_h * scan)
-        _see_through(layer, shell, (inner, inner_tint), inner_at, inner_w, shell_w, y)
+        inner_w = _inner_width(inner, shell, shell_w)  # the entrance is over before the scan starts
+        _see_through(layer, shell, (inner, inner_tint), FOCUS, inner_w, shell_w, y)
         if scan < 1:
             half = shell_w / 2
             draw.stroke(layer, [(FOCUS[0] - half, y), (FOCUS[0] + half, y)], c.SHOT_LINE_PX,
