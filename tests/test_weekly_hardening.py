@@ -17,12 +17,12 @@ import shutil
 import subprocess
 import sys
 from pathlib import Path
-from typing import Any
 
 import pytest
 
 from tests import workflow_rules as rules
 from tests.test_weekly_workflow import assert_known_jobs, job_run, job_steps, uses, workflow
+from tests.workflow_rules import needs_of as needs
 
 ROOT = Path(__file__).resolve().parent.parent
 HASHED = ROOT / "requirements-generate.txt"
@@ -51,11 +51,6 @@ def pins(path: Path, hashed: bool) -> dict[str, str]:
         assert match, f"{path.name}: '{line}' is not pinned" + (" with sha256 hashes" if hashed else "")
         found[normalise(match.group(1))] = match.group(2)
     return found
-
-
-def needs(job: dict[str, Any]) -> list[str]:
-    value = job.get("needs", [])
-    return [value] if isinstance(value, str) else list(value)
 
 
 def test_hashed_requirements_pin_every_package() -> None:
@@ -99,13 +94,14 @@ def test_runs_never_overlap() -> None:
 RUNNER_TEMP = re.compile(r"\$\{\{\s*runner\.temp\s*\}\}")
 
 
-# Every artifact of the workflow and its folder in the runner's temp folder. The script sets of
-# p3h-workflow-a (directed, judged, final) replace weekly-scripts stage by stage with the same layout,
-# so they share its folder; no job downloads two of them (tests/test_weekly_modes.py).
+# Every artifact of the workflow and its folder in the runner's temp folder. p3h-workflow-a's directed and
+# judged sets replace weekly-scripts stage by stage with the same layout, so they share its folder; no job
+# downloads two of them (tests/test_weekly_modes.py). open-pr compares weekly-final with weekly-scripts,
+# so it has its own.
 DOWNLOADS = {
     "weekly-scripts": "RT/artifact", "weekly-images": "RT/images", "weekly-keys": "RT/keys",
     "repaint-list": "RT/repaint",
-    "weekly-directed": "RT/artifact", "weekly-judged": "RT/artifact", "weekly-final": "RT/artifact",
+    "weekly-directed": "RT/artifact", "weekly-judged": "RT/artifact", "weekly-final": "RT/final",
     "weekly-frames": "RT/frames", "weekly-frames-final": "RT/frames",
 }
 
@@ -191,39 +187,55 @@ def artifact_of(tmp_path: Path) -> Path:
     return tmp_path / "runner" / "artifact"
 
 
-# Stand-ins on PATH: gh logs its arguments; python logs its arguments and, when asked to paint, lists
-# the scripts folder it was given (the paint job paints only this batch's new scripts).
+# Stand-ins on PATH: gh logs its arguments; sudo does nothing; python logs its arguments and, when asked
+# to paint, lists the scripts folder it was given (the paint job paints only this batch's new scripts) and
+# keeps the target list of a repaint (`--only TARGETS SCRIPTS ...`), or, when asked for the key check,
+# keeps a copy of the scripts and images folders it was given.
 FAKE_GH = '#!/bin/sh\necho "$@" >> "$GH_LOG"\n'
 FAKE_PYTHON = ('#!/bin/sh\necho "$@" >> "$PY_LOG"\n'
                'if [ "$1" = "-m" ] && [ "$2" = "pipeline.visuals.paint" ]; then\n'
-               '  ls -A "$3" > "$PAINT_LIST"\nfi\n')
+               '  if [ "$3" = "--only" ]; then cat "$4" > "$PAINT_TARGETS"; shift 2; fi\n'
+               '  ls -A "$3" > "$PAINT_LIST"\nfi\n'
+               'if [ "$2" = "pipeline.visuals.toon.preflight" ] && [ "$3" != "--list" ]; then\n'
+               '  mkdir "$KEYED" && cp -R "$3" "$KEYED/scripts" && cp -R "$4" "$KEYED/images"\nfi\n')
+FAKE_SUDO = "#!/bin/sh\nexit 0\n"
 
 
+RESULT = re.compile(r"\$\{\{\s*needs\.([a-z-]+)\.result\s*\}\}")
 INPUT = re.compile(r"\$\{\{\s*inputs\.([A-Za-z0-9_-]+)\s*\}\}")
 
 
-def run_job(tmp_path: Path, repo: Path, job: str = "open-pr", inputs: dict[str, str] | None = None) -> int:
+def run_job(tmp_path: Path, repo: Path, job: str = "open-pr", inputs: dict[str, str] | None = None,
+            forced: dict[str, str] | None = None) -> int:
     """Runs every `run:` step of `job` in order, as GitHub does (`bash -e`), with the fake gh and
     python first on PATH, RUNNER_TEMP set and `${{ runner.temp }}` in step env resolved to it;
     `${{ inputs.<name> }}` resolves from `inputs` when given (a dispatch with those inputs); any
-    other expression becomes a dummy. Step `if:` is ignored. Returns the first non-zero exit code,
-    else 0."""
+    other expression becomes a dummy. The other jobs end as rules.job_results says, with `forced` results
+    if given, and `${{ needs.<job>.result }}` in step env resolves to that. Nothing runs when the job's
+    `if:` does not hold, nor a step when its own does not. Returns the first non-zero exit code, else 0."""
     given = inputs or {}
     bin_dir = tmp_path / "bin"
-    for name, text in (("gh", FAKE_GH), ("python", FAKE_PYTHON)):
+    for name, text in (("gh", FAKE_GH), ("python", FAKE_PYTHON), ("sudo", FAKE_SUDO)):
         write(bin_dir / name, text)
         (bin_dir / name).chmod(0o755)
     runner = str(tmp_path / "runner")
     base_env = {**os.environ, **HERMETIC, "GH_LOG": str(tmp_path / "gh.log"), "RUNNER_TEMP": runner,
                 "PY_LOG": str(tmp_path / "python.log"), "PAINT_LIST": str(tmp_path / "paint.list"),
+                "PAINT_TARGETS": str(tmp_path / "paint.targets"), "KEYED": str(tmp_path / "keyed"),
                 "PATH": f"{bin_dir}{os.pathsep}{os.environ['PATH']}"}
+    switches = {name: value == "true" for name, value in given.items()}
+    results = rules.job_results(workflow(), switches, forced)
+    if results[job] == "skipped":
+        return 0
+    states = {name: results[name] for name in needs(workflow()["jobs"][job])}
     for number, step in enumerate(job_steps(workflow(), job)):
-        if "run" not in step:
+        if "run" not in step or not rules.condition(step.get("if"), states, switches, []):
             continue
         script = tmp_path / f"{job}-step{number}.sh"
         script.write_text(str(step["run"]), encoding="utf-8")
         step_env = {k: INPUT.sub(lambda m: given.get(m.group(1), m.group(0)),
-                                 RUNNER_TEMP.sub(lambda _: runner, str(v)))
+                                 RUNNER_TEMP.sub(lambda _: runner,
+                                                 RESULT.sub(lambda m: states.get(m.group(1), ""), str(v))))
                     for k, v in (step.get("env") or {}).items()}
         env = {**base_env, **{k: "dummy" if "${{" in v else v for k, v in step_env.items()}}
         result = subprocess.run([BASH, "-e", script.as_posix()], cwd=repo, env=env, capture_output=True,
