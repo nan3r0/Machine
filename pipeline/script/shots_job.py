@@ -252,6 +252,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             args.target.parent.mkdir(parents=True, exist_ok=True)
             args.target.write_text(report(args.state) + "\n", encoding="utf-8")
+    # Wide on purpose: STATE_JSON is untrusted, and a traceback could print its text, "##[" included.
     except (OSError, ValueError, TypeError, KeyError, AttributeError, OverflowError, RecursionError) as error:
         print(f"shots_job: {type(error).__name__}: {_inert(str(error))}", file=sys.stderr)
         return 2
