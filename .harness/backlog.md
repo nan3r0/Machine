@@ -120,3 +120,6 @@ Severity: critical, high, medium, low. Source: the handoff or review that raised
 | low | p3h-repaint: targets keep script-name order, so 32 or more early sprites that keep failing would starve later ones (not reachable with four cast scripts). |
 | low | p3h-render security review: `render_one.py` and `toon/preflight.py` print a pydantic error over several lines, so a field name could start a line with `::` (keyless jobs only). |
 | medium | For p3h-cso: `generate` restores a pip cache beside GEMINI_API_KEY; decoding jobs share its cache scope. The weekly PR body appends reports raw outside repaint mode. |
+| low | p3h-key-fill plan, Flux prompt: "The subject itself has no green anywhere" does not hold (green or pale green clothes, water and dishes in PR #422 too). Once key-fill is merged that is harmless, so the words are worth more on what still fails: the whole figure inside the frame, one closed outline, no beams or glows. |
+| low | p3h-key-fill plan: a background-green area opened by a gap over 6 px (one sleeve, say) looks exactly like background, so it stays clear and can pass the key check. None in 66 sprites. If one gets through, repaint it. |
+| low | p3h-key-fill plan: strong red paint (blood-plume, oxidized-stain) is dark enough to key as ink, so it draws black. Not a key check failure. |
