@@ -22,9 +22,7 @@ from pipeline.visuals.toon.types import ToonError
 Pt = tuple[float, float]
 FOCUS = c.SHOT_FOCUS
 BOX_W, BOX_H = c.SHOT_SUBJECT_BOX
-_GRID_X = (c.SAFE_LEFT_PX + c.SAFE_RIGHT_PX) / 2  # the many grid's middle, and its number's
-_GRID_COLS = math.ceil(math.sqrt(c.SHOT_MANY_MAX))  # the cap's grid; every count lays out in it
-_GRID_ROWS = math.ceil(c.SHOT_MANY_MAX / _GRID_COLS)
+_HALF_W = min(FOCUS[0] - c.SAFE_LEFT_PX, c.SAFE_RIGHT_PX - FOCUS[0])  # safe px either side of the centre
 
 # Glyph geometry in glyph units (data, not tuning): marks and arrows are drawn as polylines times a size.
 _ARC = np.radians(np.linspace(190, -70, 24))
@@ -101,25 +99,27 @@ def hero(shot: HeroShot, t: float, ctx: Ctx) -> Picture:
 
 def many(shot: ManyShot, t: float, ctx: Ctx) -> Picture:
     """min(count, SHOT_MANY_MAX) copies of the subject, all between SAFE_LEFT_PX and SAFE_RIGHT_PX,
-    entering in a quick stagger; more copies cover more of the frame. The number, if any, is text
-    (`many_texts`). With a number the copies stand under it."""
+    entering in a quick stagger, in the grid that lets them be biggest, centred on SHOT_FOCUS's x. The
+    number, if any, is text (`many_texts`). With a number the copies stand under it."""
     sprite, tint = _subject(ctx, shot.subject)
     ts = look.shot_time(t, ctx.length)
     n = min(shot.count, c.SHOT_MANY_MAX)
-    rows = math.ceil(n / _GRID_COLS)
     top: float = c.SAFE_TOP_PX
     if shot.number.strip():
         top += c.SHOT_TEXT_SIZE + c.TOON_SUBJECT_GAP
-    middle = (top + c.TOON_FIT_BOTTOM) / 2
-    cell_w = (c.SAFE_RIGHT_PX - c.SAFE_LEFT_PX) / _GRID_COLS
-    cell_h = (c.TOON_FIT_BOTTOM - top) / _GRID_ROWS
+
+    def cell(cols: int) -> tuple[float, float]:
+        return 2 * _HALF_W / cols, (c.TOON_FIT_BOTTOM - top) / math.ceil(n / cols)
+
+    cols = max(range(1, n + 1), key=lambda k: look.fit(sprite, *cell(k)))  # a tie goes to fewer columns
+    cell_w, cell_h = cell(cols)
     width = look.fit(sprite, cell_w, cell_h) * c.SHOT_MANY_FIT * look.push(t, ctx.length)
     layer = look.new_layer()
     for i in range(n):
-        row, col = divmod(i, _GRID_COLS)
-        in_row = min(_GRID_COLS, n - row * _GRID_COLS)  # the last row is centred
-        x = _GRID_X + (col - (in_row - 1) / 2) * cell_w
-        y = middle + (row - (rows - 1) / 2) * cell_h
+        row, col = divmod(i, cols)
+        in_row = min(cols, n - row * cols)  # the last row is centred
+        x = FOCUS[0] + (col - (in_row - 1) / 2) * cell_w
+        y = top + (row + 0.5) * cell_h
         _drop(layer, sprite, tint, (x, y), width, ts - i * c.SHOT_ENTER_S / c.SHOT_MANY_MAX)
     return Picture(layer)
 
@@ -131,7 +131,7 @@ def many_texts(shot: ManyShot, start: float, end: float) -> list[str]:
     if not text:
         return []
     white = "".join(f"{v:02X}" for v in c.LOOK_RGB["text"])
-    pos = (_GRID_X, c.SAFE_TOP_PX + c.SHOT_TEXT_SIZE / 2)
+    pos = (FOCUS[0],c.SAFE_TOP_PX + c.SHOT_TEXT_SIZE / 2)
     return [ass_kit.text_event(text, start, end, 0, pos, c.SHOT_TEXT_SIZE, white)]
 
 
@@ -141,10 +141,10 @@ def _cross_out(layer: Layer, centre: Pt, size: float, s: float) -> None:
 
 def versus(shot: VersusShot, t: float, ctx: Ctx) -> Picture:
     """`left` in the left half and `right` in the right half, SHOT_PAIR_GAP apart; at SHOT_STRIKE_AT_S
-    the struck side (none: neither) is crossed out in LOOK_RGB["alert"]. Nothing is drawn across the
-    other side."""
+    the struck side (none: neither) is crossed out in LOOK_RGB["alert"], the cross inside the subject's
+    box so the subject still shows. Nothing is drawn across the other side."""
     ts = look.shot_time(t, ctx.length)
-    half = min(FOCUS[0] - c.SAFE_LEFT_PX, c.SAFE_RIGHT_PX - FOCUS[0]) - c.SHOT_PAIR_GAP / 2
+    half = _HALF_W - c.SHOT_PAIR_GAP / 2
     offset = (c.SHOT_PAIR_GAP + half) / 2
     sides = {"left": (shot.left, FOCUS[0] - offset), "right": (shot.right, FOCUS[0] + offset)}
     layer = look.new_layer()
@@ -154,7 +154,8 @@ def versus(shot: VersusShot, t: float, ctx: Ctx) -> Picture:
         width = look.fit(sprite, half * c.SHOT_VERSUS_FIT, BOX_H) * look.push(t, ctx.length)
         _drop(layer, sprite, tint, (x, FOCUS[1]), width, ts)
         if side == shot.struck and s > 0:
-            _cross_out(layer, (x, FOCUS[1]), width * c.SHOT_CROSS_SHARE, s)
+            smaller = width * min(1.0, sprite.h / sprite.w)
+            _cross_out(layer, (x, FOCUS[1]), smaller * c.SHOT_CROSS_SHARE, s)
     return Picture(layer)
 
 
