@@ -3,9 +3,12 @@ title: Clear the locked tests that demand the old weekly jobs (before Wed 2026-1
 depends_on: [p3i-plan]
 role: architect
 notes: |
+  Owner approved removing and changing these locked tests on 2026-12-26.
   Needs the owner's go-ahead first: it removes and changes locked tests (.harness/handoffs/p3i-plan.md, "Locked tests p3i-weekly-text
   needs cleared", has every edit). The new acceptance test, tests/test_weekly_text_only.py, is written.
   Every edit must hold for the workflow before and after p3i-weekly-text, since this merges first.
+  Skip test_weekly_shots.py with `pytestmark` skipif, never a module-level pytest.skip: test_weekly_text_only.py imports
+  from it. The p3i-weekly-text handoff must show test_weekly_text_only passing in CI with 0 skipped.
 paths_allowed:
   - tests/**
   - workflow.md

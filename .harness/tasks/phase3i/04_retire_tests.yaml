@@ -3,6 +3,7 @@ title: Unlock and delete the contracts of the old renderers, and the frame pool'
 depends_on: [p3i-weekly-text]
 role: architect
 notes: |
+  Owner approved removing and changing these locked tests on 2026-12-26.
   Needs the owner's go-ahead for the list of tests first, as p3i-weekly-text-tests did. What goes, what stays and
   what has to move is in .harness/handoffs/p3i-plan.md, "Old renderers go now". In short:
   - Contract pipeline/visuals/board/frames.py: the frame pool, `jpeg` and `_encode` of shots/__init__.py with a picklable frame

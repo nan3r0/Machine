@@ -10,6 +10,7 @@ notes: |
   - visuals/toon/: layout, scene, effects, layer, checks, and in __init__ `render` and `windows`. Keep types,
     sprites, globe, `load_sprites` and `dry_timings`. preflight keeps key_flags, failing_sprites and --list
     and loses dry_flags.
+    preflight.main calls dry_flags and the repaint key-check runs it: drop that call too.
   - render_one: every script goes to board.render. Voice, align and QA stay as they are.
   - spike/shots, spike/act, spike/director and spike_director.yml.
   Do not touch director.py, critic.py, shots_job.py, the Shot schema or shot validation: p3i-director replaces

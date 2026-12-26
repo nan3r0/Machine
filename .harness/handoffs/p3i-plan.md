@@ -67,12 +67,14 @@ published yet, so it is accepted that no video can be rendered until p3i-render.
 yes. Tried on Linux with a throwaway version of the workflow: the new test passes (37), and of the existing
 weekly tests exactly these fail, because they demand what the owner scrapped.
 
+**Approved by the owner, 2026-12-26:** these four edits, and deleting the old renderers' tests with their code ("Old renderers go now").
+
 | File | Edit |
 |---|---|
-| `tests/test_weekly_shots.py` | 114 of 131 fail: they run the five shot jobs. Skip the module when `direct` is not a job, with p3i-workflow as the reason. p3i-workflow-tests rewrites it. The three rules that outlive the jobs (replaced images, id checks, hostile file names) are in the new test |
+| `tests/test_weekly_shots.py` | 114 of 131 fail: they run the five shot jobs. Skip its tests when `direct` is not a job with `pytestmark = pytest.mark.skipif(...)`, never a module-level `pytest.skip`: `test_weekly_text_only.py` imports helpers from this module and would be skipped with it. Reason: p3i-workflow. p3i-workflow-tests rewrites it. The three rules that outlive the jobs (replaced images, id checks, hostile file names) are in the new test |
 | `tests/test_weekly_respec.py` | 5 of 22 fail: they run the respec mode. Delete the tests. Move the helpers that three other files import (`SAMPLE`, `PAINTED`, `TOON`, `DEMOS`, `text`, `approved`, `sprites`, `checkout`, `needs_jq`) to `tests/weekly_kit.py` |
 | `tests/test_weekly_images.py` | Delete `test_paint_job_paints_only_the_new_scripts`: paint no longer runs for new scripts |
-| `tests/test_weekly_modes.py` | In `mode_problems` a schedule must no longer run paint and key-check (`writing` becomes generate and validate). In the same edit make two rules stricter: `binding_problems` and `unready_downloads` run only while a `critic` job exists, so removing that job would switch them off in silence. Run them always. The new test already asks both of the new workflow |
+| `tests/test_weekly_modes.py` | In `mode_problems` a schedule must no longer run paint and key-check (`writing` becomes generate and validate, only when there is no `direct` job). In the same edit make two rules stricter: `binding_problems` and `unready_downloads` run only while a `critic` job exists, so removing that job would switch them off in silence. Run them always. The new test already asks both of the new workflow |
 
 Rows R20.6 and R23.5 of the criterion map in workflow.md change with them.
 
