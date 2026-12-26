@@ -7,8 +7,8 @@ critic frames, `render_one` routing and the render budget.
 ## Status
 partial, awaiting CI. Review round 1 is done: every Architect ruling in `13_render.yaml` is implemented and
 `CONTRACT_CHANGE.md` is deleted. Still open:
-- the heavy tests have never run: `test_render.py::test_jpeg_burns_the_text_of_its_time_into_the_frame`,
-  `test_render.py::test_jpeg_fits_a_busy_grainy_frame` and the compose tests.
+- heavy tests: the two JPEG tests have never run anywhere (`test_render.py::test_jpeg_burns_the_text_of_its_time_into_the_frame`,
+  `test_render.py::test_jpeg_fits_a_busy_grainy_frame`), and the compose tests not on this branch.
 - the visual QA run of `render.yml` with painted sprites has not been made.
 
 BASE of the first round is `b4a2452dc11051398bce187e5c9539cc11a923f3`. Round 1: BASE2 is
@@ -32,7 +32,8 @@ alone does not work. Nothing is pushed.
 - `pipeline/visuals/shots/__main__.py`: new, so `python -m pipeline.visuals.shots` runs.
 - `pipeline/visuals/shots/act_stage.py`: the street starts clear, so the plan's setting is its sky; the road dash is
   at `SAFE_BOTTOM_PX` + 40, under the captions; the first window row is 40 px under each roof. `act.py`: docstring.
-- `pipeline/visuals/toon/sprites.py`: `key` raises ToonError when there is no background (an ink-dark edge).
+- `pipeline/visuals/toon/sprites.py`: `key` raises ToonError when there is no background (an ink-dark edge), and `load`
+  adds the cast id, as its docstring promises, so the frames CLI line says which sprite to repaint.
 - `pipeline/render/compose.py`: `compose_toon(..., timeout_s=COMPOSE_TIMEOUT_S)`, used by the deadline and by the
   watchdog that kills an FFmpeg which stops reading stdin. The loudnorm pass keeps `COMPOSE_TIMEOUT_S`.
 - `pipeline/render_one.py`: `shots` goes to `shots.render`, a cast alone to `toon.render`, the rest as before.
@@ -77,8 +78,6 @@ reads `visual.data`.
 - The pool was run on Windows only; CI is its first Linux run. An error travels on the result pipe with its
   traceback: a missing sprite is about 1.7 KB against the 4,096 bytes that are safe, but a very long message could
   pass that and bring the Linux hang back.
-- `sprites.load` promises the cast id in its errors, but "no background to key" does not carry it (a failed
-  `decode` names only the file). The key-check report adds the id itself; the frames CLI line names only the script.
 - Visual, small: the figure's hard shadow and the run puffs' shadow reach up to about 30 px into a two-line
   caption's band, and with the setting "space" the skyline is close to the colour of the sky.
 
@@ -103,7 +102,8 @@ Round 1, on the final code:
 - `test_render.py`, `test_sprites_ink_edge.py`, `test_wire.py`, `test_compose_toon.py`, `test_render_one_*.py`:
   71 passed, 6 skipped (heavy). `test_act.py` skips under `LOOM_TASK=p3h-render`; with `LOOM_TASK=p3h-act`: 11 passed.
 - Full `pytest`: 3153 passed, 272 skipped (37 heavy, 136 workflow shell steps that need Linux or jq, 99 of tasks not
-  marked done), 0 failed.
+  marked done), 0 failed. Run before the last edit (`sprites.load` names the cast id); after it the sprite, render,
+  preflight and act tests ran again.
 - BASE2..HEAD against `paths_allowed`: only `CONTRACT_CHANGE.md` (deleted) and this handoff are outside the list, and
   CLAUDE.md allows both.
 - Stills, uncommitted, in `out/qa/`, drawn by `frame_at` from the fixture with blob sprites and no FFmpeg, so no

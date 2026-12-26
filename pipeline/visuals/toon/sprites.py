@@ -307,7 +307,11 @@ def load(jpeg: Path, cast_id: str) -> tuple[Sprite, KeyReport]:
     key report fails. Calls `decode` through this module."""
     if not jpeg.is_file():
         raise ToonError(f"sprite {cast_id}: not painted ({jpeg.name} is missing)")
-    alpha, line, report = key(decode(jpeg))
+    img = decode(jpeg)
+    try:
+        alpha, line, report = key(img)
+    except ToonError as error:
+        raise ToonError(f"sprite {cast_id}: {error}") from error
     if not report.ok:
         raise ToonError(
             f"sprite {cast_id}: key check failed ({', '.join(report.failures)}): "
