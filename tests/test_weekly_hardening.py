@@ -22,7 +22,7 @@ from typing import Any
 import pytest
 
 from tests import workflow_rules as rules
-from tests.test_weekly_workflow import job_run, job_steps, uses, workflow
+from tests.test_weekly_workflow import assert_known_jobs, job_run, job_steps, uses, workflow
 
 ROOT = Path(__file__).resolve().parent.parent
 HASHED = ROOT / "requirements-generate.txt"
@@ -76,7 +76,7 @@ def test_key_job_installs_only_hashed_packages() -> None:
 
 def test_validate_job_rechecks_the_queue_without_credentials() -> None:
     wf = workflow()
-    assert set(wf["jobs"]) - {"key-check"} == {"generate", "validate", "paint", "open-pr"}
+    assert_known_jobs(wf)
     job = wf["jobs"]["validate"]
     assert needs(job) == ["generate"]
     assert "validate" in needs(wf["jobs"]["open-pr"])
@@ -99,9 +99,15 @@ def test_runs_never_overlap() -> None:
 RUNNER_TEMP = re.compile(r"\$\{\{\s*runner\.temp\s*\}\}")
 
 
-# Each artifact has its own folder in the runner's temp folder (p3c-weekly-images adds the paintings,
-# p3g-key-check the key report).
-DOWNLOADS = {"weekly-scripts": "RT/artifact", "weekly-images": "RT/images", "weekly-keys": "RT/keys"}
+# Every artifact of the workflow and its folder in the runner's temp folder. The script sets of
+# p3h-workflow-a (directed, judged, final) replace weekly-scripts stage by stage with the same layout,
+# so they share its folder; no job downloads two of them (tests/test_weekly_modes.py).
+DOWNLOADS = {
+    "weekly-scripts": "RT/artifact", "weekly-images": "RT/images", "weekly-keys": "RT/keys",
+    "repaint-list": "RT/repaint",
+    "weekly-directed": "RT/artifact", "weekly-judged": "RT/artifact", "weekly-final": "RT/artifact",
+    "weekly-frames": "RT/frames", "weekly-frames-final": "RT/frames",
+}
 
 
 @pytest.mark.parametrize("job", ["validate", "paint", "open-pr"])

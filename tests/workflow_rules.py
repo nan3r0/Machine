@@ -137,6 +137,96 @@ def assert_safe(workflow: dict[str, Any], name: str = "") -> None:
     assert not found, "\n".join(found)
 
 
+CONDITION_TOKEN = re.compile(r"\s*(&&|\|\||==|!=|!|\(|\)|'[^']*'|[A-Za-z_][\w.-]*(?:\(\))?)")
+STATUS_FUNCTIONS = ("success()", "failure()", "cancelled()", "always()")
+
+
+def _number(value: object) -> float:
+    """GitHub compares values of different types as numbers; text that is no number equals nothing."""
+    try:
+        return float(value or 0)  # type: ignore[arg-type]
+    except ValueError:
+        return float("nan")
+
+
+def condition(text: object, needs: dict[str, str], inputs: dict[str, bool], above: list[str]) -> bool:
+    """Whether a job with this `if:` runs in a run nobody cancelled. `needs` maps each job it names
+    in `needs` to its result, `above` lists the results of every job it depends on, directly or not.
+    Job outputs read as 'true'. Raises ValueError on syntax outside && || ! == != ( ) and strings."""
+    source = "success()" if text is None else str(text).strip()
+    source = source.removeprefix("${{").removesuffix("}}").rstrip()
+    tokens: list[str] = []
+    while source:
+        match = CONDITION_TOKEN.match(source)
+        if not match:
+            raise ValueError(f"cannot read the condition at: {source}")
+        tokens.append(match.group(1))
+        source = source[match.end():]
+    if not set(tokens) & set(STATUS_FUNCTIONS):
+        tokens = ["success()", "&&", "(", *tokens, ")"]
+    values: dict[str, object] = {
+        "success()": all(state == "success" for state in above), "failure()": "failure" in above,
+        "cancelled()": False, "always()": True, "true": True, "false": False}
+
+    def take(expected: str = "") -> str:
+        if not tokens or (expected and tokens[0] != expected):
+            raise ValueError(f"cannot read the condition: {text}")
+        return tokens.pop(0)
+
+    def primary() -> object:
+        token = take()
+        if token == "!":
+            return not primary()
+        if token == "(":
+            inner = either()
+            take(")")
+            return inner
+        if token.startswith("'"):
+            return token[1:-1]
+        context, _, rest = token.partition(".")
+        if context == "inputs" and rest:
+            return inputs.get(rest)
+        if context == "needs" and rest.endswith(".result"):
+            return needs.get(rest.removesuffix(".result"), "")
+        if context == "needs" and ".outputs." in rest:
+            return "true"
+        if token not in values:
+            raise ValueError(f"unknown value in a condition: {token}")
+        return values[token]
+
+    def compared() -> object:
+        left = primary()
+        while tokens and tokens[0] in ("==", "!="):
+            operator, right = take(), primary()
+            if isinstance(left, str) and isinstance(right, str):
+                same = left.lower() == right.lower()
+            else:
+                same = _number(left) == _number(right)
+            left = same == (operator == "==")
+        return left
+
+    def both() -> object:
+        left = compared()
+        while tokens and tokens[0] == "&&":
+            take()
+            right = compared()
+            left = left and right
+        return left
+
+    def either() -> object:
+        left = both()
+        while tokens and tokens[0] == "||":
+            take()
+            right = both()
+            left = left or right
+        return left
+
+    answer = either()
+    if tokens:
+        raise ValueError(f"cannot read the condition: {text}")
+    return bool(answer)
+
+
 TORCH_INDEX = "--index-url https://download.pytorch.org/whl/cpu"
 # The heavy set as a plain pin list, or as the hashed lock the render paths install (p4b-render-lock).
 HEAVY_INSTALLS = ("-r requirements-heavy.txt", "-r requirements-render.txt")

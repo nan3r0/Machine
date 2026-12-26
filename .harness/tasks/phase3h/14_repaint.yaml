@@ -13,6 +13,27 @@ notes: |
   skipped in repaint mode. SPRITE_STYLE_PREFIX is already stricter (p3h-contracts). Gate 2 and
   security review (workflow). After merge the owner dispatches it once. If a locked test cannot be
   passed as written, CONTRACT_CHANGE.md.
+  Architect ruling 2026-12-26 on this task's CONTRACT_CHANGE.md: approved. The older workflow tests
+  now allow the `repaint` input, the `repaint-list` job and its artifact; tests/test_weekly_modes.py
+  (always runs) holds the rules for them. What it and the older tests pin:
+  - `repaint-list` states permissions contents: read and a timeout, holds no secret or token, checks
+    out without credentials, installs only from requirements-generate.txt with hashes, no pip cache.
+    It uploads the list as `repaint-list`; paint downloads it to ${{ runner.temp }}/repaint. A one-path
+    upload keeps no folders, so the file is repaint/<basename>.
+  - The input is a boolean, default false. Repaint wins when other modes are also on: generate and
+    validate do not run; repaint-list, paint, key-check and open-pr do.
+  - An `if:` with !cancelled() turns off the default gate, so name each result it needs. In the other
+    modes paint, key-check and open-pr never run after a failed generate or validate; in repaint mode
+    they never run after a failed repaint-list. Conditions use only && || ! == != ( ), strings,
+    needs.*.result, needs.*.outputs.* and inputs.*; an output used there is the string 'true'.
+  - Outside repaint mode a failed paint or key-check job still opens the PR, as today.
+  - paint keeps one keyed step (branch in shell on a REPAINT env variable) and never decodes.
+  Not a bug, do not change it: the paint report stays at images/out/paint/report.md when nothing is
+  painted. upload-artifact roots an upload at the common folder of its search paths, not of the files
+  it finds, and weekly-images lists two paths. Keep both paths.
+  No locked test covers what open-pr commits in repaint mode; Gate 2 and the security review check it:
+  only <script id>/<cast id>.jpg, where main's copy of that script has that cast id, regular files
+  only, no script change. Every other mode keeps today's image filter.
 paths_allowed:
   - pipeline/visuals/paint.py
   - pipeline/visuals/toon/preflight.py
@@ -27,5 +48,8 @@ context_files:
   - .github/workflows/weekly_scripts.yml
   - tests/visuals/test_repaint.py
   - tests/workflow_rules.py
+  - tests/test_weekly_modes.py
+  - tests/test_weekly_hardening.py
+  - .harness/handoffs/p3h-weekly-workflow-tests.md
   - lessons.md
 max_turns: 40
