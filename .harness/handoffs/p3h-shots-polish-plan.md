@@ -4,7 +4,8 @@
 Rule on the visual QA flaws of the shot library and define one small task, p3h-shots-polish, that fixes them.
 
 ## Status
-Done. The branch starts from `task/p3h-render` (a3eccd4) and merges after it. The task is built next.
+Done. The branch has `origin/main` merged in. Round 2 rules on two shots found weak in visual QA of the
+built task (7fe3424).
 
 ## What changed (and why)
 - `.harness/tasks/phase3h/21_shots_polish.yaml`: the task, with the rulings and docstring wording.
@@ -35,6 +36,16 @@ Done. The branch starts from `task/p3h-render` (a3eccd4) and merges after it. Th
 9. Found on the way: a many shot's number (y 363 to 513) overlapped the top row of copies. It moves up and the
    copies stand under it.
 
+10. Round 2 (visual QA of 7fe3424), many: copies were sized for 12 whatever the count, so 2 or 3 stood tiny and
+    left of centre. Each count now gets the grid with the biggest copies, centred on x 540. This drops the
+    p3h-shots-a rule that more copies cover more of the frame: 5 copies may cover less than 4. Every count
+    from 2 to 12 covers at least 30% of the field. The number moves to x 540 too.
+11. Round 2, versus: the cross is 0.6 of the struck subject's smaller side (was 0.7 of its width). It stays in
+    the subject's box and hides at most 60% of it. A very flat subject gets a small cross.
+12. Round 2, entrance overshoot: not one line (`posed._drop` and `moving._entrance`), so backlog.
+13. Round 2, `-max_pixels`: the cap uses the width rounded up to 64. The test now uses a 660 px wide header, so
+    plain w x h fails it.
+
 ## Tried and abandoned
 - Capping the push instead of fitting its end: the zoom would stop in the middle of a long beat.
 - Keeping the centre at y 810: the free height would drop from 880 to 717 px.
@@ -46,12 +57,19 @@ Done. The branch starts from `task/p3h-render` (a3eccd4) and merges after it. Th
 - FFmpeg did not run here: `-max_pixels` with a real JPEG waits for the heavy tests of `test_sprites.py` in CI.
 
 ## Next step
-Merge after p3h-render, then launch p3h-shots-polish. Visual QA of its stills with painted sprites.
+Merge this branch into `task/p3h-shots-polish`, apply round 2 in `posed.py`, then Gate 2 and visual QA of the
+many and versus stills.
 
 ## Docs
 - none. spec.md and architecture.md do not describe these sizes.
 
 ## Evidence
+Round 2:
+- `test_polish.py` with 7fe3424's code and the new constants: 12 failed, 43 passed. With an uncommitted scratch
+  fix of `posed.py`: 55 passed, and the shot tests of p3h-render, p3h-shots-a, p3h-shots-b, p3h-act and p3h-look
+  pass; ruff and mypy clean. 8 stills of many (2, 3, 5 copies) and versus (four shapes) looked at.
+
+Round 1:
 - `LOOM_TASK=p3h-shots-polish pytest tests/visuals/shots/test_polish.py`: 31 failed, 13 passed on the current code
   with the new constants. The 13 are guards. With the old constants the safe area and number cases also fail
   (16 of 28; marks from y 144).

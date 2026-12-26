@@ -751,7 +751,7 @@ SHOT_MARK_OFFSET = (290.0, -270.0)  # hero mark from SHOT_FOCUS, px: over the su
 SHOT_GLYPH_STROKE, SHOT_GLYPH_OUTLINE = 0.27, 0.14  # glyph stroke, outline's extra width; per glyph unit
 SHOT_MANY_FIT = 0.9  # many: a copy's width as a share of its grid cell fit
 SHOT_VERSUS_FIT = 0.95  # versus: a side's width as a share of its half at the end of the push
-SHOT_CROSS_SHARE = 0.7  # versus: the cross-out's size as a share of the struck subject's width
+SHOT_CROSS_SHARE = 0.6  # versus: the cross-out's size as a share of the struck subject's smaller side
 SHOT_CAUSE_ARROW_ROOM = 170.0  # cause: px between the two slots for the arrow (plus SHOT_PAIR_GAP each side)
 SHOT_CAUSE_HEAD = 85.0  # cause: arrow head size in px per glyph unit, when fully grown
 # Every SHOT_* span ends by SHOT_REVEAL_S on the shot clock (look.shot_time), which runs faster in a beat

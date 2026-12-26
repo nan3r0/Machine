@@ -10,6 +10,10 @@ on:
         description: Give approved scripts without a cast a toon spec instead of writing new ones
         type: boolean
         default: false
+      repaint:
+        description: Only paint again the sprites that fail the key check (wins over respec)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -23,6 +27,7 @@ jobs:
   # Holds the Gemini key and has no write access. Model output only ever lands in files that the
   # open-pr job treats as data.
   generate:
+    if: ${{ !inputs.repaint }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -140,10 +145,56 @@ jobs:
       - name: Check the queue
         run: python -m pytest -q tests/test_queue_scripts.py
 
+  # Repaint mode only: names the sprites on main that are missing or fail the key check. It decodes
+  # images, so it holds no secret and no write access, like key-check.
+  repaint-list:
+    if: ${{ inputs.repaint }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      any: ${{ steps.list.outputs.any }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install light requirements
+        run: python -m pip install -q --require-hashes -r requirements-generate.txt
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends ffmpeg
+
+      # With nothing to repaint the later jobs are skipped and the run stays green.
+      - name: List the sprites to paint again
+        id: list
+        run: |
+          python -m pipeline.visuals.toon.preflight --list queue/approved queue/images out/repaint/targets.txt
+          if [ -s out/repaint/targets.txt ]; then
+            echo "any=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repaint-list
+          path: out/repaint/targets.txt
+          if-no-files-found: error
+          retention-days: 3
+
   # Holds the two Cloudflare secrets and nothing else, with no write access. Only this batch's new
   # scripts are painted: the old approved ones would be repainted and burn the per-batch image cap.
+  # Repaint mode paints only the listed sprites. The list is untrusted; the paint module checks each line.
   paint:
-    needs: validate
+    needs: [validate, repaint-list]
+    # One of the two is always skipped, so the default gate is off and each result is named.
+    if: ${{ !cancelled() && (needs.validate.result == 'success' || (needs.repaint-list.result == 'success' && needs.repaint-list.outputs.any == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -159,11 +210,19 @@ jobs:
         run: rm -rf queue/images
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ inputs.repaint }}
+        with:
+          name: repaint-list
+          path: ${{ runner.temp }}/repaint
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !inputs.repaint }}
         with:
           name: weekly-scripts
           path: ${{ runner.temp }}/artifact
 
       - name: Copy the new scripts from the artifact
+        if: ${{ !inputs.repaint }}
         env:
           RESPEC: ${{ inputs.respec }}
         run: |
@@ -231,7 +290,13 @@ jobs:
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-        run: python -m pipeline.visuals.paint "$RUNNER_TEMP/new-scripts" queue/images out/paint/report.md
+          REPAINT: ${{ inputs.repaint }}
+        run: |
+          if [ "${REPAINT:-}" = true ]; then
+            python -m pipeline.visuals.paint --only "$RUNNER_TEMP/repaint/targets.txt" queue/approved queue/images out/paint/report.md
+          else
+            python -m pipeline.visuals.paint "$RUNNER_TEMP/new-scripts" queue/images out/paint/report.md
+          fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
@@ -246,6 +311,8 @@ jobs:
   # images, so it holds no secret and no write access (threat model 4.12).
   key-check:
     needs: paint
+    # Paint always has a skipped job above it, which the default gate would count as a failure.
+    if: ${{ !cancelled() && needs.paint.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -256,11 +323,13 @@ jobs:
           persist-credentials: false
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !inputs.repaint }}
         with:
           name: weekly-scripts
           path: ${{ runner.temp }}/artifact
 
       - name: Copy the new scripts from the artifact
+        if: ${{ !inputs.repaint }}
         env:
           RESPEC: ${{ inputs.respec }}
         run: |
@@ -335,9 +404,18 @@ jobs:
           sudo apt-get install -y -q --no-install-recommends ffmpeg
 
       # The artifact holds no queue/images when nothing was painted; every sprite is then flagged.
+      # Repaint mode keys every approved script on main's sprites with the new ones laid over them.
       - name: Key the sprites
+        env:
+          REPAINT: ${{ inputs.repaint }}
         run: |
           mkdir -p "$RUNNER_TEMP/images/queue/images"
+          if [ "${REPAINT:-}" = true ]; then
+            cp -- queue/approved/*.json "$RUNNER_TEMP/new-scripts/"
+            mv -- "$RUNNER_TEMP/images/queue/images" "$RUNNER_TEMP/repainted"
+            cp -r -- queue/images "$RUNNER_TEMP/images/queue/images"
+            cp -r -- "$RUNNER_TEMP/repainted/." "$RUNNER_TEMP/images/queue/images/"
+          fi
           python -m pipeline.visuals.toon.preflight "$RUNNER_TEMP/new-scripts" "$RUNNER_TEMP/images/queue/images" out/keys/report.md
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -347,12 +425,13 @@ jobs:
           path: out/keys/report.md
           retention-days: 3
 
-  # Has the write token and no other credential. It only commits the artifact's script files and
-  # opens the PR; it never runs pipeline code.
+  # Has the write token and no other credential. It only commits the script files and images
+  # of the artifacts (images alone in repaint mode) and opens the PR; it never runs pipeline code.
   open-pr:
-    needs: [generate, validate, paint, key-check]
-    # Paint or the key check failing must not skip the PR, but a failed generate or validate must.
-    if: ${{ !cancelled() && needs.generate.result == 'success' && needs.validate.result == 'success' }}
+    needs: [generate, validate, repaint-list, paint, key-check]
+    # Paint or the key check failing must not skip the PR, but a failed generate, validate or
+    # repaint-list must.
+    if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.validate.result == 'success') || (needs.repaint-list.result == 'success' && needs.repaint-list.outputs.any == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -365,11 +444,13 @@ jobs:
           persist-credentials: true
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ !inputs.repaint }}
         with:
           name: weekly-scripts
           path: ${{ runner.temp }}/artifact
 
       - name: Copy the new scripts from the artifact
+        if: ${{ !inputs.repaint }}
         env:
           RESPEC: ${{ inputs.respec }}
         run: |
@@ -436,13 +517,22 @@ jobs:
       # Only queue/images/<id>/<n>.jpg (n 1 to 99) or <id>/<cast id>.jpg for a script this PR adds, or
       # <id>/<cast id>.jpg for one it respecs (its paintings are tracked), comes across; any other path
       # under queue/images, or a link or other non-regular file, fails the job before a commit.
+      # In repaint mode only <id>/<cast id>.jpg where main's copy of that script has that cast id, and only
+      # after paint succeeded: a job before it could have uploaded a weekly-images artifact of its own.
       - name: Copy the new paintings from the artifact
         env:
+          REPAINT: ${{ inputs.repaint }}
+          PAINT_RESULT: ${{ needs.paint.result }}
           GIT_CONFIG_COUNT: "1"
           GIT_CONFIG_KEY_0: core.hooksPath
           GIT_CONFIG_VALUE_0: /dev/null
         run: |
           export LC_ALL=C
+          if [ "${REPAINT:-}" = true ] && [ "${PAINT_RESULT:-}" != success ]; then
+            echo "the paint job did not succeed, nothing is committed"
+            exit 1
+          fi
+          max_bytes="$(sed -nE 's/^FLUX_IMAGE_MAX_BYTES = ([0-9_]+).*/\1/p' pipeline/constants.py | tr -d _)"
           src="$RUNNER_TEMP/images/queue/images"
           mkdir -p queue/images
           if [ ! -d "$src" ]; then
@@ -461,20 +551,33 @@ jobs:
           pattern='^([a-z0-9]+(-[a-z0-9]+)*)/([1-9][0-9]?|[a-z][a-z0-9]*(-[a-z0-9]+)*)\.jpg$'
           while IFS= read -r -d '' path; do
             name="${path#"$src"/}"
+            shown="$name"
+            if [ "${REPAINT:-}" = true ]; then printf -v shown '%q' "$name"; fi
             if [ -L "$path" ] || [ ! -f "$path" ]; then
-              echo "not a regular file in the artifact: $name"
+              echo "not a regular file in the artifact: $shown"
               exit 1
             fi
             if [[ ! "$name" =~ $pattern ]]; then
-              echo "unexpected painting in the artifact: $name"
+              echo "unexpected painting in the artifact: $shown"
               exit 1
             fi
             id="${BASH_REMATCH[1]}"
             sprite_of="${is_respecced[$id]:-}"
             # A numbered painting of an approved script is tracked and is never overwritten.
             if [[ "${BASH_REMATCH[3]}" == [0-9]* ]]; then sprite_of=""; fi
+            # The checkout is main's here: repaint mode copies no script in. A cast id is never a number.
+            if [ "${REPAINT:-}" = true ] && jq -e --arg cast "${BASH_REMATCH[3]}" \
+                'any(.cast[]?; .id == $cast)' "queue/approved/$id.json" > /dev/null; then
+              sprite_of=1
+            fi
             if [ -z "${is_new[$id]:-}$sprite_of" ]; then
-              echo "unexpected painting in the artifact: $name"
+              echo "unexpected painting in the artifact: $shown"
+              exit 1
+            fi
+            # An unreadable limit makes the size test fail, so the image is refused.
+            if [ "${REPAINT:-}" = true ] && { ! [ "$(stat -c %s -- "$path")" -le "$max_bytes" ] ||
+                [ "$(head -c 3 -- "$path" | od -An -tx1 | tr -d ' ')" != ffd8ff ]; }; then
+              echo "too large or not a JPEG: $shown"
               exit 1
             fi
             mkdir -p "queue/images/$id"
@@ -482,12 +585,15 @@ jobs:
           done < <(find "$src" -mindepth 1 ! -type d -print0)
 
       # Only queue/approved and queue/images are added: byte-identical old scripts are unchanged, so just
-      # the new files stage. The GIT_CONFIG_* variables are `-c core.hooksPath=/dev/null` for every
-      # git call in the step (gh's included), so nothing in the checkout runs with the write token.
+      # the new files stage. Repaint mode adds queue/images alone. The GIT_CONFIG_* variables are
+      # `-c core.hooksPath=/dev/null` for every git call in the step (gh's included), so nothing in the
+      # checkout runs with the write token.
       - name: Commit the new scripts and open the PR
         env:
           GH_TOKEN: ${{ github.token }}
           RESPEC: ${{ inputs.respec }}
+          REPAINT: ${{ inputs.repaint }}
+          KEYS_RESULT: ${{ needs.key-check.result }}
           GIT_CONFIG_COUNT: "1"
           GIT_CONFIG_KEY_0: core.hooksPath
           GIT_CONFIG_VALUE_0: /dev/null
@@ -496,8 +602,14 @@ jobs:
           branch="scripts/$day"
           title="Weekly scripts $day"
           message="Add weekly scripts for $day"
+          paths=(queue/approved queue/images)
           # A second respec dispatch on one day takes the rest, so its branch carries the run id.
-          if [ "${RESPEC:-}" = true ]; then
+          if [ "${REPAINT:-}" = true ]; then
+            branch="scripts/repaint-$day-${GITHUB_RUN_ID:-0}"
+            title="Repainted sprites $day"
+            message="Repaint sprites that fail the key check"
+            paths=(queue/images)
+          elif [ "${RESPEC:-}" = true ]; then
             branch="respec/$day-${GITHUB_RUN_ID:-0}"
             title="Toon specs $day"
             message="Add toon specs to approved scripts"
@@ -505,23 +617,53 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           src="$RUNNER_TEMP/artifact/out/batch/pr_body.md"
-          if [ -L "$src" ] || [ ! -f "$src" ]; then
+          body="$RUNNER_TEMP/pr_body.md"
+          if [ "${REPAINT:-}" = true ]; then
+            echo "Sprites that were missing or failed the key check, painted again. No script changes." > "$body"
+          elif [ -L "$src" ] || [ ! -f "$src" ]; then
             echo "pr_body.md is not a regular file"
             exit 1
+          else
+            cp -- "$src" "$body"
           fi
-          body="$RUNNER_TEMP/pr_body.md"
-          cp -- "$src" "$body"
+          # Repaint mode shows a report as an indented code block: printable ASCII, so no odd line break
+          # can end the block, and cut at the cap paint uses.
+          cap="$(sed -nE 's/^PAINT_REPORT_MAX_CHARS = ([0-9_]+).*/\1/p' pipeline/constants.py | tr -d _)"
+          inert() {
+            head -c "$cap" -- "$1" | LC_ALL=C tr -cd '\n -~' | sed 's/^/    /'
+            if [ "$(wc -c < "$1")" -gt "$cap" ]; then
+              printf '\n\nCut short: the whole report is in the job log.\n'
+            fi
+          }
           report="$RUNNER_TEMP/images/out/paint/report.md"
-          if [ -f "$report" ] && [ ! -L "$report" ]; then
+          if [ "${REPAINT:-}" = true ] && [ -z "$cap" ]; then
+            echo "PAINT_REPORT_MAX_CHARS not found"
+            exit 1
+          elif [ -f "$report" ] && [ ! -L "$report" ] && [ "${REPAINT:-}" = true ]; then
+            { printf '\n## Paintings\n\n'; inert "$report"; } >> "$body"
+          elif [ -f "$report" ] && [ ! -L "$report" ]; then
             { printf '\n## Paintings\n\n'; cat -- "$report"; } >> "$body"
           fi
           # A one-file artifact keeps no folders, so the report sits at its root.
           keys="$RUNNER_TEMP/keys/report.md"
-          if [ -f "$keys" ] && [ ! -L "$keys" ] && [ -s "$keys" ]; then
-            { printf '\n## Sprite keys\n\n'; cat -- "$keys"; } >> "$body"
+          if [ "${REPAINT:-}" != true ]; then
+            if [ -f "$keys" ] && [ ! -L "$keys" ] && [ -s "$keys" ]; then
+              { printf '\n## Sprite keys\n\n'; cat -- "$keys"; } >> "$body"
+            fi
+          elif [ "${KEYS_RESULT:-}" = success ] && [ -f "$keys" ] && [ ! -L "$keys" ]; then
+            if [ -s "$keys" ]; then { printf '\n## Sprite keys\n\n'; inert "$keys"; } >> "$body"; fi
+          else
+            printf '\n## Sprite keys\n\nThe key check did not finish: these sprites are unchecked.\n' >> "$body"
           fi
           git switch -c "$branch"
-          git add -- queue/approved queue/images
+          git add -- "${paths[@]}"
+          if [ "${REPAINT:-}" = true ]; then
+            if git diff --cached --quiet; then
+              echo "no sprite was repainted, see the paint job log"
+              exit 1
+            fi
+            { printf '\n## Images changed\n\n'; git diff --cached --name-only | sed 's/^/    /'; } >> "$body"
+          fi
           git commit -m "$message"
           git push origin "$branch"
           gh pr create --title "$title" --body-file "$body"

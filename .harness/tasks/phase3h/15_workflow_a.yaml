@@ -15,6 +15,59 @@ notes: |
   direct. Quota: DIRECTOR_MAX_CALLS_PER_BATCH and CRITIC_MAX_CALLS_PER_BATCH per job run. Gate 2
   and security review (workflow, a new key holder). If a locked test cannot be passed as written,
   CONTRACT_CHANGE.md.
+  Architect ruling 2026-12-26 (raised by p3h-repaint): the older workflow tests now allow the `shots`
+  input, the five jobs and their artifacts; tests/test_weekly_modes.py (always runs) holds the rules
+  for them. What it and the older tests pin:
+  - All five jobs arrive together. Each states permissions contents: read and a timeout, holds no
+    token, installs only from requirements-generate.txt with hashes, no pip cache. GEMINI_API_KEY is in
+    the env of one step only, the one that runs `shots_job direct` or `shots_job critic`; a job with a
+    secret never runs FFmpeg, preflight or pipeline.visuals.shots.
+  - Artifacts, each uploaded once: weekly-directed (direct) and weekly-judged (critic), downloaded to
+    ${{ runner.temp }}/artifact, and weekly-final (critic-final), downloaded to ${{ runner.temp }}/final,
+    all with queue/approved/ plus the state and report under out/shots/; weekly-frames and
+    weekly-frames-final, both to ${{ runner.temp }}/frames. No job downloads two artifacts into one
+    folder: a script the critic dropped would come back.
+  - open-pr downloads weekly-scripts (the validated scripts and pr_body.md) and weekly-final. It never
+    runs pipeline code, so a critic-final step runs `shots_job report` and open-pr appends the file.
+  - Ruling on P2-4 (scripts change after validate, in jobs that hold a key): open-pr brings
+    weekly-scripts in with the shared copy step, then a step of its own compares with weekly-final. Each
+    script there must equal its validated copy (in shots mode main's copy, which has no shots) in
+    everything but `shots`, or the job fails; a script missing from weekly-final is left out; one with
+    no validated copy fails the job; no weekly-final folder fails the job. Chosen over a keyless final
+    check, which would accept a valid script with other words and needs one more job.
+  - critic-final runs on every run that has a critic, also when nothing was redone (--final then judges
+    nothing), so weekly-final always exists. frames-final may be skipped; missing frames leave a
+    redone script out. Gate that download with `if: ${{ needs.frames-final.result == 'success' }}`.
+  - Each of direct, critic and critic-final builds the queue/approved/ it uploads from the SCRIPTS_DIR
+    shots_job just changed, so plans are in it and left-out scripts are not. Uploading the untouched
+    checkout copy would bring dropped scripts back.
+  - Once the critic exists, a paint or key-check job that fails (flags are not a failure) means no PR:
+    neither the five jobs nor open-pr run. Before this task the PR still opened.
+  - `shots` mode: direct, frames, critic, critic-final and open-pr run; generate, validate, paint,
+    key-check and repaint-list do not. repaint wins over shots, shots over respec. open-pr does not run
+    when direct, critic or critic-final failed (fails closed); a failed validate stops direct too.
+  - The shared copy step stays the same text in every job that has it. An added `shots` is accepted only
+    where main's copy of the script has none; in normal mode an approved script still cannot change.
+  - Conditions use only && || ! == != ( ), strings, needs.*.result, needs.*.outputs.* and inputs.*; an
+    output is compared with 'true' or '' only. One line, nothing around the ${{ }}. A timeout gives the
+    result 'cancelled', so ask for == 'success', never != 'failure'.
+  - No continue-on-error besides open-pr's weekly-images and weekly-keys downloads; no GITHUB_ENV,
+    GITHUB_PATH, actions/cache or pip cache beside a secret or in open-pr; no status function in an
+    open-pr step's `if:`.
+  - frames and frames-final may install pytest with validate's exact line, to run
+    tests/test_queue_scripts.py on the scripts they render; no other new job may.
+  OWED BEFORE THIS TASK STARTS (Architect, from the security review of PR #413; do not launch it
+  without them). Locked shell tests in a new file listed under this task's `tests`, and the shell
+  fixtures of tests/test_weekly_hardening.py and test_weekly_respec.py given a final/ folder:
+  1. All five jobs bring scripts in with the filtered copy step, text-identical in each, before any
+     pipeline code; a planted conftest.py, pytest.py, pipeline module, .git/config or hook in the
+     artifact never reaches the checkout.
+  2. The shots-mode copy rule: a script on main with a cast and no shots may gain `shots` and nothing
+     else; a script that has shots, any other change and a new script are refused; without the input the
+     old rules hold. In respec mode a respecced script may also carry `shots`.
+  3. A script shots_job left out is absent from weekly-directed, weekly-judged, weekly-final and the PR.
+  4. The P2-4 comparison above: changed narration, title, cast or visual.data after validate, a script
+     only in weekly-final, invalid JSON and a missing weekly-final folder all stop the push.
 paths_allowed:
   - pipeline/script/shots_job.py
   - .github/workflows/weekly_scripts.yml
@@ -31,6 +84,9 @@ context_files:
   - .github/workflows/weekly_scripts.yml
   - tests/script/test_shots_job.py
   - tests/workflow_rules.py
+  - tests/test_weekly_modes.py
+  - tests/test_weekly_hardening.py
+  - .harness/handoffs/p3h-weekly-workflow-tests.md
   - docs/threat-model.md
   - lessons.md
 max_turns: 50
