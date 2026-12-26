@@ -17,6 +17,7 @@ paths_allowed:
   - .github/workflows/spike_director.yml
   - .github/workflows/weekly_scripts.yml
   - pipeline/visuals/toon/**
+  - pipeline/visuals/shots/__init__.py
   - pipeline/render_one.py
   - pipeline/script/validate.py
   - pipeline/script/generate.py

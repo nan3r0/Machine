@@ -736,7 +736,8 @@ LOOK_DUST_SPEED = (20.0, 70.0)
 LOOK_DUST_SEED = 4
 
 # Shot library (Phase 3h). A beat is one or more whole sentences of hook and scenes
-# (validate.sentence_pauses), joined while shorter than BEAT_MIN_S at TOON_DRY_WORD_S a word. Every shot
+# (validate.sentence_pauses), joined while shorter than BEAT_MIN_S at TOON_DRY_WORD_S a word; the hook's
+# sentences are never joined, so a hook beat can be about 1 s. Every shot
 # enters over SHOT_ENTER_S (back-ease pop) and pushes in by SHOT_PUSH of its size per second. The push ends
 # inside SHOT_SUBJECT_BOX px (w, h), centred on SHOT_FOCUS: the rows from SAFE_TOP_PX to TOON_FIT_BOTTOM, so
 # the hard shadow too stays off a two-line caption however long the beat is.
@@ -746,15 +747,16 @@ SHOT_PUSH = 0.03
 SHOT_FOCUS = (TOON_FOCUS[0], (SAFE_TOP_PX + TOON_FIT_BOTTOM) / 2)
 SHOT_SUBJECT_BOX = (780.0, TOON_FIT_BOTTOM - SAFE_TOP_PX)
 SHOT_TEXT_MAX_CHARS = 24  # number, start and end of a shot
-SHOT_MANY_MAX = 12  # copies a many shot draws, whatever its count
+SHOT_MANY_MAX = 40  # the most copies a many shot may ask for; validate rejects more, nothing clamps
 SHOT_MARK_AT_S, SHOT_MARK_SIZE = 0.8, 130.0  # hero mark pop-in time; px per glyph unit
-SHOT_XRAY_CLOSE_S, SHOT_XRAY_SCAN_S = (0.7, 1.4), (1.9, 3.0)  # (start, end) after the cut
+# (start, end) after the cut. The shell comes in at once: the inner subject never stands alone.
+SHOT_XRAY_CLOSE_S, SHOT_XRAY_SCAN_S = (0.0, 0.5), (1.9, 3.0)
 SHOT_XRAY_INNER_SHARE = 0.45  # xray, crack: the hidden subject fits this share of the outer one's w and h
 SHOT_PAIR_GAP = 60.0  # px between the two subjects of versus and cause
 SHOT_CAUSE_ARROW_S = (0.6, 1.1)  # the arrow grows, then the effect enters
 SHOT_STRIKE_AT_S = 0.9  # versus: the struck side is crossed out
 SHOT_TRAVEL_PX_S = 260.0  # travel: the world slides past at this speed
-SHOT_DETAIL_ZOOM = 2.4  # detail: zoom on the focus part
+SHOT_DETAIL_ZOOM = 1.6  # detail: zoom on the focus part; more enlarges a 1024 px sprite into jagged edges
 SHOT_CRACK_S = (0.5, 1.6)  # crack: the split opens over this span
 SHOT_TEXT_SIZE = 150  # px, ASS font size of a many number and a timeline year
 SHOT_ENTER_FALL_PX = 170.0  # a subject drops this far as it pops in (look.pop)
@@ -787,6 +789,17 @@ SHOT_LINE_PX = 2 * ACT_OUTLINE_PX
 SHOT_GLOBE_LINE_PX = (2, 4)
 SHOT_GLOBE_CAP_ALPHA = 0.28
 SHOT_FLIP_S = (1.5, 2.4)
+# Timeline ruler: SHOT_RULER_W px wide about SHOT_FOCUS's x, its line at SHOT_RULER_Y (alone, under a
+# subject). SHOT_RULER_TICKS even ticks hang SHOT_RULER_TICK_PX under it and carry no years; the years stand
+# under the ticks. A marker SHOT_RULER_MARKER_PX high stands on the line and slides over SHOT_RULER_SLIDE_S
+# (shot clock) from the first of SHOT_RULER_STOPS to the last (shares of the width), or for a single date
+# from the left end to the middle. Years outside SHOT_YEAR_RANGE (BC is negative) are not dates.
+SHOT_RULER_W = 2 * (SAFE_RIGHT_PX - SHOT_FOCUS[0])
+SHOT_RULER_Y = (SHOT_FOCUS[1], TOON_FIT_BOTTOM - 230)
+SHOT_RULER_STOPS = (0.25, 0.75)
+SHOT_RULER_TICKS, SHOT_RULER_TICK_PX, SHOT_RULER_MARKER_PX = 13, 36, 90
+SHOT_RULER_SLIDE_S = (0.9, 2.2)
+SHOT_YEAR_RANGE = (-12_000, 2100)
 
 # Shot render budget. The spikes measured 0.4 to 0.9 s a frame on one core (14 to 29 min for 65 s);
 # frames are drawn by SHOTS_WORKERS processes (the runner has 4 cores) and the shot compose is allowed
@@ -869,14 +882,15 @@ GEMINI_MAX_CONSECUTIVE_ERRORS = 3
 # Director and critic (Phase 3h). Never the writer model: the writer's 20 a day is spent by the batch.
 # PENDING the owner's AI Studio dashboard numbers (PRD.md section 8): Google publishes no free limit
 # for the checker model, so both share it for now and the caps are conservative. The director makes
-# DIRECTOR_ATTEMPTS calls per script in the direct job (first try, one retry with the first rejection's
-# reason) and at most one redo per script after a critic fail: 3 calls, so up to 24 HTTP requests per
+# DIRECTOR_ATTEMPTS calls per script in the direct job (first try, one retry with the last rejection's
+# reasons) and at most one redo per script after a critic fail: 3 calls, so up to 24 HTTP requests per
 # run of 4 scripts with the client's retry. The critic makes one call per script per critic job, two
 # jobs (first verdict, verdict after the redo): up to 16 HTTP. With the meaning check (up to 16), the
 # checker model carries up to 56 HTTP requests on one Pacific day.
 DIRECTOR_MODEL = CHECKER_MODEL
 CRITIC_MODEL = CHECKER_MODEL
 DIRECTOR_ATTEMPTS = 2
+DIRECTOR_PROBLEMS_MAX = 8  # reasons of a rejected answer sent back with the retry
 CRITIC_ATTEMPTS = 2  # verdicts per script: first, and one after the director's redo
 DIRECTOR_MAX_CALLS_PER_BATCH = SCRIPTS_PER_BATCH * DIRECTOR_ATTEMPTS  # one direct job run
 CRITIC_MAX_CALLS_PER_BATCH = SCRIPTS_PER_BATCH  # one critic job run (each run also allows one redo a script)

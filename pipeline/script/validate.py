@@ -36,6 +36,7 @@ from pipeline.constants import (
     PAINTED_TEMPLATES,
     SCENES_MAX,
     SHOT_TEXT_MAX_CHARS,
+    SHOT_YEAR_RANGE,
     SPEECH_QUESTION_PAUSE_S,
     SPEECH_SENTENCE_PAUSE_S,
     SPEECH_SYLLABLES_PER_MIN,
@@ -123,6 +124,68 @@ def _spell_number(match: re.Match[str]) -> str:
 def spell_numbers(text: str) -> str:
     """Every number in `text` spelled as Kokoro reads it (years as pairs), the rest unchanged."""
     return _NUMBER.sub(_spell_number, text)
+
+
+class Year(NamedTuple):
+    """A year on the timeline ruler: `value` (BC is negative) and the `label` it is shown as."""
+
+    value: int
+    label: str
+
+
+_ERAS = {"bc": "BC", "bce": "BC", "ad": "AD", "ce": "AD"}
+_MONTHS = set("january february march april may june july august september october november december".split())
+
+
+def _number_words(text: str) -> tuple[str, ...]:
+    """The words of `text` with its numbers spelled, without "and"; "o" is the "oh" of a year."""
+    words = re.findall(r"\w+", spell_numbers(text).lower())
+    return tuple("oh" if w == "o" else w for w in words if w != "and")
+
+
+@functools.cache
+def _spoken_years() -> dict[tuple[str, ...], int]:
+    """Every year's spoken forms, in pairs ("nineteen eleven") and in full, to the year."""
+    top = max(abs(year) for year in SHOT_YEAR_RANGE)
+    return {_number_words(form): n for n in range(1, top + 1) for form in (str(n), f"{n:,}")}
+
+
+def _parse_year(text: str) -> tuple[int, str]:
+    """(year, era), the era "BC", "AD" or "" when `text` does not say."""
+    words = _number_words(text)
+    era = ""
+    if words and words[-1] in _ERAS:
+        era, words = _ERAS[words[-1]], words[:-1]
+    elif words and words[0] in _ERAS:
+        era, words = _ERAS[words[0]], words[1:]
+    if words and words[0] in _MONTHS:
+        words = words[1:]
+    if words not in _spoken_years():
+        raise ValueError(f"{text!r} is not a year")
+    return _spoken_years()[words], era
+
+
+def timeline_years(start: str, end: str = "") -> list[Year]:
+    """The years of a timeline shot, as spoken or in digits ("two hundred five", "87 BC", "July 1976",
+    "AD fifty"), start first, then end when it is set. When only the end says BC the start is BC too.
+    Labels are digits with "BC" after or "AD" before when that is known ("205 BC", "1911"); a month is
+    left out. Raises ValueError, naming the text, for anything else (a duration, a decade, a century, a
+    full date), a year under TOON_YEAR_RANGE's first with no era (it could be BC, or no year at all), a year
+    outside SHOT_YEAR_RANGE, or an end that is not after the start."""
+    dates = [_parse_year(text) for text in (start, end) if text]
+    if len(dates) == 2 and dates[1][1] == "BC" and not dates[0][1]:
+        dates[0] = (dates[0][0], "BC")
+    years = []
+    for text, (n, era) in zip((start, end), dates, strict=False):
+        value = -n if era == "BC" else n
+        if not era and n < TOON_YEAR_RANGE[0]:
+            raise ValueError(f"{text!r} needs BC or AD")
+        if not SHOT_YEAR_RANGE[0] <= value <= SHOT_YEAR_RANGE[1]:
+            raise ValueError(f"{text!r} is not a year on the ruler")
+        years.append(Year(value, {"BC": f"{n} BC", "AD": f"AD {n}"}.get(era, str(n))))
+    if len(years) == 2 and years[0].value >= years[1].value:
+        raise ValueError(f"{end!r} is not after {start!r}")
+    return years
 
 
 def syllables(text: str) -> int:

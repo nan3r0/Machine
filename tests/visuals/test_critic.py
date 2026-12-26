@@ -23,7 +23,8 @@ BEATS = ["A glacier is bleeding.", "In 1911 explorers found it.", "They blamed a
 
 
 def row(i: int, ok: bool = True, reason: str = "fine") -> dict[str, Any]:
-    return {"beat": i, "subject_visible": ok, "shows_idea": True, "cut_off": False, "reason": reason}
+    return {"beat": i, "subject_visible": ok, "shows_idea": True, "contradicts": False, "cut_off": False,
+            "reason": reason}
 
 
 class Fake:
