@@ -108,7 +108,7 @@ TRUE_PEAK_DBTP = -1.0  # loudnorm true-peak ceiling; leaves linear mode room to 
 COMPOSE_STDERR_TAIL_LINES = 20  # FFmpeg stderr lines kept in a ComposeError
 # Per FFmpeg call (loudnorm measure, then render). The whole render step (voice, alignment, compose,
 # QA) of the 69.6 s video took 125 s in run 43873059742, so 600 s leaves headroom for a 90 s video
-# well inside render.yml's 45 minute job limit.
+# well inside render.yml's job limit.
 COMPOSE_TIMEOUT_S = 600
 
 # Captions. The safe zone keeps text clear of platform UI: nothing in the top 15%, bottom 25%
@@ -760,8 +760,9 @@ SHOT_REVEAL_S = 3.0
 
 # Act shot: a code-drawn stickman (spike/act). The figure stands on ACT_GROUND at ACT_CENTRE_X; the
 # stage scrolls past at ACT_SPEED px/s for the moving poses, ACT_STRIDE px per leg cycle; a pose change
-# blends over ACT_BLEND_S; ACT_OUTLINE_PX is the outline half-width.
-ACT_GROUND, ACT_CENTRE_X, ACT_OUTLINE_PX = 1400, 540, 6
+# blends over ACT_BLEND_S; ACT_OUTLINE_PX is the outline half-width. The ground is TOON_SUBJECT_GAP over a
+# two-line caption, so no pose, run puffs included, reaches the captions.
+ACT_GROUND, ACT_CENTRE_X, ACT_OUTLINE_PX = int(TOON_FIT_BOTTOM), 540, 6
 ACT_SPEED = {"walk": 150.0, "carry": 110.0, "run": 430.0}
 ACT_STRIDE, ACT_BLEND_S = 260.0, 0.25
 # Moving shots (shots/moving.py). SHOT_LINE_PX is the spike's rim width, used for the timeline page
@@ -865,11 +866,12 @@ CRITIC_ATTEMPTS = 2  # verdicts per script: first, and one after the director's 
 DIRECTOR_MAX_CALLS_PER_BATCH = SCRIPTS_PER_BATCH * DIRECTOR_ATTEMPTS  # one direct job run
 CRITIC_MAX_CALLS_PER_BATCH = SCRIPTS_PER_BATCH  # one critic job run (each run also allows one redo a script)
 # Critic frames: one per beat at CRITIC_FRAME_AT of the beat (after the entrance), CRITIC_FRAME_W px wide
-# JPEG (FFmpeg mjpeg -q:v CRITIC_FRAME_JPEG_QUALITY, 2 best to 31 worst), each at most
-# CRITIC_FRAME_MAX_BYTES, sent at Gemini media resolution CRITIC_FRAME_RESOLUTION (280 tokens an image).
+# JPEG (FFmpeg mjpeg -q:v, 2 best to 31 worst: the first of CRITIC_FRAME_JPEG_QUALITIES that fits), each
+# at most CRITIC_FRAME_MAX_BYTES, sent at Gemini media resolution CRITIC_FRAME_RESOLUTION (280 tokens an
+# image).
 CRITIC_FRAME_AT = 0.7
 CRITIC_FRAME_W = 540
-CRITIC_FRAME_JPEG_QUALITY = 4
+CRITIC_FRAME_JPEG_QUALITIES = (4, 8, 16, 31)
 CRITIC_FRAME_MAX_BYTES = 200_000
 CRITIC_FRAME_RESOLUTION = "low"
 
