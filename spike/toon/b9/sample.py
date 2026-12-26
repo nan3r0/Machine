@@ -60,6 +60,8 @@ def blob(points, t0, dur, rgb, **kw):
 GLYPHS = {  # strokes on a 4 wide, 6 high grid
     "0": [[(1, 0), (3, 0), (4, 1.5), (4, 4.5), (3, 6), (1, 6), (0, 4.5), (0, 1.5), (1, 0)]],
     "1": [[(1, 1.2), (2.2, 0), (2.2, 6)]],
+    "2": [[(0.2, 1.4), (1.4, 0), (3, 0), (4, 1.4), (3.4, 2.8), (0, 6), (4, 6)]],
+    "4": [[(3, 6), (3, 0), (0, 4), (4, 4)]],
     "3": [[(0, 0.6), (2, 0), (4, 1.2), (1.6, 2.9), (4, 4.5), (2, 6), (0, 5.4)]],
     "5": [[(3.8, 0), (0.4, 0), (0.2, 2.7), (2.4, 2.3), (4, 4), (2.2, 6), (0, 5.3)]],
     "6": [[(3.4, 0), (1, 2), (0, 4.2), (1.6, 6), (3.6, 5.2), (3.7, 3.4), (2, 2.8), (0.4, 3.6)]],
@@ -79,16 +81,89 @@ GLYPHS = {  # strokes on a 4 wide, 6 high grid
 }
 
 
-def write(text, cx, cy, size, t0, dur, rgb=INK, width=8, until=99):
-    """Hand-letter `text` centred on (cx, cy), `size` high, one letter after another."""
+def letters(text, cx, cy, size):
+    """The strokes of `text` centred on (cx, cy), `size` high: (letter index, points)."""
     u = size / 6
     x = cx - (len(text) * 5.4 - 1.4) * u / 2
-    each = dur / len(text)
     for i, ch in enumerate(text):
         for part in GLYPHS.get(ch, []):
-            line([(x + px * u, cy - size / 2 + py * u) for px, py in part], t0 + i * each, each, rgb, width, until,
-                 amp=1.2)
+            yield i, np.array([(x + px * u, cy - size / 2 + py * u) for px, py in part], float)
         x += 5.4 * u
+
+
+def dyn(build, t0, until=99):
+    """A drawing that changes shape: build(t) returns (kind, points, rgb, width) each frame."""
+    ITEMS.append(("dyn", build, None, 0, t0, 0, until, None))
+
+
+def calendar(cx, cy, pages, t0, land, until=99):
+    """A tear-off calendar that flips through `pages` (lines of text) and stops on the last at `land`."""
+    w, h = 150, 140
+    sheet = np.array([(cx - w, cy - h), (cx + w, cy - h), (cx + w, cy + h), (cx - w, cy + h), (cx - w, cy - h)], float)
+    head = np.array([(cx - w, cy - h), (cx + w, cy - h), (cx + w, cy - h + 62), (cx - w, cy - h + 62),
+                     (cx - w, cy - h)], float)
+    step = (land - t0 - 0.2) / (len(pages) - 1)
+
+    def page(lines, drop=0.0, slide=0.0):
+        move = np.array([slide, drop])
+        out = [("fill", sheet + move, (255, 255, 255), 0), ("fill", head + move, RED, 0),
+               ("line", sheet + move, INK, 8), ("line", head + move, INK, 8)]
+        size = 92 if len(lines) == 1 else 80
+        top = cy + 30 - (len(lines) - 1) * 48
+        for row, text in enumerate(lines):
+            out += [("line", pts + move, INK, 10) for _, pts in letters(text, cx, top + row * 96, size)]
+        return out
+
+    def build(t):
+        at = max(0.0, t - t0 - 0.2) / step
+        i = min(int(at), len(pages) - 1)
+        out = page(pages[i])
+        since = (at - i) * step
+        if 0 < i and t < land + 0.25 and since < 0.22:  # the torn page falls away
+            out += page(pages[i - 1], 900 * since * since + 260 * since, 500 * since)
+        for x in (cx - 70, cx + 70):
+            out.append(("line", np.array([(x, cy - h - 26), (x, cy - h + 22)], float), INK, 11))
+        return out
+
+    dyn(build, t0, until)
+
+
+def globe(cx, cy, r, t0, land):
+    """An inked globe that turns from the Atlantic to Antikythera by `land`, with Greece in red."""
+    world = json.loads(Path("assets/geo/world.json").read_text(encoding="utf-8"))["countries"]
+    shapes = [(c["name"] == "Greece", np.radians(np.array(ring, float).reshape(-1, 2) / 10))
+              for c in world for ring in c["rings"] if len(ring) >= 8]
+    rim = ring(cx, cy, r, n=64)
+
+    def build(t):
+        u = min(max((t - t0) / (land - t0), 0), 1)
+        u = u * u * (3 - 2 * u)
+        lon0, lat0 = math.radians(-70 + u * 93.3), math.radians(5 + u * 30.9)
+        out = [("fill", rim, (232, 242, 248), 0)]
+        for greece, shape in shapes:
+            lon, lat = shape[:, 0] - lon0, shape[:, 1]
+            facing = np.sin(lat0) * np.sin(lat) + np.cos(lat0) * np.cos(lat) * np.cos(lon)
+            if not (facing > 0).any():
+                continue
+            x = np.cos(lat) * np.sin(lon)
+            y = np.cos(lat0) * np.sin(lat) - np.sin(lat0) * np.cos(lat) * np.cos(lon)
+            hidden = facing <= 0
+            norm = np.where(hidden, np.maximum(np.hypot(x, y), 1e-6), 1)  # hidden points sit on the rim
+            pts = np.c_[cx + r * x / norm, cy - r * y / norm]
+            out.append(("fill", pts, (222, 110, 110) if greece else (240, 236, 224), 0))
+            if not hidden.any():
+                out.append(("line", np.vstack([pts, pts[:1]]), INK, 2.4))
+        out.append(("line", rim, INK, 9))
+        return out
+
+    dyn(build, t0)
+
+
+def write(text, cx, cy, size, t0, dur, rgb=INK, width=8, until=99):
+    """Hand-letter `text` centred on (cx, cy), `size` high, one letter after another."""
+    each = dur / len(text)
+    for i, pts in letters(text, cx, cy, size):
+        line(pts, t0 + i * each, each, rgb, width, until, amp=1.2)
 
 
 def man(x, ground, t0, arms, legs, s=1.0, until=99, move=None, face="calm", helmet=False):
@@ -158,10 +233,9 @@ for i in range(7):
 # 3. 1901, divers, the wreck
 water = [(x, 1500 + 16 * math.sin(x / 55)) for x in range(-1000, 341, 30)]
 line(water, 4.9, 0.9, SEA, 9, amp=0.5)
-line([(x, 1500 + 16 * math.sin(x / 55)) for x in range(860, 1301, 30)], 5.4, 0.5, SEA, 9, amp=0.5)
 blob([(-520, 1440), (-180, 1440), (-240, 1520), (-460, 1520), (-520, 1440)], 5.0, 0.4, (232, 222, 205))
 man(-420, 1440, 5.2, [[(30, 25), (70, 20)], [(40, 45), (85, 45)]], STAND, 0.7, face="o")
-write("1901", 60, 1250, 150, 5.0, 0.9, width=12, until=8.6)
+calendar(60, 1210, [["1990"], ["1960"], ["1930"], ["1901"]], 4.9, 6.1, until=8.3)
 
 
 def sink(speed, start):
@@ -174,17 +248,18 @@ for i, (bx, by) in enumerate([(-260, 1700), (-230, 1640), (330, 1620), (350, 156
     line(ring(bx, by, 14 + i % 3 * 6), 6.6 + i * 0.15, 0.2, SEA, 6, until=8.8, move=sink(-55, 6.6 + i * 0.15),
          amp=0.5)
 
-# 4. the island
-island = [(380, 1500), (450, 1420), (540, 1385), (610, 1405), (700, 1370), (780, 1440), (840, 1500), (380, 1500)]
-blob(island, 7.9, 0.6, (228, 214, 170))
-line([(690, 1372), (680, 1300), (700, 1245)], 8.3, 0.2)
-for leaf in ([(700, 1245), (640, 1225), (605, 1265)], [(700, 1245), (760, 1215), (800, 1260)],
-             [(700, 1245), (700, 1185), (660, 1165)]):
-    line(leaf, 8.45, 0.15, (60, 130, 70), 9)
-line([(500, 1432), (560, 1492)], 9.0, 0.15, RED, 14)
-line([(560, 1432), (500, 1492)], 9.15, 0.15, RED, 14)
-write("ANTIKYTHERA", 580, 1600, 62, 8.9, 0.9, width=8)
-write("GREECE", 580, 1700, 48, 9.5, 0.4, GREY, 6)
+# 4. the globe turns to Greece, and the camera dives into it
+GX, GY = 650, 1380
+globe(GX, GY, 330, 7.6, 8.8)
+line([(GX - 9, GY - 9), (GX + 9, GY + 9)], 9.0, 0.15, RED, 3.4, amp=0)
+line([(GX + 9, GY - 9), (GX - 9, GY + 9)], 9.15, 0.15, RED, 3.4, amp=0)
+for text, dy, size, rgb, t0 in (("ANTIKYTHERA", 34, 14, INK, 9.0), ("GREECE", -52, 17, RED, 9.4)):
+    half, top = len(text) * 5.4 * size / 12 + 5, GY + dy - size / 2 - 5
+    plate = [(GX - half, top), (GX + half, top), (GX + half, top + size + 10), (GX - half, top + size + 10),
+             (GX - half, top)]
+    fill(plate, t0, (255, 255, 255))
+    line(plate, t0, 0.2, width=2, amp=0.6)
+    write(text, GX, GY + dy, size, t0, 0.7, rgb, 2.6)
 
 # 3 and 5. the wreck on the seabed, with the rock in it
 bed = [(x, 2640 + 22 * math.sin(x / 130)) for x in range(-800, 801, 60)]
@@ -208,17 +283,13 @@ for fx, fy, d in ((-430, 2330, 1), (390, 2260, -1)):
 man(-340, 2280, 10.6, [[(-45, -20), (-85, -35)], [(45, 25), (90, 65)]], KICK, 0.85, helmet=True,
     move=lambda t: (0, 10 * math.sin(2.5 * t)))
 
-# 5. the date ruler
-line([(-280, 2780), (280, 2780)], 11.6, 0.4, width=9)
-for x in range(-280, 281, 56):
-    line([(x, 2780), (x, 2808)], 11.8, 0.2, width=6)
-blob([(-25, 2720), (25, 2720), (0, 2775), (-25, 2720)], 12.2, 0.25, RED)
-write("60 BC", 0, 2890, 100, 12.3, 0.8, RED, 11)
+# 5. the date
+calendar(0, 2900, [["1", "BC"], ["20", "BC"], ["40", "BC"], ["60", "BC"]], 11.2, 12.7)
 
 CAMERA = [  # time, centre x, centre y, zoom
     (0.0, -240, -140, 3.4), (1.8, 0, -20, 1.14), (2.7, 0, -20, 1.1), (3.8, 0, -10, 0.82),
-    (4.6, 0, 20, 0.8), (6.3, -40, 1850, 0.66), (7.8, -20, 2000, 0.68), (9.3, 580, 1500, 1.3),
-    (10.4, 585, 1510, 1.36), (11.9, 0, 2560, 1.1), (14.2, 20, 2640, 1.3),
+    (4.6, 0, 20, 0.8), (6.3, -40, 1850, 0.66), (7.8, -20, 2000, 0.68), (8.7, 650, 1380, 1.3), (9.6, 650, 1380, 5.4),
+    (10.4, 650, 1383, 5.7), (11.9, 0, 2560, 1.1), (14.2, 20, 2700, 1.2),
 ]
 
 
@@ -246,6 +317,21 @@ def cut(points, share):
     return np.vstack([points[: i + 1], end])
 
 
+def paint(layer, kind, pts, rgb, width, share, at, zoom):
+    pts = (pts - at) * zoom + CENTRE
+    lo, hi = pts.min(0), pts.max(0)
+    if hi[0] < -20 or hi[1] < -20 or lo[0] > W + 20 or lo[1] > H + 20:
+        return
+    if kind == "fill":
+        draw.polygon(layer, [pts], rgb)
+        return
+    pts = cut(pts, share)
+    thick = float(np.clip(width * zoom, 1.6, width * 2.2))
+    for a, b in zip(pts[:-1], pts[1:]):
+        if (np.maximum(a, b) > -20).all() and min(a[0], b[0]) < W + 20 and min(a[1], b[1]) < H + 20:
+            draw.stroke(layer, [tuple(a), tuple(b)], thick, rgb)
+
+
 def frame(t):
     layer = np.zeros((H, W, 4), np.float32)
     layer[...] = (*PAPER, 255)
@@ -253,18 +339,12 @@ def frame(t):
     for kind, points, rgb, width, t0, dur, until, move in ITEMS:
         if not t0 <= t < until:
             continue
+        if kind == "dyn":
+            for part, pts, ink, thick in points(t):
+                paint(layer, part, pts, ink, thick, 1, at, zoom)
+            continue
         pts = points + move(t) if move else points
-        pts = (pts - at) * zoom + CENTRE
-        lo, hi = pts.min(0), pts.max(0)
-        if hi[0] < -20 or hi[1] < -20 or lo[0] > W + 20 or lo[1] > H + 20:
-            continue
-        if kind == "fill":
-            draw.polygon(layer, [pts], rgb)
-            continue
-        pts = cut(pts, (t - t0) / dur if dur else 1)
-        thick = float(np.clip(width * zoom, 2.5, width * 2.2))
-        for a, b in zip(pts[:-1], pts[1:]):
-            draw.stroke(layer, [tuple(a), tuple(b)], thick, rgb)
+        paint(layer, kind, pts, rgb, width, (t - t0) / dur if dur else 1, at, zoom)
     return np.clip(layer[..., :3] + 0.5, 0, 255).astype(np.uint8)
 
 
