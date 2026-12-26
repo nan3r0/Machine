@@ -15,8 +15,9 @@ import time
 from collections import deque
 from collections.abc import Generator, Iterator, Mapping, Sequence
 from concurrent.futures import Future, ProcessPoolExecutor
-from contextlib import ExitStack, closing
+from contextlib import ExitStack, closing, contextmanager
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 
@@ -115,11 +116,25 @@ def jpeg(frame: np.ndarray, over: Path, t: float) -> bytes:
     Made at the first -q:v of CRITIC_FRAME_JPEG_QUALITIES whose JPEG is at most CRITIC_FRAME_MAX_BYTES;
     only a JPEG that is too big is made again. Raises ComposeError on a non-zero exit, a timeout, output
     that does not start with the JPEG magic bytes, or when no quality fits."""
+    fontsdir = compose._quote_filter_arg(Path(c.FONTS_DIR))
+    # settb: raw video counts time in 1/25 s, too coarse for `t`.
+    graph = (f"settb=AVTB,setpts={t:.3f}/TB,"
+             f"subtitles=filename={compose.subtitles_filter_value(over)}:fontsdir={fontsdir},"
+             f"setpts=0,scale={c.CRITIC_FRAME_W}:-2")
+    for quality in c.CRITIC_FRAME_JPEG_QUALITIES:
+        data = _encode(frame, graph, quality)
+        if len(data) <= c.CRITIC_FRAME_MAX_BYTES:
+            return data
+    raise ComposeError(f"critic frame at {t:.2f} s: {len(data)} bytes at the lowest quality, too big")
+
+
+def _encode(frame: np.ndarray, graph: str, quality: int) -> bytes:
+    """`frame` through the filters of `graph` as a JPEG at `quality`; raises as `jpeg` does."""
     args = [
         "ffmpeg", "-hide_banner", "-loglevel", "error",
         "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{c.WIDTH}x{c.HEIGHT}", "-i", "pipe:0",
-        "-vf", f"scale={c.CRITIC_FRAME_W}:-2", "-frames:v", "1",
-        "-c:v", "mjpeg", "-pix_fmt", "yuvj420p", "-q:v", str(c.CRITIC_FRAME_JPEG_QUALITY),
+        "-vf", graph, "-frames:v", "1",
+        "-c:v", "mjpeg", "-pix_fmt", "yuvj420p", "-q:v", str(quality),
         "-f", "image2pipe", "pipe:1",
     ]
     try:
@@ -131,8 +146,8 @@ def jpeg(frame: np.ndarray, over: Path, t: float) -> bytes:
     if result.returncode != 0:
         tail = compose._tail(result.stderr.decode("utf-8", errors="replace"))
         raise ComposeError(f"ffmpeg exited {result.returncode} on a critic frame:\n{tail}")
-    if not result.stdout.startswith(b"\xff\xd8\xff") or len(result.stdout) > c.CRITIC_FRAME_MAX_BYTES:
-        raise ComposeError(f"bad critic frame: {len(result.stdout)} bytes, not a JPEG or too big")
+    if not result.stdout.startswith(b"\xff\xd8\xff"):
+        raise ComposeError(f"bad critic frame: {len(result.stdout)} bytes, not a JPEG")
     return result.stdout
 
 
@@ -143,7 +158,10 @@ def critic_frames(script: Script, images: Path) -> list[bytes]:
     sprites = toon.load_sprites(script, images)
     timings, voice_s = toon.dry_timings(script)
     wins = windows(script, timings, voice_s)
-    return [jpeg(frame_at(script, wins, timings, sprites, t)) for t in critic_times(wins)]
+    with TemporaryDirectory() as folder:
+        over = Path(folder, "over.ass")
+        over.write_text(over_ass(wins), encoding="utf-8")
+        return [jpeg(frame_at(script, wins, timings, sprites, t), over, t) for t in critic_times(wins)]
 
 
 _scene: Scene | None = None  # what a worker draws, sent once so look's sprite cache holds across frames
@@ -154,45 +172,56 @@ def _init_worker(scene: Scene) -> None:
     _scene = scene
 
 
-def _frame_bytes(i: int) -> bytes:
-    """Frame `i` as opaque RGBA bytes, in a worker."""
+def _write_frame(i: int, folder: str) -> str:
+    """Draw frame `i` in a worker, write its opaque RGBA bytes to a file in `folder` and return its name."""
     if _scene is None:
         raise RuntimeError("worker started without a scene")
     script, wins, timings, sprites = _scene
     frame = frame_at(script, wins, timings, sprites, i / c.FPS)
-    return np.dstack([frame, np.full(frame.shape[:2], 255, np.uint8)]).tobytes()
+    name = f"{i}.rgba"
+    Path(folder, name).write_bytes(np.dstack([frame, np.full(frame.shape[:2], 255, np.uint8)]).tobytes())
+    return name
 
 
 def _frames(scene: Scene, n: int) -> Generator[bytes, None, None]:
-    """Frames 0 to n - 1 in order from SHOTS_WORKERS processes. A frame that fails, or a worker that
-    dies, raises ToonError naming the shot; one that is not done SHOTS_RENDER_TIMEOUT_S after the start
-    raises ComposeError. The workers are stopped on any error and when the generator is closed.
+    """Frames 0 to n - 1 in order from SHOTS_WORKERS processes, through files as `render` says. A frame
+    that fails, or a worker that dies, raises ToonError naming the shot; one that is not done
+    SHOTS_RENDER_TIMEOUT_S after the start raises ComposeError. The workers are stopped on any error and
+    when the generator is closed.
 
     Workers are spawned on every OS: a fork would copy the voice models' threads and hold FFmpeg's
-    stdin open. Only a few frames are drawn ahead, so a slow FFmpeg cannot fill the memory."""
-    wins = scene[1]
+    stdin open. Only a few frames are drawn ahead, so a slow FFmpeg cannot fill the disk."""
     deadline = time.monotonic() + c.SHOTS_RENDER_TIMEOUT_S
     others = set(multiprocessing.active_children())
-    pool = ProcessPoolExecutor(c.SHOTS_WORKERS, multiprocessing.get_context("spawn"), _init_worker, (scene,))
-    ahead: deque[Future[bytes]] = deque()
-    try:
-        for i in range(n):
-            while len(ahead) < min(2 * c.SHOTS_WORKERS, n - i):
-                ahead.append(pool.submit(_frame_bytes, i + len(ahead)))
-            yield _result(ahead.popleft(), deadline, wins, i / c.FPS)
-    except BaseException:
-        for child in set(multiprocessing.active_children()) - others:
-            child.kill()
-        raise
-    finally:
-        pool.shutdown(cancel_futures=True)
+    ahead: deque[Future[str]] = deque()
+    with TemporaryDirectory(prefix="frames-") as folder:  # outermost: removed after the workers stop
+        spawn = multiprocessing.get_context("spawn")
+        pool = ProcessPoolExecutor(c.SHOTS_WORKERS, spawn, _init_worker, (scene,))
+        try:
+            for i in range(n):
+                with _naming_beat(scene[1], i / c.FPS):
+                    while len(ahead) < min(2 * c.SHOTS_WORKERS, n - i):
+                        ahead.append(pool.submit(_write_frame, i + len(ahead), folder))
+                    name = ahead.popleft().result(timeout=max(0.0, deadline - time.monotonic()))
+                    path = Path(folder, name)
+                    data = path.read_bytes()
+                    path.unlink()
+                yield data
+        except BaseException:
+            for child in set(multiprocessing.active_children()) - others:
+                child.kill()
+            raise
+        finally:
+            pool.shutdown(cancel_futures=True)
 
 
-def _result(frame: Future[bytes], deadline: float, wins: Sequence[Window], t: float) -> bytes:
+@contextmanager
+def _naming_beat(wins: Sequence[Window], t: float) -> Iterator[None]:
+    """Errors of the frame at `t` as `_frames` raises them, with the beat it belongs to."""
     beat = _window_at(wins, t)
     where = f"beat {beat} ({wins[beat][2].kind}) at {t:.2f} s"
     try:
-        return frame.result(timeout=max(0.0, deadline - time.monotonic()))
+        yield
     except TimeoutError as exc:
         raise ComposeError(f"{where}: frames timed out after {c.SHOTS_RENDER_TIMEOUT_S} s") from exc
     except Exception as exc:
@@ -237,6 +266,10 @@ def render(script: Script, timings: Sequence[WordTiming], voice: Path, images: P
         )
 
 
+def _one_line(error: Exception) -> str:
+    return " ".join(str(error).split())
+
+
 def main(argv: list[str] | None = None) -> int:
     """CLI (see the module docstring). Scripts without shots are skipped. A script whose frames fail
     (ToonError, ComposeError) gets no folder and one stderr line naming it and the error; the rest go
@@ -257,7 +290,7 @@ def main(argv: list[str] | None = None) -> int:
             for path in sorted(args.scripts_dir.glob("*.json"))
         ]
     except (OSError, ValueError) as error:
-        print(f"cannot read scripts: {error}", file=sys.stderr)
+        print(f"cannot read scripts: {_one_line(error)}", file=sys.stderr)
         return 2
     for script in scripts:
         if script.shots is None:
@@ -265,7 +298,7 @@ def main(argv: list[str] | None = None) -> int:
         try:
             frames = critic_frames(script, args.images_dir / script.id)
         except (ToonError, ComposeError) as error:
-            print(f"{script.id}: {' '.join(str(error).split())}", file=sys.stderr)
+            print(f"{script.id}: {_one_line(error)}", file=sys.stderr)
             continue
         folder = args.out_dir / script.id
         folder.mkdir(parents=True, exist_ok=True)

@@ -1,6 +1,7 @@
 """The act shot's flat cartoon stages and the colour and box helpers they share with the figure (Phase 3h,
-task p3h-act; port of spike/act/stages.py). The stage is opaque over the whole frame; its layers scroll
-at different rates for depth. Building sizes are drawing data, the tunables live in ACT_* constants.
+task p3h-act; port of spike/act/stages.py). The lab is opaque over the whole frame, the street
+leaves its sky clear for the plan's setting; the layers scroll at different rates for depth. Building
+sizes are drawing data, the tunables live in ACT_* constants.
 """
 
 from collections.abc import Callable, Sequence
@@ -10,6 +11,7 @@ import numpy as np
 
 from pipeline import constants as c
 from pipeline.visuals.shots import draw
+from pipeline.visuals.shots.look import new_layer
 from pipeline.visuals.shots.types import Layer
 
 Rgb = tuple[int, int, int]
@@ -67,7 +69,7 @@ SHOPS = ("cloth", "rock_lo", "gold_lo")
 def _skyline(layer: Layer, x: float, i: int) -> None:
     for dx, w, h in SKYLINE:
         rect(layer, x + dx, GROUND - 60 - h, x + dx + w, GROUND, col("xray", 1.5), 0)
-        for wy in range(GROUND - 100 - h, GROUND - 100, 90):
+        for wy in range(GROUND - 20 - h, GROUND - 100, 90):
             draw.disc(layer, (x + dx + w / 2, wy), 6, col("hot", 0.7))
 
 
@@ -92,7 +94,7 @@ def _lamp(layer: Layer, x: float, i: int) -> None:
 
 
 def _dash(layer: Layer, x: float, i: int) -> None:
-    rect(layer, x, GROUND + 190, x + 130, GROUND + 214, col("gold_hi"), 0)
+    rect(layer, x, c.SAFE_BOTTOM_PX + 40, x + 130, c.SAFE_BOTTOM_PX + 64, col("gold_hi"), 0)
 
 
 def _street(layer: Layer, scroll: float) -> None:
@@ -151,13 +153,9 @@ _STAGES: dict[str, Callable[[Layer, float], None]] = {"street": _street, "lab": 
 
 @lru_cache(maxsize=2)
 def stage(name: str, scroll: float) -> Layer:
-    """The opaque stage picture after `scroll` px of ground. Cached, and read only: a still pose asks for
+    """The stage picture after `scroll` px of ground. Cached, and read only: a still pose asks for
     the same stage every frame of its beat."""
-    top, bottom = c.LOOK_SETTINGS["sea"]
-    ramp = np.linspace(0, 1, c.HEIGHT, dtype=np.float32)[:, None]
-    rows = np.array(top, np.float32) + (np.array(bottom, np.float32) - np.array(top, np.float32)) * ramp
-    layer = np.full((c.HEIGHT, c.WIDTH, 4), 255, np.float32)
-    layer[..., :3] = rows[:, None, :]
+    layer = new_layer()
     _STAGES[name](layer, scroll)
     layer.flags.writeable = False
     return layer

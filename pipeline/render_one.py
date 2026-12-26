@@ -70,8 +70,8 @@ def _render_paintings(
     scenes_path = out_dir / "scenes.ass"
     video_path = out_dir / "final.mp4"
     captions_path.write_text(captions_ass.build_ass(timings), encoding="utf-8")
-    shots = router.plan_shots(script, timings, images)
-    scenes_path.write_text(router.build_scenes_ass(script, timings, painted=bool(shots)), encoding="utf-8")
+    painted = router.plan_shots(script, timings, images)
+    scenes_path.write_text(router.build_scenes_ass(script, timings, painted=bool(painted)), encoding="utf-8")
     compose.compose(
         voice_path,
         captions_path,
@@ -79,7 +79,7 @@ def _render_paintings(
         Path(FONTS_DIR),
         out_dir / "logs" / "compose.log",
         scenes=scenes_path,
-        shots=shots,
+        shots=painted,
     )
     return video_path
 

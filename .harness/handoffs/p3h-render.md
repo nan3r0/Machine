@@ -5,26 +5,38 @@ Render a script with `shots` through the shot library: drawer tables, windows, f
 critic frames, `render_one` routing and the render budget.
 
 ## Status
-partial. The code is complete and the task's own tests pass, but:
-- blocked on `CONTRACT_CHANGE.md`: `tests/visuals/toon/test_wire.py::test_render_writes_the_documents_and_composes_them`
-  fails because it counts `compose_toon`'s parameters and this task must add one.
-- awaiting CI: `test_render.py::test_jpeg_is_a_small_critic_frame` and the compose tests are heavy and skipped here.
+partial, awaiting CI. Review round 1 is done: every Architect ruling in `13_render.yaml` is implemented and
+`CONTRACT_CHANGE.md` is deleted. Still open:
+- the heavy tests have never run: `test_render.py::test_jpeg_burns_the_text_of_its_time_into_the_frame`,
+  `test_render.py::test_jpeg_fits_a_busy_grainy_frame` and the compose tests.
 - the visual QA run of `render.yml` with painted sprites has not been made.
 
-BASE is `b4a2452dc11051398bce187e5c9539cc11a923f3` (origin/main plus `task/p3h-shots-a` and `task/p3h-shots-b`).
-This task's diff is BASE..HEAD. Nothing is pushed.
+BASE of the first round is `b4a2452dc11051398bce187e5c9539cc11a923f3`. Round 1: BASE2 is
+`48aba49aabf313587b29d03e5d0aa6eb7a6da182`, the merge of `architect/p3h-render-rulings`; the fixes are BASE2..HEAD.
+In that merge `shots/__init__.py` has the Architect's docstrings and `jpeg` signature over the old bodies, so BASE2
+alone does not work. Nothing is pushed.
 
 ## What changed (and why)
 - `pipeline/visuals/shots/__init__.py`: `DRAWERS`, `TEXTERS` and every function to its docstring.
   - `over.ass` and `under.ass` start with `ass_kit.header()`, which holds the Card style both texters use.
+  - `jpeg` gives the piped frame the time `t`, burns the shot texts, sets the time back to 0 and scales. The timebase
+    is made finer first, because raw video counts in 1/25 s. Only a JPEG over the cap is made again, at the next
+    quality; a failed FFmpeg raises at once. `critic_frames` writes `over.ass` once, to a temporary folder.
   - `_frames` draws in `SHOTS_WORKERS` processes, in order. The script, windows and sprites are sent once per
-    worker, so the look's sprite cache holds. At most 2 x `SHOTS_WORKERS` frames (about 66 MB) are drawn
-    ahead, so a slow FFmpeg cannot fill the memory.
-  - A failed frame or a dead worker raises ToonError such as "beat 0 (hero) at 0.00 s: ...". A frame not done
-    by `SHOTS_RENDER_TIMEOUT_S` raises ComposeError. `render` closes the generator, which kills the workers.
+    worker, so the look's sprite cache holds. A worker writes its frame to a file and returns the name; the parent
+    reads and deletes it. At most 2 x `SHOTS_WORKERS` frames (about 66 MB) are drawn ahead.
+  - A failed frame, a dead worker or a failed submit raises ToonError such as "beat 0 (hero) at 0.00 s: ...", for
+    the first frame not delivered. A frame not done by `SHOTS_RENDER_TIMEOUT_S` raises ComposeError. The folder is
+    removed last, after the workers have stopped, on every way out.
+  - A script that does not parse is reported on one line, so its text cannot start a workflow command.
+- `pipeline/visuals/shots/__main__.py`: new, so `python -m pipeline.visuals.shots` runs.
+- `pipeline/visuals/shots/act_stage.py`: the street starts clear, so the plan's setting is its sky; the road dash is
+  at `SAFE_BOTTOM_PX` + 40, under the captions; the first window row is 40 px under each roof. `act.py`: docstring.
+- `pipeline/visuals/toon/sprites.py`: `key` raises ToonError when there is no background (an ink-dark edge).
 - `pipeline/render/compose.py`: `compose_toon(..., timeout_s=COMPOSE_TIMEOUT_S)`, used by the deadline and by the
   watchdog that kills an FFmpeg which stops reading stdin. The loudnorm pass keeps `COMPOSE_TIMEOUT_S`.
 - `pipeline/render_one.py`: `shots` goes to `shots.render`, a cast alone to `toon.render`, the rest as before.
+  A local named `shots` hid the imported module; it is now `painted`.
 - `render.yml`, `daily_publish.yml`: the render job's `timeout-minutes` 45 to 60, nothing else.
 
 ## Decisions made
@@ -53,47 +65,52 @@ Job: about 5 min setup (estimate), 2 min for voice, alignment and QA (constants.
 took 125 s), 30 min frames at most, so 37 of 60 min. With the loudnorm pass also at its 10 min limit, 47.
 
 ## Carried points
-Handled: the Card style, worker and FFmpeg failures, the budget. Already true: `posed.many` draws
-`min(count, SHOT_MANY_MAX)` copies, and nothing in the shot path reads `visual.data`.
-
-Not handled, outside `paths_allowed`:
-- Captions over the act figure. A two-line caption covers y 1208 to 1440 (centre 1324) and the figure stands on
-  1400, so it covers the coat's hem, the legs and the shoes (`out/qa/act-caption-band.png`). Proposal, in
-  `pipeline/constants.py`: `ACT_GROUND = TOON_CAPTION_TOP - 24` (about 1184). The stage is drawn from
-  `ACT_GROUND`, so it moves up too; the lab wall and the street need a new look.
-- Street sky is always sea blue (the fixture's setting is ice). Proposal: `setting: str = "sea"` on `Ctx`
-  (`shots/types.py`, locked), `stage(name, scroll, setting)` in `shots/act_stage.py`, passed by `shots/act.py`, and
-  `script.shots.setting` passed to `Ctx` in `frame_at`. `test_render.py::test_acceptance` builds its own `Ctx` and
-  has to pass the setting as well.
-- `python -m pipeline.visuals.shots` does not run without a new `pipeline/visuals/shots/__main__.py`. Contents in
-  `CONTRACT_CHANGE.md`. It blocks p3h-workflow-a's frames job.
+Handled: the Card style, worker and FFmpeg failures, the budget, captions over the act figure, the street sky, the
+CLI entry point. Already true: `posed.many` draws `min(count, SHOT_MANY_MAX)` copies, and nothing in the shot path
+reads `visual.data`.
 
 ## Known risks
-- The critic does not see dates or numbers: they are ASS text, and critic frames are numpy only. A timeline beat
-  reaches it as a blank calendar page (`out/qa/timeline.png`), so it may fail good plans. Architect to decide.
-- No real FFmpeg has run on this path. The size of a JPEG with grain is unknown; the heavy test uses a flat frame,
-  and one over `CRITIC_FRAME_MAX_BYTES` drops the whole script's critic frames.
-- The process pool has no committed test (tests are locked). It was checked by an uncommitted script, below.
-- `subprocess` timeouts, dead workers and cleanup were checked on Windows only.
+- No real FFmpeg has run on this path. The text burn, its timing and the size of a JPEG with grain are unproven
+  until the heavy tests run in CI.
+- The render budget above was measured before frames went through files. The file writes (about 16 GB for 65 s) are
+  not in it.
+- The pool was run on Windows only; CI is its first Linux run. An error travels on the result pipe with its
+  traceback: a missing sprite is about 1.7 KB against the 4,096 bytes that are safe, but a very long message could
+  pass that and bring the Linux hang back.
+- `sprites.load` promises the cast id in its errors, but "no background to key" does not carry it (a failed
+  `decode` names only the file). The key-check report adds the id itself; the frames CLI line names only the script.
+- Visual, small: the figure's hard shadow and the run puffs' shadow reach up to about 30 px into a two-line
+  caption's band, and with the setting "space" the skyline is close to the colour of the sky.
 
 ## Next step
-Architect: rule on `CONTRACT_CHANGE.md`. Then push, a CI run with the heavy tests, Gate 2, the security review
-(compose.py, workflows) and visual QA of a `render.yml` run on blood-falls after p3h-repaint.
+Push and open the PR (a draft is enough), read the heavy tests, run Gate 2 and the security review again on
+BASE2..HEAD, then visual QA of a `render.yml` run on blood-falls after p3h-repaint.
 
 ## Docs
-- `architecture.md` line 52 and spec.md's render section: `render_one` sends a script with `shots` to `shots.render`,
-  and only a cast without shots to `toon.render` (close-out, check against the 1b text).
-- `pipeline/constants.py` line 111, comment: "render.yml's 45 minute job limit" is now 60.
-- workflow.md and CLAUDE.md Status: p3h-render's state (close-out).
+None of these files is in `paths_allowed`; all are for close-out.
+- `architecture.md` line 52 says a script with a `cast` goes to `toon.render`, and line 73 that `render_one.py` "will
+  send" one there. Now a script with `shots` goes to `shots.render` and only a cast without shots to `toon.render`.
+- `architecture.md` 1b, Phase 3h paragraph: frames travel through temporary files, and critic frames carry the dates
+  and numbers but not the captions.
+- spec.md, render section: the same routing.
+- `.harness/backlog.md` row "p3h-act review: captions ...": closed by this task.
+- workflow.md and CLAUDE.md Status: p3h-render's state.
 
 ## Evidence
-- `ruff check .`: clean. `mypy --strict pipeline/`: no issues in 58 files. `tests/docs_check.py`: passed.
-- `test_render.py`, `test_render_one_shots.py`, `test_render_one_toon.py`, `test_compose_toon.py`,
-  `test_render_constants.py`: 45 passed, 3 skipped (heavy).
-- Full `pytest`: 3137 passed, 265 skipped, 1 failed (the `test_wire.py` test above).
-- Uncommitted pool check, 2 workers: the first 6 pooled frames equal `frame_at` with alpha 255; a missing sprite and a
-  killed worker each raise ToonError naming the beat; a passed deadline raises ComposeError; no child process is
-  left in any case. Through the real `render`, with a Python child in place of FFmpeg: one that never reads
-  stdin is killed at the timeout (12.0 s of 12), one that exits at once raises ComposeError in 1 s.
-- Stills, uncommitted, in `out/qa/`: one PNG per kind at its critic time, `act-caption-band.png` (red: caption band,
-  yellow: its centre, green: `ACT_GROUND`) and `sheet.png`. Blob sprites, no ASS text.
+Round 1, on the final code:
+- `ruff check .`: clean (it does check files in this worktree: it found two long lines first).
+  `mypy --strict pipeline/`: no issues in 59 files. `tests/docs_check.py`: passed.
+- `test_render.py`, `test_sprites_ink_edge.py`, `test_wire.py`, `test_compose_toon.py`, `test_render_one_*.py`:
+  71 passed, 6 skipped (heavy). `test_act.py` skips under `LOOM_TASK=p3h-render`; with `LOOM_TASK=p3h-act`: 11 passed.
+- Full `pytest`: 3153 passed, 272 skipped (37 heavy, 136 workflow shell steps that need Linux or jq, 99 of tasks not
+  marked done), 0 failed.
+- BASE2..HEAD against `paths_allowed`: only `CONTRACT_CHANGE.md` (deleted) and this handoff are outside the list, and
+  CLAUDE.md allows both.
+- Stills, uncommitted, in `out/qa/`, drawn by `frame_at` from the fixture with blob sprites and no FFmpeg, so no
+  dates, numbers or captions: `act-<stage>-<setting>` (street and lab, ice and land), `act-pose-<pose>` at the critic
+  time, `act-run-early` (0.4 s, space), one per other kind, and `sheet.png`. Each act still has a `-band` copy with
+  y 1208 to 1440 in red. Looked at: the figure stands clear of the band in every pose, the dash is under it and the
+  sky follows the setting. The lab is opaque, so its two settings look the same.
+
+First round: uncommitted pool checks on Windows showed that a passed deadline raises ComposeError and that an FFmpeg
+which stops reading stdin is killed at the timeout. Not repeated on the new code.

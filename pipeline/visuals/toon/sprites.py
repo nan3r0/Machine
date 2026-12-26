@@ -142,8 +142,11 @@ def key(img: np.ndarray) -> tuple[np.ndarray, np.ndarray, KeyReport]:
     survives. Alpha is eroded 1 px against JPEG fringes. The four checks are SPRITE_RING (border),
     SPRITE_OPAQUE_SHARE, SPRITE_RESIDUE_T with SPRITE_RESIDUE_MAX (residue, inside the 2 px rim only:
     a JPEG chroma fringe on the rim passes, a key-tinted pocket inside fails) and SPRITE_RIM_INK_MIN
-    (an unkeyed card has no ink on its rim). Deterministic."""
+    (an unkeyed card has no ink on its rim). Raises ToonError when there is no background to key (an
+    ink-dark image edge). Deterministic."""
     bg = background(img)
+    if not bg.any():
+        raise ToonError("no background to key: the image edge is ink-dark")
     k = _key_colour(img, bg)
     chroma_k = (k - k.mean()).astype(np.float32)
     t = np.zeros(bg.shape, np.float32)
