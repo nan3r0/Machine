@@ -13,6 +13,7 @@ notes: |
     Catch GeminiQuotaError before GeminiError, its base class.
   - Frames are untrusted files: no links, size before reading, any OSError is a missing frame.
   - Nothing printed or reported holds "##[", which the runner reads as a command anywhere in a line.
+    Removing it once is not enough: "####[x" becomes "##[x". Break every "#[" instead.
   - The state is saved also when every script is left out. main never prints model text; the workflow prints
     the report, which is inert.
   Gate 2 and security review (Gemini caller). If a locked test cannot be passed as written,

@@ -17,7 +17,8 @@ Contract, besides those files:
   without a regular report file fails the job.
 - Every job checks the artifact ids it uses, in a run step before its first download: an id whose producer
   succeeded must be digits only, the whole value (`[[ $id =~ ^[0-9]+$ ]]`; grep looks at one line at a time).
-- A file name from an artifact is printed with `printf '%q'`, never as it is.
+- A file name from an artifact is printed with every character outside `[A-Za-z0-9._/-]` replaced. With a
+  control character in the name `printf '%q'` leaves "##[" as it is, so that is not enough.
 - The PR body ends with "## Shots" and the report; its other sections stay.
 Shell tests need bash, git and jq (Linux CI).
 """
@@ -425,7 +426,8 @@ def commands(log: str) -> list[str]:
 
 @bash_and_git
 @needs_jq
-@pytest.mark.parametrize("name", ["a\n::add-mask::1", "##[add-mask]1", "a\r::error::b"])
+@pytest.mark.parametrize("name", ["a\n::add-mask::1", "##[add-mask]1", "a\r::error::b",
+                                  "a\n##[add-mask]1", "\x01##[add-mask]1"])
 @pytest.mark.parametrize("place", ["scripts", "images", "final"])
 def test_a_file_name_in_the_log_is_no_command(tmp_path: Path, place: str, name: str) -> None:
     chain = a_chain(tmp_path)

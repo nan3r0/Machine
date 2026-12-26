@@ -282,14 +282,14 @@ def test_only_shots_changes_in_a_script_file(tmp_path: Path, monkeypatch: pytest
 
 HOSTILE = ["`x` <img src=x> @someone", "a\n## Approved\n- b", "```\n</details>", "[x](http://e.example)",
            "a\r::error::b", "\u202eevil\u2028# c", "<!-- ", "``", "`", " ", "\x1b[2J", "caf\u00e9 | x",
-           "a ##[add-mask]1", "a ##[set-output name=redo]true", "###[error]x"]
+           "a ##[add-mask]1", "a ##[set-output name=redo]true", "###[error]x", "####[add-mask]1"]
 
 
 def test_hostile_text_stays_in_inline_code(tmp_path: Path) -> None:
     """Each entry is one line; outside inline code there are only plain words."""
     state = tmp_path / "state.json"
     flags = [{"script_id": f"s-{i}", "scene": None, "reason": text} for i, text in enumerate(HOSTILE)]
-    flags += [{"script_id": text, "scene": None, "reason": "ok"} for text in [*HOSTILE[:4], *HOSTILE[-3:]]]
+    flags += [{"script_id": text, "scene": None, "reason": "ok"} for text in [*HOSTILE[:4], *HOSTILE[-4:]]]
     state.write_text(json.dumps({"flags": flags, "kept": {"a-one": 12}, "redo": []}), encoding="utf-8")
     text = shots_job.report(state)
     lines = text.splitlines()
@@ -332,7 +332,7 @@ def test_the_command_line_refuses_bad_input(case: str, tmp_path: Path,
     folder, pics = batch(tmp_path, ["a-one"], planned=True), frames(tmp_path, ["a-one"])
     if case == "bad script":
         raw = json.loads((folder / "a-one.json").read_text(encoding="utf-8"))
-        raw["x ##[add-mask]1\n::error::planted"] = 1
+        raw["x ####[add-mask]1\n::error::planted"] = 1
         (folder / "a-one.json").write_text(json.dumps(raw), encoding="utf-8")
     scripts_dir = tmp_path / "none" if case == "no scripts folder" else folder
     frames_dir = tmp_path / "none" if case == "no frames folder" else pics

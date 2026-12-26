@@ -51,7 +51,10 @@ Security review round 1 (PR #421), all findings confirmed and taken:
     folder. With key-check that costs the key report, with frames every script, with frames-final the redone ones.
     If frames-final names weekly-frames the redone script is judged on its old pictures, no worse than forged ones.
 15. The runner reads `##[command]` anywhere in a log line, so the report and shots_job's error line never hold "##[".
-16. File names from an artifact are printed with `printf '%q'` in the copy, paintings and weekly-final steps.
+    The tests use "####[" too, which a single removal turns back into "##[".
+16. File names from an artifact are printed with every character outside [A-Za-z0-9._/-] replaced, in the copy,
+    paintings and weekly-final steps. Not `printf '%q'`: with a control character in the name bash leaves "##[" as
+    it is. The paintings step on main uses %q in repaint mode; p3h-workflow-a replaces it.
 17. A script in weekly-final must have `shots`, an object: without it nothing judged it.
 18. critic() treats a link, a non-file, a file over the size cap and any OSError as missing frames.
 19. Committing the validated copy plus only `.shots`: left to the implementer. The comparison already makes the two
@@ -80,13 +83,15 @@ p3h-workflow-a (p3h-render and p3h-repaint are on main; `status.yaml` does not l
 
 ## Evidence
 - `ruff check .`, `mypy --strict pipeline/` (59 files) and `tests/docs_check.py` clean, origin/main merged in.
-- Windows, full suite on the final files: 3222 passed, 454 skipped (heavy, unbuilt tasks, Linux shell tests).
+- Windows, full suite before the last small test changes (file names, "####[", late downloads): 3222 passed, 454
+  skipped (heavy, unbuilt tasks, Linux shell tests). After them test_weekly_modes.py: 57 passed.
   `.harness/tests`: 90 passed.
-- WSL, uncommitted sketches, shell tests included. The nine always-run workflow test files and
-  test_weekly_repaint.py on p3h-repaint's workflow: 262 passed, and test_weekly_shots.py's 125 skipped (inactive).
-  On the finished sketch: the same 262 passed, and test_weekly_shots.py 125 passed, 0 skipped.
-- 56 bad variants of the finished sketch each fail at least one test: the 43 of round 0 and 13 for round 1 (id check
-  missing per job, late, by grep, empty only, always on; no or null shots; raw file names in three steps).
-- `test_shots_job.py`: 24 passed on a scratch implementation; 6 new bad variants of it each fail a test. The 12
+- WSL on the final files, uncommitted sketches, shell tests included. The nine always-run workflow test files and
+  test_weekly_repaint.py on p3h-repaint's workflow: 263 passed, and test_weekly_shots.py's 131 skipped (inactive).
+  On the finished sketch: the same 263 passed, and test_weekly_shots.py 131 passed, 0 skipped.
+- 61 bad variants of the finished sketch each fail at least one test: the 43 of round 0 and 18 for round 1 (id check
+  missing per job, late, by grep, empty only, always on, hidden or run past; no or null shots; file names raw in
+  three steps or through %q). The last 5 and the raw names ran on the final files, the rest just before.
+- `test_shots_job.py`: 24 passed on a scratch implementation; 7 new bad variants of it each fail a test. The 12
   variants of round 0 were caught then and not run again.
 - No heavy test, FFmpeg, Gemini or Cloudflare call and no dispatch was made.

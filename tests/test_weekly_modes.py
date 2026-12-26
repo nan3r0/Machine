@@ -147,6 +147,8 @@ def binding_problems(wf: Workflow) -> list[str]:
                 found.append(f"{job_id}: downloads by something else than an artifact id: {step.get('with')}")
             if "continue-on-error" in step:
                 found.append(f"{job_id}: continue-on-error hides a replaced artifact")
+            if STATUS_CALL.search(str(step.get("if", ""))):
+                found.append(f"{job_id}: a download runs after a failed id check")
     return found
 
 
@@ -406,6 +408,7 @@ def test_a_bound_artifact_has_no_problem() -> None:
     (("validate", "steps", 0, "env"), {}, "no step before the first download checks"),
     (("validate", "steps", 0, "env", "ID"), "${{ needs.generate.outputs.scripts-2 }}", "no step before"),
     (("validate", "steps", 0, "if"), "${{ inputs.shots }}", "no step before the first download checks"),
+    (("validate", "steps", 1, "if"), "${{ !cancelled() }}", "a download runs after a failed id check"),
     (("validate", "if"), "${{ !cancelled() }}", "validate downloads weekly-scripts, generate was failure"),
 ])
 def test_a_loose_artifact_is_caught(where: tuple[Any, ...], value: object, expected: str) -> None:

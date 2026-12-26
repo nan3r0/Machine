@@ -47,8 +47,10 @@ notes: |
     downloads two into one folder. The three script sets hold queue/approved/ plus out/shots/ (state and one
     .md report). Easiest: build a folder under runner.temp and upload that one path.
 
-  File names from an artifact are printed with `printf '%q'`, in the shared copy step, the paintings step (all
-  modes) and the weekly-final step: a newline in one could start a workflow command.
+  File names from an artifact are printed with every character outside [A-Za-z0-9._/-] replaced
+  (`${name//[^A-Za-z0-9._\/-]/?}`), in the shared copy step, the paintings step (all modes) and the weekly-final
+  step: a newline or "##[" in one could start a workflow command. `printf '%q'` is not enough: it leaves "##[" as
+  it is when the name also has a control character.
 
   Scripts from job to job
   - The shared copy step stays the same text in every job that has it, before any pipeline code, now with a
