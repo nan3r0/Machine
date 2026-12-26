@@ -11,7 +11,11 @@ on:
         type: boolean
         default: false
       repaint:
-        description: Only paint again the sprites that fail the key check (wins over respec)
+        description: Only paint again the sprites that fail the key check (wins over shots and respec)
+        type: boolean
+        default: false
+      shots:
+        description: Give approved scripts that have a cast a shot plan (wins over respec)
         type: boolean
         default: false
 
@@ -27,9 +31,11 @@ jobs:
   # Holds the Gemini key and has no write access. Model output only ever lands in files that the
   # open-pr job treats as data.
   generate:
-    if: ${{ !inputs.repaint }}
+    if: ${{ !inputs.repaint && !inputs.shots }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      scripts: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,6 +62,7 @@ jobs:
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         with:
           name: weekly-scripts
           path: |
@@ -67,6 +74,10 @@ jobs:
   # Re-checks the model output with the repo's own queue tests. It holds no key, keeps no checkout
   # credentials and its GITHUB_TOKEN is read-only. The artifact is untrusted, so it never lands on
   # the checkout: only the filtered copy step brings new script files in.
+  #
+  # Artifacts are fetched by the id their producer put out: a job that decodes images could replace one,
+  # which changes its id. Such a job could also set its own outputs, and an empty id or "1,2" fetches
+  # several artifacts, so every job checks the ids it uses before its first download.
   validate:
     needs: generate
     runs-on: ubuntu-latest
@@ -78,15 +89,31 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Check the artifact ids
+        env:
+          SCRIPTS_ID: ${{ needs.generate.outputs.scripts }}
+          SCRIPTS_RESULT: ${{ needs.generate.result }}
+        run: |
+          export LC_ALL=C
+          check() {
+            if [ "$2" = success ] && [[ ! "$1" =~ ^[0-9]+$ ]]; then
+              echo "$3 put out no single artifact id"
+              exit 1
+            fi
+          }
+          check "$SCRIPTS_ID" "$SCRIPTS_RESULT" generate
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: weekly-scripts
+          artifact-ids: ${{ needs.generate.outputs.scripts }}
           path: ${{ runner.temp }}/artifact
 
+      # Every job that takes scripts from an artifact runs this step, so the rule is written once.
       - name: Copy the new scripts from the artifact
-        env:
+        env: &copy_env
           RESPEC: ${{ inputs.respec }}
-        run: |
+          SHOTS: ${{ inputs.shots }}
+        run: &copy_run |
           export LC_ALL=C
           src="$RUNNER_TEMP/artifact/queue/approved"
           if [ ! -d "$src" ]; then
@@ -94,34 +121,48 @@ jobs:
             exit 1
           fi
           mkdir -p queue/approved
-          # Respec mode: a script with no cast may gain one, and its visual data, and nothing else.
+          # What a script on main may gain, and nothing else. Shots mode (it wins over respec): `shots`,
+          # on a script with a cast and none yet. Respec mode: a cast and its visual data, with or without
+          # `shots`, on a script with no cast.
           # shellcheck disable=SC2016  # $old and $new are jq variables, not shell ones
-          unspecced='($old | length) == 1 and ($new | length) == 1 and ($old[0].cast // []) == []
-            and ($old[0] | del(.cast) | del(.scenes[].visual.data))
-              == ($new[0] | del(.cast) | del(.scenes[].visual.data))'
+          if [ "${SHOTS:-}" = true ]; then
+            allowed='($old | length) == 1 and ($new | length) == 1 and ($old[0].cast // []) != []
+              and $old[0].shots == null and ($new[0].shots | type) == "object"
+              and ($old[0] | del(.shots)) == ($new[0] | del(.shots))'
+          elif [ "${RESPEC:-}" = true ]; then
+            allowed='($old | length) == 1 and ($new | length) == 1 and ($old[0].cast // []) == []
+              and $old[0].shots == null and ($new[0].shots | type | . == "null" or . == "object")
+              and ($old[0] | del(.cast, .shots) | del(.scenes[].visual.data))
+                == ($new[0] | del(.cast, .shots) | del(.scenes[].visual.data))'
+          else
+            allowed=false
+          fi
           copied=0
           while IFS= read -r -d '' path; do
             name="${path#"$src"/}"
+            # A newline or "##[" in a name could start a workflow command.
+            shown="${name//[^A-Za-z0-9._\/-]/?}"
             if [ -L "$path" ] || [ ! -f "$path" ]; then
-              echo "not a regular file in the artifact: $name"
+              echo "not a regular file in the artifact: $shown"
               exit 1
             fi
             if [[ ! "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*\.json$ ]]; then
-              echo "unexpected file name in the artifact: $name"
+              echo "unexpected file name in the artifact: $shown"
               exit 1
             fi
             if [ -e "queue/approved/$name" ]; then
               if ! cmp -s "$path" "queue/approved/$name"; then
-                if [ "${RESPEC:-}" != true ] || ! jq -en --slurpfile old "queue/approved/$name" \
-                    --slurpfile new "$path" "$unspecced" > /dev/null; then
+                # jq errors can quote the file, which is model text, so they are dropped.
+                if ! jq -en --slurpfile old "queue/approved/$name" --slurpfile new "$path" \
+                    "$allowed" > /dev/null 2>&1; then
                   echo "the artifact changes an approved script: $name"
                   exit 1
                 fi
                 cp -- "$path" "queue/approved/$name"
                 copied=$((copied + 1))
               fi
-            elif [ "${RESPEC:-}" = true ]; then
-              echo "a respec run adds no script: $name"
+            elif [ "${RESPEC:-}" = true ] || [ "${SHOTS:-}" = true ]; then
+              echo "a respec or shots run adds no script: $name"
               exit 1
             else
               cp -- "$path" "queue/approved/$name"
@@ -155,6 +196,7 @@ jobs:
       contents: read
     outputs:
       any: ${{ steps.list.outputs.any }}
+      targets: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -182,6 +224,7 @@ jobs:
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         with:
           name: repaint-list
           path: out/repaint/targets.txt
@@ -192,13 +235,15 @@ jobs:
   # scripts are painted: the old approved ones would be repainted and burn the per-batch image cap.
   # Repaint mode paints only the listed sprites. The list is untrusted; the paint module checks each line.
   paint:
-    needs: [validate, repaint-list]
-    # One of the two is always skipped, so the default gate is off and each result is named.
+    needs: [generate, validate, repaint-list]
+    # validate or repaint-list is always skipped, so the default gate is off and each result is named.
     if: ${{ !cancelled() && (needs.validate.result == 'success' || (needs.repaint-list.result == 'success' && needs.repaint-list.outputs.any == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
       contents: read
+    outputs:
+      images: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -209,68 +254,39 @@ jobs:
       - name: Remove the old paintings from the throwaway checkout
         run: rm -rf queue/images
 
+      - name: Check the artifact ids
+        env:
+          SCRIPTS_ID: ${{ needs.generate.outputs.scripts }}
+          SCRIPTS_RESULT: ${{ needs.generate.result }}
+          TARGETS_ID: ${{ needs.repaint-list.outputs.targets }}
+          TARGETS_RESULT: ${{ needs.repaint-list.result }}
+        run: |
+          export LC_ALL=C
+          check() {
+            if [ "$2" = success ] && [[ ! "$1" =~ ^[0-9]+$ ]]; then
+              echo "$3 put out no single artifact id"
+              exit 1
+            fi
+          }
+          check "$SCRIPTS_ID" "$SCRIPTS_RESULT" generate
+          check "$TARGETS_ID" "$TARGETS_RESULT" repaint-list
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: ${{ inputs.repaint }}
+        if: ${{ needs.repaint-list.result == 'success' }}
         with:
-          name: repaint-list
+          artifact-ids: ${{ needs.repaint-list.outputs.targets }}
           path: ${{ runner.temp }}/repaint
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: ${{ !inputs.repaint }}
+        if: ${{ needs.generate.result == 'success' }}
         with:
-          name: weekly-scripts
+          artifact-ids: ${{ needs.generate.outputs.scripts }}
           path: ${{ runner.temp }}/artifact
 
       - name: Copy the new scripts from the artifact
-        if: ${{ !inputs.repaint }}
-        env:
-          RESPEC: ${{ inputs.respec }}
-        run: |
-          export LC_ALL=C
-          src="$RUNNER_TEMP/artifact/queue/approved"
-          if [ ! -d "$src" ]; then
-            echo "the artifact has no queue/approved folder"
-            exit 1
-          fi
-          mkdir -p queue/approved
-          # Respec mode: a script with no cast may gain one, and its visual data, and nothing else.
-          # shellcheck disable=SC2016  # $old and $new are jq variables, not shell ones
-          unspecced='($old | length) == 1 and ($new | length) == 1 and ($old[0].cast // []) == []
-            and ($old[0] | del(.cast) | del(.scenes[].visual.data))
-              == ($new[0] | del(.cast) | del(.scenes[].visual.data))'
-          copied=0
-          while IFS= read -r -d '' path; do
-            name="${path#"$src"/}"
-            if [ -L "$path" ] || [ ! -f "$path" ]; then
-              echo "not a regular file in the artifact: $name"
-              exit 1
-            fi
-            if [[ ! "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*\.json$ ]]; then
-              echo "unexpected file name in the artifact: $name"
-              exit 1
-            fi
-            if [ -e "queue/approved/$name" ]; then
-              if ! cmp -s "$path" "queue/approved/$name"; then
-                if [ "${RESPEC:-}" != true ] || ! jq -en --slurpfile old "queue/approved/$name" \
-                    --slurpfile new "$path" "$unspecced" > /dev/null; then
-                  echo "the artifact changes an approved script: $name"
-                  exit 1
-                fi
-                cp -- "$path" "queue/approved/$name"
-                copied=$((copied + 1))
-              fi
-            elif [ "${RESPEC:-}" = true ]; then
-              echo "a respec run adds no script: $name"
-              exit 1
-            else
-              cp -- "$path" "queue/approved/$name"
-              copied=$((copied + 1))
-            fi
-          done < <(find "$src" -mindepth 1 -print0)
-          if [ "$copied" -eq 0 ]; then
-            echo "no new or respecced scripts in the artifact"
-            exit 1
-          fi
+        if: ${{ needs.generate.result == 'success' }}
+        env: *copy_env
+        run: *copy_run
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -299,85 +315,60 @@ jobs:
           fi
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         if: ${{ !cancelled() }}
         with:
           name: weekly-images
           path: |
             queue/images/
             out/paint/report.md
+          if-no-files-found: error
           retention-days: 3
 
   # Keys every cast sprite of the batch, so an unusable one is flagged in the PR. It decodes untrusted
   # images, so it holds no secret and no write access (threat model 4.12).
   key-check:
-    needs: paint
+    needs: [generate, paint]
     # Paint always has a skipped job above it, which the default gate would count as a failure.
     if: ${{ !cancelled() && needs.paint.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
+    outputs:
+      keys: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Check the artifact ids
+        env:
+          SCRIPTS_ID: ${{ needs.generate.outputs.scripts }}
+          SCRIPTS_RESULT: ${{ needs.generate.result }}
+          IMAGES_ID: ${{ needs.paint.outputs.images }}
+          IMAGES_RESULT: ${{ needs.paint.result }}
+        run: |
+          export LC_ALL=C
+          check() {
+            if [ "$2" = success ] && [[ ! "$1" =~ ^[0-9]+$ ]]; then
+              echo "$3 put out no single artifact id"
+              exit 1
+            fi
+          }
+          check "$SCRIPTS_ID" "$SCRIPTS_RESULT" generate
+          check "$IMAGES_ID" "$IMAGES_RESULT" paint
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: ${{ !inputs.repaint }}
+        if: ${{ needs.generate.result == 'success' }}
         with:
-          name: weekly-scripts
+          artifact-ids: ${{ needs.generate.outputs.scripts }}
           path: ${{ runner.temp }}/artifact
 
       - name: Copy the new scripts from the artifact
-        if: ${{ !inputs.repaint }}
-        env:
-          RESPEC: ${{ inputs.respec }}
-        run: |
-          export LC_ALL=C
-          src="$RUNNER_TEMP/artifact/queue/approved"
-          if [ ! -d "$src" ]; then
-            echo "the artifact has no queue/approved folder"
-            exit 1
-          fi
-          mkdir -p queue/approved
-          # Respec mode: a script with no cast may gain one, and its visual data, and nothing else.
-          # shellcheck disable=SC2016  # $old and $new are jq variables, not shell ones
-          unspecced='($old | length) == 1 and ($new | length) == 1 and ($old[0].cast // []) == []
-            and ($old[0] | del(.cast) | del(.scenes[].visual.data))
-              == ($new[0] | del(.cast) | del(.scenes[].visual.data))'
-          copied=0
-          while IFS= read -r -d '' path; do
-            name="${path#"$src"/}"
-            if [ -L "$path" ] || [ ! -f "$path" ]; then
-              echo "not a regular file in the artifact: $name"
-              exit 1
-            fi
-            if [[ ! "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*\.json$ ]]; then
-              echo "unexpected file name in the artifact: $name"
-              exit 1
-            fi
-            if [ -e "queue/approved/$name" ]; then
-              if ! cmp -s "$path" "queue/approved/$name"; then
-                if [ "${RESPEC:-}" != true ] || ! jq -en --slurpfile old "queue/approved/$name" \
-                    --slurpfile new "$path" "$unspecced" > /dev/null; then
-                  echo "the artifact changes an approved script: $name"
-                  exit 1
-                fi
-                cp -- "$path" "queue/approved/$name"
-                copied=$((copied + 1))
-              fi
-            elif [ "${RESPEC:-}" = true ]; then
-              echo "a respec run adds no script: $name"
-              exit 1
-            else
-              cp -- "$path" "queue/approved/$name"
-              copied=$((copied + 1))
-            fi
-          done < <(find "$src" -mindepth 1 -print0)
-          if [ "$copied" -eq 0 ]; then
-            echo "no new or respecced scripts in the artifact"
-            exit 1
-          fi
+        if: ${{ needs.generate.result == 'success' }}
+        env: *copy_env
+        run: *copy_run
 
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -395,7 +386,7 @@ jobs:
 
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: weekly-images
+          artifact-ids: ${{ needs.paint.outputs.images }}
           path: ${{ runner.temp }}/images
 
       - name: Install FFmpeg
@@ -419,19 +410,475 @@ jobs:
           python -m pipeline.visuals.toon.preflight "$RUNNER_TEMP/new-scripts" "$RUNNER_TEMP/images/queue/images" out/keys/report.md
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
         if: ${{ !cancelled() }}
         with:
           name: weekly-keys
           path: out/keys/report.md
+          if-no-files-found: error
+          retention-days: 3
+
+  # The shot jobs (Phase 3h). direct and the two critic jobs hold the Gemini key and never decode a
+  # sprite; the two frames jobs decode sprites and hold no secret. A script one of them leaves out is in
+  # no later artifact, and when none is left the job fails, so no PR opens. The keyed jobs' timeouts
+  # cover every Gemini call timing out once and then answering at the limit (about 49 minutes for 8).
+  #
+  # Gives each of this run's scripts a shot plan. In shots mode those are main's scripts with a cast and
+  # no shots, and nothing is downloaded.
+  direct:
+    needs: [generate, key-check]
+    if: ${{ !cancelled() && !inputs.repaint && (inputs.shots || needs.key-check.result == 'success') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      directed: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the artifact ids
+        env:
+          SCRIPTS_ID: ${{ needs.generate.outputs.scripts }}
+          SCRIPTS_RESULT: ${{ needs.generate.result }}
+        run: |
+          export LC_ALL=C
+          check() {
+            if [ "$2" = success ] && [[ ! "$1" =~ ^[0-9]+$ ]]; then
+              echo "$3 put out no single artifact id"
+              exit 1
+            fi
+          }
+          check "$SCRIPTS_ID" "$SCRIPTS_RESULT" generate
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.generate.result == 'success' }}
+        with:
+          artifact-ids: ${{ needs.generate.outputs.scripts }}
+          path: ${{ runner.temp }}/artifact
+
+      - name: Copy the new scripts from the artifact
+        if: ${{ needs.generate.result == 'success' }}
+        env: *copy_env
+        run: *copy_run
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install light requirements
+        run: python -m pip install -q --require-hashes -r requirements-generate.txt
+
+      # shots_job deletes the scripts it leaves out, so it works on a folder of this run's scripts only.
+      - name: Collect this run's scripts
+        env:
+          SHOTS: ${{ inputs.shots }}
+        run: |
+          export LC_ALL=C
+          batch="$RUNNER_TEMP/batch/queue/approved"
+          mkdir -p "$batch"
+          if [ "${SHOTS:-}" = true ]; then
+            jq -r 'select((.cast // []) != [] and .shots == null) | input_filename' queue/approved/*.json > "$RUNNER_TEMP/picked"
+            xargs -r -d '\n' cp -t "$batch" -- < "$RUNNER_TEMP/picked"
+          else
+            git ls-files --others --modified --exclude-standard -z -- queue/approved |
+              xargs -0 -r cp -t "$batch" --
+          fi
+
+      - name: Direct the scripts
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python -m pipeline.script.shots_job direct "$RUNNER_TEMP/batch/queue/approved" "$RUNNER_TEMP/batch/out/shots/state.json"
+
+      - name: Report
+        run: |
+          batch="$RUNNER_TEMP/batch"
+          python -m pipeline.script.shots_job report "$batch/out/shots/state.json" "$batch/out/shots/report.md"
+          cat "$batch/out/shots/report.md"
+          if ! compgen -G "$batch/queue/approved/*.json" > /dev/null; then
+            echo "no script is left"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: weekly-directed
+          path: ${{ runner.temp }}/batch
+          if-no-files-found: error
+          retention-days: 3
+
+  # Draws one frame a beat for the critic. The plans are model output and the sprites untrusted images.
+  frames:
+    needs: [direct, paint]
+    if: ${{ !cancelled() && needs.direct.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      frames: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the artifact ids
+        env:
+          SCRIPTS_ID: ${{ needs.direct.outputs.directed }}
+          SCRIPTS_RESULT: ${{ needs.direct.result }}
+          IMAGES_ID: ${{ needs.paint.outputs.images }}
+          IMAGES_RESULT: ${{ needs.paint.result }}
+        run: |
+          export LC_ALL=C
+          check() {
+            if [ "$2" = success ] && [[ ! "$1" =~ ^[0-9]+$ ]]; then
+              echo "$3 put out no single artifact id"
+              exit 1
+            fi
+          }
+          check "$SCRIPTS_ID" "$SCRIPTS_RESULT" direct
+          check "$IMAGES_ID" "$IMAGES_RESULT" paint
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.direct.result == 'success' }}
+        with:
+          artifact-ids: ${{ needs.direct.outputs.directed }}
+          path: ${{ runner.temp }}/artifact
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.paint.result == 'success' }}
+        with:
+          artifact-ids: ${{ needs.paint.outputs.images }}
+          path: ${{ runner.temp }}/images
+
+      - name: Copy the new scripts from the artifact
+        env: *copy_env
+        run: *copy_run
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install requirements and pytest
+        run: |
+          python -m pip install -q --require-hashes -r requirements-generate.txt
+          python -m pip install -q pytest==9.2.0
+
+      - name: Check the queue
+        run: python -m pytest -q tests/test_queue_scripts.py
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends ffmpeg
+
+      # The sprites are this run's; a shots run paints none and uses main's.
+      - name: Draw the frames
+        env: &draw_env
+          SHOTS: ${{ inputs.shots }}
+        run: &draw_run |
+          export LC_ALL=C
+          mkdir -p "$RUNNER_TEMP/new-scripts"
+          git ls-files --others --modified --exclude-standard -z -- queue/approved |
+            xargs -0 -r cp -t "$RUNNER_TEMP/new-scripts" --
+          images="$RUNNER_TEMP/images/queue/images"
+          if [ "${SHOTS:-}" = true ]; then images=queue/images; fi
+          mkdir -p "$images"
+          python -m pipeline.visuals.shots "$RUNNER_TEMP/new-scripts" "$images" "$RUNNER_TEMP/frames"
+          if ! compgen -G "$RUNNER_TEMP/frames/*" > /dev/null; then
+            echo "no frames were drawn"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: weekly-frames
+          path: ${{ runner.temp }}/frames
+          if-no-files-found: error
+          retention-days: 3
+
+  # Judges the frames. A script with a failed beat gets one new plan, marked for new frames.
+  critic:
+    needs: [direct, frames]
+    if: ${{ !cancelled() && needs.frames.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    outputs:
+      judged: ${{ steps.upload.outputs.artifact-id }}
+      redo: ${{ steps.report.outputs.redo }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the artifact ids
+        env:
+          SCRIPTS_ID: ${{ needs.direct.outputs.directed }}
+          SCRIPTS_RESULT: ${{ needs.direct.result }}
+          FRAMES_ID: ${{ needs.frames.outputs.frames }}
+          FRAMES_RESULT: ${{ needs.frames.result }}
+        run: |
+          export LC_ALL=C
+          check() {
+            if [ "$2" = success ] && [[ ! "$1" =~ ^[0-9]+$ ]]; then
+              echo "$3 put out no single artifact id"
+              exit 1
+            fi
+          }
+          check "$SCRIPTS_ID" "$SCRIPTS_RESULT" direct
+          check "$FRAMES_ID" "$FRAMES_RESULT" frames
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.direct.result == 'success' }}
+        with:
+          artifact-ids: ${{ needs.direct.outputs.directed }}
+          path: ${{ runner.temp }}/artifact
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.frames.result == 'success' }}
+        with:
+          artifact-ids: ${{ needs.frames.outputs.frames }}
+          path: ${{ runner.temp }}/frames
+
+      - name: Copy the new scripts from the artifact
+        env: *copy_env
+        run: *copy_run
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install light requirements
+        run: python -m pip install -q --require-hashes -r requirements-generate.txt
+
+      - name: Collect the scripts and the state
+        run: |
+          export LC_ALL=C
+          batch="$RUNNER_TEMP/batch"
+          mkdir -p "$batch/queue/approved" "$batch/out/shots"
+          git ls-files --others --modified --exclude-standard -z -- queue/approved |
+            xargs -0 -r cp -t "$batch/queue/approved" --
+          state="$RUNNER_TEMP/artifact/out/shots/state.json"
+          if [ -L "$state" ] || [ ! -f "$state" ]; then
+            echo "the artifact has no state file"
+            exit 1
+          fi
+          cp -- "$state" "$batch/out/shots/state.json"
+
+      - name: Judge the frames
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python -m pipeline.script.shots_job critic "$RUNNER_TEMP/batch/queue/approved" "$RUNNER_TEMP/frames" "$RUNNER_TEMP/batch/out/shots/state.json"
+
+      - name: Report
+        id: report
+        run: |
+          batch="$RUNNER_TEMP/batch"
+          python -m pipeline.script.shots_job report "$batch/out/shots/state.json" "$batch/out/shots/report.md"
+          cat "$batch/out/shots/report.md"
+          if ! compgen -G "$batch/queue/approved/*.json" > /dev/null; then
+            echo "no script is left"
+            exit 1
+          fi
+          if jq -e '.redo | length > 0' "$batch/out/shots/state.json" > /dev/null 2>&1; then
+            echo "redo=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: weekly-judged
+          path: ${{ runner.temp }}/batch
+          if-no-files-found: error
+          retention-days: 3
+
+  # New frames after a redo. Like frames, with no secret.
+  frames-final:
+    needs: [critic, paint]
+    if: ${{ !cancelled() && needs.critic.result == 'success' && needs.critic.outputs.redo == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    outputs:
+      frames: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the artifact ids
+        env:
+          SCRIPTS_ID: ${{ needs.critic.outputs.judged }}
+          SCRIPTS_RESULT: ${{ needs.critic.result }}
+          IMAGES_ID: ${{ needs.paint.outputs.images }}
+          IMAGES_RESULT: ${{ needs.paint.result }}
+        run: |
+          export LC_ALL=C
+          check() {
+            if [ "$2" = success ] && [[ ! "$1" =~ ^[0-9]+$ ]]; then
+              echo "$3 put out no single artifact id"
+              exit 1
+            fi
+          }
+          check "$SCRIPTS_ID" "$SCRIPTS_RESULT" critic
+          check "$IMAGES_ID" "$IMAGES_RESULT" paint
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.critic.result == 'success' }}
+        with:
+          artifact-ids: ${{ needs.critic.outputs.judged }}
+          path: ${{ runner.temp }}/artifact
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.paint.result == 'success' }}
+        with:
+          artifact-ids: ${{ needs.paint.outputs.images }}
+          path: ${{ runner.temp }}/images
+
+      - name: Copy the new scripts from the artifact
+        env: *copy_env
+        run: *copy_run
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install requirements and pytest
+        run: |
+          python -m pip install -q --require-hashes -r requirements-generate.txt
+          python -m pip install -q pytest==9.2.0
+
+      - name: Check the queue
+        run: python -m pytest -q tests/test_queue_scripts.py
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends ffmpeg
+
+      # The sprites are this run's; a shots run paints none and uses main's.
+      - name: Draw the frames
+        env: *draw_env
+        run: *draw_run
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: weekly-frames-final
+          path: ${{ runner.temp }}/frames
+          if-no-files-found: error
+          retention-days: 3
+
+  # Judges the redone scripts once more. It also runs when nothing was redone or frames-final failed:
+  # its artifact is the only one open-pr takes plans from.
+  critic-final:
+    needs: [critic, frames-final]
+    if: ${{ !cancelled() && needs.critic.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    outputs:
+      final: ${{ steps.upload.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check the artifact ids
+        env:
+          SCRIPTS_ID: ${{ needs.critic.outputs.judged }}
+          SCRIPTS_RESULT: ${{ needs.critic.result }}
+          FRAMES_ID: ${{ needs.frames-final.outputs.frames }}
+          FRAMES_RESULT: ${{ needs.frames-final.result }}
+        run: |
+          export LC_ALL=C
+          check() {
+            if [ "$2" = success ] && [[ ! "$1" =~ ^[0-9]+$ ]]; then
+              echo "$3 put out no single artifact id"
+              exit 1
+            fi
+          }
+          check "$SCRIPTS_ID" "$SCRIPTS_RESULT" critic
+          check "$FRAMES_ID" "$FRAMES_RESULT" frames-final
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.critic.result == 'success' }}
+        with:
+          artifact-ids: ${{ needs.critic.outputs.judged }}
+          path: ${{ runner.temp }}/artifact
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.frames-final.result == 'success' }}
+        with:
+          artifact-ids: ${{ needs.frames-final.outputs.frames }}
+          path: ${{ runner.temp }}/frames
+
+      - name: Copy the new scripts from the artifact
+        env: *copy_env
+        run: *copy_run
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+
+      - name: Install light requirements
+        run: python -m pip install -q --require-hashes -r requirements-generate.txt
+
+      - name: Collect the scripts and the state
+        run: |
+          export LC_ALL=C
+          batch="$RUNNER_TEMP/batch"
+          mkdir -p "$batch/queue/approved" "$batch/out/shots" "$RUNNER_TEMP/frames"
+          git ls-files --others --modified --exclude-standard -z -- queue/approved |
+            xargs -0 -r cp -t "$batch/queue/approved" --
+          state="$RUNNER_TEMP/artifact/out/shots/state.json"
+          if [ -L "$state" ] || [ ! -f "$state" ]; then
+            echo "the artifact has no state file"
+            exit 1
+          fi
+          cp -- "$state" "$batch/out/shots/state.json"
+
+      - name: Judge the redone scripts
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python -m pipeline.script.shots_job critic "$RUNNER_TEMP/batch/queue/approved" "$RUNNER_TEMP/frames" "$RUNNER_TEMP/batch/out/shots/state.json" --final
+
+      - name: Report
+        run: |
+          batch="$RUNNER_TEMP/batch"
+          python -m pipeline.script.shots_job report "$batch/out/shots/state.json" "$batch/out/shots/report.md"
+          cat "$batch/out/shots/report.md"
+          if ! compgen -G "$batch/queue/approved/*.json" > /dev/null; then
+            echo "no script is left"
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: upload
+        with:
+          name: weekly-final
+          path: ${{ runner.temp }}/batch
+          if-no-files-found: error
           retention-days: 3
 
   # Has the write token and no other credential. It only commits the script files and images
   # of the artifacts (images alone in repaint mode) and opens the PR; it never runs pipeline code.
   open-pr:
-    needs: [generate, validate, repaint-list, paint, key-check]
-    # Paint or the key check failing must not skip the PR, but a failed generate, validate or
-    # repaint-list must.
-    if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.validate.result == 'success') || (needs.repaint-list.result == 'success' && needs.repaint-list.outputs.any == 'true')) }}
+    needs: [generate, validate, repaint-list, paint, key-check, critic-final]
+    # Scripts reach a PR only after the final critic succeeded, which itself needs the paintings and the
+    # key check. A repaint run has no shot jobs.
+    if: ${{ !cancelled() && ((needs.generate.result == 'success' && needs.validate.result == 'success' && needs.critic-final.result == 'success') || (inputs.shots && needs.critic-final.result == 'success') || (needs.repaint-list.result == 'success' && needs.repaint-list.outputs.any == 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -443,76 +890,58 @@ jobs:
         with:
           persist-credentials: true
 
+      - name: Check the artifact ids
+        env:
+          SCRIPTS_ID: ${{ needs.generate.outputs.scripts }}
+          SCRIPTS_RESULT: ${{ needs.generate.result }}
+          IMAGES_ID: ${{ needs.paint.outputs.images }}
+          IMAGES_RESULT: ${{ needs.paint.result }}
+          KEYS_ID: ${{ needs.key-check.outputs.keys }}
+          KEYS_RESULT: ${{ needs.key-check.result }}
+          FINAL_ID: ${{ needs.critic-final.outputs.final }}
+          FINAL_RESULT: ${{ needs.critic-final.result }}
+        run: |
+          export LC_ALL=C
+          check() {
+            if [ "$2" = success ] && [[ ! "$1" =~ ^[0-9]+$ ]]; then
+              echo "$3 put out no single artifact id"
+              exit 1
+            fi
+          }
+          check "$SCRIPTS_ID" "$SCRIPTS_RESULT" generate
+          check "$IMAGES_ID" "$IMAGES_RESULT" paint
+          check "$KEYS_ID" "$KEYS_RESULT" key-check
+          check "$FINAL_ID" "$FINAL_RESULT" critic-final
+
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        if: ${{ !inputs.repaint }}
+        if: ${{ needs.generate.result == 'success' }}
         with:
-          name: weekly-scripts
+          artifact-ids: ${{ needs.generate.outputs.scripts }}
           path: ${{ runner.temp }}/artifact
 
       - name: Copy the new scripts from the artifact
-        if: ${{ !inputs.repaint }}
-        env:
-          RESPEC: ${{ inputs.respec }}
-        run: |
-          export LC_ALL=C
-          src="$RUNNER_TEMP/artifact/queue/approved"
-          if [ ! -d "$src" ]; then
-            echo "the artifact has no queue/approved folder"
-            exit 1
-          fi
-          mkdir -p queue/approved
-          # Respec mode: a script with no cast may gain one, and its visual data, and nothing else.
-          # shellcheck disable=SC2016  # $old and $new are jq variables, not shell ones
-          unspecced='($old | length) == 1 and ($new | length) == 1 and ($old[0].cast // []) == []
-            and ($old[0] | del(.cast) | del(.scenes[].visual.data))
-              == ($new[0] | del(.cast) | del(.scenes[].visual.data))'
-          copied=0
-          while IFS= read -r -d '' path; do
-            name="${path#"$src"/}"
-            if [ -L "$path" ] || [ ! -f "$path" ]; then
-              echo "not a regular file in the artifact: $name"
-              exit 1
-            fi
-            if [[ ! "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*\.json$ ]]; then
-              echo "unexpected file name in the artifact: $name"
-              exit 1
-            fi
-            if [ -e "queue/approved/$name" ]; then
-              if ! cmp -s "$path" "queue/approved/$name"; then
-                if [ "${RESPEC:-}" != true ] || ! jq -en --slurpfile old "queue/approved/$name" \
-                    --slurpfile new "$path" "$unspecced" > /dev/null; then
-                  echo "the artifact changes an approved script: $name"
-                  exit 1
-                fi
-                cp -- "$path" "queue/approved/$name"
-                copied=$((copied + 1))
-              fi
-            elif [ "${RESPEC:-}" = true ]; then
-              echo "a respec run adds no script: $name"
-              exit 1
-            else
-              cp -- "$path" "queue/approved/$name"
-              copied=$((copied + 1))
-            fi
-          done < <(find "$src" -mindepth 1 -print0)
-          if [ "$copied" -eq 0 ]; then
-            echo "no new or respecced scripts in the artifact"
-            exit 1
-          fi
+        if: ${{ needs.generate.result == 'success' }}
+        env: *copy_env
+        run: *copy_run
 
-      # A missing artifact (paint failed before it uploaded) is fine: the PR opens on the set fallback.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        continue-on-error: true
+        if: ${{ needs.paint.result == 'success' }}
         with:
-          name: weekly-images
+          artifact-ids: ${{ needs.paint.outputs.images }}
           path: ${{ runner.temp }}/images
 
-      # A missing report (the key check failed before it uploaded) is fine: the PR opens without it.
+      # Only a repaint run gets here with a failed key check; the body then says the sprites are unchecked.
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        continue-on-error: true
+        if: ${{ needs.key-check.result == 'success' }}
         with:
-          name: weekly-keys
+          artifact-ids: ${{ needs.key-check.outputs.keys }}
           path: ${{ runner.temp }}/keys
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: ${{ needs.critic-final.result == 'success' }}
+        with:
+          artifact-ids: ${{ needs.critic-final.outputs.final }}
+          path: ${{ runner.temp }}/final
 
       # Only queue/images/<id>/<n>.jpg (n 1 to 99) or <id>/<cast id>.jpg for a script this PR adds, or
       # <id>/<cast id>.jpg for one it respecs (its paintings are tracked), comes across; any other path
@@ -551,8 +980,8 @@ jobs:
           pattern='^([a-z0-9]+(-[a-z0-9]+)*)/([1-9][0-9]?|[a-z][a-z0-9]*(-[a-z0-9]+)*)\.jpg$'
           while IFS= read -r -d '' path; do
             name="${path#"$src"/}"
-            shown="$name"
-            if [ "${REPAINT:-}" = true ]; then printf -v shown '%q' "$name"; fi
+            # A newline or "##[" in a name could start a workflow command.
+            shown="${name//[^A-Za-z0-9._\/-]/?}"
             if [ -L "$path" ] || [ ! -f "$path" ]; then
               echo "not a regular file in the artifact: $shown"
               exit 1
@@ -584,15 +1013,82 @@ jobs:
             cp -- "$path" "queue/images/$name"
           done < <(find "$src" -mindepth 1 ! -type d -print0)
 
+      # Shot plans come from the final critic alone. A script there must be one the copy step brought in
+      # (in shots mode one main has) and equal it in everything but `shots`, so nothing validate did not
+      # check gets in. A script weekly-final lacks was left out: it goes back to what main has, sprites
+      # included. This runs after the paintings step, which would refuse the sprites of a dropped script.
+      - name: Take the shot plans
+        if: ${{ !inputs.repaint }}
+        env:
+          SHOTS: ${{ inputs.shots }}
+          GIT_CONFIG_COUNT: "1"
+          GIT_CONFIG_KEY_0: core.hooksPath
+          GIT_CONFIG_VALUE_0: /dev/null
+        run: |
+          export LC_ALL=C
+          src="$RUNNER_TEMP/final/queue/approved"
+          report="$RUNNER_TEMP/final/out/shots/report.md"
+          if [ -L "$report" ] || [ ! -f "$report" ]; then
+            echo "weekly-final has no regular report file"
+            exit 1
+          fi
+          if [ "${SHOTS:-}" = true ]; then
+            git ls-files -z -- queue/approved > "$RUNNER_TEMP/brought"
+          else
+            git ls-files --others --modified --exclude-standard -z -- queue/approved > "$RUNNER_TEMP/brought"
+          fi
+          declare -A brought taken
+          while IFS= read -r -d '' path; do
+            brought["${path#queue/approved/}"]=1
+          done < "$RUNNER_TEMP/brought"
+          # shellcheck disable=SC2016  # $old and $new are jq variables, not shell ones
+          planned='($old | length) == 1 and ($new | length) == 1 and $old[0].shots == null
+            and ($new[0].shots | type) == "object" and ($old[0] | del(.shots)) == ($new[0] | del(.shots))'
+          while IFS= read -r -d '' path; do
+            name="${path#"$src"/}"
+            shown="${name//[^A-Za-z0-9._\/-]/?}"
+            if [ -L "$path" ] || [ ! -f "$path" ]; then
+              echo "not a regular file in weekly-final: $shown"
+              exit 1
+            fi
+            if [[ ! "$name" =~ ^[a-z0-9]+(-[a-z0-9]+)*\.json$ ]]; then
+              echo "unexpected file name in weekly-final: $shown"
+              exit 1
+            fi
+            if [ -z "${brought[$name]:-}" ]; then
+              echo "weekly-final has a script this run did not bring: $name"
+              exit 1
+            fi
+            if ! jq -en --slurpfile old "queue/approved/$name" --slurpfile new "$path" \
+                "$planned" > /dev/null 2>&1; then
+              echo "weekly-final does not only add shots: $name"
+              exit 1
+            fi
+            cp -- "$path" "queue/approved/$name"
+            taken["$name"]=1
+          done < <(find "$src" -mindepth 1 -print0)
+          if [ "${#taken[@]}" -eq 0 ]; then
+            echo "weekly-final has no scripts"
+            exit 1
+          fi
+          for name in "${!brought[@]}"; do
+            if [ -z "${taken[$name]:-}" ]; then
+              dropped=("queue/approved/$name" "queue/images/${name%.json}")
+              git clean -q -f -d -x -- "${dropped[@]}"
+              git ls-files -z -- "${dropped[@]}" | xargs -0 -r git checkout -q --
+            fi
+          done
+
       # Only queue/approved and queue/images are added: byte-identical old scripts are unchanged, so just
-      # the new files stage. Repaint mode adds queue/images alone. The GIT_CONFIG_* variables are
-      # `-c core.hooksPath=/dev/null` for every git call in the step (gh's included), so nothing in the
-      # checkout runs with the write token.
+      # the new files stage. Repaint mode adds queue/images alone, shots mode queue/approved alone. The
+      # GIT_CONFIG_* variables are `-c core.hooksPath=/dev/null` for every git call in the step (gh's
+      # included), so nothing in the checkout runs with the write token.
       - name: Commit the new scripts and open the PR
         env:
           GH_TOKEN: ${{ github.token }}
           RESPEC: ${{ inputs.respec }}
           REPAINT: ${{ inputs.repaint }}
+          SHOTS: ${{ inputs.shots }}
           KEYS_RESULT: ${{ needs.key-check.result }}
           GIT_CONFIG_COUNT: "1"
           GIT_CONFIG_KEY_0: core.hooksPath
@@ -609,6 +1105,12 @@ jobs:
             title="Repainted sprites $day"
             message="Repaint sprites that fail the key check"
             paths=(queue/images)
+          elif [ "${SHOTS:-}" = true ]; then
+            # Under scripts/, so the owner's edits on the branch get CI (ci.yml).
+            branch="scripts/shots-$day-${GITHUB_RUN_ID:-0}"
+            title="Shot plans $day"
+            message="Add shot plans to approved scripts"
+            paths=(queue/approved)
           elif [ "${RESPEC:-}" = true ]; then
             branch="respec/$day-${GITHUB_RUN_ID:-0}"
             title="Toon specs $day"
@@ -620,6 +1122,8 @@ jobs:
           body="$RUNNER_TEMP/pr_body.md"
           if [ "${REPAINT:-}" = true ]; then
             echo "Sprites that were missing or failed the key check, painted again. No script changes." > "$body"
+          elif [ "${SHOTS:-}" = true ]; then
+            echo "Shot plans for approved scripts. Only each script's shots change." > "$body"
           elif [ -L "$src" ] || [ ! -f "$src" ]; then
             echo "pr_body.md is not a regular file"
             exit 1
@@ -654,6 +1158,10 @@ jobs:
             if [ -s "$keys" ]; then { printf '\n## Sprite keys\n\n'; inert "$keys"; } >> "$body"; fi
           else
             printf '\n## Sprite keys\n\nThe key check did not finish: these sprites are unchecked.\n' >> "$body"
+          fi
+          # Last, so the report follows every other section. shots_job made it short and inert.
+          if [ "${REPAINT:-}" != true ]; then
+            { printf '\n## Shots\n\n'; cat -- "$RUNNER_TEMP/final/out/shots/report.md"; } >> "$body"
           fi
           git switch -c "$branch"
           git add -- "${paths[@]}"
