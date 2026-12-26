@@ -588,7 +588,7 @@ jobs:
           paths=(queue/approved queue/images)
           # A second respec dispatch on one day takes the rest, so its branch carries the run id.
           if [ "${REPAINT:-}" = true ]; then
-            branch="scripts/repaint-$day-${GITHUB_RUN_ID:-0}"  # CI runs on pushes to scripts/**
+            branch="scripts/repaint-$day-${GITHUB_RUN_ID:-0}"
             title="Repainted sprites $day"
             message="Repaint sprites that fail the key check"
             paths=(queue/images)
@@ -617,6 +617,8 @@ jobs:
           keys="$RUNNER_TEMP/keys/report.md"
           if [ -f "$keys" ] && [ ! -L "$keys" ] && [ -s "$keys" ]; then
             { printf '\n## Sprite keys\n\n'; cat -- "$keys"; } >> "$body"
+          elif [ "${REPAINT:-}" = true ] && [ ! -f "$keys" ]; then
+            printf '\n## Sprite keys\n\nThe key check did not finish: these sprites are unchecked.\n' >> "$body"
           fi
           git switch -c "$branch"
           git add -- "${paths[@]}"

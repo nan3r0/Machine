@@ -34,17 +34,19 @@ security review is adding locked tests on top of the base; this branch must be r
 - An empty list skips paint, key-check and open-pr, and the run stays green. If sprites were listed but no
   image changed, open-pr fails with a clear message.
 - Steps that only read the `weekly-scripts` artifact carry `if: !inputs.repaint`; their text is unchanged.
-- The PR branch is `scripts/repaint-<day>-<run id>`: CI runs on pushes to `scripts/**`, and a PR opened
-  with the workflow token starts no CI of its own.
+- The PR branch is `scripts/repaint-<day>-<run id>`, so an owner's push to it gets CI (`scripts/**` in
+  ci.yml). As with the weekly PR, the workflow's own push starts no CI.
+- In repaint mode a missing key report puts "The key check did not finish" in the PR body, so a crashed,
+  cancelled or skipped key-check never looks clean. An empty report (all clean) adds nothing, as today.
 - A repeated target is painted once, so a bad list cannot spend the quota on one sprite.
 
 ## Tried and abandoned
 - Folded multi-line `if: >-` conditions: valid, replaced by single lines as the security review asked.
-- Branch name `repaint/...`: it would get no CI.
+- Branch name `repaint/...`: the owner's edits on it would get no push CI.
 
 ## Known risks
-- If key-check fails or times out in repaint mode, the PR opens without a "Sprite keys" section, as in the
-  other modes. A missing section is therefore not proof that the sprites key.
+- The key report in a repaint PR covers every approved script, so it can flag one the repaint did not touch.
+- Outside repaint mode a key-check that did not finish still leaves no note in the PR, as today.
 - One dispatch paints at most FLUX_MAX_IMAGES_PER_BATCH sprites and shares the daily Flux allowance with
   the weekly run. The rest are flagged; dispatch again on another day.
 - The time `repaint-list` needs to decode every sprite on main was not measured; its timeout is 15 minutes.
@@ -65,9 +67,10 @@ Rebase onto the security review's locked tests, rerun the weekly files, then CI 
 - `ruff check .`, `mypy --strict pipeline/` and `python tests/docs_check.py`: clean.
 - Windows: `test_repaint.py`, the weekly files, the paint and the preflight tests: 111 passed, 74 skipped
   (Linux shell tests). Full suite once: 3158 passed, 245 skipped (heavy, unbuilt tasks, Linux shell tests).
+  Later edits touched only shell and comments in the workflow; the weekly files were rerun after them.
 - WSL (bash, git, jq; nothing installed): all `tests/test_weekly_*.py`, shell tests included: 136 passed,
   0 skipped.
-- WSL, a scratch file that is not committed, running the workflow's own shell steps in repaint mode: 25
+- WSL, a scratch file that is not committed, running the workflow's own shell steps in repaint mode: 27
   passed. It covers a good sprite with scripts planted in both artifacts, repaint with respec, 17 refused
-  cases, five other input values, and the shell of paint and key-check.
+  cases, a missing and an empty key report, five other input values, and the shell of paint and key-check.
 - Not run: heavy tests, actionlint, shellcheck, `--list` on real sprites (needs FFmpeg), a dispatch.
