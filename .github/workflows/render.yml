@@ -31,7 +31,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends ffmpeg
-          python -m pip install -q numpy pydantic
+          python -m pip install -q numpy pydantic pyyaml
 
       - name: Render the spike sample
         run: python spike/toon/b9/sample.py
