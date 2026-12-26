@@ -762,3 +762,7 @@ FFmpeg rounds the width up to its buffer alignment (at most 64) before it compar
 ## 2026-12-26: a field the writer stops filling broke a job two steps later
 
 The slim writer leaves `visual.data` empty, which would have crashed the batch report and the key check job after the Gemini calls were spent. Rule: when a producer stops filling a field, run every later job on its new output, not only the tests of the files that change.
+
+## 2026-12-26: a shot said thirty-five and drew twelve
+
+The `many` shot caps its copies, and the frame critic passed it. The owner saw it at once. Rule: a shot that states a number draws that number or does not state it, and a check covers the drawn count.
