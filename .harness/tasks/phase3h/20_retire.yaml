@@ -1,6 +1,6 @@
 id: p3h-retire
 title: Delete the spikes and the retired toon scene path (wave 10)
-depends_on: [p3h-retire-tests]
+depends_on: [p3h-retire-tests, p3h-shots-polish]
 role: implementer
 notes: |
   Delete spike/shots, spike/act, spike/director, .github/workflows/spike_director.yml and the code

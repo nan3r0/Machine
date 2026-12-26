@@ -726,15 +726,17 @@ LOOK_DUST_SEED = 4
 
 # Shot library (Phase 3h). A beat is one or more whole sentences of hook and scenes
 # (validate.sentence_pauses), joined while shorter than BEAT_MIN_S at TOON_DRY_WORD_S a word. Every shot
-# enters over SHOT_ENTER_S (back-ease pop) and pushes in by SHOT_PUSH of its size per second. A subject
-# draws at most SHOT_SUBJECT_BOX px (w, h) before the push, centred on TOON_FOCUS.
+# enters over SHOT_ENTER_S (back-ease pop) and pushes in by SHOT_PUSH of its size per second. The push ends
+# inside SHOT_SUBJECT_BOX px (w, h), centred on SHOT_FOCUS: the rows from SAFE_TOP_PX to TOON_FIT_BOTTOM, so
+# the hard shadow too stays off a two-line caption however long the beat is.
 BEAT_MIN_S = 2.0
 SHOT_ENTER_S = 0.45
 SHOT_PUSH = 0.03
-SHOT_SUBJECT_BOX = (780.0, 940.0)
+SHOT_FOCUS = (TOON_FOCUS[0], (SAFE_TOP_PX + TOON_FIT_BOTTOM) / 2)
+SHOT_SUBJECT_BOX = (780.0, TOON_FIT_BOTTOM - SAFE_TOP_PX)
 SHOT_TEXT_MAX_CHARS = 24  # number, start and end of a shot
 SHOT_MANY_MAX = 12  # copies a many shot draws, whatever its count
-SHOT_MARK_AT_S, SHOT_MARK_SIZE = 0.8, 170.0  # hero mark pop-in time; px per glyph unit
+SHOT_MARK_AT_S, SHOT_MARK_SIZE = 0.8, 130.0  # hero mark pop-in time; px per glyph unit
 SHOT_XRAY_CLOSE_S, SHOT_XRAY_SCAN_S = (0.7, 1.4), (1.9, 3.0)  # (start, end) after the cut
 SHOT_XRAY_INNER_SHARE = 0.45  # xray, crack: the hidden subject fits this share of the outer one's w and h
 SHOT_PAIR_GAP = 60.0  # px between the two subjects of versus and cause
@@ -745,10 +747,10 @@ SHOT_DETAIL_ZOOM = 2.4  # detail: zoom on the focus part
 SHOT_CRACK_S = (0.5, 1.6)  # crack: the split opens over this span
 SHOT_TEXT_SIZE = 150  # px, ASS font size of a many number and a timeline year
 SHOT_ENTER_FALL_PX = 170.0  # a subject drops this far as it pops in (look.pop)
-SHOT_MARK_OFFSET = (290.0, -470.0)  # hero mark from TOON_FOCUS, px: above and right of the subject
+SHOT_MARK_OFFSET = (290.0, -270.0)  # hero mark from SHOT_FOCUS, px: over the subject's top right corner
 SHOT_GLYPH_STROKE, SHOT_GLYPH_OUTLINE = 0.27, 0.14  # glyph stroke, outline's extra width; per glyph unit
 SHOT_MANY_FIT = 0.9  # many: a copy's width as a share of its grid cell fit
-SHOT_VERSUS_FIT = 0.85  # versus: a side's width as a share of its half
+SHOT_VERSUS_FIT = 0.95  # versus: a side's width as a share of its half at the end of the push
 SHOT_CROSS_SHARE = 0.7  # versus: the cross-out's size as a share of the struck subject's width
 SHOT_CAUSE_ARROW_ROOM = 170.0  # cause: px between the two slots for the arrow (plus SHOT_PAIR_GAP each side)
 SHOT_CAUSE_HEAD = 85.0  # cause: arrow head size in px per glyph unit, when fully grown
@@ -778,9 +780,11 @@ SHOT_FLIP_S = (1.5, 2.4)
 # Shot render budget. The spikes measured 0.4 to 0.9 s a frame on one core (14 to 29 min for 65 s);
 # frames are drawn by SHOTS_WORKERS processes (the runner has 4 cores) and the shot compose is allowed
 # SHOTS_RENDER_TIMEOUT_S. The render jobs of render.yml and daily_publish.yml get at least
-# RENDER_JOB_TIMEOUT_MIN (voice, frames, QA).
+# RENDER_JOB_TIMEOUT_MIN (voice, frames, QA). A worker's error is cut to SHOTS_ERROR_CHARS: it crosses the
+# result pipe twice, at up to 4 bytes a character, and must fit one 4096 byte write.
 SHOTS_WORKERS = 4
 SHOTS_RENDER_TIMEOUT_S = 1800
+SHOTS_ERROR_CHARS = 300
 RENDER_JOB_TIMEOUT_MIN = 60
 # The respec job (p3g-respec-guard) refuses the Gemini quota days of the writer's Workflow A runs,
 # so the two never share one day's quota (lessons 2026-12-05). The quota day is the Pacific date:

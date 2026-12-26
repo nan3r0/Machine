@@ -1,0 +1,65 @@
+id: p3h-shots-polish
+title: Shot library polish - safe rows for every kind, act and crack drawing flaws, worker and decode limits
+depends_on: [p3h-render]
+role: implementer
+notes: |
+  Fixes the visual QA flaws of the shot library. Rulings and reasons: .harness/handoffs/p3h-shots-polish-plan.md.
+  Do not redesign the look. The constants are already in place (SHOT_FOCUS, SHOT_SUBJECT_BOX, SHOT_MARK_*,
+  SHOT_VERSUS_FIT). If a locked test cannot be passed as written, CONTRACT_CHANGE.md and stop.
+
+  Safe rows (hero, many, versus, cause, xray, crack, travel, timeline, locate):
+  - look.push gains `length: float = 0.0` and returns (1 + SHOT_PUSH x t) / (1 + SHOT_PUSH x length).
+    Docstring: "The slow camera push `t` seconds after the cut: grows by SHOT_PUSH a second. Given the
+    beat's `length` it is 1 at the end of the beat, so a subject fitted to a box ends inside it."
+  - FOCUS in posed.py and moving.py becomes SHOT_FOCUS. Every subject passes ctx.length to look.push;
+    only `detail` keeps look.push(t), since it overflows the frame on purpose.
+  - versus: a side is SHOT_VERSUS_FIT of its half at the end of the push; `reach` and _OVERSHOOT go.
+  - many: with a number, the number's line box starts at SAFE_TOP_PX and the grid takes the rows from
+    TOON_SUBJECT_GAP under it to TOON_FIT_BOTTOM; without one the grid takes the whole box.
+  - Docstrings: "TOON_FOCUS" becomes "SHOT_FOCUS" where a shot is centred (posed.py module and hero,
+    comments in moving.py). many gains "With a number the copies stand under it."
+  Act:
+  - Delete the point sparkle (and the `hand` parameter it leaves unused).
+  - Sit: the coat's hem shortens to the seat with the blend (dataclasses.replace on the outfit; the hem is
+    drawing data in act.py).
+  - Walk, carry, run: shift the walk phase so both feet are down and widest apart at CRITIC_FRAME_AT x
+    ctx.length. act docstring gains "The moving poses are at full stride at the critic frame."
+  - Lab: an outlined strip along the wall from ACT_GROUND, wholly over TOON_CAPTION_TOP, in its own
+    colour; seams on the floor under SAFE_BOTTOM_PX that scroll with the ground (the street's dash does).
+  Crack: look.tinted inks a part along the cut (only for part != "whole"), about SHOT_LINE_PX wide on
+  screen: size it from the sprite over SHOT_SUBJECT_BOX, since sprites are not all one size
+  (sprites.erode helps). Docstring gains "A part also has an ink line along the cut." The two halves of an
+  xray shell get the line too while they close.
+  Limits:
+  - _write_frame (in the worker) turns any error into a ToonError "<type>: <message>", cut to
+    SHOTS_ERROR_CHARS, raised `from None`: the message crosses the pipe twice, and a chained traceback
+    would carry it whole. render's docstring gains "A worker's error is cut to SHOTS_ERROR_CHARS before it
+    is sent."
+  - sprites.decode: `-max_pixels <w x h>` before -i and `-frames:v 1` after it. Not `-fs`, which FFmpeg
+    checks between packets. The heavy tests of test_sprites.py cover the real FFmpeg in CI.
+  Gate 2, security review (sprites.decode, an FFmpeg call) and visual QA on stills of every kind.
+paths_allowed:
+  - pipeline/visuals/shots/__init__.py
+  - pipeline/visuals/shots/act.py
+  - pipeline/visuals/shots/act_stage.py
+  - pipeline/visuals/shots/look.py
+  - pipeline/visuals/shots/moving.py
+  - pipeline/visuals/shots/posed.py
+  - pipeline/visuals/toon/sprites.py
+tests:
+  - tests/visuals/shots/test_polish.py
+acceptance: tests/visuals/shots/test_polish.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3h-shots-polish-plan.md
+  - pipeline/visuals/shots/__init__.py
+  - pipeline/visuals/shots/act.py
+  - pipeline/visuals/shots/act_figure.py
+  - pipeline/visuals/shots/act_stage.py
+  - pipeline/visuals/shots/look.py
+  - pipeline/visuals/shots/moving.py
+  - pipeline/visuals/shots/posed.py
+  - pipeline/visuals/toon/sprites.py
+  - tests/visuals/shots/test_polish.py
+  - tests/visuals/shots/kit.py
+  - lessons.md
+max_turns: 40
