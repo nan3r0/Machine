@@ -8,13 +8,14 @@ off the default "every needed job succeeded" gate, and a check for a substring c
 """
 
 import copy
+import re
 from collections.abc import Callable
 from typing import Any
 
 import pytest
 
 from tests import workflow_rules as rules
-from tests.test_weekly_hardening import DOWNLOADS, RUNNER_TEMP, needs
+from tests.test_weekly_hardening import DOWNLOADS, RUNNER_TEMP
 from tests.test_weekly_workflow import BASE_JOBS, NAME, TASK_JOBS, job_run, uses, workflow
 
 NEW_JOBS = frozenset().union(*TASK_JOBS.values())
@@ -29,6 +30,8 @@ SECRET_STEPS = {
 # Decoding an untrusted image stays out of every job that holds a secret (threat model 4.12).
 DECODERS = ("ffmpeg", "pipeline.visuals.toon.preflight", "pipeline.visuals.shots")
 SHOT_CHAIN = ("direct", "frames", "critic", "critic-final")
+
+STATUS_CALL = re.compile(r"\b(success|failure|cancelled|always)\s*\(", re.IGNORECASE)
 
 Workflow = dict[str, Any]
 
@@ -108,55 +111,74 @@ def artifact_problems(wf: Workflow) -> list[str]:
         if len(folders) != len(set(folders)):
             found.append(f"{job_id}: two artifacts share a folder")
     open_pr = [(s.get("with") or {}).get("name") for s in uses(wf, "open-pr", "actions/download-artifact")]
-    if "critic-final" in wf["jobs"] and "weekly-final" not in open_pr:
-        found.append("open-pr: must take the scripts the critic passed (weekly-final)")
+    if "critic-final" in wf["jobs"] and not {"weekly-scripts", "weekly-final"} <= set(open_pr):
+        found.append("open-pr: must compare what the critic passed (weekly-final) with weekly-scripts")
     return found
 
 
-def results(wf: Workflow, inputs: dict[str, bool], failing: str = "", skipping: str = "") -> dict[str, str]:
-    """Each job's result when only `failing` fails and `skipping` is skipped. A job
-    runs when its `if:` holds; without a status function in it, every job it depends on, directly or
-    not, must also have succeeded."""
-    jobs = wf["jobs"]
-    done: dict[str, str] = {}
-    above: dict[str, set[str]] = {}
-    while len(done) < len(jobs):
-        ready = [j for j in jobs if j not in done and set(needs(jobs[j])) <= set(done)]
-        assert ready, "the jobs' needs form a cycle or name an unknown job"
-        for job_id in ready:
-            direct = needs(jobs[job_id])
-            above[job_id] = set(direct).union(*(above[n] for n in direct))
-            states = [done[n] for n in above[job_id]]
-            gate = rules.condition(jobs[job_id].get("if"), {n: done[n] for n in direct}, inputs, states)
-            runs = gate and job_id != skipping
-            done[job_id] = "skipped" if not runs else "failure" if job_id == failing else "success"
-    return done
+def tamper_problems(wf: Workflow, job_id: str) -> list[str]:
+    """Ways for one step's data to change what a later step, or a later job, does or hides."""
+    job = wf["jobs"][job_id]
+    steps = job.get("steps", [])
+    found = []
+    for step in [job, *steps]:
+        name = (step.get("with") or {}).get("name")
+        optional = job_id == "open-pr" and step in uses(wf, job_id, "actions/download-artifact")
+        if step.get("continue-on-error", False) is not False and not (
+                optional and name in ("weekly-images", "weekly-keys")):
+            found.append(f"{job_id}: continue-on-error hides a failure ({name or step.get('name')})")
+    for step in steps:
+        if "if" in step:
+            try:
+                rules.expression(step["if"])
+            except ValueError as error:
+                found.append(f"{job_id}: {error}")
+        if job_id == "open-pr" and STATUS_CALL.search(str(step.get("if", ""))):
+            found.append("open-pr: a step runs after a failed one")
+    if job_id in SECRET_STEPS or (NAME, job_id) in rules.WRITE_JOBS:
+        found += [f"{job_id}: uses {name}" for name in ("GITHUB_ENV", "GITHUB_PATH", "actions/cache")
+                  if name in str(job)]
+        cached = any("cache" in (s.get("with") or {}) for s in uses(wf, job_id, "actions/setup-python"))
+        if cached and job_id != "generate":  # generate's pip cache is older; its installs are hashed
+            found.append(f"{job_id}: restores a pip cache")
+    return found
 
 
 def mode_problems(wf: Workflow) -> list[str]:
-    """Which jobs run in each mode, and what a failure stops. `repaint` wins over `shots`, which wins
-    over `respec`."""
+    """Which jobs run in each mode, and what a failure or a timeout stops. `repaint` wins over `shots`,
+    which wins over `respec`."""
     jobs = set(wf["jobs"])
     given = set((wf["on"]["workflow_dispatch"] or {}).get("inputs") or {})
     found: list[str] = []
 
-    def check(label: str, inputs: dict[str, bool], run: set[str], skip: set[str], failing: str = "",
-              skipping: str = "") -> None:
-        got = results(wf, inputs, failing, skipping)
-        found.extend(f"{label}: {j} does not run" for j in sorted(run & jobs) if got[j] == "skipped")
-        found.extend(f"{label}: {j} runs" for j in sorted(skip & jobs) if got[j] != "skipped")
+    def check(label: str, inputs: dict[str, bool], run: set[str], skip: set[str],
+              forced: dict[str, str] | None = None, outputs: tuple[str, ...] = ("true", "")) -> None:
+        for output in outputs:
+            got = rules.job_results(wf, inputs, forced, output)
+            where = f"{label} (outputs {output!r})"
+            found.extend(f"{where}: {j} does not run" for j in sorted(run & jobs) if got[j] == "skipped")
+            found.extend(f"{where}: {j} runs" for j in sorted(skip & jobs) if got[j] != "skipped")
+
+    def check_bad(label: str, inputs: dict[str, bool], bad: str, run: set[str], skip: set[str]) -> None:
+        for state in ("failure", "cancelled"):
+            check(f"{label}, {bad} {state}", inputs, run, skip, {bad: state})
 
     chain, writing = set(SHOT_CHAIN), {"generate", "validate", "paint", "key-check"}
+    judged = {*chain, "frames-final", "open-pr"}
     modes: dict[str, dict[str, bool]] = {"schedule": {}, "dispatch": dict.fromkeys(given, False)}
     if "respec" in given:
         modes["respec"] = {**modes["dispatch"], "respec": True}
     for label, inputs in modes.items():
         check(label, inputs, writing | chain | {"open-pr"}, {"repaint-list"})
         for bad in ("generate", "validate"):
-            check(f"{label}, {bad} fails", inputs, set(), {"paint", "key-check", *chain, "open-pr"}, bad)
-        # Until the critic exists, the PR still opens without paintings or the key report.
-        for bad in () if "critic" in jobs else ("paint", "key-check"):
-            check(f"{label}, {bad} fails", inputs, {"open-pr"}, set(), bad)
+            check_bad(label, inputs, bad, set(), {"paint", "key-check", *judged})
+        # Until the critic exists the PR opens without paintings or the key report; after that, unchecked
+        # sprites reach neither the critic nor the PR.
+        for bad in ("paint", "key-check"):
+            if "critic" in jobs:
+                check_bad(label, inputs, bad, set(), judged)
+            else:
+                check_bad(label, inputs, bad, {"open-pr"}, set())
     if "shots" in given:
         modes["shots"] = {**modes["dispatch"], "shots": True}
         for also in ({}, {"respec": True}):
@@ -164,15 +186,19 @@ def mode_problems(wf: Workflow) -> list[str]:
             check(f"shots {also}", inputs, chain | {"open-pr"}, writing | {"repaint-list"})
         # Fails closed: a script nobody judged never reaches the PR.
         for label, inputs in modes.items():
-            check(f"{label}, nothing to redo", inputs, {"critic-final", "open-pr"}, set(), "", "frames-final")
+            check(f"{label}, nothing to redo", inputs, {"critic-final", "open-pr"}, set(),
+                  {"frames-final": "skipped"})
             for bad in ("direct", "critic", "critic-final"):
-                check(f"{label}, {bad} fails", inputs, set(), {"open-pr"}, bad)
+                check_bad(label, inputs, bad, set(), {"open-pr"})
     if "repaint" in given:
         repaint = {**modes["dispatch"], "repaint": True}
         off = {"generate", "validate", *chain, "frames-final"}
         for inputs in (repaint, dict.fromkeys(given, True)):
-            check(f"repaint {inputs}", inputs, {"repaint-list", "paint", "key-check", "open-pr"}, off)
-        check("repaint, the list fails", repaint, set(), {"paint", "key-check", "open-pr"}, "repaint-list")
+            # An empty list may stop the run early, so only a non-empty output must reach the PR.
+            check(f"repaint {inputs}", inputs, {"repaint-list", "paint", "key-check", "open-pr"}, off,
+                  outputs=("true",))
+            check(f"repaint {inputs}", inputs, {"repaint-list"}, off)
+        check_bad("repaint", repaint, "repaint-list", set(), {"paint", "key-check", "open-pr"})
     return found
 
 
@@ -181,7 +207,7 @@ def problems(wf: Workflow) -> list[str]:
     found = rules.safety_problems(wf, NAME) + artifact_problems(wf) + mode_problems(wf)
     found += [f"unknown job {j}" for j in sorted(set(jobs) - BASE_JOBS - NEW_JOBS)]
     for job_id, job in jobs.items():
-        found += secret_problems(job_id, job)
+        found += secret_problems(job_id, job) + tamper_problems(wf, job_id)
         found += boundary_problems(wf, job_id) if job_id in NEW_JOBS else []
     return found
 
@@ -242,7 +268,32 @@ def paint_decodes(wf: Workflow) -> None:
     wf["jobs"]["paint"]["steps"].append({"run": "sudo apt-get install -y ffmpeg"})
 
 
+def hidden_failure(wf: Workflow) -> None:
+    wf["jobs"]["validate"]["steps"][-1]["continue-on-error"] = True
+
+
+def path_file(wf: Workflow) -> None:
+    wf["jobs"]["paint"]["steps"].append({"run": 'echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"'})
+
+
+def shared_cache(wf: Workflow) -> None:
+    wf["jobs"]["open-pr"]["steps"].append({"uses": f"actions/cache/restore@{'0' * 40}"})
+
+
+def step_after_a_failure(wf: Workflow) -> None:
+    wf["jobs"]["open-pr"]["steps"].append({"run": "true", "if": "${{ !cancelled() }}"})
+
+
+def newline_after_a_step_condition(wf: Workflow) -> None:
+    wf["jobs"]["paint"]["steps"].append({"run": "true", "if": "${{ inputs.repaint }}\n"})
+
+
 @pytest.mark.parametrize(("spoil", "expected"), [
+    (hidden_failure, "validate: continue-on-error"),
+    (path_file, "paint: uses GITHUB_PATH"),
+    (shared_cache, "open-pr: uses actions/cache"),
+    (step_after_a_failure, "open-pr: a step runs after a failed one"),
+    (newline_after_a_step_condition, "paint: text around the condition"),
     (key_in_the_list_job, "repaint-list: holds a secret"),
     (write_in_the_list_job, "repaint-list: must state permissions"),
     (input_in_a_run_line, "expression inside run"),
@@ -250,14 +301,69 @@ def paint_decodes(wf: Workflow) -> None:
     (list_over_the_checkout, "paint: downloads weekly-images to '.'"),
     (unknown_job, "unknown job extra"),
     (key_for_the_whole_job, "generate: secret outside a step"),
-    (paint_ignores_validate, "validate fails: paint runs"),
-    (open_pr_ignores_validate, "validate fails: open-pr runs"),
+    (paint_ignores_validate, "validate failure (outputs 'true'): paint runs"),
+    (open_pr_ignores_validate, "validate cancelled (outputs ''): open-pr runs"),
     (paint_decodes, "paint: runs ffmpeg beside a secret"),
 ])
 def test_a_bad_workflow_is_caught(spoil: Callable[[Workflow], None], expected: str) -> None:
     wf = copy.deepcopy(workflow())
     spoil(wf)
     assert any(expected in problem for problem in problems(wf)), problems(wf)
+
+
+def finished() -> Workflow:
+    """The jobs' needs and conditions once both tasks are built, one correct way of many."""
+    normal = "needs.generate.result == 'success' && needs.validate.result == 'success'"
+    final = "needs.critic-final.result == 'success'"
+    keyed = "needs.key-check.result == 'success'"
+    return {"on": {"workflow_dispatch": {"inputs": {"respec": {}, "repaint": {}, "shots": {}}}}, "jobs": {
+        "generate": {"if": "${{ !inputs.repaint && !inputs.shots }}"},
+        "validate": {"needs": "generate"},
+        "repaint-list": {"if": "${{ inputs.repaint }}"},
+        "paint": {"needs": ["validate", "repaint-list"], "if": "${{ !cancelled() && "
+                  "(needs.validate.result == 'success' || needs.repaint-list.result == 'success') }}"},
+        "key-check": {"needs": "paint", "if": "${{ !cancelled() && needs.paint.result == 'success' }}"},
+        "direct": {"needs": ["validate", "key-check"],
+                   "if": f"${{{{ !cancelled() && !inputs.repaint && (inputs.shots || {keyed}) }}}}"},
+        "frames": {"needs": "direct", "if": "${{ !cancelled() && needs.direct.result == 'success' }}"},
+        "critic": {"needs": "frames", "if": "${{ !cancelled() && needs.frames.result == 'success' }}"},
+        "frames-final": {"needs": "critic", "if": "${{ !cancelled() && needs.critic.result == 'success' "
+                         "&& needs.critic.outputs.redo == 'true' }}"},
+        "critic-final": {"needs": ["critic", "frames-final"],
+                         "if": "${{ !cancelled() && needs.critic.result == 'success' }}"},
+        "open-pr": {"needs": ["generate", "validate", "repaint-list", "paint", "key-check", "critic",
+                              "critic-final"],
+                    "if": f"${{{{ !cancelled() && (({normal} && {final}) || (inputs.shots && {final}) || "
+                          "(needs.repaint-list.result == 'success' && needs.paint.result == 'success')) }}"},
+    }}
+
+
+def test_the_finished_workflow_has_no_mode_problem() -> None:
+    assert mode_problems(finished()) == []
+
+
+@pytest.mark.parametrize(("job_id", "text", "expected"), [
+    # Paint or the key check failed, yet the director runs on unchecked sprites.
+    ("direct", "!cancelled() && !inputs.repaint && (inputs.shots || needs.validate.result == 'success')",
+     ("schedule, paint failure (outputs 'true'): direct runs",
+      "respec, key-check cancelled (outputs ''): open-pr runs")),
+    # A timeout is "cancelled", not "failure".
+    ("open-pr", "!cancelled() && needs.critic-final.result != 'failure'",
+     ("shots, critic-final cancelled (outputs 'true'): open-pr runs",)),
+    # An empty output is not proof that nothing was redone.
+    ("open-pr",
+     "!cancelled() && (needs.critic-final.result == 'success' || needs.critic.outputs.redo != 'true')",
+     ("schedule, critic-final failure (outputs ''): open-pr runs",)),
+    ("critic-final", None, ("schedule, nothing to redo (outputs 'true'): critic-final does not run",)),
+    ("critic-final", "!cancelled() && needs.frames-final.result == 'success'",
+     ("shots, nothing to redo (outputs 'true'): open-pr does not run",)),
+])
+def test_a_bad_condition_in_the_finished_workflow_is_caught(job_id: str, text: str | None,
+                                                            expected: tuple[str, ...]) -> None:
+    wf = finished()
+    wf["jobs"][job_id]["if"] = text
+    found = mode_problems(wf)
+    assert set(expected) <= set(found), found
 
 
 @pytest.mark.parametrize(("text", "expected"), [
@@ -274,7 +380,17 @@ def test_condition(text: str | None, expected: bool) -> None:
     assert rules.condition(text, states, {"on": True}, list(states.values())) is expected
 
 
-@pytest.mark.parametrize("text", ["contains(needs.a.result, 'x')", "always() &&", "(always()", "github.ref"])
+def test_outputs_in_a_condition() -> None:
+    text = "always() && needs.a.outputs.x == 'true'"
+    assert rules.condition(text, {"a": "success"}, {}, [])
+    assert not rules.condition(text, {"a": "success"}, {}, [], output="")
+    assert not rules.condition(text, {"a": "skipped"}, {}, []), "a skipped job has no outputs"
+
+
+@pytest.mark.parametrize("text", ["contains(needs.a.result, 'x')", "always() &&", "(always()", "github.ref",
+                                  "${{ always() }}\n", "always()\n", "x ${{ always() }}",
+                                  "${{ inputs.a }} && ${{ inputs.b }}",
+                                  "always() && needs.a.outputs.n == '0'"])
 def test_condition_refuses_what_it_cannot_read(text: str) -> None:
     with pytest.raises(ValueError):
         rules.condition(text, {}, {}, [])

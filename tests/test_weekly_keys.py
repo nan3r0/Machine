@@ -40,6 +40,8 @@ from tests.test_weekly_workflow import job_steps, uses, workflow
 
 PREFLIGHT = re.compile(r"python -m pipeline\.visuals\.toon\.preflight (\S+) (\S+) out/keys/report\.md")
 DOWNLOADS = {"weekly-scripts": "RT/artifact", "weekly-images": "RT/images"}
+# Only a repaint run has it (tests/test_weekly_repaint.py).
+OPTIONAL = {"repaint-list": "RT/repaint"}
 
 
 def keys_of(tmp_path: Path) -> Path:
@@ -84,8 +86,8 @@ def test_key_check_runs_the_preflight_on_the_new_scripts_and_paintings() -> None
     for step in downloads:
         given = step.get("with") or {}
         path = RUNNER_TEMP.sub("RT", str(given.get("path", ""))).rstrip("/")
-        assert path == DOWNLOADS.get(str(given["name"])), given
-    assert {str((s.get("with") or {}).get("name")) for s in downloads} == set(DOWNLOADS)
+        assert path == {**DOWNLOADS, **OPTIONAL}.get(str(given["name"])), given
+    assert {str((s.get("with") or {}).get("name")) for s in downloads} - set(OPTIONAL) == set(DOWNLOADS)
 
 
 def test_key_check_copies_the_scripts_with_the_open_pr_step() -> None:
@@ -106,7 +108,8 @@ def test_open_pr_runs_when_the_key_check_fails() -> None:
     job = workflow()["jobs"]["open-pr"]
     assert "key-check" in needs(job)
     condition = plain(job.get("if", ""))
-    assert "needs.key-check.result=='success'" not in condition
+    got = rules.job_results(workflow(), {}, {"key-check": "failure"})
+    assert got["open-pr"] == "success" or "critic" in got, "p3h-workflow-a stops a run with unkeyed sprites"
     for need in ("generate", "validate"):
         assert f"needs.{need}.result=='success'" in condition
     downloads = [s for s in uses(workflow(), "open-pr", "actions/download-artifact")

@@ -25,21 +25,47 @@ notes: |
   - An `if:` with !cancelled() turns off the default gate, so name each result it needs. In the other
     modes paint, key-check and open-pr never run after a failed generate or validate; in repaint mode
     they never run after a failed repaint-list. Conditions use only && || ! == != ( ), strings,
-    needs.*.result, needs.*.outputs.* and inputs.*; an output used there is the string 'true'.
+    needs.*.result, needs.*.outputs.* and inputs.*; an output is compared with 'true' or '' only. One
+    line, nothing around the ${{ }}: `if: |` leaves a newline that makes any condition true. A timeout
+    gives the result 'cancelled', so ask for == 'success', never != 'failure'.
+  - No continue-on-error besides open-pr's weekly-images and weekly-keys downloads; no GITHUB_ENV,
+    GITHUB_PATH or actions/cache in paint or open-pr; no status function in an open-pr step's `if:`.
   - Outside repaint mode a failed paint or key-check job still opens the PR, as today.
   - paint keeps one keyed step (branch in shell on a REPAINT env variable) and never decodes.
   Not a bug, do not change it: the paint report stays at images/out/paint/report.md when nothing is
   painted. upload-artifact roots an upload at the common folder of its search paths, not of the files
   it finds, and weekly-images lists two paths. Keep both paths.
-  No locked test covers what open-pr commits in repaint mode; Gate 2 and the security review check it:
-  only <script id>/<cast id>.jpg, where main's copy of that script has that cast id, regular files
-  only, no script change. Every other mode keeps today's image filter.
+  Added after the security review: tests/test_weekly_repaint.py (yours; shell, Linux only) pins what
+  open-pr commits in repaint mode and what key-check keys. Its docstring is the contract. In short:
+  - open-pr commits only queue/images/<script id>/<cast id>.jpg where main's copy of the script has that
+    cast id; any other file, link, folder or fifo there fails the job before a push; never a script.
+    The cast comes from the commit, not from a downloaded file. Its branch is not scripts/<day> or respec/*.
+    There is no pr_body.md; the body still carries the paint report. Nothing painted opens no PR.
+  - paint calls `paint --only` with the downloaded list, main's scripts, queue/images and
+    out/paint/report.md, after removing main's images from its checkout.
+  - key-check hands the one preflight step every script with a listed sprite, whole cast: new sprites
+    from the artifact, main's files for the rest. It may download repaint-list. All scripts with a cast
+    will do as well.
+  - In repaint mode open-pr commits nothing unless needs.paint.result is 'success' (a quota stop exits 0,
+    so a partial paint still opens the PR). Unless needs.key-check.result is 'success', the "## Sprite
+    keys" section says the key check did not finish, whatever report file is there, and the PR opens.
+    Reason: repaint-list decodes before paint and could upload planted weekly-images and weekly-keys.
+    A job or step `if:` or the result in a step's env will do; the bans on those results in
+    test_weekly_images.py and test_weekly_keys.py now cover the other modes only.
+  - Each new image is a JPEG (first bytes FF D8 FF) of at most FLUX_IMAGE_MAX_BYTES. The paint and key
+    reports are untrusted: indented code in the body, no control characters, each cut at
+    PAINT_REPORT_MAX_CHARS. tests/visuals/test_repaint.py also pins that a list with more lines or bytes
+    than every sprite, or a link, stops `paint --only` before any call, that unknown targets are flagged
+    after the failures, and the output and exit codes of `preflight --list`.
+  - Repaint is on only for exactly `true` and wins over respec; otherwise today's filter applies.
+  The shell runner now honours a step's `if:`, so gate steps with `if: ${{ !inputs.repaint }}` or in shell.
 paths_allowed:
   - pipeline/visuals/paint.py
   - pipeline/visuals/toon/preflight.py
   - .github/workflows/weekly_scripts.yml
 tests:
   - tests/visuals/test_repaint.py
+  - tests/test_weekly_repaint.py
 acceptance: tests/visuals/test_repaint.py::test_repaint_paints_only_the_targets_with_the_sprite_prefix
 context_files:
   - .harness/handoffs/p3h-contracts.md
@@ -49,6 +75,7 @@ context_files:
   - tests/visuals/test_repaint.py
   - tests/workflow_rules.py
   - tests/test_weekly_modes.py
+  - tests/test_weekly_repaint.py
   - tests/test_weekly_hardening.py
   - .harness/handoffs/p3h-weekly-workflow-tests.md
   - lessons.md

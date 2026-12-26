@@ -149,12 +149,27 @@ def _number(value: object) -> float:
         return float("nan")
 
 
-def condition(text: object, needs: dict[str, str], inputs: dict[str, bool], above: list[str]) -> bool:
-    """Whether a job with this `if:` runs in a run nobody cancelled. `needs` maps each job it names
-    in `needs` to its result, `above` lists the results of every job it depends on, directly or not.
-    Job outputs read as 'true'. Raises ValueError on syntax outside && || ! == != ( ) and strings."""
-    source = "success()" if text is None else str(text).strip()
-    source = source.removeprefix("${{").removesuffix("}}").rstrip()
+class Output(str):
+    """A job output in a condition. It may only be compared with 'true' or '', the values tried."""
+
+
+def expression(text: object) -> str:
+    """The expression of an `if:`. GitHub turns `${{ }}` with anything around it, even the newline that
+    `if: |` leaves, into text that always counts as true, so that raises ValueError."""
+    source = str(text)
+    wrapped = source.startswith("${{") and source.endswith("}}") and source.count("${{") == 1
+    if source != source.strip() or ("${{" in source and not wrapped):
+        raise ValueError(f"text around the condition makes it always true: {source!r}")
+    return source.removeprefix("${{").removesuffix("}}").strip() if wrapped else source
+
+
+def condition(text: object, needs: dict[str, str], inputs: dict[str, bool], above: list[str],
+              output: str = "true") -> bool:
+    """Whether a job (or step) with this `if:` runs in a run nobody cancelled. `needs` maps each job it
+    names in `needs` to its result, `above` lists the results of every job it depends on, directly or
+    not. Every output of a job that ran reads as `output`, of a skipped job as ''. Raises ValueError on
+    syntax outside && || ! == != ( ) and strings."""
+    source = "success()" if text is None else expression(text)
     tokens: list[str] = []
     while source:
         match = CONDITION_TOKEN.match(source)
@@ -189,7 +204,8 @@ def condition(text: object, needs: dict[str, str], inputs: dict[str, bool], abov
         if context == "needs" and rest.endswith(".result"):
             return needs.get(rest.removesuffix(".result"), "")
         if context == "needs" and ".outputs." in rest:
-            return "true"
+            state = needs.get(rest.split(".", 1)[0], "")
+            return Output(output if state not in ("", "skipped") else "")
         if token not in values:
             raise ValueError(f"unknown value in a condition: {token}")
         return values[token]
@@ -198,6 +214,9 @@ def condition(text: object, needs: dict[str, str], inputs: dict[str, bool], abov
         left = primary()
         while tokens and tokens[0] in ("==", "!="):
             operator, right = take(), primary()
+            for one, other in ((left, right), (right, left)):
+                if isinstance(one, Output) and other not in ("true", ""):
+                    raise ValueError(f"compare a job output with 'true' or '' only: {text}")
             if isinstance(left, str) and isinstance(right, str):
                 same = left.lower() == right.lower()
             else:
@@ -225,6 +244,31 @@ def condition(text: object, needs: dict[str, str], inputs: dict[str, bool], abov
     if tokens:
         raise ValueError(f"cannot read the condition: {text}")
     return bool(answer)
+
+
+def needs_of(job: dict[str, Any]) -> list[str]:
+    value = job.get("needs", [])
+    return [value] if isinstance(value, str) else list(value)
+
+
+def job_results(workflow: dict[str, Any], inputs: dict[str, bool], forced: dict[str, str] | None = None,
+                output: str = "true") -> dict[str, str]:
+    """Each job's result in a run with these dispatch inputs. A job whose `if:` holds succeeds, or ends
+    as `forced` says ("failure", "cancelled" for a timeout, "skipped"); the others are skipped. Without
+    a status function in the `if:`, every job it depends on, directly or not, must have succeeded."""
+    jobs = workflow["jobs"]
+    done: dict[str, str] = {}
+    above: dict[str, set[str]] = {}
+    while len(done) < len(jobs):
+        ready = [j for j in jobs if j not in done and set(needs_of(jobs[j])) <= set(done)]
+        assert ready, "the jobs' needs form a cycle or name an unknown job"
+        for job_id in ready:
+            direct = needs_of(jobs[job_id])
+            above[job_id] = set(direct).union(*(above[n] for n in direct))
+            runs = condition(jobs[job_id].get("if"), {n: done[n] for n in direct}, inputs,
+                             [done[n] for n in above[job_id]], output)
+            done[job_id] = (forced or {}).get(job_id, "success") if runs else "skipped"
+    return done
 
 
 TORCH_INDEX = "--index-url https://download.pytorch.org/whl/cpu"
