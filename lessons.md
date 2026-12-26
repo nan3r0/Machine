@@ -770,3 +770,7 @@ A `many` shot clamped its count to 12, so "Thirty-five bronze gears" showed 12, 
 ## 2026-12-26: the director was never told what validation would refuse
 
 Three of four scripts failed on an unlisted place, a count of 1 and an invented cast id. The prompt did not list the places, the response schema allowed any string and any integer, and the retry carried only the first problem. Rule: put every closed list and range a check uses into the request, and send all problems back at once.
+
+## 2026-12-26: a shot said thirty-five and drew twelve
+
+The `many` shot caps its copies, and the frame critic passed it. The owner saw it at once. Rule: a shot that states a number draws that number or does not state it, and a check covers the drawn count.
