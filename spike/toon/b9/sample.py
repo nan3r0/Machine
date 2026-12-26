@@ -213,7 +213,7 @@ def person(look, s, t0, pose, until=99):
             limb([at(*shoulder), at(*elbow), at(*end)], 24, sleeve)
             circle(at(*end), 16, SKIN, 8)
 
-        arm(-26, q["bh"])
+        arm(-48, q["bh"])
         for side, (fx, lift) in ((-1, q["bf"]), (1, q["ff"])):
             root = (side * 16, 0)
             knee, foot = ik(root, (root[0] + fx, hip - 16 - lift), 125, 125, bend=-1)
@@ -264,14 +264,14 @@ def person(look, s, t0, pose, until=99):
             out.append(("thick", np.array(ring_, float), INK, 30 * s))
             out.append(("thick", np.array(ring_, float), (206, 160, 84), 18 * s))
             poly([lean(*v) for v in ((-70, -168), (70, -168), (84, -130), (-84, -130))], (206, 160, 84))
-        arm(26, q["fh"])
+        arm(48, q["fh"])
         return out
 
     dyn(build, t0, until)
 
 
 def stand(x, ground, **more):
-    return {"x": x, "ground": ground, "bf": (-30, 0), "ff": (30, 0), "bh": (-24, 185), "fh": (24, 185), **more}
+    return {"x": x, "ground": ground, "bf": (-30, 0), "ff": (30, 0), "bh": (-80, 190), "fh": (80, 190), **more}
 
 
 def investigator(t):

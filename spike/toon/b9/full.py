@@ -133,8 +133,8 @@ def looker(x, ground, at, side):
     def pose(t):
         u = ease(t, at, at + 0.3)
         out_ = (side * 180, -60 + 8 * math.sin(3 * t))
-        fh = mix((24, 185), out_, u if side > 0 else 0)
-        bh = mix((-24, 185), out_, u if side < 0 else 0)
+        fh = mix((80, 190), out_, u if side > 0 else 0)
+        bh = mix((-80, 190), out_, u if side < 0 else 0)
         return stand(x, ground + 5 * math.sin(2.4 * t), fh=fh, bh=bh, face="shock" if u > 0.5 else "calm")
 
     return pose
@@ -144,7 +144,7 @@ def cheer(x, ground, at):
     def pose(t):
         u = ease(t, at, at + 0.3)
         hop = 55 * abs(math.sin(5 * (t - at))) * u * (1 - ease(t, at + 1.4, at + 1.8))
-        return stand(x, ground - hop, fh=mix((24, 185), (110, -150), u), bh=mix((-24, 185), (-110, -150), u),
+        return stand(x, ground - hop, fh=mix((80, 190), (110, -150), u), bh=mix((-80, 190), (-110, -150), u),
                      face="smile")
 
     return pose
@@ -198,7 +198,7 @@ for dx in (-300, 250):  # cobwebs of the silent years
         line([(dx, S3 + 170), (dx + 30 * k - 45, S3 + 80 - 10 * k)], 25.0, 0.2, GREY, 3, until=27.0, amp=1)
 calendar(-520, S3 - 180, ["1951"], 26.7)
 person("detective", 0.95, 27.8, walk_in(-900, -440, 28.0, 29.6, S3 + 540, lambda t: {
-    "fh": mix(mix((24, 182), (190, -10), ease(t, 29.6, 30.0)), (80, -175), ease(t, 31.6, 31.9)),
+    "fh": mix(mix((80, 190), (190, -10), ease(t, 29.6, 30.0)), (80, -175), ease(t, 31.6, 31.9)),
     "face": "shock" if 31.6 < t < 33.0 else "smile"}))
 for text, y, t0 in (("DEREK", -200, 29.5), ("PRICE", -120, 30.3)):
     write(text, 500, S3 + y, 58, t0, 0.5, INK, 8)
@@ -234,8 +234,8 @@ def xray(t):
 
 
 dyn(xray, 39.9)
-person("scientist", 0.85, 39.6, looker(-700, S4 + 560, 41.6, 1))
-person("scientist", 0.85, 39.9, looker(700, S4 + 560, 42.3, -1))
+person("scientist", 0.85, 39.6, looker(-560, S4 + 560, 41.6, 1))
+person("scientist", 0.85, 39.9, looker(560, S4 + 560, 42.3, -1))
 sign(0, S4 + 560, 40.5, 34)
 
 # S5 (44.7 to 53.9): thirty survive, thirty-five in all
