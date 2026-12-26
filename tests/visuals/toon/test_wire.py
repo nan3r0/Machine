@@ -137,7 +137,8 @@ def test_render_writes_the_documents_and_composes_them(monkeypatch: pytest.Monke
     out = tmp_path / "out"
     for name, text in (("under.ass", "UNDER"), ("over.ass", "OVER"), ("captions.ass", "CAPTIONS")):
         assert (out / name).read_text(encoding="utf-8") == text
-    voice, under, over, cap, frames, final, fonts, log, knocks = steps.args("compose")
+    voice, under, over, cap, frames, final, fonts, log, knocks, *timeout = steps.args("compose")
+    assert timeout in ([], [c.COMPOSE_TIMEOUT_S]), "a toon render keeps compose_toon's default budget"
     assert (voice, under, over, cap) == (tmp_path / "voice.wav", out / "under.ass", out / "over.ass",
                                          out / "captions.ass")
     assert (final, fonts, log) == (out / "final.mp4", tmp_path / "fonts", out / "logs" / "compose.log")
