@@ -3,6 +3,7 @@ sprites all key, and report the failures for the scripts PR (owner T2 2026-12-08
 its key check rejects its script, flagged in the PR, with no glyph fallback).
 
 Usage: python -m pipeline.visuals.toon.preflight SCRIPTS_DIR IMAGES_DIR REPORT_MD
+       python -m pipeline.visuals.toon.preflight --list SCRIPTS_DIR IMAGES_DIR TARGETS_TXT
 
 It runs in the `key-check` job of weekly_scripts.yml, which holds no secret (threat model 4.12), after
 paint. Every step is called through its module (`sprites.decode`, `scene.build`), never imported by
@@ -10,7 +11,7 @@ name, so tests can replace it.
 """
 
 import sys
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 
 from pipeline import constants as c
@@ -28,20 +29,24 @@ def key_flags(scripts: Sequence[Script], images_dir: Path) -> list[Flag]:
     missing, the ToonError text when decode fails, or "key check failed (" + the report's failures
     joined by ", " + ")" when the key report fails; the reason is clipped to REASON_MAX_CHARS. A
     script without a cast gives no flag."""
-    flags = []
-    for script in scripts:
-        for member in script.cast:
-            problem = _problem(images_dir / script.id / f"{member.id}.jpg")
-            if problem:
-                flags.append(_flag(script, f"rejected, sprite {member.id}: {problem}"))
-    return flags
+    return [_flag(script, f"rejected, sprite {cast_id}: {problem}")
+            for script, cast_id, problem in _failures(scripts, images_dir)]
 
 
 def failing_sprites(scripts: Sequence[Script], images_dir: Path) -> list[tuple[str, str]]:
     """(script id, cast id) of every cast sprite that is missing, fails to decode or fails its key
     check, scripts and cast in order: the pairs `key_flags` flags (task p3h-repaint). `main --list`
     writes them one "<script id>/<cast id>" line each for the repaint dispatch."""
-    raise NotImplementedError
+    return [(script.id, cast_id) for script, cast_id, _ in _failures(scripts, images_dir)]
+
+
+def _failures(scripts: Sequence[Script], images_dir: Path) -> Iterator[tuple[Script, str, str]]:
+    """(script, cast id, problem) of every cast sprite that cannot be used, scripts and cast in order."""
+    for script in scripts:
+        for member in script.cast:
+            problem = _problem(images_dir / script.id / f"{member.id}.jpg")
+            if problem:
+                yield script, member.id, problem
 
 
 def _problem(jpeg: Path) -> str:
@@ -85,12 +90,16 @@ def _flag(script: Script, reason: str) -> Flag:
 def main(argv: list[str] | None = None) -> int:
     """CLI: key the sprites of every *.json script in SCRIPTS_DIR, dry-build the scripts with no key
     flag and write REPORT_MD, one markdown line "- <script id>: <reason>" per flag (also printed to
-    stdout); an empty file when nothing is flagged. Returns 0 when it ran (flags or not) and 2 for a
-    wrong argument count, a missing folder or a script that does not parse, with the error on
-    stderr."""
+    stdout); an empty file when nothing is flagged. With --list first, write the `failing_sprites` to
+    the last path instead, one "<script id>/<cast id>" line each, with no dry build. Returns
+    0 when it ran (flags or not) and 2 for a wrong argument count, a missing folder or a script that
+    does not parse, with the error on stderr."""
     args = sys.argv[1:] if argv is None else argv
+    listing = args[:1] == ["--list"]
+    if listing:
+        args = args[1:]
     if len(args) != 3:
-        usage = "usage: python -m pipeline.visuals.toon.preflight SCRIPTS_DIR IMAGES_DIR REPORT_MD"
+        usage = "usage: python -m pipeline.visuals.toon.preflight [--list] SCRIPTS_DIR IMAGES_DIR OUT_FILE"
         print(usage, file=sys.stderr)
         return 2
     scripts_dir, images_dir, report = Path(args[0]), Path(args[1]), Path(args[2])
@@ -106,10 +115,13 @@ def main(argv: list[str] | None = None) -> int:
     except (OSError, ValueError) as error:
         print(f"cannot read scripts: {error}", file=sys.stderr)
         return 2
-    flags = key_flags(scripts, images_dir)
-    unkeyed = {flag.script_id for flag in flags}
-    flags += dry_flags([s for s in scripts if s.id not in unkeyed], images_dir)
-    text = "".join(f"- {flag.script_id}: {flag.reason}\n" for flag in flags)
+    if listing:
+        text = "".join(f"{sid}/{cast_id}\n" for sid, cast_id in failing_sprites(scripts, images_dir))
+    else:
+        flags = key_flags(scripts, images_dir)
+        unkeyed = {flag.script_id for flag in flags}
+        flags += dry_flags([s for s in scripts if s.id not in unkeyed], images_dir)
+        text = "".join(f"- {flag.script_id}: {flag.reason}\n" for flag in flags)
     print(text, end="")
     report.parent.mkdir(parents=True, exist_ok=True)
     report.write_text(text, encoding="utf-8")
