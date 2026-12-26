@@ -103,18 +103,61 @@ def test_the_lit_place_of_the_globe_is_clear_of_the_captions(place: str) -> None
         assert len(rows) and rows[0] >= c.SAFE_TOP_PX and rows[-1] < c.TOON_CAPTION_TOP
 
 
-@pytest.mark.parametrize("count", [3, 8, c.SHOT_MANY_MAX])
+@pytest.mark.parametrize("count", [2, 3, 8, c.SHOT_MANY_MAX])
 def test_the_number_stands_over_the_copies(count: int) -> None:
     """The number is ASS text, so no pixel test of the layer sees it: its line box is read from the event."""
     shot = ManyShot(kind="many", subject="a", count=count, number="35")
     (event,) = posed.many_texts(shot, 0.0, LONG)
-    place, size = re.search(r"\\pos\([\d.]+,([\d.]+)\)", event), re.search(r"\\fs(\d+)", event)
+    place, size = re.search(r"\\pos\(([\d.]+),([\d.]+)\)", event), re.search(r"\\fs(\d+)", event)
     assert place and size
-    top, bottom = (float(place[1]) + k * float(size[1]) / 2 for k in (-1, 1))
+    assert float(place[1]) == c.SHOT_FOCUS[0], "over the middle of the copies"
+    top, bottom = (float(place[2]) + k * float(size[1]) / 2 for k in (-1, 1))
     assert top >= c.SAFE_TOP_PX
     for length in (SHORT, LONG):
         for t in (c.CRITIC_FRAME_AT * length, length):
             assert drawn_rows(posed.many(shot, t, ctx(["a"], length=length)).front)[0] >= bottom, (length, t)
+
+
+def box(mask: np.ndarray) -> tuple[int, int, int, int]:
+    """(x0, x1, y0, y1) of the true pixels, ends included."""
+    xs, ys = np.nonzero(mask.any(axis=0))[0], np.nonzero(mask.any(axis=1))[0]
+    return int(xs[0]), int(xs[-1]), int(ys[0]), int(ys[-1])
+
+
+@pytest.mark.parametrize("number", ["", "35"])
+@pytest.mark.parametrize("aspect", [0.5, 1.0, 1.8])
+def test_copies_fill_the_free_field_whatever_their_count(aspect: float, number: str) -> None:
+    """Few copies are big ones. A group is centred on the shot, inside the safe columns, and its copies stay
+    apart."""
+    k = Ctx({"a": blob("a", aspect=aspect)}, {"a": "gold"}, LONG, [])
+    top = c.SAFE_TOP_PX + (c.SHOT_TEXT_SIZE + c.TOON_SUBJECT_GAP if number else 0)
+    field = 2 * (c.SAFE_RIGHT_PX - c.SHOT_FOCUS[0]) * (c.TOON_FIT_BOTTOM - top)
+    for count in range(2, c.SHOT_MANY_MAX + 1):
+        shot = ManyShot(kind="many", subject="a", count=count, number=number)
+        drawn = posed.many(shot, LONG, k).front[..., 3] > 127
+        x0, x1, y0, y1 = box(drawn)
+        assert drawn.sum() >= 0.3 * field, f"{count} copies cover {drawn.sum() / field:.2f} of the field"
+        assert x0 >= c.SAFE_LEFT_PX and x1 <= c.SAFE_RIGHT_PX, (count, x0, x1)
+        assert abs((x0 + x1) / 2 - c.SHOT_FOCUS[0]) <= 3, (count, x0, x1)
+        assert abs((y0 + y1) / 2 - (top + c.TOON_FIT_BOTTOM) / 2) <= 3, (count, y0, y1)
+        inside = drawn[y0 : y1 + 1, x0 : x1 + 1]
+        assert not inside.any(axis=0).all() or not inside.any(axis=1).all(), f"{count} copies touch"
+
+
+@pytest.mark.parametrize("aspect", [0.3, 1.0, 1.8, 3.0])
+def test_a_struck_subject_shows_round_its_cross(aspect: float) -> None:
+    k = Ctx({i: blob(i, aspect=aspect) for i in ("a", "b")}, {"a": "gold", "b": "rock"}, LONG, [])
+    fields = {"kind": "versus", "left": "a", "right": "b"}
+    for t in (c.CRITIC_FRAME_AT * LONG, LONG):
+        struck, bare = (posed.versus(build(fields | {"struck": s}), t, k).front for s in ("right", "none"))
+        subject = bare[..., 3] > 127
+        subject[:, : c.WIDTH // 2] = False
+        cross = (np.abs(struck - bare) > 8).any(axis=-1)
+        sx0, sx1, sy0, sy1 = box(subject)
+        x0, x1, y0, y1 = box(cross)
+        assert sx0 <= x0 and x1 <= sx1 and sy0 <= y0 and y1 <= sy1, "the cross stays inside the subject's box"
+        assert (cross & subject).sum() <= 0.6 * subject.sum(), "most of the subject is not hidden"
+        assert min(x1 - x0, y1 - y0) >= 0.7 * min(sx1 - sx0, sy1 - sy0), "the cross still reads"
 
 
 # act
@@ -229,7 +272,7 @@ def test_decode_reads_one_frame_no_bigger_than_the_header_says(monkeypatch: pyte
                                                                tmp_path: Path) -> None:
     """A JPEG file can hold more frames, or a bigger one, than its first header; FFmpeg must stop there,
     since its output is kept in memory. FFmpeg's own side of this is the heavy tests of test_sprites.py."""
-    w, h = 640, 512
+    w, h = 660, 512
     sof = bytes([0xFF, 0xD8, 0xFF, 0xC0, 0, 17, 8, *h.to_bytes(2, "big"), *w.to_bytes(2, "big"), 3])
     jpeg = tmp_path / "rock.jpg"
     jpeg.write_bytes(sof + bytes(20))
@@ -244,5 +287,6 @@ def test_decode_reads_one_frame_no_bigger_than_the_header_says(monkeypatch: pyte
     assert sprites.decode(jpeg).shape == (h, w, 3)
     (args,) = calls
     source = args.index("-i")
-    assert args[args.index("-max_pixels", 0, source) + 1] == str(w * h), "an input option"
+    cap = int(args[args.index("-max_pixels", 0, source) + 1])  # an input option
+    assert 704 * h <= cap < (w + 64) * h, "FFmpeg compares it with the width rounded up to 64"
     assert args[args.index("-frames:v", source) + 1] == "1", "an output option"

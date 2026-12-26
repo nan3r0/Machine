@@ -35,8 +35,20 @@ notes: |
     SHOTS_ERROR_CHARS, raised `from None`: the message crosses the pipe twice, and a chained traceback
     would carry it whole. render's docstring gains "A worker's error is cut to SHOTS_ERROR_CHARS before it
     is sent."
-  - sprites.decode: `-max_pixels <w x h>` before -i and `-frames:v 1` after it. Not `-fs`, which FFmpeg
-    checks between packets. The heavy tests of test_sprites.py cover the real FFmpeg in CI.
+  - sprites.decode: `-max_pixels` before -i and `-frames:v 1` after it. FFmpeg compares the cap with
+    the width rounded up to 64, so it is that width x h. Not `-fs`, which is checked between packets. The heavy tests of test_sprites.py cover the real FFmpeg in CI.
+
+  Round 2, after visual QA (2026-12-26). Where these differ from the rulings above, these win. Merge the
+  Architect's branch first: SHOT_CROSS_SHARE changed.
+  - many: a copy is sized for the grid it stands in, not for SHOT_MANY_MAX. Of 1 to n columns (rows =
+    ceil(n / columns)) take the one with the widest look.fit of the sprite in a cell. The grid spans the
+    safe width either side of SHOT_FOCUS's x (756 px, the reach versus uses) and the free rows; the group
+    and its number are centred on that x. SHOT_MANY_FIT stays. Docstring: "more copies cover more of the
+    frame" goes; "in the grid that lets them be biggest, centred on SHOT_FOCUS's x" comes in.
+  - versus: the cross is SHOT_CROSS_SHARE of the struck subject's smaller drawn side. Docstring gains "the
+    cross inside the subject's box so the subject still shows".
+  - The entrance overshoot stays as it is (backlog).
+
   Gate 2, security review (sprites.decode, an FFmpeg call) and visual QA on stills of every kind.
 paths_allowed:
   - pipeline/visuals/shots/__init__.py
