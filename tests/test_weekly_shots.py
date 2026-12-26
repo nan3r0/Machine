@@ -285,8 +285,8 @@ def test_open_pr_refuses_a_changed_final_set(tmp_path: Path, mode: str, case: st
      both(rewrite("weekly-scripts", "narration"), rewrite("weekly-directed", "narration"))),
     ("normal", "frames-final", rewrite("weekly-judged", "narration")),
     ("shots", "frames", rewrite("weekly-directed", "narration")),
-], ids=["scripts and final", "final", "scripts late", "scripts early", "respec", "scripts and directed", "judged",
-        "shots"])
+], ids=["scripts and final", "final", "scripts late", "scripts early", "respec", "scripts and directed",
+        "judged", "shots"])
 def test_a_replaced_script_artifact_stops_the_run(tmp_path: Path, mode: str, job: str,
                                                   hook: Callable[[Chain], None]) -> None:
     assert no_pr(a_chain(tmp_path, mode, after={job: hook}).run())
