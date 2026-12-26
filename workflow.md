@@ -479,4 +479,7 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3h-spike-look2 | done (PR #396) | look fix: glow removed, grain 3 |
 | p3h-contracts | done (PR #397) | shot library contracts, locked tests, YAMLs 06 to 20 |
 | p3h-look | done (PR #399) | wave 3; channel look in numpy, one antialiased rasterizer |
-| p3h-director | done (PR #398) | wave 3; beat split, shot plan checks, Gemini director. Next: wave 4 p3h-shots-a (Gate 2 round 1 changes requested) and p3h-critic (gated, not pushed) |
+| p3h-director | done (PR #398) | wave 3; beat split, shot plan checks, Gemini director. |
+| p3h-critic | done (PR #404) | wave 4; critic and the image-capable Gemini call |
+| p3h-shots-a | done (PR #410, constants #403) | wave 4; `posed.py`: hero, many, versus, cause, detail |
+| p3h-act | done (PR #407) | wave 5; the stickman act shot |

@@ -61,9 +61,11 @@ def without_spec(script: dict[str, Any]) -> dict[str, Any]:
     return {**{k: v for k, v in script.items() if k != "cast"}, "scenes": scenes}
 
 
-def checkout(tmp_path: Path, main: dict[str, str], artifact: dict[str, str]) -> tuple[Path, Path, str]:
+def checkout(tmp_path: Path, main: dict[str, str],
+             artifact: dict[str, str] | None) -> tuple[Path, Path, str]:
     """A clone whose main holds `main` (path -> text) and the downloaded artifact holding
-    `artifact` plus pr_body.md. Returns the work tree, the bare remote and the base commit."""
+    `artifact` plus pr_body.md, or no artifact when it is None. Returns the work tree, the
+    bare remote and the base commit."""
     tmp_path.mkdir(parents=True, exist_ok=True)
     remote, repo = tmp_path / "remote.git", tmp_path / "repo"
     git(tmp_path, "init", "-q", "--bare", str(remote))
@@ -75,9 +77,9 @@ def checkout(tmp_path: Path, main: dict[str, str], artifact: dict[str, str]) -> 
     git(repo, "commit", "-q", "-m", "base")
     git(repo, "remote", "add", "origin", str(remote))
     runner = tmp_path / "runner" / "artifact"
-    for name, body in artifact.items():
-        write(runner / name, body)
-    write(runner / "out" / "batch" / "pr_body.md", "respec body\n")
+    if artifact is not None:
+        for name, body in {**artifact, "out/batch/pr_body.md": "respec body\n"}.items():
+            write(runner / name, body)
     return repo, remote, git(repo, "rev-parse", "HEAD").strip()
 
 
