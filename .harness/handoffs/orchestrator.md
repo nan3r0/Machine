@@ -26,7 +26,7 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-27, 65th session, replaces all earlier State blocks)
+## State (2026-12-26, 65th session, replaces all earlier State blocks)
 - Phases 1 and 2 closed. Phase 3h open (plan `.harness/handoffs/p3h-plan.md`). `daily-publish` stays disabled until R17. Roadmap: https://claude.ai/artifact/NsQ87HCeD2skcvR7zbXxfp
 - **Owner rules:** fully hands-off; notify only when a video is ready or only the owner can clear a blocker. Merge green, reviewed PRs yourself (`gh pr merge N --merge`), never to main directly, never force-push. `git push origin main|ledger` and `gh workflow run daily-publish|weekly-scripts` are denied (the owner types the dispatch with `!`). Look is final: cartoon, no glow (G1).
 - **In flight: preview fixes** (owner approved, ruler for dates; feedback in memory `shot-preview-feedback`). Next, in order:
