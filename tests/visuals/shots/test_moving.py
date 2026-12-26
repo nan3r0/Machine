@@ -84,7 +84,7 @@ def test_crack_opens_a_gap() -> None:
     assert gaps(closed) == 0 and gaps(opened) > 0
     with_inner = moving.crack(CrackShot(kind="crack", subject="rock", inner="gem"), c.SHOT_CRACK_S[1] + 0.3,
                               ctx(["rock", "gem"]))
-    assert area(with_inner) > area(opened)
+    assert area(with_inner.front) > area(opened)
 
 
 @pytest.mark.parametrize(("direction", "axis", "sign"), [
