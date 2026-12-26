@@ -774,3 +774,11 @@ Three of four scripts failed on an unlisted place, a count of 1 and an invented 
 ## 2026-12-26: a shot said thirty-five and drew twelve
 
 The `many` shot caps its copies, and the frame critic passed it. The owner saw it at once. Rule: a shot that states a number draws that number or does not state it, and a check covers the drawn count.
+
+## 2026-12-26: a sprite size was assumed, not measured
+
+The detail zoom was set for a sprite of about 900 px. The painted ones measured are 580 to 730 px wide, so a detail still doubled them and showed stair-steps, and a constant alone could not fix it. Rule: when a constant depends on an asset's size, measure the real assets, and look at a painted still before calling a visual fix done.
+
+## 2026-12-26: a rule against repeats fought a rule about numbers
+
+"No kind twice in a row" refused two beats that each state a count, though each stated number must be drawn in full. Rule: check a new rule for shots against the plan level rules on a real script's beats.
