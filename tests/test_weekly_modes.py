@@ -98,21 +98,74 @@ def artifact_problems(wf: Workflow) -> list[str]:
     found += [f"{name}: uploaded twice" for name in set(uploads) if uploads.count(name) > 1]
     found += [f"{name}: unknown artifact" for name in set(uploads) - set(DOWNLOADS)]
     for job_id in wf["jobs"]:
-        folders = []
+        folders, names = [], set()
         for step in uses(wf, job_id, "actions/download-artifact"):
             given = step.get("with") or {}
-            name = str(given.get("name"))
+            try:
+                name = rules.downloaded(wf, job_id, step)[1]
+            except ValueError as error:
+                found.append(str(error))
+                continue
             folder = RUNNER_TEMP.sub("RT", str(given.get("path", ""))).rstrip("/")
             folders.append(folder)
+            names.add(name)
             if folder != DOWNLOADS.get(name):
                 found.append(f"{job_id}: downloads {name} to {folder!r}")
             if name not in uploads:
                 found.append(f"{job_id}: nothing uploads {name}")
         if len(folders) != len(set(folders)):
             found.append(f"{job_id}: two artifacts share a folder")
-    open_pr = [(s.get("with") or {}).get("name") for s in uses(wf, "open-pr", "actions/download-artifact")]
-    if "critic-final" in wf["jobs"] and not {"weekly-scripts", "weekly-final"} <= set(open_pr):
-        found.append("open-pr: must compare what the critic passed (weekly-final) with weekly-scripts")
+        compared = {"weekly-scripts", "weekly-final"} <= names
+        if job_id == "open-pr" and "critic-final" in wf["jobs"] and not compared:
+            found.append("open-pr: must compare what the critic passed (weekly-final) with weekly-scripts")
+    return found
+
+
+def binding_problems(wf: Workflow) -> list[str]:
+    """Hostile code in a job that decodes images holds the runner's artifact token, so it can replace an
+    artifact another job already made. A replaced artifact gets a new id and the old id is gone (README of
+    the pinned upload-artifact), so every download names the id its producer put out, and then fails.
+    From p3h-workflow-a on. An empty id downloads every artifact of the run, and "1,2" two of them, into
+    folders with the artifacts' names. So every upload fails when it finds nothing, and `mode_problems`
+    checks that a download only runs after its producer succeeded. That is not enough: code in a job that
+    decodes images can set the outputs of that job's later steps and still end green. So each job first
+    checks every id it uses, in a run step (what it must refuse is in tests/test_weekly_shots.py)."""
+    found = []
+    for job_id in wf["jobs"]:
+        for step in rules.uploads(wf, job_id):
+            if step["with"].get("if-no-files-found") != "error" or "overwrite" in step["with"]:
+                found.append(f"{job_id}: {step['with']['name']} must fail when empty and never overwrite")
+        steps = wf["jobs"][job_id].get("steps", [])
+        downloads = uses(wf, job_id, "actions/download-artifact")
+        first = steps.index(downloads[0]) if downloads else 0
+        checked = "".join(str(s.get("env")) for s in steps[:first] if "run" in s and "if" not in s)
+        for step in downloads:
+            ref = rules.OUTPUT_REF.fullmatch(str((step.get("with") or {}).get("artifact-ids")))
+            if ref and not re.search(rf"\bneeds\.{ref.group(2)}\.outputs\.{ref.group(3)}\b(?!-)", checked):
+                found.append(f"{job_id}: no step before the first download checks {ref.group(0)}")
+            if set(step.get("with") or {}) != {"artifact-ids", "path"}:
+                found.append(f"{job_id}: downloads by something else than an artifact id: {step.get('with')}")
+            if "continue-on-error" in step:
+                found.append(f"{job_id}: continue-on-error hides a replaced artifact")
+            if STATUS_CALL.search(str(step.get("if", ""))):
+                found.append(f"{job_id}: a download runs after a failed id check")
+    return found
+
+
+def unready_downloads(wf: Workflow, inputs: dict[str, bool], results: dict[str, str],
+                      output: str) -> list[str]:
+    """Download steps that run although their producer did not succeed."""
+    found = []
+    for job_id, job in wf["jobs"].items():
+        states = {name: results[name] for name in rules.needs_of(job)}
+        for step in uses(wf, job_id, "actions/download-artifact") if job.get("steps") else []:
+            try:
+                maker, name = rules.downloaded(wf, job_id, step)
+            except ValueError:
+                continue  # artifact_problems reports it
+            if results[job_id] != "skipped" and results.get(maker) != "success" and rules.condition(
+                    step.get("if"), states, inputs, [], output):
+                found.append(f"{job_id} downloads {name}, {maker} was {results.get(maker)}")
     return found
 
 
@@ -156,6 +209,8 @@ def mode_problems(wf: Workflow) -> list[str]:
         for output in outputs:
             got = rules.job_results(wf, inputs, forced, output)
             where = f"{label} (outputs {output!r})"
+            if "critic" in jobs:
+                found.extend(f"{where}: {p}" for p in unready_downloads(wf, inputs, got, output))
             found.extend(f"{where}: {j} does not run" for j in sorted(run & jobs) if got[j] == "skipped")
             found.extend(f"{where}: {j} runs" for j in sorted(skip & jobs) if got[j] != "skipped")
 
@@ -188,8 +243,10 @@ def mode_problems(wf: Workflow) -> list[str]:
         for label, inputs in modes.items():
             check(f"{label}, nothing to redo", inputs, {"critic-final", "open-pr"}, set(),
                   {"frames-final": "skipped"})
-            for bad in ("direct", "critic", "critic-final"):
+            for bad in ("direct", "frames", "critic", "critic-final"):
                 check_bad(label, inputs, bad, set(), {"open-pr"})
+            # Lost final frames cost the redone scripts, not the others.
+            check_bad(label, inputs, "frames-final", {"critic-final", "open-pr"}, set())
     if "repaint" in given:
         repaint = {**modes["dispatch"], "repaint": True}
         off = {"generate", "validate", *chain, "frames-final"}
@@ -199,12 +256,15 @@ def mode_problems(wf: Workflow) -> list[str]:
                   outputs=("true",))
             check(f"repaint {inputs}", inputs, {"repaint-list"}, off)
         check_bad("repaint", repaint, "repaint-list", set(), {"paint", "key-check", "open-pr"})
+        for bad in ("paint", "key-check"):  # for the downloads; what open-pr does is in the shell tests
+            check_bad("repaint", repaint, bad, set(), off)
     return found
 
 
 def problems(wf: Workflow) -> list[str]:
     jobs = wf["jobs"]
     found = rules.safety_problems(wf, NAME) + artifact_problems(wf) + mode_problems(wf)
+    found += binding_problems(wf) if "critic" in jobs else []
     found += [f"unknown job {j}" for j in sorted(set(jobs) - BASE_JOBS - NEW_JOBS)]
     for job_id, job in jobs.items():
         found += secret_problems(job_id, job) + tamper_problems(wf, job_id)
@@ -309,6 +369,57 @@ def test_a_bad_workflow_is_caught(spoil: Callable[[Workflow], None], expected: s
     wf = copy.deepcopy(workflow())
     spoil(wf)
     assert any(expected in problem for problem in problems(wf)), problems(wf)
+
+
+def bound() -> Workflow:
+    """One job uploads, the next downloads by id."""
+    up = {"uses": f"actions/upload-artifact@{'0' * 40}", "id": "up",
+          "with": {"name": "weekly-scripts", "path": "out/", "if-no-files-found": "error",
+                   "retention-days": 3}}
+    down = {"uses": f"actions/download-artifact@{'0' * 40}", "with": {
+        "artifact-ids": "${{ needs.generate.outputs.scripts }}", "path": "${{ runner.temp }}/artifact"}}
+    check = {"run": "true", "env": {"ID": "${{ needs.generate.outputs.scripts }}"}}
+    return {"jobs": {
+        "generate": {"outputs": {"scripts": "${{ steps.up.outputs.artifact-id }}"}, "steps": [up]},
+        "validate": {"needs": "generate", "if": "${{ !cancelled() && needs.generate.result == 'success' }}",
+                     "steps": [check, down]}}}
+
+
+def bound_problems(wf: Workflow) -> list[str]:
+    late = unready_downloads(wf, {}, rules.job_results(wf, {}, {"generate": "failure"}), "true")
+    return binding_problems(wf) + artifact_problems({"jobs": {**wf["jobs"], "open-pr": {"steps": []}}}) + late
+
+
+def test_a_bound_artifact_has_no_problem() -> None:
+    assert bound_problems(bound()) == []
+
+
+@pytest.mark.parametrize(("where", "value", "expected"), [
+    (("generate", "steps", 0, "with", "if-no-files-found"), "warn", "must fail when empty"),
+    (("generate", "steps", 0, "with", "overwrite"), True, "never overwrite"),
+    (("generate", "outputs", "scripts"), "${{ steps.other.outputs.artifact-id }}", "is not the artifact-id"),
+    (("generate", "outputs", "scripts"), "", "is not the artifact-id"),
+    (("validate", "needs"), "other", "not an output of a needed job"),
+    (("validate", "steps", 1, "continue-on-error"), True, "continue-on-error hides"),
+    (("validate", "steps", 1, "with"), {"name": "weekly-scripts", "path": "x"}, "else than an artifact id"),
+    (("validate", "steps", 1, "with", "name"), "weekly-scripts", "not both"),
+    (("validate", "steps", 1, "with", "artifact-ids"), "", "not an output of a needed job"),
+    (("validate", "steps", 1, "with", "artifact-ids"), "12", "not an output of a needed job"),
+    (("validate", "steps", 0, "env"), {}, "no step before the first download checks"),
+    (("validate", "steps", 0, "env", "ID"), "${{ needs.generate.outputs.scripts-2 }}", "no step before"),
+    (("validate", "steps", 0, "if"), "${{ inputs.shots }}", "no step before the first download checks"),
+    (("validate", "steps", 1, "if"), "${{ !cancelled() }}", "a download runs after a failed id check"),
+    (("validate", "if"), "${{ !cancelled() }}", "validate downloads weekly-scripts, generate was failure"),
+])
+def test_a_loose_artifact_is_caught(where: tuple[Any, ...], value: object, expected: str) -> None:
+    wf = bound()
+    wf["jobs"]["other"] = {"steps": []}
+    node: Any = wf["jobs"]
+    for key in where[:-1]:
+        node = node[key]
+    node[where[-1]] = value
+    found = bound_problems(wf)
+    assert any(expected in problem for problem in found), found
 
 
 def finished() -> Workflow:

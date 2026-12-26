@@ -86,8 +86,10 @@ def test_key_check_runs_the_preflight_on_the_new_scripts_and_paintings() -> None
     for step in downloads:
         given = step.get("with") or {}
         path = RUNNER_TEMP.sub("RT", str(given.get("path", ""))).rstrip("/")
-        assert path == {**DOWNLOADS, **OPTIONAL}.get(str(given["name"])), given
-    assert {str((s.get("with") or {}).get("name")) for s in downloads} - set(OPTIONAL) == set(DOWNLOADS)
+        name = rules.downloaded(workflow(), "key-check", step)[1]
+        assert path == {**DOWNLOADS, **OPTIONAL}.get(name), given
+    names = {rules.downloaded(workflow(), "key-check", s)[1] for s in downloads}
+    assert names - set(OPTIONAL) == set(DOWNLOADS)
 
 
 def test_key_check_copies_the_scripts_with_the_open_pr_step() -> None:
@@ -113,7 +115,7 @@ def test_open_pr_runs_when_the_key_check_fails() -> None:
     for need in ("generate", "validate"):
         assert f"needs.{need}.result=='success'" in condition
     downloads = [s for s in uses(workflow(), "open-pr", "actions/download-artifact")
-                 if (s.get("with") or {}).get("name") == "weekly-keys"]
+                 if rules.downloaded(workflow(), "open-pr", s)[1] == "weekly-keys"]
     assert len(downloads) == 1
     given = downloads[0]["with"]
     assert RUNNER_TEMP.sub("RT", str(given.get("path", ""))).rstrip("/") == "RT/keys"
