@@ -76,4 +76,5 @@ Gate 2 review, then a draft PR so CI runs the shell tests. Then p3i-weekly-text.
   ("schedule (outputs 'true'): paint runs").
 - Shim: the system Python has a site-packages `tests` package (lessons.md 2026-11-15), so the runs used
   the p3h-look worktree's `.venv`.
-- Full light suite: see the commit; result appended below once finished.
+- Full light suite (`-m "not heavy"`): started, not finished when the session rotated at 62% context. The
+  next session reruns it before Gate 2.
