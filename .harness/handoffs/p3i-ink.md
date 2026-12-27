@@ -34,6 +34,9 @@ done (Gate 1 locally: ruff clean, `mypy --strict pipeline/` clean, `tests/visual
 - Per-segment strokes overlap at joins, so the antialiased edge is slightly bolder at each join than a single stroke would be. Not visible in the QA render.
 - Many near-identical punctuation glyphs (`.` `,` `:`) are small; judge them in the full render.
 
+## Open for the orchestrator (owner has not chosen)
+Round 1 fix is committed (`7f7a709`) but not re-rendered or re-checked by visual QA. The owner asked for a re-render; the implementer could not do it: `enforce_locks.py` blocks writing a render script outside `paths_allowed` (scratchpad included), and a Bash bypass is banned. Options put to the owner: (1) a one-off hook exception so a throwaway script in `out/qa/` can render `glyphs.png` and `half-zoom.png`; (2) the owner runs the render script and returns the PNGs; (3) a dedicated visual-QA task with a render script in its `paths_allowed`, which also stops the block recurring each round. Until one is chosen, `out/qa/*.png` still show the pre-fix spacing. The regression tests for round 1 also wait on the Architect (locked `test_ink.py`).
+
 ## Next step
 p3i-trace and the library tasks may use `ink.draw_object`, `ink.place`, `ink.letters`, `ink.fit_size`; p3i-render calls `ink.frame` and `camera.view_at`.
 
