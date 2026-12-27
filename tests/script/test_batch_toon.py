@@ -4,6 +4,9 @@ what is left holds before and after p3i-retire-painted.
 
 Contract, for a script with a cast:
 - No "image prompts" paintings flag (a cast script has no paintings by design).
+- Exact check, no Gemini call: the numbers of each scene's on_screen_text (the headline) go through
+  `exact.unsupported` against the texts of the facts that scene cites; a miss keeps the text and is
+  one Flag for that scene naming the missing tokens.
 - A missing sprite is paint's flag (owner T2), not the batch's.
 - PR body, per cast script: the cast, each member's id and prompt as code spans (Flux draws the
   prompt, so the owner reads it), and under each scene's narration a "Text: " line with its
@@ -78,9 +81,24 @@ def flag_lines(body: str) -> list[str]:
     return [line for line in body.splitlines() if line.startswith(f"- {slug(1)}")]
 
 
+def slim(script: Script) -> Script:
+    """`script` with every scene's visual.data empty, as the writer leaves it since p3h-writer-slim."""
+    scenes = [item.model_copy(update={"visual": item.visual.model_copy(update={"data": {}})})
+              for item in script.scenes]
+    return script.model_copy(update={"scenes": scenes})
+
+
 def test_a_cast_script_gets_no_paintings_flag(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     dirs, _ = run_one(tmp_path, monkeypatch, toon({}))
     assert flag_lines(dirs.body()) == []
+
+
+def test_a_headline_number_miss_is_flagged_and_kept(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """The numbers of each scene's on_screen_text are exact-checked against the facts it cites."""
+    dirs, _ = run_one(tmp_path, monkeypatch, slim(toon({}, headline="4,000 km apart")))
+    lines = flag_lines(dirs.body())
+    assert len(lines) == 7 and all("4000" in line.replace(",", "") for line in lines), lines
+    assert all(s.on_screen_text == "4,000 km apart" for s in dirs.written()[slug(1)].scenes)
 
 
 # --- PR body --------------------------------------------------------------------------------------
@@ -145,6 +163,9 @@ def test_real_body_at_every_cap_fits() -> None:
 
 
 def test_acceptance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    test_a_cast_script_gets_no_paintings_flag(tmp_path, monkeypatch)
+    (tmp_path / "plain").mkdir()
+    test_a_cast_script_gets_no_paintings_flag(tmp_path / "plain", monkeypatch)
+    (tmp_path / "miss").mkdir()
+    test_a_headline_number_miss_is_flagged_and_kept(tmp_path / "miss", monkeypatch)
     test_body_shows_the_cast_and_a_text_line_per_scene()
     test_real_body_at_every_cap_fits()

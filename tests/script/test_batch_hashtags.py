@@ -1,7 +1,7 @@
 """Owner decision 2026-12-07: the approval PR body shows each script's ready-to-paste hashtag line
 (task p5-hashtags), last in the fenced block of published fields, so the owner sees what YouTube
-will show and can paste it on TikTok. The capped-body tests (test_batch.py, test_batch_visuals.py,
-test_batch_diagram.py, test_batch_hook.py, test_statement_check.py) keep a full batch of
+will show and can paste it on TikTok. The capped-body tests (test_batch.py, test_batch_toon.py,
+test_batch_hook.py) keep a full batch of
 SCRIPTS_PER_BATCH scripts under PR_BODY_MAX_CHARS with it.
 """
 
