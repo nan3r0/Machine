@@ -527,3 +527,4 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3i-retire-flat | done (PR #464) | flat shot library, toon scenes and spikes deleted; frame pool in `board/frames.py`; `render_one` calls `board.render` |
 | p3i-retire-painted | done (PR #466) | painted compose, router, sets, overlays, diagrams and respec deleted |
 | p3i-library-contracts | done (PR #468) | stubs, constants and locked tests of figure, props, globe and scenery |
+| p3i-figure | done (PR #470) | `board/figure.py`: figure, five outfits, eight actions; Gate 2 and visual QA |
