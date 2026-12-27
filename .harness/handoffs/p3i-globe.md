@@ -42,10 +42,9 @@ was rendered.
   Greece, Texas and Pskov.
 
 ## Known risks
-- The point budget is proven by the locked tests only (Greece, Texas, Gulf of Mexico at r 330, Pskov at r 60
-  and 1500); the front-run coasts add points and the tests still pass, margin unmeasured. A sweep of all 491 places could not be run in this session (no way to run a throwaway script),
-  so run one in the next session that may: `globe` for every place at t 0.6 and 3.0, r 330, count points.
-  Pskov passes with a margin I did not measure.
+- Point budget swept (second session): all 491 places at r 60, 330 and 1500, t 0.6 and 3.0, length 3.0. Worst
+  is Poland with 10709 points against BOARD_POINTS_MAX 12000 (Leningrad 10694). The count is the same at every
+  radius, so the thinning scales as intended.
 - Not re-rendered after the coast fix: the visual QA finding is addressed by reading and the locked tests
   (every non-rim ink point stays near a world.json ring) only. Re-run the QA sheets, with a zoomed sea.
 - Nothing rendered: how the turn, the rim pen (9 px) and the coast pen (2.4 px) look is judged by the tests
