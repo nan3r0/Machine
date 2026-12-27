@@ -62,17 +62,17 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R2.1 to R2.3 | `tests/voice/test_kokoro.py` (`test_acceptance`, `test_second_run_uses_cache_offline`, `test_unpinned_voice_fails_before_any_download`, `test_tampered_weights_fail_before_kokoro_loads`, `test_kokoro_failure_raises_voice_error`, `check_wav` tests); weight pins in `tests/test_pins.py` |
 | R3.1, R3.2 | `tests/voice/test_align.py` (heavy acceptance on the fixture wav, plus a hypothesis property on `to_word_timings`) |
 | R4.1 to R4.3 | `tests/render/test_captions_ass.py` (hypothesis property `test_every_word_shown_once_in_order_inside_the_audio`); caption font is static Montserrat Bold in `tests/render/test_font.py` |
-| R5.1 to R5.3 | `tests/render/test_compose.py::test_acceptance` (heavy; also writes `out/frames/compose-*.png`) |
+| R5.1 to R5.3 | `tests/render/test_compose_toon.py::test_acceptance` (heavy); the painted `compose()` tests went with p3i-retire-tests |
 | R6.1 | `tests/render/test_qa.py` |
-| R6.2 | `tests/test_render_one.py::test_acceptance` (heavy golden render; writes `out/frames/golden-*.png`: every 10 s from 1 s to 60 s plus one frame 0.5 s before the end) |
-| R6.3 | `tests/test_render_one.py::test_qa_failure_exits_non_zero_and_names_checks` |
+| R6.2 | `tests/test_render_one_e2e.py::test_acceptance` (heavy golden render; owned by p3i-render, so it skips until the whiteboard renderer is built) |
+| R6.3 | `tests/test_render_one_board.py::test_qa_failure_exits_non_zero_and_names_checks` (owned by p3i-retire-flat) |
 | R7.1 | `tests/test_workflows.py` plus a manual run |
 | R7.2 | Manual, owner, on the 65 s sample |
 | R7.3 | CI run on push; structure in `tests/test_ci_workflow.py` |
 | R7.4 | `tests/test_conftest_selection.py` |
 | R7.5 | CI `make check`; scope check in `tests/test_scope_check.py` |
 | R7.6 | Handoffs of p1-qa-lead, p1-cso, p1-audit; owner approves |
-| QA lead gaps (p1-qa-tests) | `tests/render/test_captions_exact.py`, `tests/render/test_compose_exact.py`, `tests/render/test_qa_exact.py`, `tests/render/test_ffmpeg_fixtures.py` (heavy fixture guard), `tests/voice/test_kokoro_audio.py`, `tests/voice/test_align_model.py`, `tests/test_render_one_files.py` |
+| QA lead gaps (p1-qa-tests) | `tests/render/test_captions_exact.py`, `tests/render/test_compose_exact.py`, `tests/render/test_qa_exact.py`, `tests/render/test_ffmpeg_fixtures.py` (heavy fixture guard), `tests/voice/test_kokoro_audio.py`, `tests/voice/test_align_model.py`, `tests/test_render_one_board.py` (render_one file tests, moved by p3i-retire-tests) |
 | Numbers in constants.py, compose FFmpeg timeout (p1-constants-timeout) | `tests/render/test_render_constants.py` |
 | Phase 2 shapes (Fact, SourceFile, Flag, LineVerdict) | `tests/test_schema_sources.py` |
 | R8.1 | `tests/test_sources_files.py` |
@@ -99,27 +99,27 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R17 | Manual, owner, first dispatch of Workflow B |
 | R18 | Handoffs of p4-cso, p4-audit; owner approves |
 | Phase 3 numbers and host asset (p3-contracts) | `tests/test_render_constants_visuals.py::test_acceptance` |
-| R19.1 to R19.3 | `tests/script/test_validate_visuals.py::test_acceptance`, `tests/visuals/test_router.py::test_fallback_draws_the_default_set_and_the_overlays` |
-| R20.1, R20.2 | `tests/visuals/test_router.py::test_acceptance` (spans with no host, shots, overlays only on paintings), `tests/render/test_compose_layers.py::test_acceptance`, `tests/visuals/test_ass_kit.py::test_acceptance` |
-| R20.3 | `tests/render/test_compose_stills.py::test_acceptance`, `tests/render/test_compose_motion.py::test_acceptance` (both heavy), `tests/visuals/test_overlays.py::test_acceptance`, `tests/test_render_constants_paint.py::test_acceptance` |
-| R20.4 | `tests/visuals/test_sets.py::test_acceptance`, `tests/visuals/test_sets_art.py::test_acceptance` |
+| R19.1 to R19.3 | none since p3i-retire-tests: the painted validate and router tests went with the paintings look |
+| R20.1, R20.2 | `tests/visuals/test_ass_kit.py::test_acceptance`; the router and painted layer tests went with p3i-retire-tests |
+| R20.3 | `tests/test_render_constants_paint.py::test_acceptance`; the stills, motion and overlay tests went with p3i-retire-tests |
+| R20.4 | `tests/visuals/test_sets_art.py::test_acceptance`; the sets tests went with p3i-retire-tests |
 | R20.6 | `tests/visuals/test_paint.py::test_acceptance`, `tests/test_weekly_images.py::test_acceptance` (plus its shell tests, CI); since p3i-weekly-text a weekly run paints nothing: `tests/test_weekly_text_only.py`; repaint mode: `tests/visuals/test_repaint.py`, `tests/test_weekly_repaint.py`, `tests/test_weekly_modes.py` |
-| R20.5 | `tests/test_render_one_visuals.py::test_acceptance` (heavy; renders sample-65s and paint-demo, writes golden frames, the strip across the first picture change and consecutive frames) |
+| R20.5 | none since p3i-retire-tests: the painted render_one test went with the paintings look |
 | R21.1 | none since p3g-contracts-spec: the painted writer tests went with the writer's painted fields; the toon writer is `tests/script/test_generate_toon.py::test_acceptance` |
-| R21.2, R21.3 | tests/script/test_batch_visuals.py::test_acceptance (rewritten by p3c-contracts-script), `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body` |
-| R19d.1 to R19d.3 | `tests/script/test_validate_diagram.py::test_acceptance` |
+| R21.2, R21.3 | `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body`; the painted batch tests went with p3i-retire-tests |
+| R19d.1 to R19d.3 | none since p3i-retire-tests: the diagram validate tests went with the diagrams |
 | R21d.1 | none since p3g-contracts-spec: the diagram writer tests went with the writer's diagram fields (see R21.1) |
-| R21d.2, R21d.3 | `tests/script/test_batch_diagram.py::test_acceptance`, `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body` |
-| R20d.1, R20d.2 | `tests/visuals/test_diagram.py::test_acceptance` (diagrams and statement lines), `tests/test_render_constants_diagram.py::test_widest_label_fits_the_area_above_the_floor`, `tests/test_render_constants_diagram.py::test_statement_zone_sits_above_the_area_and_holds_its_lines` |
-| R20d.3 | `tests/visuals/test_router_diagram.py::test_acceptance` |
-| R20d.4 | `tests/render/test_diagram_render.py::test_acceptance` (heavy; golden frames, compose seconds in `out/logs/diagram-render.json`) |
+| R21d.2, R21d.3 | `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body`; the diagram batch tests went with p3i-retire-tests |
+| R20d.1, R20d.2 | the diagram tests went with p3i-retire-tests; left: `tests/test_render_constants_diagram.py::test_widest_label_fits_the_area_above_the_floor`, `tests/test_render_constants_diagram.py::test_statement_zone_sits_above_the_area_and_holds_its_lines` |
+| R20d.3 | none since p3i-retire-tests: the diagram router tests went with the diagrams |
+| R20d.4 | none since p3i-retire-tests: the diagram render test went with the diagrams |
 | Phase 3c Flux client | `tests/visuals/test_flux_cf.py::test_acceptance` |
 | R22.1 to R22.3 | Manual, owner (M0, M1, M2) |
 | R23.1 | `tests/test_schema_toon.py` (all cases; owned by no task, so it always runs) |
-| R23.2 | `tests/script/test_validate_toon.py::test_acceptance` |
+| R23.2 | `tests/script/test_validate_toon.py::test_acceptance` (cast rules only since p3i-retire-tests; the ToonScene rule tests went with it) |
 | R23.3 | `tests/visuals/test_paint_sprites.py::test_acceptance`, `tests/test_weekly_sprites.py::test_acceptance` (shell, CI) |
-| R23.4 | `tests/script/test_generate_toon.py::test_acceptance`, `tests/script/test_batch_toon.py::test_acceptance` |
-| R23.5 | `tests/script/test_respec.py::test_acceptance`; the weekly respec mode is gone (p3i-weekly-text), its shell tests deleted by p3i-weekly-text-tests |
+| R23.4 | `tests/script/test_generate_toon.py::test_acceptance`, `tests/script/test_batch_toon.py::test_acceptance` (the cast parts; the toon spec parts went with p3i-retire-tests) |
+| R23.5 | none since p3i-retire-tests: the respec tests went with the respec code; the weekly respec mode is gone (p3i-weekly-text), its shell tests deleted by p3i-weekly-text-tests |
 
 Phase 2 rows without backticks name test files that do not exist yet; the task that writes each file adds the backticks, so the docs check starts checking them.
 
@@ -478,7 +478,7 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3g-writer-retry | done (PR #350) | per-scene budget (`SCENE_WORDS` 20) that clears the floor, retry with the first rejection's reason, reason logged, generate job 60 minutes. Owner's real weekly-scripts run still owed (backlog row 101) |
 | p3g-spec-rules-contracts | done (PR #355) | locked T8 writer and validate rules, `CastMember.kind`; respec widening dropped |
 | p3g-spec-rules | done (PR #357, strip #356) | validate rejects the T8 faults; six queued toon specs stripped until a respec |
-| p3g-spec-writer | done (PR #359) | writer prompt and cleaning carry the T8 rules: `tests/script/test_spec_writer.py` |
+| p3g-spec-writer | done (PR #359) | writer prompt and cleaning carry the T8 rules: `tests/script/test_spec_writer.py` (deleted by p3i-retire-tests) |
 | p3g-contracts-render | done (PR #363) | toon renderer contracts, locked tests per module, golden plans, YAMLs 14 to 22. Next: wave 7 p3g-sprites and p3g-globe, then p3g-key-check; wave 8 p3g-layout and p3g-effects; wave 9 p3g-scene; wave 10 p3g-checks; then p3g-compose-toon and p3g-wire. Each task's criterion is the `acceptance` test in its YAML under `.harness/tasks/phase3g/` |
 | p3g-globe | done (PR #365) | `pipeline/visuals/toon/globe.py`, wave 7 |
 | p3g-sprites-test | done (PR #366) | Architect ruling: the heavy decode test image is 540x660, inside the Flux size bounds |
@@ -488,10 +488,10 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3g-effects | done (PR #371) | `pipeline/visuals/toon/effects.py`, wave 8; visual QA deferred to p3g-scene |
 | p3g-layout | done (PR #372) | `pipeline/visuals/toon/layout.py`, wave 8 |
 | p3g-scene-tests | done (PR #374) | Architect ruling: paint-demo golden plan regenerated without the slide trail |
-| p3g-scene | done (PR #375) | `pipeline/visuals/toon/scene.py`, wave 9; `test_scene.py`, `test_golden.py` |
-| p3g-checks | done (PR #376) | `pipeline/visuals/toon/checks.py`, wave 10; `test_checks.py` |
-| p3g-compose-toon | done (PR #377) | wave 10; `test_layer.py`, `test_compose_toon.py`, `test_captions_toon.py` |
-| p3g-wire | done (PR #378) | wave 11; `test_wire.py`, `test_render_one_toon.py`. Next: timed render of a cast script, visual QA, gate M3 |
+| p3g-scene | done (PR #375) | `pipeline/visuals/toon/scene.py`, wave 9; `test_scene.py`, `test_golden.py` (deleted by p3i-retire-tests) |
+| p3g-checks | done (PR #376) | `pipeline/visuals/toon/checks.py`, wave 10; `test_checks.py` (deleted by p3i-retire-tests) |
+| p3g-compose-toon | done (PR #377) | wave 10; `test_layer.py` (deleted by p3i-retire-tests), `test_compose_toon.py`, `test_captions_toon.py` |
+| p3g-wire | done (PR #378) | wave 11; `test_wire.py` (sprite and timing tests kept), `test_render_one_toon.py` (deleted by p3i-retire-tests). Next: timed render of a cast script, visual QA, gate M3 |
 | p3h-spike-shots | done (PR #389) | wave 1; hero, x-ray and locate shots in the 4a look (`spike/shots/`) |
 | p3h-spike-act | done (PR #388) | wave 1; stickman act shot spike (`spike/act/`) |
 | p3h-spike-director | done (PR #390) | wave 1; beats, director dry run, critic probe, dispatch-only workflow. Run 50509939379: 20 beats and 20 shots valid first try, critic caught the swapped pair |
