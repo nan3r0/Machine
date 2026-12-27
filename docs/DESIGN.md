@@ -100,6 +100,8 @@ A change to the look changes this file first, with the owner's yes.
 
 Decided and unchanged by the look: `VOICE_NAME` at `VOICE_SPEED`, with the pauses `SPEECH_SENTENCE_PAUSE_S` and `SPEECH_QUESTION_PAUSE_S`, capped at `GAP_CAP_S`. The tone is in PLAN.md section 4. The hook's picture is on the paper from the first second.
 
+No stretch may sound like slow motion (owner, 2026-12-27): no ellipses in the narration, no long mid-sentence pause, no run of long words. Not enforced by code yet; the writer and voice change is in `.harness/backlog.md`.
+
 ## Different from the reference
 
 - The caption stands higher. The reference has it under `SAFE_BOTTOM_PX`, where TikTok and YouTube put their own text.
