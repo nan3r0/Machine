@@ -813,8 +813,7 @@ BOARD_LINE_MIN_PX, BOARD_LINE_MAX_SCALE = 1.6, 2.2
 # Captions: one line whose row starts at BOARD_CAPTION_TOP, laid over the full-screen drawing with no bare
 # band and no fade (owner, 2026-12-27). It stays readable over paper and over solid ink alike because
 # it is dark text with a BOARD_CAPTION_OUTLINE_PX outline in BOARD_CAPTION_OUTLINE_RGB (the spike's
-# style D). The spike had its caption at y 1500, under SAFE_BOTTOM_PX, where the platforms put their own
-# text, so it moves up.
+# style D). The row ends at SAFE_BOTTOM_PX, under which the platforms put their own text.
 BOARD_CAPTION_SIZE, BOARD_CAPTION_RGB = 64, (34, 34, 34)
 BOARD_CAPTION_OUTLINE_PX, BOARD_CAPTION_OUTLINE_RGB = 8, (255, 255, 255)
 BOARD_CAPTION_TOP = SAFE_BOTTOM_PX - 2 * BOARD_CAPTION_SIZE

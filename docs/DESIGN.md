@@ -104,6 +104,5 @@ No stretch may sound like slow motion (owner, 2026-12-27): no ellipses in the na
 
 ## Different from the reference
 
-- The caption stands higher. The reference has it under `SAFE_BOTTOM_PX`, where TikTok and YouTube put their own text.
 - The reference has no channel name on it.
 - The reference has two ropes from the mast that cross behind a fish. They break the stray lines rule and are not ported.

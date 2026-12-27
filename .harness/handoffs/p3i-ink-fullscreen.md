@@ -11,6 +11,7 @@ done (contract only; the changed tests skip until p3i-ink implements ink.py, see
 - `pipeline/visuals/board/ink.py`: the `frame` docstring paints to every edge, clears and fades nothing, and says the renderer lays the caption over the finished frame.
 - `tests/visuals/board/test_ink.py`: the band and fade test is replaced by `test_the_drawing_fills_the_whole_frame_with_no_band_or_fade` (a mark over everything gives an all-ink frame, caption rows included; no marks give exact paper everywhere; shape and dtype kept). `test_acceptance` loses the bare-caption assert and the docstring clause. Every other case is unchanged.
 - `docs/DESIGN.md` Caption section: names the colour and outline constants and `BOARD_CAPTION_TOP`, says why the outline keeps it readable, and replaces the false "p3i-scene-contracts removes BOARD_FADE_PX" line with the `BOARD_FOCUS` rule.
+- Corrected a false claim: the spike's caption is at `\pos(540,1370)`, middle-centred (about y 1338 to 1402), above `SAFE_BOTTOM_PX`; the "y 1500" in the old constants comment and p3i-plan is the spike's water line. The constants comment no longer cites it, and DESIGN's "Different from the reference" drops the "caption stands higher" bullet (our row's middle is y 1376). The y 1500 line in p3i-plan's Decisions made stays as history.
 - `spec.md` constants row: caption row, size, colour, outline and camera focus.
 - `.harness/handoffs/p3i-plan.md`: the "Nothing over the caption" row now says the renderer guarantees it; the Known risk is marked resolved; wave 1 puts this task before p3i-ink.
 - `.harness/tasks/phase3i/07_ink.yaml`: `depends_on` adds `p3i-ink-fullscreen`.
@@ -24,7 +25,7 @@ done (contract only; the changed tests skip until p3i-ink implements ink.py, see
 - A throwaway fills-only `ink.frame` to prove the new test passes full screen and fails with the old band: the lock hook refused the file both in the scratchpad and in `out/` (outside `paths_allowed`). Left to p3i-ink, whose implementation runs the test.
 
 ## Known risks
-- The new frame test has not run against any implementation yet. It is simple (every pixel equals `BOARD_INK` under a mark of 10,000 world px at zoom 0.7), but p3i-ink is the first to run it.
+- The new frame test has not run against any implementation yet; p3i-ink is the first to run it. By hand: at `View(300, -200, 0.7)` with focus (540, 800) the 10,000 px box spans about x -3170 to 3830 and y -2560 to 4440, so it covers the frame; in `test_acceptance` the page at zoom 2 spans y 500 to 1100, so its checks hold with the new focus.
 - `BOARD_FOCUS` moved 30 px down; any spike-derived placement in later tasks should read the constant, not 770.
 
 ## Next step
