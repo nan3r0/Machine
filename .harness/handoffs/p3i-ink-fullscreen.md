@@ -36,7 +36,7 @@ Done here: docs/DESIGN.md, spec.md, .harness/handoffs/p3i-plan.md, task YAML 07.
 - PRD.md R25.1 (line 195): replace "and the caption's rows are always bare paper" with "and the drawing fills the whole frame, caption rows included, with no band or fade".
 - `.harness/status.yaml`: add `p3i-ink-fullscreen` as done once merged, and its row in workflow.md.
 - CLAUDE.md Status: one line that the full-screen contract fix merged before p3i-ink.
-- architecture.md: none (it never described the band).
+- architecture.md: done, the `ink` sentence in section 1b (Gate 2 round 1).
 
 ## Evidence
 - `ruff check` on the three changed code files: all checks passed.
