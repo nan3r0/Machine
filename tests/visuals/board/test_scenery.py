@@ -1,0 +1,129 @@
+"""Locked tests of pipeline/visuals/board/scenery (task p3i-scenery): the sets, read as points."""
+
+import numpy as np
+import pytest
+
+from pipeline import constants as c
+from pipeline.visuals.board import scenery
+from pipeline.visuals.board.scenery import PRINTABLE, SETS, Scenery, SetName
+from pipeline.visuals.board.types import Box, Mark, done_at
+from pipeline.visuals.toon.types import ToonError
+from tests.visuals.board.kit import COLOURS, LENGTHS, box_in, enters, in_ring, inside, overlap, points, same
+
+STATION_W, SET_H = 1080.0, 1500.0
+
+
+def area(stations: int) -> Box:
+    return (-500.0, 2000.0, -500.0 + stations * STATION_W, 2000.0 + SET_H)
+
+
+def flat(s: Scenery) -> list[Mark]:
+    return [m for depth in s.depths for m in depth]
+
+
+def draw(name: SetName, stations: int = 1, t: float = 9.0, length: float = 3.0, seed: int = 0,
+         print_name: bool = False) -> Scenery:
+    return scenery.scenery(name, area(stations), stations, t, length, seed, print_name)
+
+
+def test_the_closed_lists() -> None:
+    assert set(SETS) == {"sea", "seabed", "land", "ice", "street", "room", "sky"}
+    assert PRINTABLE == set(SETS) - {"sky"}
+
+
+@pytest.mark.parametrize("name", SETS)
+@pytest.mark.parametrize("stations", [1, 3])
+def test_a_set_has_depth_detail_and_its_box(name: SetName, stations: int) -> None:
+    got = draw(name, stations)
+    marks = flat(got)
+    assert len(got.depths) >= c.BOARD_SET_DEPTHS and all(got.depths)
+    colours = {m.rgb for m in marks}
+    assert colours <= COLOURS and len(colours) >= c.BOARD_SET_COLOURS
+    pts = points(marks)
+    assert inside(pts, area(stations)) and inside(pts, got.box) and box_in(got.box, area(stations))
+    assert len(pts) <= c.BOARD_POINTS_MAX
+    assert area(stations)[1] < got.ground <= area(stations)[3]
+
+
+@pytest.mark.parametrize("name", SETS)
+@pytest.mark.parametrize("stations", [1, 2, 3])
+def test_each_station_keeps_its_middle_free(name: SetName, stations: int) -> None:
+    x0, y0, _, y1 = area(stations)
+    for t in (0.5, 2.0, 9.0, 9.5, 30.0):
+        got = draw(name, stations, t)
+        assert len(got.free) == stations
+        for i, free in enumerate(got.free):
+            column: Box = (x0 + i * STATION_W, y0, x0 + (i + 1) * STATION_W, y1)
+            assert box_in(free, column)
+            assert free[2] - free[0] >= c.BOARD_FREE_SHARE * STATION_W - 1e-6
+            assert free[3] - free[1] >= c.BOARD_FREE_SHARE * SET_H - 1e-6
+            crossing = [m for m in flat(got) if m.kind != "fill" for p in m.paths if enters(p, free)]
+            assert not crossing, (name, t, i)
+
+
+@pytest.mark.parametrize("name", SETS)
+def test_something_moves_in_every_second(name: SetName) -> None:
+    for start in (1.0, 2.0, 3.0, 6.5, 20.0):
+        frames = [points(flat(draw(name, t=start + k * 0.25))) for k in range(5)]
+        pairs = zip(frames, frames[1:], strict=False)
+        assert any(a.shape != b.shape or not np.array_equal(a, b) for a, b in pairs)
+
+
+@pytest.mark.parametrize("name", SETS)
+@pytest.mark.parametrize("length", LENGTHS)
+def test_a_set_is_drawn_on_and_then_whole(name: SetName, length: float) -> None:
+    got = draw(name, t=length, length=length)
+    assert got.done == pytest.approx(done_at(length))
+    assert flat(draw(name, t=0.0, length=length)) == []
+    assert not draw(name, t=-0.5, length=length).depths or flat(draw(name, t=-0.5, length=length)) == []
+    whole = [len(d) for d in draw(name, t=got.done, length=length).depths]
+    assert whole == [len(d) for d in draw(name, t=got.done + 7.0, length=length).depths]
+
+
+@pytest.mark.parametrize("name", SETS)
+def test_the_same_arguments_give_the_same_set(name: SetName) -> None:
+    assert same(flat(draw(name)), flat(draw(name)))
+    assert not same(flat(draw(name, seed=1)), flat(draw(name, seed=2)))
+
+
+@pytest.mark.parametrize("name", sorted(PRINTABLE))
+def test_the_name_stands_on_a_big_surface(name: SetName) -> None:
+    got = draw(name, 2, print_name=True)
+    assert [lt.text for lt in got.letterings] == list(c.CHANNEL_PRINT)
+    assert len({lt.size for lt in got.letterings}) == 1 and got.letterings[0].size > 0
+    marks = flat(got)
+    fills = [i for i, m in enumerate(marks) if m.kind == "fill"]
+    for lt in got.letterings:
+        assert box_in(lt.box, lt.frame) and box_in(lt.frame, got.box)
+        assert not any(overlap(lt.frame, free) for free in got.free)
+        x0, y0, x1, y1 = lt.box
+        corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), ((x0 + x1) / 2, (y0 + y1) / 2)]
+        under = [i for i in fills if all(in_ring(x, y, marks[i].paths) for x, y in corners)]
+        assert under, (name, lt.text)  # lettered on a filled surface
+        later = [m for m in marks[under[-1] + 1 :] if m.kind == "fill"
+                 and any(in_ring(x, y, m.paths) for x, y in corners)]
+        assert not later, (name, lt.text)  # and nothing filled over it
+    assert draw(name, 2).letterings == ()
+
+
+def test_the_sky_has_no_surface_for_the_name() -> None:
+    with pytest.raises(ToonError):
+        draw("sky", print_name=True)
+
+
+@pytest.mark.parametrize("bad", [{"name": "moon"}, {"stations": 0}])
+def test_a_bad_set_is_refused(bad: dict[str, object]) -> None:
+    args: dict[str, object] = {"name": "sea", "stations": 1} | bad
+    with pytest.raises(ToonError):
+        scenery.scenery(args["name"], area(1), args["stations"], 1.0, 2.0)  # type: ignore[arg-type]
+
+
+def test_acceptance() -> None:
+    """The seabed over three stations: three depths or more, moving, every station's middle free, and
+    the name on a large surface when asked."""
+    got = draw("seabed", 3, t=5.0, length=4.0, print_name=True)
+    assert len(got.depths) >= c.BOARD_SET_DEPTHS and len(got.free) == 3
+    assert [lt.text for lt in got.letterings] == list(c.CHANNEL_PRINT)
+    assert not same(flat(got), flat(draw("seabed", 3, t=5.4, length=4.0, print_name=True)))
+    for free in got.free:
+        assert not any(enters(p, free) for m in flat(got) if m.kind != "fill" for p in m.paths)

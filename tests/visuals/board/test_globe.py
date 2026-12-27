@@ -1,0 +1,69 @@
+"""Locked tests of pipeline/visuals/board/globe.py (task p3i-globe): the globe turns to a place and
+colours it, and nothing is ever added on it."""
+
+import numpy as np
+import pytest
+
+from pipeline import constants as c
+from pipeline.visuals.board import globe
+from pipeline.visuals.board.types import done_at
+from pipeline.visuals.toon.types import ToonError
+from tests.visuals.board.kit import LENGTHS, box_in, inside, points
+
+X, Y, R = 300.0, 900.0, 330.0
+SHAKE = 3 * c.BOARD_WOBBLE_PX  # ink.wobble moves an added point at most this far
+PLACES = ["Greece", "Texas", "Gulf of Mexico"]
+ALLOWED = {c.BOARD_PALETTE["globe_sea"], c.BOARD_PALETTE["globe_land"], c.BOARD_ACCENT, c.BOARD_INK}
+
+
+@pytest.mark.parametrize("place", PLACES)
+@pytest.mark.parametrize("t", [0.1, 0.6, 2.0, 9.0])
+def test_nothing_but_sea_land_place_and_rim(place: str, t: float) -> None:
+    got = globe.globe(place, X, Y, R, t, 3.0)
+    pts = points(got.marks)
+    assert np.hypot(pts[:, 0] - X, pts[:, 1] - Y).max() <= R + SHAKE
+    assert {m.rgb for m in got.marks} <= ALLOWED and got.letterings == ()
+    assert all(m.kind == "fill" for m in got.marks if m.rgb in (c.BOARD_ACCENT, c.BOARD_PALETTE["globe_sea"]))
+    assert all(m.kind != "body" for m in got.marks)
+    reach = R + SHAKE
+    assert inside(pts, got.box) and box_in(got.box, (X - reach, Y - reach, X + reach, Y + reach))
+    assert len(pts) <= c.BOARD_POINTS_MAX
+
+
+@pytest.mark.parametrize("place", PLACES)
+@pytest.mark.parametrize("length", LENGTHS)
+def test_it_turns_to_the_place_and_colours_it_by_done(place: str, length: float) -> None:
+    got = globe.globe(place, X, Y, R, length + 2.0, length)
+    assert got.done == pytest.approx(done_at(length))
+    assert globe.globe(place, X, Y, R, 0.0, length).marks == ()
+    early = globe.globe(place, X, Y, R, got.done * 0.5, length)
+    assert not any(m.rgb == c.BOARD_ACCENT for m in early.marks)
+    for t in (got.done, got.done + 1.0, 30.0):
+        now = globe.globe(place, X, Y, R, t, length)
+        red = points(m for m in now.marks if m.rgb == c.BOARD_ACCENT)
+        assert len(red) and now.focus is not None
+        x0, y0, x1, y1 = now.focus
+        assert (x0, y0) == pytest.approx(tuple(red.min(axis=0)))
+        assert (x1, y1) == pytest.approx(tuple(red.max(axis=0)))
+        assert x0 <= X <= x1 and y0 <= Y <= y1  # the place faces the camera
+
+
+def test_the_radius_never_changes() -> None:
+    for t in (0.2, 0.8, 5.0):
+        rim = points(globe.globe("Greece", X, Y, R, t, 3.0).marks)
+        assert np.hypot(rim[:, 0] - X, rim[:, 1] - Y).max() == pytest.approx(R, abs=SHAKE + 1.0)
+
+
+def test_world_json_names_only() -> None:
+    with pytest.raises(ToonError, match="Atlantis"):
+        globe.globe("Atlantis", X, Y, R, 1.0, 2.0)
+    assert globe.globe(" greece ", X, Y, R, 2.0, 2.0).focus is not None
+
+
+def test_acceptance() -> None:
+    """In a one second beat the globe has turned to Greece and coloured it by the critic's frame, with
+    only sea, land, the place and the rim on it."""
+    got = globe.globe("Greece", X, Y, R, c.CRITIC_FRAME_AT, 1.0)
+    assert got.done <= c.CRITIC_FRAME_AT and got.focus is not None
+    assert {m.rgb for m in got.marks} <= ALLOWED
+    assert any(m.rgb == c.BOARD_ACCENT for m in got.marks)

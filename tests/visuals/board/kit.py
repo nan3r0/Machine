@@ -1,4 +1,4 @@
-"""Helpers the drawing library's locked tests share (p3i-library-contracts). They read points, never pixels."""
+"""Helpers the drawing library's locked tests share (p3i-library-contracts). Points, never pixels."""
 
 from collections.abc import Iterable, Sequence
 
@@ -79,9 +79,8 @@ def enters(path: Points, box: Box) -> bool:
     if len(path) == 1:
         dense = path
     else:
-        steps = [np.linspace(a, b, max(2, int(np.linalg.norm(b - a) / 2) + 2)) for a, b in zip(path[:-1], path[1:],
-                                                                                              strict=True)]
-        dense = np.concatenate(steps)
+        pairs = zip(path[:-1], path[1:], strict=True)
+        dense = np.concatenate([np.linspace(a, b, int(np.linalg.norm(b - a) / 2) + 2) for a, b in pairs])
     hit = (dense[:, 0] > x0) & (dense[:, 0] < x1) & (dense[:, 1] > y0) & (dense[:, 1] < y1)
     return bool(hit.any())
 

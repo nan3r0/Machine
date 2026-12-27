@@ -34,6 +34,7 @@ def copies(cell: Sequence[Mark], cell_box: Box, count: int, area: Box, t: float,
 
 def numeral(text: str, x: float, y: float, size: float, t: float, length: float) -> Drawn:
     """`text` (a stated number, such as "35" or "1,200") hand-lettered in BOARD_ACCENT, `size` high and
-    centred on (x, y), one letter after the other. One Lettering, framed by its own box. A line being
+    centred on (x, y), one letter after the other. One Lettering, its box and frame both the
+    ink.text_width(text, size) x `size` box about (x, y). A line being
     drawn only grows, as in `calendar`. Raises ToonError as ink.letters does."""
     raise NotImplementedError

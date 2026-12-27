@@ -6,6 +6,9 @@ notes: |
   The test file named below does not exist until p3i-library-contracts writes it; do not start before that merges.
   Port `globe` onto the places of toon/globe.py (`find`, `project`, `ocean_cap`): states, countries and seas.
   Reference code: `git show origin/spike/b9-sample:spike/toon/b9/sample.py` (in Git Bash set MSYS_NO_PATHCONV=1). The place is coloured in the accent; no cross, pin or arrow.
+  The radius is fixed (the camera zooms); a sea is filled by its own world.json rings, `ocean_cap` only aims.
+  Importing the private ring loaders of toon/globe.py is approved (globe.py docstring). Keep under
+  BOARD_POINTS_MAX: drop rings smaller than a pixel at the drawn radius if needed.
 paths_allowed:
   - pipeline/visuals/board/globe.py
 tests:
