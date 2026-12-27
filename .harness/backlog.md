@@ -142,3 +142,5 @@ Severity: critical, high, medium, low. Source: the handoff or review that raised
 - p3h-writer-slim review: `render_one` should raise `ScriptRejected` for a script waiting for shots before voicing; `pick` should skip it (go-live checklist).
 - p3h-writer-slim security note: the director prompt takes cast prompts outside a data block.
 - medium | The fact-check passed a hook that overstates its source: antikythera says 35 bronze gears are inside the lump of rock, but 30 survive and 35 is the original machine (published by hand 2026-12-27). Decide whether the meaning check should compare the hook against the facts on its own.
+- low | p3i-ink round 1 regression tests are owed in the locked `test_ink.py` (word gap wider than letter gap, I narrower than H, 0 narrower than O, dashes lettered as hyphen, short-stroke wobble), and `WOBBLE_CLIP_SIGMAS` sits in `ink.py`, not `constants.py`. Give both to p3i-library-contracts.
+- low | p3i-ink: wobble easing is per segment, so dense traced outlines may look smoother than drawn lines; check on the first traced object.
