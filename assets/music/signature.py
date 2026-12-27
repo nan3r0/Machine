@@ -1,6 +1,6 @@
 """The channel's signature tune: pizzicato strings and a light marimba at 100 BPM, synthesized here, so
 no licence applies. The build-up, music cuts and vibraphone chords follow the narration: the reveals are
-the two longest pauses after the last question, and the build-up runs from that question to the first one.
+the longest pauses after the last question (at most two, at least 10 s apart), and the build-up runs from that question to the first one.
 
 Usage: python signature.py <word timings.json> <video seconds> <out.wav>
 """
@@ -16,6 +16,7 @@ SR = 48_000
 BEAT = 60 / 100
 PAUSE_S = 0.9  # a gap between two sentences this long is a deliberate beat
 MAX_REVEALS = 2
+MIN_REVEAL_SPACING_S = 10.0  # two chords closer than this sound like one stumble
 CHORDS = [  # Am Dm E Am F G E7 Am
     (45, 57, 60, 64), (38, 57, 62, 65), (40, 56, 59, 64), (45, 57, 60, 64),
     (41, 57, 60, 65), (43, 55, 59, 62), (40, 56, 59, 62), (45, 57, 60, 64),
@@ -41,7 +42,11 @@ def cues(words):
     last_question = max((i for i, (a, _) in enumerate(pairs) if a[2]), default=hook_end)
     beats = [(b[0] - a[1], b[0]) for i, (a, b) in enumerate(pairs)
              if i > last_question and b[0] - a[1] >= PAUSE_S]
-    reveals = sorted(start for _, start in sorted(beats, reverse=True)[:MAX_REVEALS])
+    reveals = []
+    for _, start in sorted(beats, reverse=True):  # longest beat first
+        if len(reveals) < MAX_REVEALS and all(abs(start - kept) >= MIN_REVEAL_SPACING_S for kept in reveals):
+            reveals.append(start)
+    reveals.sort()
     if not reveals:
         return None, []
     asked = pairs[last_question][0][2]

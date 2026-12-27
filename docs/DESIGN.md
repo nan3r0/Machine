@@ -112,7 +112,7 @@ The channel's signature tune, on every video (owner, 2026-12-27, on Clever Hans 
   compression keyed by the voice (threshold 0.03, ratio 2.5, attack 20 ms, release 500 ms), mix
   without normalising, limiter at 0.89. The finished video stays at -14 LUFS.
 - From the last question to the first reveal a shaker and woodblock build up. On each reveal (at most
-  two) the music cuts and a bright vibraphone chord rings as the voice resumes.
+  two, at least 10 s apart) the music cuts and a bright vibraphone chord rings as the voice resumes.
 - Made by `assets/music/signature.py`. Cue points come from the story, never from fixed times. It
   guesses reveals from pause length, which can miss one: until the writer marks reveals, check the
   printed cue points against the script on every video.
