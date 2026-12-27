@@ -6,7 +6,7 @@ The one source for how every video looks. Style B9, chosen by the owner on 2026-
 
 **Numbers** live in `pipeline/constants.py` only. This guide names the constant. Where it names none, the task that builds that part adds it, starting from the reference.
 
-**Enforced by code.** The renderer makes some rules impossible to break (the caption's bare paper), the scene checks (`pipeline/visuals/board/checks.py`, task p3i-checks) stop a render that breaks one, and the critic judges what code cannot see. A video that breaks a rule is fixed in the system, never by hand.
+**Enforced by code.** The renderer makes some rules impossible to break (the single take), the scene checks (`pipeline/visuals/board/checks.py`, task p3i-checks) stop a render that breaks one, and the critic judges what code cannot see. A video that breaks a rule is fixed in the system, never by hand.
 
 A change to the look changes this file first, with the owner's yes.
 
@@ -41,9 +41,9 @@ A change to the look changes this file first, with the owner's yes.
 
 ## Caption
 
-- One line of grey text (`BOARD_CAPTION_RGB`) under the picture, `CAPTION_FONT_NAME`, `BOARD_CAPTION_SIZE`, centred. No outline, box, highlight or word pop.
+- One line of dark text (`CAPTION_FONT_NAME`, `BOARD_CAPTION_SIZE`) with a white outline, centred, laid over the picture just above `SAFE_BOTTOM_PX`. No box, highlight or word pop.
 - A line ends at a sentence end or after a few words, always on one row and inside the safe width.
-- From `BOARD_CAPTION_TOP` down the paper stays bare. Drawings fade out just above (`BOARD_FADE_PX`).
+- The drawing fills the whole screen: no bare caption band and no fade (owner, 2026-12-27). Ground and sky run past the screen edge at every zoom. `p3i-scene-contracts` removes `BOARD_FADE_PX` and changes `BOARD_CAPTION_RGB` to match.
 
 ## The figure
 
