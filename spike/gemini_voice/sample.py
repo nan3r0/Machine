@@ -1,4 +1,4 @@
-"""Spike: one short Clever Hans reading per male Gemini TTS voice, to match the current voice."""
+"""Spike: the whole Clever Hans narration in one Gemini TTS call (voice Gacrux)."""
 
 import base64
 import json
@@ -9,20 +9,31 @@ import urllib.request
 
 URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 MODEL = "gemini-3.8-flash-tts"
-VOICES = ("Orus", "Algieba", "Enceladus", "Iapetus")
+VOICE = "Iapetus"
 STYLE = (
     "a deep, captivating mystery narrator: curious and suspenseful, rising on questions, "
     "quiet and deliberate at the reveals"
 )
 TEXT = (
     "A horse solved sums. Experts found no tricks. <long pause> "
+    "A mathematics teacher stepped forward. Wilhelm von Osten believed his horse could think. "
+    "Beside him stood a horse called Clever Hans. "
+    "Ask him to add numbers, and he answered. He tapped his hoof against the stones. Eleven taps for eleven. "
+    "In September nineteen-o-four, a formal commission investigated. Their final verdict shocked the world. "
+    "No tricks were found. "
     "So was this animal truly thinking? <long pause> Or was something hidden in plain sight? <long pause> "
-    "A researcher named Oskar Pfungst devised a test. He fitted Hans with blinders. <long pause> "
-    "The horse failed. <long pause> Hans could not do arithmetic."
+    "A researcher named Oskar Pfungst devised a test. He fitted Hans with blinders. "
+    "He asked questions nobody in the yard knew the answers to. <long pause> "
+    "The horse failed. He only gave the correct answer when he could see a person who already knew it. "
+    "<long pause> Hans could not do arithmetic. He was reading involuntary body language. "
+    "A slight shift in posture told him when to stop tapping. "
+    "Today, science calls this the Clever Hans effect. "
+    "It proves our quiet expectations can shape the results of an entire room. "
+    "Yet it all began when people believed that"
 )
 
 
-def speak(voice: str, key: str) -> bytes:
+def speak(key: str) -> bytes:
     body = {
         "model": MODEL,
         "input": [{"type": "user_input", "content": [{
@@ -31,7 +42,7 @@ def speak(voice: str, key: str) -> bytes:
             "annotations": [{"type": "speech_metadata", "style": STYLE}],
         }]}],
         "response_format": {"type": "audio"},
-        "generation_config": {"speech_config": [{"voice": voice}]},
+        "generation_config": {"speech_config": [{"voice": VOICE}]},
     }
     request = urllib.request.Request(
         URL,
@@ -51,6 +62,5 @@ def speak(voice: str, key: str) -> bytes:
 if __name__ == "__main__":
     out = pathlib.Path("out")
     out.mkdir(exist_ok=True)
-    for name in VOICES:
-        (out / f"{name.lower()}.wav").write_bytes(speak(name, os.environ["GEMINI_API_KEY"]))
-        print(name, "ok")
+    (out / "raw.wav").write_bytes(speak(os.environ["GEMINI_API_KEY"]))
+    print(VOICE, "ok")
