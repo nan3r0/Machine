@@ -10,9 +10,9 @@ notes: |
   - Figure: poses as joint positions the tests can read. Port `ik` and `rot` into board/figure.py from git
     (`git show 6a1d63d:pipeline/visuals/shots/act.py` and act_figure.py: p3i-retire-flat deletes them).
     A pose moves some joint by a visible amount in every second of a beat, and no hand crosses the face (seen on 2026-12-26 with the far arm reaching back).
-  - Channel name: CHANNEL_PRINT on the chest of every outfit, moving with the coat, on the calendar's band, a
-    hull and signs (docs/DESIGN.md, "The channel's name"). A function that prints it also returns where and how
-    high it stands, so p3i-checks can read it. A seam, stripes or a held prop leave it free.
+  - Channel name: CHANNEL_PRINT only on a large scene surface (a hull, a big rock, a wall), never on a figure,
+    the calendar or an added sign (docs/DESIGN.md, "The channel's name"). A function that prints it also returns
+    where and how high it stands, so p3i-checks can read it.
   - Calendar: the year's box is inside the page's for every date validate.timeline_years accepts, two dates
     included ("205 BC" and "87 BC" are two rows or two pages, never one overfull line).
   - Counts: drawn copies equal the number, up to SHOT_MANY_MAX.

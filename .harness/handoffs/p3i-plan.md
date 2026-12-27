@@ -112,18 +112,14 @@ looks too plain at G2, the areas enclosed by ink can be coloured separately late
 **What code cannot see:** the wrong object, a figure cut at the waist, invented numerals on a dial, blinders
 that look like a loose strap. The critic is told to look for these. Expect a few weak objects to get through.
 
-## Channel name (owner, 2026-12-26)
-`CHANNEL_PRINT` on the figure's chest in every outfit and on suitable library props, inside the scene.
-- Size is the catch. EXPLAINED is 7.9 times as wide as it is high in the spike's lettering, and the coat is
-  about 95 figure px wide at the chest, so the letters are about 12 figure px high. At `BOARD_NAME_MIN_PX`
-  (24, judged at phone size) the figure has to be on screen at twice its base size, about 1,300 px from hat
-  to shoe against a picture area of about 980 px. So the chest is legible in a head to waist view only.
-- p3i-library-contracts therefore gives the coat as much chest as the proportions allow, and lets props carry
-  the name: on the calendar's band the three words fit one line, a hull and a sign take larger letters.
-- p3i-layout opens on a legible name and plans head to waist views, or a prop with the name, inside
-  `BOARD_NAME_EVERY_S`.
-- p3i-checks samples the camera and the marks: all three words, letter height on screen, inside the picture
-  area above the fade, and not covered by a later mark (an arm across the chest).
+## Channel name (owner, 2026-12-27, replaces the 2026-12-26 rule)
+`CHANNEL_PRINT` stands only on a large surface in the scene with room for all three words (a hull, a big rock,
+a wall), at most two places a video, never on a figure, the calendar or an added sign. docs/DESIGN.md, "The
+channel's name", holds the rule. PRD.md R25.7 still states the old rule; reword it at the next close-out.
+- p3i-scene-contracts removes `BOARD_NAME_EVERY_S`; p3i-layout places the name on such a surface when a set
+  has one, inside the picture area above the fade.
+- p3i-checks samples the camera and the marks: all three words, letter height on screen of at least
+  `BOARD_NAME_MIN_PX`, inside the picture area above the fade, and not covered by a later mark.
 
 ## Canvas and camera (for p3i-scene-contracts)
 - World space, one unit a px at zoom 1. Each beat has a station, a box the size of the picture area (safe top
@@ -158,7 +154,7 @@ code places. Dates, places and counts reuse `timeline_years`, the place list and
 | No marks on the globe | the globe returns only sphere, land and place |
 | Number drawn in full | copies counted against the stated number |
 | Figures move | joints move in every second of a figure's beat |
-| Channel name | letter height on screen, whole and uncovered, at the opening and every `BOARD_NAME_EVERY_S` |
+| Channel name | letter height on screen, whole and uncovered, on at most two surfaces a video |
 | Drawn in time | every reveal ends before the critic's frame |
 | A stated date, place or count is shown as one | plan validation against the beat's words |
 | Detail, right object, no fake print | critic |
@@ -209,8 +205,8 @@ Go-live (R17) waits for G3, in place of M3b.
 ## Known risks
 - p3i-layout is where the hand-made spike hides the most judgement. If its result looks mechanical at G2,
   fix the placement rules there, not the plan.
-- The name rule pulls against wide shots and may make close views feel repeated. Judge at G2;
-  `BOARD_NAME_HOLD_S` and `BOARD_NAME_EVERY_S` are the numbers to turn.
+- A video whose sets have no large surface shows no name. Judge at G2 whether that is often enough;
+  `BOARD_NAME_HOLD_S` is the number to turn.
 - Check TikTok's current rules on brand names in content sent through its API before that publisher is built.
   Not looked up here.
 - p3i-scenery is the largest task; its YAML says to hand off as partial after sea, seabed and land.

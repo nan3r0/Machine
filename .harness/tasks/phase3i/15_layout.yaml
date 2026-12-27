@@ -5,7 +5,7 @@ role: implementer
 notes: |
   The test file named below does not exist until p3i-scene-contracts writes it; do not start before that merges.
   pipeline/visuals/board/layout.py: a plan and its timings to placed drawings and camera keys (.harness/handoffs/p3i-plan.md, "Canvas and camera"
-  and "Channel name"). The opening view and one at least every BOARD_NAME_EVERY_S show the name legibly.
+  and "Channel name"). The name stands legibly on at most two large surfaces a video (docs/DESIGN.md, "The channel's name").
 paths_allowed:
   - pipeline/visuals/board/layout.py
 tests:
