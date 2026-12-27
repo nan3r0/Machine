@@ -112,22 +112,18 @@ looks too plain at G2, the areas enclosed by ink can be coloured separately late
 **What code cannot see:** the wrong object, a figure cut at the waist, invented numerals on a dial, blinders
 that look like a loose strap. The critic is told to look for these. Expect a few weak objects to get through.
 
-## Channel name (owner, 2026-12-26)
-`CHANNEL_PRINT` on the figure's chest in every outfit and on suitable library props, inside the scene.
-- Size is the catch. EXPLAINED is 7.9 times as wide as it is high in the spike's lettering, and the coat is
-  about 95 figure px wide at the chest, so the letters are about 12 figure px high. At `BOARD_NAME_MIN_PX`
-  (24, judged at phone size) the figure has to be on screen at twice its base size, about 1,300 px from hat
-  to shoe against a picture area of about 980 px. So the chest is legible in a head to waist view only.
-- p3i-library-contracts therefore gives the coat as much chest as the proportions allow, and lets props carry
-  the name: on the calendar's band the three words fit one line, a hull and a sign take larger letters.
-- p3i-layout opens on a legible name and plans head to waist views, or a prop with the name, inside
-  `BOARD_NAME_EVERY_S`.
-- p3i-checks samples the camera and the marks: all three words, letter height on screen, inside the picture
-  area above the fade, and not covered by a later mark (an arm across the chest).
+## Channel name (owner, 2026-12-27, replaces the 2026-12-26 rule)
+`CHANNEL_PRINT` stands only on a large surface in the scene with room for all three words (a hull, a big rock,
+a wall), at most two places a video, never on a figure, the calendar or an added sign. docs/DESIGN.md, "The
+channel's name", holds the rule. PRD.md R25.7 still states the old rule; reword it at the next close-out.
+- p3i-scene-contracts removes `BOARD_NAME_EVERY_S`; p3i-layout places the name on such a surface when a set
+  has one, inside the picture area and clear of the caption line.
+- p3i-checks samples the camera and the marks: all three words, letter height on screen of at least
+  `BOARD_NAME_MIN_PX`, inside the picture area, clear of the caption line, and not covered by a later mark.
 
 ## Canvas and camera (for p3i-scene-contracts)
 - World space, one unit a px at zoom 1. Each beat has a station, a box the size of the picture area (safe top
-  to the caption's fade). Stations follow each other without gaps a camera would have to jump, and
+  to just above the caption line). Stations follow each other without gaps a camera would have to jump, and
   neighbours with the same scenery share one wide set, so the camera travels inside it.
 - A beat holds one to three things with a cue each. Dates, places and numbers are cued by the word they are
   spoken on, found by code. Other things are cued by order. The camera visits them at their cue.
@@ -158,7 +154,7 @@ code places. Dates, places and counts reuse `timeline_years`, the place list and
 | No marks on the globe | the globe returns only sphere, land and place |
 | Number drawn in full | copies counted against the stated number |
 | Figures move | joints move in every second of a figure's beat |
-| Channel name | letter height on screen, whole and uncovered, at the opening and every `BOARD_NAME_EVERY_S` |
+| Channel name | letter height on screen, whole and uncovered, on at most two surfaces a video |
 | Drawn in time | every reveal ends before the critic's frame |
 | A stated date, place or count is shown as one | plan validation against the beat's words |
 | Detail, right object, no fake print | critic |
@@ -207,10 +203,15 @@ Go-live (R17) waits for G3, in place of M3b.
 - A local contact sheet with `ffmpeg -y`: blocked by the permission check. Pillow made the sheets instead.
 
 ## Known risks
+- Captions now lie over a full-screen picture with no bare band or fade (docs/DESIGN.md, owner 2026-12-27).
+  The locked tests/visuals/board/test_ink.py still asserts the bare band below `BOARD_CAPTION_TOP` and the
+  `BOARD_FADE_PX` fade (lines 236 to 282), and the "Nothing over the caption" row above relies on it. The
+  Architect rewrites those cases, and `BOARD_FADE_PX` and `BOARD_CAPTION_RGB` in constants, before p3i-ink
+  starts, so p3i-ink does not build the fade only for p3i-scene-contracts to remove it.
 - p3i-layout is where the hand-made spike hides the most judgement. If its result looks mechanical at G2,
   fix the placement rules there, not the plan.
-- The name rule pulls against wide shots and may make close views feel repeated. Judge at G2;
-  `BOARD_NAME_HOLD_S` and `BOARD_NAME_EVERY_S` are the numbers to turn.
+- A video whose sets have no large surface shows no name. Judge at G2 whether that is often enough;
+  `BOARD_NAME_HOLD_S` is the number to turn.
 - Check TikTok's current rules on brand names in content sent through its API before that publisher is built.
   Not looked up here.
 - p3i-scenery is the largest task; its YAML says to hand off as partial after sea, seabed and land.
