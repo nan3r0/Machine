@@ -26,20 +26,17 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-26, 66th session, replaces all earlier State blocks)
-- Phases 1 and 2 closed. Phase 3h open. `daily-publish` stays disabled until R17. Roadmap: https://claude.ai/artifact/NsQ87HCeD2skcvR7zbXxfp
-- **Direction changed by the owner (2026-12-26), replaces "look is final: cartoon":** they expected the stickman style of doorlessai/stickman-video-director, with zooms and **one continuous take, never a hard cut**. They chose style B9 (whiteboard: off-white paper, black hand-drawn lines, one red accent, strokes drawing on, grey one-line caption).
-- **Approved (2026-12-26):** the owner liked the sample (`out/b9-sample-4/sample.mp4`, branch `spike/b9-sample`, code `spike/toon/b9/sample.py`) and approved the plan to apply it to every video: one-canvas renderer, reusable library, rule checks, director picks from the library, switch over only after a second script renders with no hand edits. Their rules: cartoon figure, visibly animated; calendar draws itself and the year fits inside; globe with no added marks; no stray lines; detailed props; nothing covers the caption.
-- **In flight:** Architect plans phase 3i on branch `architect/p3i-b9` (contracts, locked tests, docs, `.harness/handoffs/p3i-plan.md`). Next: Gate 2 on it, PR, merge, then launch wave 1. No repaint or `shots=true` dispatch for the old look.
-- **Merged this session:** #436 to #443 (preview fixes, render QA contracts, detail and x-ray fixes, four sprite prompts whose images are deleted and not repainted, so renders of antikythera and face-on-mars fail until a repaint; skip the repaint if B9 is approved).
-- **Do not merge #434** (rejected shot plans). #431 p3h-cso stays a draft until the owner signs off. Scripts PRs #391 and #401 await the owner.
+## State (2026-12-27, 67th session, replaces all earlier State blocks)
+- Phases 1 and 2 closed. Phase 3i open (whiteboard look B9, `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md`). `daily-publish` stays disabled until R17. Go-live waits for gate G3. Roadmap: https://claude.ai/artifact/NsQ87HCeD2skcvR7zbXxfp
+- Done: p3i-plan (#449), p3i-weekly-text-tests (#448), p3i-weekly-text (#455, security and Gate 2 round 2 approved). Close-out is on `docs/closeout-p3i-weekly`; merge it before p3i-retire-tests starts (both edit workflow.md).
+- **Next:** lane A: p3i-trace now, p3i-ink only after an Architect contract fix removes the bare caption band and fade (`test_ink.py` lines 240-243 and 282, `BOARD_FADE_PX`, `BOARD_CAPTION_RGB`, `BOARD_FOCUS`, `ink.py` docstring; owner decided full screen 2026-12-27; also fix DESIGN.md line 46, which gives it to p3i-scene-contracts). Lane B: that fix, then p3i-retire-tests, p3i-retire-flat, p3i-retire-painted. Both ink and trace need visual QA and Gate 2. p3i-trace's handoff owes points and match for the `queue/images` sprites (the orchestrator decodes them, not the tests).
+- **No `repaint` dispatch before gate G2.** Do not merge #434. #431 (p3h-cso) is held for p3i-cso, no owner sign-off now. Scripts PRs #391 and #401 await the owner.
 - **Owner rules:** hands-off; notify only when a video is ready or only the owner can clear a blocker. Merge green, reviewed PRs yourself (`gh pr merge N --merge`), never to main directly, never force-push. `git push origin main|ledger` and `gh workflow run daily-publish|weekly-scripts` are denied (the owner types the dispatch with `!`).
-- **CI now takes about 45 minutes** (job limit 75). The PC is often low on memory and the reaper kills background watchers; use a CronCreate check-in instead.
-- **Cleanup:** 46 merged worktrees removed. Kept: unmerged ones, spike output (`docs-look-decided/out/puppet-spike` is code not in git), local settings. Keep `gen-check` until M3.
-- **Close-out owed:** status.yaml ids p3h-shots-fix, p3h-director-fix, p3h-detail-xray, p3h-director-counts; workflow.md rows; handoff Docs sections; `docs/threat-model.md` P3h-4 (after #431).
-- **Harness facts:** In Git Bash `git show ref:path` needs `MSYS_NO_PATHCONV=1`. Reuse `.claude/worktrees/p3h-look/.venv` with `PYTHONPATH=.`. Reviews: `.harness/scripts/run_review.sh <prompt> <out.json>`. Artifacts from an image-decoding job are hostile.
-- Never touch the uncommitted `.claude/settings.json` in the main checkout. Do NOT revoke shorts-uploader. CVE ignore (PR #406) drops at the next transformers bump.
-- **Owner open:** Gemini per-model limits; TikTok Creator Rewards for 60 s videos; confirm `main` and `ledger` rulesets (CSO P1-2); threat model sign-off (#431); R17 only after M3b.
+- CI takes about 45 minutes (job limit 75). The PC is often low on memory and the reaper kills background watchers; use a CronCreate check-in. The main checkout is far behind `origin/main`: work from fresh worktrees and never touch its `.claude/settings.json`.
+- Kept worktrees hold unmerged or spike output (`docs-look-decided/out/puppet-spike` is code not in git). `gen-check` may go: M3 is replaced by G3.
+- **Owed:** `docs/threat-model.md` notes (p3i-cso); stale comments and `is_respecced` in `weekly_scripts.yml` (p3i-workflow).
+- **Harness facts:** in Git Bash `git show ref:path` needs `MSYS_NO_PATHCONV=1`. Reviews: `.harness/scripts/run_review.sh <prompt> <out.json>`. Artifacts from an image-decoding job are hostile. Do NOT revoke shorts-uploader. The CVE ignore (PR #406) drops at the next transformers bump.
+- **Owner open:** Gemini per-model limits; TikTok Creator Rewards for 60 s videos; confirm `main` and `ledger` rulesets (CSO P1-2).
 
 ## Open items
 Owner:
