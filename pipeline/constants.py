@@ -825,12 +825,11 @@ BOARD_FOCUS = (WIDTH / 2, (SAFE_TOP_PX + BOARD_CAPTION_TOP) / 2)
 # clever-hans' horse and the mechanical-turk cabinet, 2026-12-26 (.harness/handoffs/p3i-plan.md).
 BOARD_RIM_SHARE, BOARD_TINT_SHARE = 0.35, 0.8
 BOARD_RIM_PX, BOARD_DETAIL_PX = 6.0, 3.0
-# The channel's name (owner, 2026-12-26), printed inside the scene, one word a line, on the figure's chest and
-# on library props, never as an overlay. It counts as legible when it is whole, uncovered and lettered at
-# least BOARD_NAME_MIN_PX high on screen (at phone size 24 px reads easily and 16 px does not) for
-# BOARD_NAME_HOLD_S. The view the video opens on shows it, from the moment it is drawn, and no gap after
-# that is over BOARD_NAME_EVERY_S, so a trimmed clip still carries it. Hold and interval are proposals
-# until gate G2.
+# The channel's name (owner, 2026-12-27), printed inside the scene, one word a line, on a large surface of a
+# scenery set (docs/DESIGN.md), never on a figure or as an overlay. It counts as legible when it is whole,
+# uncovered and lettered at least BOARD_NAME_MIN_PX high on screen (at phone size 24 px reads easily and
+# 16 px does not) for BOARD_NAME_HOLD_S. BOARD_NAME_EVERY_S belongs to the 2026-12-26 rule and goes with
+# p3i-scene-contracts. Hold is a proposal until gate G2.
 CHANNEL_NAME = "dailymysteriesexplained"
 CHANNEL_PRINT = ("DAILY", "MYSTERIES", "EXPLAINED")
 BOARD_NAME_MIN_PX = 24
@@ -841,6 +840,38 @@ BOARD_NAME_HOLD_S, BOARD_NAME_EVERY_S = 1.0, 8.0
 TRACE_TOLERANCE_PX, TRACE_RING_MIN_PX2 = 0.75, 12.0
 TRACE_MATCH_MIN = 0.7
 TRACE_POINTS_MAX = 12_000
+# The drawing library (board/figure.py, props.py, globe.py, scenery/; p3i-library-contracts). The pen's work
+# on a drawing takes BOARD_REVEAL_S on the reveal clock (types.reveal), about the spike's two-row calendar.
+# BOARD_POINTS_MAX bounds the points of one drawing, so the paint time does: the plan measured 0.1 to 0.5 s a
+# frame for a traced object of up to 6,600 points on one core, against about 3.7 s a frame.
+BOARD_REVEAL_S = 1.2
+BOARD_POINTS_MAX = 12_000
+# The muted palette every object, outfit and set takes its flat colours from (docs/DESIGN.md), beside
+# BOARD_PAPER, BOARD_INK and BOARD_ACCENT. The spike's colours; ice to window added for the other sets.
+BOARD_PALETTE: dict[str, tuple[int, int, int]] = {
+    "white": (255, 255, 255), "skin": (255, 236, 214), "bronze": (214, 160, 80), "brass": (206, 160, 84),
+    "brass_dark": (176, 130, 62), "wood": (190, 148, 104), "plank": (146, 108, 72), "hole": (70, 56, 44),
+    "sand": (236, 218, 174), "sand_dark": (176, 148, 108), "stone": (170, 166, 160), "rock": (214, 208, 200),
+    "crust": (160, 164, 140), "moss": (112, 124, 96), "clay": (198, 112, 74), "sea": (40, 110, 160),
+    "weed": (62, 134, 86), "coral": (224, 110, 120), "starfish": (236, 140, 72), "sail": (240, 232, 208),
+    "fish_orange": (242, 156, 62), "fish_blue": (86, 152, 196), "grey": (130, 130, 134),
+    "lilac": (168, 158, 176), "navy": (92, 84, 116), "leather": (176, 112, 40), "blue": (52, 96, 150),
+    "charcoal": (40, 40, 46), "slate": (70, 70, 80), "globe_sea": (232, 242, 248),
+    "globe_land": (240, 236, 224), "ice": (214, 234, 244), "snow": (246, 248, 250), "brick": (176, 92, 72),
+    "plaster": (232, 222, 200), "asphalt": (120, 120, 126), "sky": (214, 232, 244), "grass": (150, 186, 110),
+    "leaf": (96, 150, 80), "glass": (180, 210, 226),
+}
+# The figure: in every second of its beat some joint moves at least BOARD_MOVE_SHARE of its height. A walk
+# or carry covers BOARD_WALK_SPAN heights at BOARD_WALK_SPEED heights a second, then acts on the spot.
+BOARD_MOVE_SHARE = 0.05
+BOARD_WALK_SPAN, BOARD_WALK_SPEED = 1.5, 0.8
+# A calendar page is BOARD_CAL_ASPECT as high as it is wide (the spike's 340 x 300), and a year is
+# lettered at least BOARD_CAL_TEXT_MIN of the page's height.
+BOARD_CAL_ASPECT, BOARD_CAL_TEXT_MIN = 0.88, 0.1
+# A scenery set leaves a free box in each station, at least BOARD_FREE_SHARE of the station's width and of
+# the set's height, and has at least BOARD_SET_DEPTHS depths and BOARD_SET_COLOURS colours.
+BOARD_FREE_SHARE = 0.4
+BOARD_SET_DEPTHS, BOARD_SET_COLOURS = 3, 4
 
 # Shot render budget. The spikes measured 0.4 to 0.9 s a frame on one core (14 to 29 min for 65 s);
 # frames are drawn by SHOTS_WORKERS processes (the runner has 4 cores) and the shot compose is allowed

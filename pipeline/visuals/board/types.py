@@ -13,9 +13,14 @@ from typing import Literal
 import numpy as np
 import numpy.typing as npt
 
+from pipeline import constants as c
+from pipeline.visuals.toon.types import ToonError
+
 Points = npt.NDArray[np.float64]
 """An (n, 2) array of x, y."""
 Rgb = tuple[int, int, int]
+Box = tuple[float, float, float, float]
+"""x0, y0, x1, y1 in world px, x0 <= x1 and y0 <= y1."""
 
 
 @dataclass(frozen=True, eq=False)
@@ -64,3 +69,50 @@ class Traced:
     silhouette: tuple[Points, ...]
     ink: tuple[Points, ...]
     match: float
+
+
+@dataclass(frozen=True)
+class Lettering:
+    """One line of hand lettering in a drawing (ink.letters): `text` as given, lettered `size` world px
+    high, its strokes inside `box`, which lies inside `frame`, the surface it is lettered on (a calendar's
+    page under its band, a hull, a wall). The checks read these, not the strokes."""
+
+    text: str
+    box: Box
+    size: float
+    frame: Box
+
+
+@dataclass(frozen=True, eq=False)
+class Drawn:
+    """What a library function returns for one moment.
+
+    Library functions take `t`, seconds from the drawing's cue, and `length`, the seconds its beat
+    lasts. Coordinates are world px: the caller passes where the drawing stands and how big it is.
+    Nothing is drawn at t <= 0. The pen's work (`reveal`) is over at `done` seconds after the cue, and
+    `done` <= min(BOARD_REVEAL_S, CRITIC_FRAME_AT x `length`). `t` may run far past `length`: a drawing
+    stays and the camera may come back to it, so motion goes on and nothing disappears.
+
+    `marks` in painting order; `box` holds every point of every mark (pen widths aside); `letterings`
+    every lettering of the marks a check must read; `focus` the part a close camera frames (the named
+    place on a globe), else None."""
+
+    marks: tuple[Mark, ...]
+    box: Box
+    done: float
+    letterings: tuple[Lettering, ...] = ()
+    focus: Box | None = None
+
+
+def reveal(t: float, length: float) -> float:
+    """The pen's clock, for drawing on only (motion runs on plain `t`): t x max(1, BOARD_REVEAL_S /
+    (CRITIC_FRAME_AT x length)). A reveal that takes BOARD_REVEAL_S on this clock is over by the critic's
+    frame of any beat, a one second beat included. Raises ToonError for a length that is not over 0."""
+    if length <= 0:
+        raise ToonError(f"a beat needs a positive length, got {length}")
+    return float(t * max(1.0, c.BOARD_REVEAL_S / (c.CRITIC_FRAME_AT * length)))
+
+
+def done_at(length: float) -> float:
+    """The cue-relative time at which `reveal` reaches BOARD_REVEAL_S: the `done` of a full reveal."""
+    return c.BOARD_REVEAL_S / (reveal(1.0, length))
