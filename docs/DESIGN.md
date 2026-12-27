@@ -102,6 +102,21 @@ Decided and unchanged by the look: `VOICE_NAME` at `VOICE_SPEED`, with the pause
 
 No stretch may sound like slow motion (owner, 2026-12-27): no ellipses in the narration, no long mid-sentence pause, no run of long words. Not enforced by code yet; the writer and voice change is in `.harness/backlog.md`.
 
+## Music
+
+The channel's signature tune, on every video (owner, 2026-12-27, on Clever Hans version 12).
+
+- Pizzicato strings and a light marimba, 100 BPM, A minor: playful and curious, never heavy. The same
+  tune every time.
+- It sits under the voice and dips while the voice speaks: the tune at -8.5 dB, then sidechain
+  compression keyed by the voice (threshold 0.03, ratio 2.5, attack 20 ms, release 500 ms), mix
+  without normalising, limiter at 0.89. The finished video stays at -14 LUFS.
+- From the last question to the first reveal a shaker and woodblock build up. On each reveal (at most
+  two) the music cuts and a bright vibraphone chord rings as the voice resumes.
+- Made by `assets/music/signature.py`. Cue points come from the story, never from fixed times. It
+  guesses reveals from pause length, which can miss one: until the writer marks reveals, check the
+  printed cue points against the script on every video.
+
 ## Different from the reference
 
 - The reference has no channel name on it.
