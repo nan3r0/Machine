@@ -102,7 +102,7 @@ p3i-scenery can start in parallel. Delete the untracked `.harness/port/` folder.
 ## Docs
 For the close-out:
 - spec.md and architecture.md: add the board library modules and the new BOARD_* constants.
-- docs/DESIGN.md: name `BOARD_PALETTE` under "Canvas and colour".
+- docs/DESIGN.md: `BOARD_PALETTE` named under "Canvas and colour" (done in this task).
 - workflow.md: criterion map rows for the four test files.
 - PRD.md R25.7: reword to the 2026-12-27 channel name rule (already noted in p3i-plan).
 - lessons.md: a task session cannot write `out/` or the job scratch folder (the lock hook allows only

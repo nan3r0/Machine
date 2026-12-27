@@ -17,7 +17,7 @@ A change to the look changes this file first, with the owner's yes.
 - Off-white paper everywhere (`BOARD_PAPER`): no gradient, texture, vignette, shadow or frame.
 - Lines are near-black ink (`BOARD_INK`).
 - One accent, red (`BOARD_ACCENT`), for what the narration is about right now: the calendar's band, a stated number, the named place. Nothing decorative is red.
-- Objects, clothes and scenery have flat colours from one muted palette, the reference's: bronze, wood, sand, stone, clay, sea blue, weed green, coral. One flat colour a part. A subject keeps its colour for the whole video.
+- Objects, clothes and scenery have flat colours from one muted palette, the reference's: bronze, wood, sand, stone, clay, sea blue, weed green, coral (`BOARD_PALETTE`, a closed list). One flat colour a part. A subject keeps its colour for the whole video.
 
 ## Line
 
