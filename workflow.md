@@ -523,3 +523,4 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3i-trace | done (PR #457) | painted line art to vector rings; 51 committed sprites trace, one refused for low match |
 | p3i-ink-fullscreen | done (PR #458) | contract fix: the drawing fills the whole frame, outlined caption over it |
 | p3i-ink | done (PR #460) | pen, hand lettering with per-letter widths, paint and the one-take camera |
+| p3i-retire-tests | done (PR #462) | old renderers' locked tests cleared, frame pool and `board.render` contracts; owner approved the list |
