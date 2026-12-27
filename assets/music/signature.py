@@ -1,6 +1,7 @@
 """The channel's signature tune: pizzicato strings and a light marimba at 100 BPM, synthesized here, so
 no licence applies. The build-up, music cuts and vibraphone chords follow the narration: the reveals are
-the longest pauses after the last question (at most two, at least 10 s apart), and the build-up runs from that question to the first one.
+the longest pauses after the last question (at most two, at least 10 s apart), and the build-up runs
+from that question to the first one.
 
 Usage: python signature.py <word timings.json> <video seconds> <out.wav>
 """
