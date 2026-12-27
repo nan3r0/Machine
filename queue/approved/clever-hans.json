@@ -6,7 +6,7 @@
   "hook": "A horse solved sums. Experts found no tricks.",
   "scenes": [
     {
-      "narration": "A mathematics teacher stepped forward. Wilhelm von Osten had a secret. Beside him stood a horse called Clever Hans.",
+      "narration": "A mathematics teacher stepped forward. Wilhelm von Osten believed his horse could think. Beside him stood a horse called Clever Hans.",
       "on_screen_text": "A prodigy in Berlin",
       "visual": {
         "type": "story",
