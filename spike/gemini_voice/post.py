@@ -57,6 +57,11 @@ def main() -> None:
     words = align_words(OUT / "voice.wav", text, pathlib.Path(".cache/models"))
     (OUT / "words.json").write_text(json.dumps([w.model_dump() for w in words]), encoding="utf-8")
     print("aligned", len(words), "words")
+    # alignment forces every word, so a transcription is what shows a skipped one
+    import stable_whisper
+
+    model = stable_whisper.load_model("small.en", device="cpu", download_root=".cache/models")
+    print("HEARD:", model.transcribe(str(OUT / "voice.wav"), verbose=None).text)
 
 
 if __name__ == "__main__":

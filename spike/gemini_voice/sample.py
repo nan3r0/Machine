@@ -9,7 +9,7 @@ import urllib.request
 
 URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 MODEL = "gemini-3.8-flash-tts"
-VOICE = "Gacrux"
+VOICE = "Algenib"
 STYLE = (
     "a deep, captivating mystery narrator: curious and suspenseful, rising on questions, "
     "quiet and deliberate at the reveals"
