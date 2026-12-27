@@ -5,7 +5,8 @@ Clear the locked tests of the old renderers so p3i-retire-flat and p3i-retire-pa
 the contracts `board/frames.py` (frame pool) and the `board.render` stub, and keep every test of what stays.
 
 ## Status
-partial. Step 1 only: the list below waits for the owner's yes. No test is deleted or edited yet. The list comes
+partial. **Owner approved the list on 2026-12-27, keeping `build_ass` (section D).** Next session makes the
+edits; no test is deleted or edited yet. The list comes
 from reading imports, test names and the shared helpers; it has not yet been confirmed in a scratch copy with
 the code deleted. That run is the first thing the edit step does, and any surprise comes back to the owner.
 
@@ -156,7 +157,7 @@ none
 - R6.2 has no running test until p3i-render.
 
 ## Next step
-Owner approves or edits the list; then a session confirms it in a scratch copy, makes the edits, runs the suite
+Approved. A fresh session confirms the list in a scratch copy, makes the edits, runs the suite
 on today's code and on the scratch copy, and hands off.
 
 ## Docs
