@@ -52,10 +52,8 @@ edits are proven only in CI; a draft PR runs it.
     52) and the words-per-minute rule, so it needs its own contracts task plus the owner's choice of value.
 
 ## Next step
-Blocked on the plan: draft PR #448 fails CI's scope check ("no task p3i-weekly-text-tests in .harness/tasks/
-on origin/main") because the task YAML lives on `architect/p3i-retire-first`, which has no PR yet. The
-orchestrator opens and merges that plan PR (Gate 2 plus security review), then rebases this branch on main
-(drop the three plan commits) and reruns CI on #448. Then p3i-weekly-text.
+The plan merged as PR #449 and main is merged into this branch (no force push). Once CI on #448 is green,
+mark it ready and merge. Then p3i-weekly-text.
 
 ## Docs
 - workflow.md rows R20.6 (a weekly run paints nothing since p3i-weekly-text; names test_weekly_text_only)
