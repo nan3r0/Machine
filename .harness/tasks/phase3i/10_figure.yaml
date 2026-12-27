@@ -8,6 +8,9 @@ notes: |
   else. Actions: walk, point, react, carry, sit, wave, swim, look. The mouth never talks.
   No outfit carries CHANNEL_PRINT. Take what is still missing from git
   (`git show 6a1d63d:pipeline/visuals/shots/act.py` and act_figure.py: p3i-retire-flat deletes them).
+  A throwaway port passed every test with the spike's units (546 from sole to the top of the head) and arm
+  lengths. Findings: bend the back arm away from the head (`ik` bend -1) when it reaches up or back; a sway
+  of 40 units with a period of 1.6 s or less meets the move rule; the react hop needs about 70 units.
 paths_allowed:
   - pipeline/visuals/board/figure.py
 tests:

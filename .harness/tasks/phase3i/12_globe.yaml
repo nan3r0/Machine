@@ -9,7 +9,9 @@ notes: |
   The radius is fixed (the camera zooms); a sea is filled by its own world.json rings, `ocean_cap` only aims.
   Importing the private ring loaders of toon/globe.py is approved (globe.py docstring). Keep under
   BOARD_POINTS_MAX: the throwaway port kept every one of 491 places under it at r 330 by drawing only
-  front rings and keeping a coast point about every r / 110 px (fill and coast line both count).
+  front rings and keeping a coast point about every r / 110 px (fill and coast line both count), the
+  place's own rings every r / 330 px, and a ring left under 3 points whole. No place was lost; the
+  smallest, Delhi, is about 2 px wide at r 330, so the camera's zoom must reach it.
 paths_allowed:
   - pipeline/visuals/board/globe.py
 tests:

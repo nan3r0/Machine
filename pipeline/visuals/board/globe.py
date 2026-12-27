@@ -16,6 +16,8 @@ def globe(place: str, x: float, y: float, r: float, t: float, length: float) -> 
     globe turns over the reveal to face the place (its target lon and lat at the disc's centre) and the
     place is coloured from `done`. Its radius never changes: the camera zooms. Only rings with a point on
     the front are drawn, and coasts are thinned in proportion to `r` (a point about every r / 110 px),
-    so every place at any radius stays within BOARD_POINTS_MAX. `focus` is the box of the
+    so every place at any radius stays within BOARD_POINTS_MAX. The place's own rings are thinned no
+    coarser than about r / 330 px, and a ring that thinning would leave under 3 points stays whole, so
+    no place vanishes. `focus` is the box of the
     place's accent fill from `done`. Raises ToonError naming a place world.json does not have."""
     raise NotImplementedError

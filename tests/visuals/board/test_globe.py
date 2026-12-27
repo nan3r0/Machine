@@ -64,6 +64,12 @@ def test_any_radius_keeps_the_point_budget(r: float) -> None:
         assert len(points(globe.globe("Pskov", X, Y, r, t, 3.0).marks)) <= c.BOARD_POINTS_MAX
 
 
+def test_the_smallest_place_is_still_coloured() -> None:
+    """Delhi is the smallest place in world.json: its rings are never thinned away."""
+    got = globe.globe("Delhi", X, Y, R, 3.0, 3.0)
+    assert len(points(m for m in got.marks if m.rgb == c.BOARD_ACCENT)) >= 3 and got.focus is not None
+
+
 def test_world_json_names_only() -> None:
     with pytest.raises(ToonError, match="Atlantis"):
         globe.globe("Atlantis", X, Y, R, 1.0, 2.0)

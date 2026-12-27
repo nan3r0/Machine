@@ -31,9 +31,12 @@ only. ruff, `mypy --strict`, the full suite and the harness tests are green.
     the strict test read that as an overlap.
   - `test_globe.py` measures the wobble's reach radially: SHAKE is 3 x sqrt(2) sigmas, because the
     wobble clips per axis.
-  - `test_globe.py` adds `test_any_radius_keeps_the_point_budget` at r 60 and 1500, on Pskov.
+  - `test_globe.py` adds `test_any_radius_keeps_the_point_budget` at r 60 and 1500, on Pskov, and
+    `test_the_smallest_place_is_still_coloured` on Delhi.
   - `globe.py`: the docstring says to draw only front rings and to thin coasts to a point about every
-    r / 110 px. `12_globe.yaml` records the port's numbers.
+    r / 110 px. The place's own rings are thinned to r / 330 px at most, and a ring that thinning would
+    leave under 3 points stays whole. `12_globe.yaml` records the port's numbers.
+  - `10_figure.yaml` notes the port's figure findings.
 
 ## Decisions made
 - Every library function takes world position and size, plus `t` from the cue and the beat's `length`.
@@ -83,7 +86,10 @@ only. ruff, `mypy --strict`, the full suite and the harness tests are green.
     and two rows.
   - Scenery: the tests were met by a generic set (backdrop, moving wave line, ground, a rock per
     station beside its free box, a name panel). The point budget of a set drawn to the spike's seabed
-    detail over three stations is not measured.
+    detail over three stations is not measured. The p3i-scenery implementer cannot change
+    BOARD_POINTS_MAX, so a set that cannot fit has to ask by CONTRACT_CHANGE.md.
+  - Globe: no world.json place loses its accent at r 330. The smallest, Delhi, is about 2 px wide there,
+    so the camera (p3i-layout) must zoom far to frame it.
 - `BOARD_PALETTE` is closed. A set that needs another colour (ice, street, room, sky) has to ask by
   CONTRACT_CHANGE.md.
 - `test_props.py` reads `SHOT_YEAR_RANGE`, `TOON_YEAR_RANGE` and `SHOT_MANY_MAX`. p3i-scene-contracts
@@ -110,9 +116,11 @@ For the close-out:
 - `ruff check` on the board package, its tests and constants: clean. `mypy --strict` on the board
   package and constants: clean.
 - With the port (`pytest --noconftest -o "pythonpath=. .harness/port" -p port_<module>`): figure 109
-  passed, props 28 passed, globe 26 passed, scenery 81 passed. The sweep of every world.json place
-  passed (worst Pskov, 10,819 points).
+  passed, props 28 passed, globe 27 passed, scenery 81 passed. The sweep of every world.json place
+  passed: worst Pskov at 10,833 points, none without its accent.
 - Without it, after the test changes: only the two closed-list tests pass. Every other failure is
   NotImplementedError.
-- `ruff check` and `mypy --strict` on the board package, its tests and constants: clean.
+- `ruff check .` is clean except a long line in the untracked `.harness/port/test_sweep.py`.
+  `mypy --strict pipeline/`: clean. `tests/docs_check.py` was not run, because this session may not run
+  Python scripts; CI runs it.
 - Full suite: 2562 passed, 589 skipped. `pytest .harness/tests`: 90 passed.
