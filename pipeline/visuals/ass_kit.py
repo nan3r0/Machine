@@ -7,7 +7,6 @@ import re
 
 from pipeline.constants import CAPTION_FONT_NAME, CARD_FONT_SIZE, DATA_PANEL, HEIGHT, WIDTH
 from pipeline.render.captions_ass import escape_ass_text
-from pipeline.visuals.art import Shape
 
 SHAPE_STYLE = "Shape"
 CARD_STYLE = "Card"
@@ -68,24 +67,6 @@ def dialogue(start: float, end: float, layer: int, text: str, style: str = SHAPE
     if end < start or layer < 0:
         raise ValueError(f"bad dialogue: start {start}, end {end}, layer {layer}")
     return f"Dialogue: {layer},{ass_time(start)},{ass_time(end)},{style},,0,0,0,,{text}"
-
-
-def shape_event(shape: Shape, palette: dict[str, str], outline_rgb: str, start: float, end: float,
-                layer: int, pos: tuple[float, float], scale: float = 1.0, tags: str = "") -> str:
-    """A SHAPE_STYLE dialogue drawing `shape`.
-
-    The text is one override block then `shape.path` verbatim and `{\\p0}`. The block holds
-    `\\pos(x,y)` (unless `tags` holds a `\\move`), `\\fscx` and `\\fscy` of `scale * 100`,
-    `\\1c` of the shape's palette fill, `\\3c` of `outline_rgb`, `\\bord<shape.outline>`,
-    `\\1a&H<shape.alpha>&`, then `tags`, then `\\p1`. The art origin (0, 0) lands at `pos`.
-    """
-    place = "" if "\\move" in tags else f"\\pos({pos[0]:g},{pos[1]:g})"
-    pct = f"{scale * 100:g}"
-    block = (
-        f"{{{place}\\fscx{pct}\\fscy{pct}\\1c{ass_colour(palette[shape.fill])}"
-        f"\\3c{ass_colour(outline_rgb)}\\bord{shape.outline}\\1a&H{shape.alpha}&{tags}\\p1}}"
-    )
-    return dialogue(start, end, layer, f"{block}{shape.path}{{\\p0}}")
 
 
 def text_event(text: str, start: float, end: float, layer: int, pos: tuple[float, float],

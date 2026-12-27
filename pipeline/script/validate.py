@@ -1,6 +1,6 @@
 """Checks a script must pass before it is voiced or published (CSO P1-3, phase review N5).
 
-Task p2-validate. The only IO is one cached read of assets/geo/world.json (toon place names).
+Task p2-validate. The only IO is one cached read of assets/geo/world.json (place names).
 Numbers come from pipeline/constants.py.
 """
 
@@ -16,24 +16,15 @@ from pydantic import ValidationError
 
 from pipeline.constants import (
     BEAT_MIN_S,
-    CAMERA_MOVES,
     CAST_ID_MAX_CHARS,
     CAST_MAX,
     CAST_PROMPT_MAX_CHARS,
     DESCRIPTION_MAX_CHARS,
-    DIAGRAM_ITEMS,
-    DIAGRAM_KINDS,
-    DIAGRAM_TEXT_MAX_CHARS,
     HOOK_MAX_WORDS,
-    IMAGE_PROMPT_MAX_CHARS,
-    IMAGES_PER_VIDEO,
-    MOTION_LAYERS,
     NARRATION_MAX_CHARS,
     ON_SCREEN_TEXT_MAX_CHARS,
-    OVERLAY_KINDS,
     OVERLAY_TIMER_MAX_S,
     OVERLAY_UNIT_MAX_CHARS,
-    PAINTED_TEMPLATES,
     SCENES_MAX,
     SHOT_MANY_MAX,
     SHOT_TEXT_MAX_CHARS,
@@ -56,8 +47,6 @@ from pipeline.constants import (
     TOON_PLACE_MAX_CHARS,
     TOON_THEORY_WORDS,
     TOON_YEAR_RANGE,
-    VISUAL_DATA_SCENES_MAX,
-    VISUAL_ITEMS_MAX,
     VISUAL_LABEL_MAX_CHARS,
     VISUAL_VALUE_MAX_CHARS,
 )
@@ -74,8 +63,6 @@ _NUMBER_CATEGORIES = {"Nd", "Nl", "No"}
 # A TLD needs 2+ letters, so "3.5", "U.S." and "a.m." pass; no letters follow the first dot in "wait...".
 # Unicode letters count too, so an internationalised domain ("пример.рф") is caught.
 _DOMAIN_LIKE = re.compile(r"[\w-]+\.[^\W\d_]{2,}")
-_PAINTED_KEYS = {"image", "camera", "motion", "overlay"}
-_DIAGRAM_KEYS = {"diagram", "items"}
 # ASCII digits only, thousands commas and one decimal part, an optional "$" and a short unit.
 _COUNTER = re.compile(rf"\$?[0-9][0-9,]*(\.[0-9]+)? ?([^\W\d_]{{1,{OVERLAY_UNIT_MAX_CHARS}}})?")
 _VALUE_FORMATS = {
@@ -288,8 +275,7 @@ def shot_problems(script: Script) -> list[str]:
     not in the beat, the beat follows it with "years" (a duration), or with "BC" when it is not BC, or
     it is BC in a beat that never says BC; an xray, versus or cause shot names the same cast id twice;
     a crack's inner is its subject. Each problem names the beat as "beat <i>". `problems(script)`
-    includes these for a script with shots, and for such a script skips the ToonScene rules: its
-    scenes' visual.data is ignored (Phase 3h plan, data model)."""
+    includes these for a script with shots."""
     if script.shots is None:
         return []
     found: list[str] = []
@@ -515,41 +501,9 @@ def _length_problems(script: Script) -> Iterator[str]:
                    f"at most {ON_SCREEN_TEXT_MAX_CHARS}")
 
 
-def _item_problems(where: str, kind: Any, items: Any) -> Iterator[str]:
-    """Rules for one diagram scene's `items`; `where` is "scene N"."""
-    if not isinstance(items, list):
-        yield f"{where} items: must be a list of label and value pairs"
-        return
-    low, high = DIAGRAM_ITEMS.get(kind, (1, VISUAL_ITEMS_MAX))
-    if not low <= len(items) <= high:
-        yield f"{where} items: needs {low} to {high} label and value pairs"
-        return
-    for number, item in enumerate(items, 1):
-        label = f"{where} item {number}"
-        if not (isinstance(item, dict) and set(item) == {"label", "value"}
-                and all(isinstance(item[k], str) for k in item)):
-            yield f"{label}: items must be label and value strings only"
-            continue
-        yield from _item_text_problems(label, item)
-        if message := _value_problem(label, kind, item["value"]):
-            yield message
-    values = [i["value"] for i in items if isinstance(i, dict) and isinstance(i.get("value"), str)]
-    if kind == "steps" and len({bool(v) for v in values}) > 1:
-        yield f"{where} items value: steps values must be all empty or all set"
-    units = {_unit(v) for v in values} if kind == "compare" else set()
-    if None not in units and len(units) > 1:
-        yield f"{where} items value: compare values must share one unit"
-
-
-def _unit(value: str) -> tuple[bool, str] | None:
-    """The "$" prefix and the letters after the number of a counter-style value, None if it is not one."""
-    match = _COUNTER.fullmatch(value)
-    return (value.startswith("$"), match.group(2) or "") if match else None
-
-
 def _value_problem(label: str, kind: Any, value: str) -> str | None:
-    """Format of one value; `kind` is a diagram kind or an overlay kind."""
-    if kind == "steps" or kind not in _VALUE_FORMATS:
+    """Format of one counter value; `kind` is a ToonScene counter kind."""
+    if kind not in _VALUE_FORMATS:
         return None
     if not _VALUE_FORMATS[kind].fullmatch(value):
         return f"{label} value: not a valid {kind} value"
@@ -568,83 +522,6 @@ def _item_text_problems(label: str, item: dict[str, str]) -> Iterator[str]:
             yield f"{label} {field}: {len(item[field])} characters, at most {cap}"
         if message := _text_problem(f"{label} {field}", item[field]):
             yield message
-
-
-def _overlay_problems(where: str, overlay: Any) -> Iterator[str]:
-    label = f"{where} overlay"
-    if not (isinstance(overlay, dict) and set(overlay) == {"kind", "label", "value"}
-            and all(isinstance(v, str) for v in overlay.values())):
-        yield f"{label}: must be kind, label and value strings only"
-    elif overlay["kind"] not in OVERLAY_KINDS:
-        yield f"{label} kind: not an approved overlay kind"
-    else:
-        yield from _item_text_problems(label, overlay)
-        if message := _value_problem(label, overlay["kind"], overlay["value"]):
-            yield message
-
-
-def _painted_problems(script: Script) -> Iterator[str]:
-    images = overlays = 0
-    for number, scene in enumerate(script.scenes, 1):
-        where = f"scene {number}"
-        data = scene.visual.data
-        images += "image" in data
-        overlays += "overlay" in data
-        if "image" in data:
-            image = data["image"]
-            if not isinstance(image, str) or not image.strip():
-                yield f"{where} image: must be a non-blank prompt"
-            elif len(image) > IMAGE_PROMPT_MAX_CHARS:
-                yield f"{where} image: {len(image)} characters, at most {IMAGE_PROMPT_MAX_CHARS}"
-            elif message := _text_problem(f"{where} image", image):
-                yield message
-        for key, choices in (("camera", CAMERA_MOVES), ("motion", MOTION_LAYERS)):
-            if key in data and data[key] not in choices:
-                yield f"{where} {key}: not an approved {key}"
-        if "overlay" in data:
-            yield from _overlay_problems(where, data["overlay"])
-    if images > IMAGES_PER_VIDEO[1]:
-        yield f"images: {images} images, at most {IMAGES_PER_VIDEO[1]}"
-    if overlays > VISUAL_DATA_SCENES_MAX:
-        yield f"overlays: {overlays} overlays, at most {VISUAL_DATA_SCENES_MAX}"
-    if images and "image" not in script.scenes[0].visual.data:
-        yield "scene 1 image: needed when any scene has an image"
-
-
-def _diagram_problems(script: Script) -> Iterator[str]:
-    text_chars = sum(len(scene.on_screen_text) for scene in script.scenes)
-    for number, scene in enumerate(script.scenes, 1):
-        where = f"scene {number}"
-        data = scene.visual.data
-        if "diagram" in data and data["diagram"] not in DIAGRAM_KINDS:
-            yield f"{where} diagram: not an approved diagram"
-        if "diagram" in data and "items" not in data:
-            yield f"{where} items: a diagram needs items"
-        if "items" in data and "diagram" not in data:
-            yield f"{where} diagram: items need a diagram kind"
-        if "items" not in data:
-            continue
-        items = data["items"]
-        kind = data.get("diagram")
-        yield from _item_problems(where, kind if kind in DIAGRAM_KINDS else None, items)
-        if isinstance(items, list):
-            text_chars += sum(
-                len(item[k]) for item in items if isinstance(item, dict) for k in ("label", "value")
-                if isinstance(item.get(k), str)
-            )
-    if text_chars > DIAGRAM_TEXT_MAX_CHARS:
-        yield (f"visual items and on_screen_text: {text_chars} characters in total, "
-               f"at most {DIAGRAM_TEXT_MAX_CHARS}")
-
-
-def _visual_problems(script: Script) -> Iterator[str]:
-    painted = script.template in PAINTED_TEMPLATES
-    allowed = _PAINTED_KEYS if painted else _DIAGRAM_KEYS
-    for number, scene in enumerate(script.scenes, 1):
-        for key in scene.visual.data:
-            if key not in allowed:
-                yield f"scene {number} {key!r}: not an allowed visual key"
-    yield from (_painted_problems if painted else _diagram_problems)(script)
 
 
 @functools.cache
@@ -759,7 +636,6 @@ def _meaning_problems(
 
 
 def _toon_problems(script: Script) -> Iterator[str]:
-    yield from _cast_problems(script)
     if not any(scene.visual.data for scene in script.scenes):
         return  # no specs at all: the director plans the shots. A mix is a damaged toon script.
     kinds: dict[str, str | None] = {member.id: member.kind for member in script.cast}
@@ -808,44 +684,21 @@ def problems(script: Script) -> list[str]:
       Nl or No, or any character that NFKD-folds to an ASCII digit: full-width and Arabic-Indic
       digits, superscripts, fractions, Roman numerals, "1月" symbols), so the exact fact-check
       cannot be passed a wrong number it does not read. Checked on the raw text.
-    - A script with a non-empty `cast` gets these rules in place of the visual.data rule below,
-      whatever its template: at most `CAST_MAX` members, ids at most `CAST_ID_MAX_CHARS`, prompts at
-      most `CAST_PROMPT_MAX_CHARS` and through the text checks, and every member has a `kind`. With
-      every scene's visual.data empty it waits for its shots and only these cast rules apply.
-      Otherwise it is a toon script: every scene's visual.data parses as a `ToonScene`; members are
-      cast ids; at most `TOON_MEMBERS_MAX` members, `TOON_BEATS_MAX` beats, counts inside `TOON_COUNT` and
-      `TOON_GRID_CELLS_MAX` grid cells. Each beat, counter and locate cue passes the text checks, is at most
-      `TOON_CUE_MAX_CHARS` and one word of its scene's narration (scene 1 also the hook, the last
-      scene also the loop line), lower-cased with all but letters and digits dropped. A locate place
-      is a name in assets/geo/world.json, any case. A counter's value and label follow the overlay
-      caps, value formats and text checks. Facts are matched by the batch, not here.
-    - T8 rules on a toon script (task p3g-spec-rules, owner 2026-12-12). What a scene says is the
-      hook (scene 1 only), then its narration, then the loop line (last scene only); words compare
-      as the cue rule's do. Every cast member has a `kind` (None is a problem naming the cast
-      member). A member whose cast kind is "character" is never the accent. Beats follow what the
-      scene says: each cue matches the first word at or after the previous beat's matched word (two
-      beats may share one). A pull_out or follow beat's motion is not "still". A "counter" value of
-      digits and commas only that reads as a whole number inside `TOON_YEAR_RANGE` (inclusive) is a
-      year and a problem. Every word of a counter label is a word the scene says, and the label's
-      words never equal the headline's (on_screen_text). A scene with a theory beat says a word of
-      `TOON_THEORY_WORDS` or holds a "?".
-    - Without a cast: scene `visual.data` keys are all optional.
-      A `PAINTED_TEMPLATES` script allows image (non-blank
-      prompt, at most `IMAGE_PROMPT_MAX_CHARS`, at most `IMAGES_PER_VIDEO[1]` per script, scene 1
-      needs one when any scene has one), camera, motion and overlay ({kind, label, value}, at most
-      `VISUAL_DATA_SCENES_MAX` per script, value formats per kind). A `DIAGRAM_TEMPLATES` script
-      allows diagram and items together (item count and value format per kind, a compare's two
-      values sharing one unit: the same "$" prefix and the same letters after the number, exact
-      case, a space before them ignored). Its labels, values and every scene's on_screen_text sum
-      to at most `DIAGRAM_TEXT_MAX_CHARS`. Any other key, such as set or pose, is rejected. Labels and
-      values go through the text checks above. Messages name the scene and the field.
+    - Cast: at most `CAST_MAX` members, ids at most `CAST_ID_MAX_CHARS`, prompts at most
+      `CAST_PROMPT_MAX_CHARS` and through the text checks, and every member has a `kind`.
+    - A script with `shots` also gets `shot_problems` and its scenes' visual.data is ignored.
+    - A script with a cast and no shots whose scenes hold visual.data must hold a `ToonScene` in
+      each (members are cast ids, cues are words of the scene, the T8 rules). Kept only for the
+      scripts approved before p3i; p3i-scene-contracts removes it with `ToonScene`.
+    - Image, overlay and diagram data is not read: such scripts pass, every key is ignored.
     """
     found = list(_length_problems(script))
     found += [m for label, text in _fields(script) if (m := _text_problem(label, text))]
+    found += _cast_problems(script)
     if script.shots is not None:
-        found += [*_cast_problems(script), *shot_problems(script)]
-    else:
-        found += _toon_problems(script) if script.cast else _visual_problems(script)
+        found += shot_problems(script)
+    elif script.cast:
+        found += _toon_problems(script)
     return found
 
 
