@@ -1,0 +1,28 @@
+id: p3i-ink-fullscreen
+title: Contract fix, the drawing fills the whole screen (no bare caption band, no fade)
+depends_on: [p3i-plan]
+role: architect
+notes: |
+  Owner decision 2026-12-27 (docs/DESIGN.md): the drawing fills the whole screen. Must merge before p3i-ink
+  starts, so it does not build the band or the fade. .harness/handoffs/p3i-plan.md, "Known risks", names the
+  work: the band and fade cases in tests/visuals/board/test_ink.py (about lines 236 to 282),
+  BOARD_FADE_PX, BOARD_CAPTION_RGB and BOARD_FOCUS in pipeline/constants.py, and the ink.py docstring.
+  Keep every case that still holds; the caption must stay readable over a drawing, so say how in the contract.
+  docs/DESIGN.md says p3i-scene-contracts removes BOARD_FADE_PX: correct that, and any other line this makes
+  false. No other contract change.
+paths_allowed:
+  - tests/visuals/board/**
+  - pipeline/constants.py
+  - pipeline/visuals/board/ink.py
+  - docs/DESIGN.md
+  - spec.md
+  - architecture.md
+  - .harness/**
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3i-plan.md
+  - docs/DESIGN.md
+  - tests/visuals/board/test_ink.py
+  - pipeline/visuals/board/ink.py
+max_turns: 30
