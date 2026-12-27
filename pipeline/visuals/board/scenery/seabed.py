@@ -53,9 +53,10 @@ def fish(sk: Sketch, depth: int, cx: float, cy: float, way: float, size: float, 
     sk.line(depth, at([(62, 2), (50, 8)]), INK, 4, 0)
 
 
-def fishes(sk: Sketch, p: Plan, depth: int, count: int) -> None:
-    """`count` fish, each in a lane of the band above the free boxes that it never leaves."""
-    top, bottom = p.band
+def fishes(sk: Sketch, p: Plan, depth: int, count: int, band: tuple[float, float] | None = None) -> None:
+    """`count` fish, each in a lane of a band across the whole width (the one above the free boxes unless
+    given) that it never leaves."""
+    top, bottom = band or p.band
     size = 0.9 * min(1.0, (bottom - top) / 500)
     for j in range(count):
         reach = 90 * size

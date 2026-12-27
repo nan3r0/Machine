@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
-from pipeline.visuals.board.scenery import kit, seabed
+from pipeline.visuals.board.scenery import air, ice, kit, land, room, sea, seabed, street
 from pipeline.visuals.board.types import Box, Lettering, Mark, done_at
 from pipeline.visuals.toon.types import ToonError
 
@@ -16,7 +16,9 @@ SetName = Literal["sea", "seabed", "land", "ice", "street", "room", "sky"]
 SETS: tuple[SetName, ...] = ("sea", "seabed", "land", "ice", "street", "room", "sky")
 PRINTABLE: frozenset[SetName] = frozenset({"sea", "seabed", "land", "ice", "street", "room"})
 """Sets with a large surface (a hull, a big rock, a wall) that can carry CHANNEL_PRINT."""
-BUILDERS: dict[str, Callable[[kit.Sketch, kit.Plan], None]] = {"seabed": seabed.seabed}
+BUILDERS: dict[str, Callable[[kit.Sketch, kit.Plan], None]] = {
+    "seabed": seabed.seabed, "sea": sea.sea, "sky": air.sky, "land": land.land, "ice": ice.ice,
+    "street": street.street, "room": room.room}
 
 
 @dataclass(frozen=True, eq=False)

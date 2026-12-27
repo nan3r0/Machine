@@ -27,6 +27,7 @@ FILL_PEN_PX = 120.0  # the pen time a fill with no outline takes, as drawn lengt
 NAME_FIT, NAME_PITCH, NAME_PEN = 0.9, 1.4, 0.115  # of the frame lettered; line pitch and pen, of the size
 
 INK = c.BOARD_INK
+Pts = Sequence[tuple[float, float]] | Points
 
 
 def pal(name: str) -> Rgb:
@@ -135,25 +136,32 @@ class Sketch:
         self._hands += 1
         return ink.wobble(pts, self.seed * 100_003 + self._hands, amp)
 
-    def fill(self, depth: int, pts: Points, rgb: Rgb) -> None:
-        self.steps.append((depth, Mark("fill", (pts,), rgb), None))
+    def fill(self, depth: int, pts: Pts, rgb: Rgb) -> None:
+        self.steps.append((depth, Mark("fill", (np.asarray(pts, np.float64),), rgb), None))
 
-    def blob(self, depth: int, pts: Points, rgb: Rgb, width: float = 6.0, amp: float = 1.0) -> None:
+    def fills(self, depth: int, rings: Sequence[Points], rgb: Rgb) -> None:
+        """Several separate shapes of one colour as one fill (the rings must not overlap)."""
+        self.steps.append((depth, Mark("fill", tuple(rings), rgb), None))
+
+    def blob(self, depth: int, pts: Pts, rgb: Rgb, width: float = 6.0, amp: float = 1.0) -> None:
         """A flat colour with an inked edge."""
-        edge = self._hand(np.vstack([pts, pts[:1]]), amp)
-        self.steps.append((depth, Mark("fill", (pts,), rgb), Mark("line", (edge,), INK, width)))
+        ring_ = np.asarray(pts, np.float64)
+        edge = self._hand(np.vstack([ring_, ring_[:1]]), amp)
+        self.steps.append((depth, Mark("fill", (ring_,), rgb), Mark("line", (edge,), INK, width)))
 
-    def line(self, depth: int, pts: Points, rgb: Rgb = INK, width: float = 5.0, amp: float = 1.0) -> None:
-        self.steps.append((depth, None, Mark("line", (self._hand(pts, amp),), rgb, width)))
+    def line(self, depth: int, pts: Pts, rgb: Rgb = INK, width: float = 5.0, amp: float = 1.0) -> None:
+        path = self._hand(np.asarray(pts, np.float64), amp)
+        self.steps.append((depth, None, Mark("line", (path,), rgb, width)))
 
     def lines(self, depth: int, paths: Sequence[Points], rgb: Rgb, width: float) -> None:
         """Many short strokes (speckles, grass) drawn as one, never shaken."""
         self.steps.append((depth, None, Mark("line", tuple(paths), rgb, width)))
 
-    def thick(self, depth: int, pts: Points, rgb: Rgb, width: float, edge: float = 4.0) -> None:
+    def thick(self, depth: int, pts: Pts, rgb: Rgb, width: float, edge: float = 4.0) -> None:
         """A stem or limb: a body of `width` in `rgb` inside an ink outline `edge` thick on both sides."""
-        self.steps.append((depth, None, Mark("body", (pts,), INK, width + 2 * edge)))
-        self.steps.append((depth, None, Mark("body", (pts,), rgb, width)))
+        path = np.asarray(pts, np.float64)
+        self.steps.append((depth, None, Mark("body", (path,), INK, width + 2 * edge)))
+        self.steps.append((depth, None, Mark("body", (path,), rgb, width)))
 
     def plate(self, depth: int, frame: Box) -> Box:
         """The clear patch of a surface the name stands on: with `print_name` the three words are lettered
@@ -209,7 +217,7 @@ class Spot:
     x: float
     y: float
     k: float = 1.0
-    flip: int = 1
+    flip: float = 1.0
 
     def at(self, pts: Sequence[tuple[float, float]] | Points) -> Points:
         return np.asarray(pts, np.float64) * (self.flip * self.k, self.k) + (self.x, self.y)
@@ -268,3 +276,9 @@ def decorate(sk: Sketch, p: Plan, decors: Sequence[Callable[[Spot], None]]) -> N
         flip = 1 if (i + side + sk.seed) % 2 == 0 else -1
         decor = decors[(2 * i + (side > 0) + sk.seed) % len(decors)]
         decor(Spot(sk, (a + b) / 2, p.ground, (b - a) / SLOT_PX, flip))
+
+
+def circle(cx: float, cy: float, r: float, n: int = 10) -> Points:
+    """A closed ring as a line: the first point comes again at the end."""
+    pts = ring(cx, cy, r, n=n)
+    return np.vstack([pts, pts[:1]])
