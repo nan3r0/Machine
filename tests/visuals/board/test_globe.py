@@ -1,6 +1,8 @@
 """Locked tests of pipeline/visuals/board/globe.py (task p3i-globe): the globe turns to a place and
 colours it, and nothing is ever added on it."""
 
+import math
+
 import numpy as np
 import pytest
 
@@ -11,7 +13,7 @@ from pipeline.visuals.toon.types import ToonError
 from tests.visuals.board.kit import LENGTHS, box_in, inside, points
 
 X, Y, R = 300.0, 900.0, 330.0
-SHAKE = 3 * c.BOARD_WOBBLE_PX  # ink.wobble moves an added point at most this far
+SHAKE = 3 * math.sqrt(2) * c.BOARD_WOBBLE_PX  # ink.wobble moves an added point at most 3 sigmas per axis
 PLACES = ["Greece", "Texas", "Gulf of Mexico"]
 ALLOWED = {c.BOARD_PALETTE["globe_sea"], c.BOARD_PALETTE["globe_land"], c.BOARD_ACCENT, c.BOARD_INK}
 
@@ -52,6 +54,14 @@ def test_the_radius_never_changes() -> None:
     for t in (0.2, 0.8, 5.0):
         rim = points(globe.globe("Greece", X, Y, R, t, 3.0).marks)
         assert np.hypot(rim[:, 0] - X, rim[:, 1] - Y).max() == pytest.approx(R, abs=SHAKE + 1.0)
+
+
+@pytest.mark.parametrize("r", [60.0, 1500.0])
+def test_any_radius_keeps_the_point_budget(r: float) -> None:
+    """A globe turned to Pskov shows the most coast of any world.json place; the coasts thin with the
+    radius."""
+    for t in (0.6, 3.0):
+        assert len(points(globe.globe("Pskov", X, Y, r, t, 3.0).marks)) <= c.BOARD_POINTS_MAX
 
 
 def test_world_json_names_only() -> None:

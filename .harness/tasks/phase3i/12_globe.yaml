@@ -8,7 +8,8 @@ notes: |
   Reference code: `git show origin/spike/b9-sample:spike/toon/b9/sample.py` (in Git Bash set MSYS_NO_PATHCONV=1). The place is coloured in the accent; no cross, pin or arrow.
   The radius is fixed (the camera zooms); a sea is filled by its own world.json rings, `ocean_cap` only aims.
   Importing the private ring loaders of toon/globe.py is approved (globe.py docstring). Keep under
-  BOARD_POINTS_MAX: drop rings smaller than a pixel at the drawn radius if needed.
+  BOARD_POINTS_MAX: the throwaway port kept every one of 491 places under it at r 330 by drawing only
+  front rings and keeping a coast point about every r / 110 px (fill and coast line both count).
 paths_allowed:
   - pipeline/visuals/board/globe.py
 tests:
