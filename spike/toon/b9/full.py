@@ -36,9 +36,9 @@ s.LOOKS["scientist"] = (s.WHITE, s.WHITE, (70, 84, 108), (40, 40, 46), "none")
 s.LOOKS["athlete"] = (s.WHITE, s.SKIN, s.SKIN, (176, 112, 40), "none")
 
 # the pictures keep their own clock; these knots map it to the retimed narration
-OLD = [0.0, 64.0, 69.5, 71.65, 74.1, 80.4]
-NEW = [0.0, 64.0, 68.583, 69.38, 71.421, 77.721]
-s.LENGTH, s.OUT, s.VOICE, s.TIMINGS = NEW[-1], s.Path("out/b9full"), "voice-post.wav", "timings-post.json"
+OLD = [0.0, 69.5, 73.0, 80.4]
+NEW = [0.0, 63.182, 65.636, 72.364]
+s.LENGTH, s.OUT, s.VOICE, s.TIMINGS = NEW[-1], s.Path("out/b9full"), "voice-post2.wav", "timings-post.json"
 NAME = ("DAILY", "MYSTERIES", "EXPLAINED")
 
 
