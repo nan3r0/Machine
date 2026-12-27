@@ -6,8 +6,7 @@ Clear the locked tests that demand the old weekly jobs, so p3i-weekly-text can r
 2026-12-26 (`.harness/handoffs/p3i-plan.md`, "Locked tests p3i-weekly-text needs cleared").
 
 ## Status
-partial: awaiting CI. Gate 2 passed (no blocking findings). The shell tests skip on Windows, so the
-edits are proven only in CI; a draft PR runs it.
+done: merged as PR #448 (CI 3789 passed, 227 skipped, shell tests ran). Gate 2 passed.
 
 ## What changed (and why)
 1. `tests/test_weekly_shots.py`: `pytestmark = pytest.mark.skipif("direct" not in workflow()["jobs"], ...)`.
@@ -52,8 +51,7 @@ edits are proven only in CI; a draft PR runs it.
     52) and the words-per-minute rule, so it needs its own contracts task plus the owner's choice of value.
 
 ## Next step
-The plan merged as PR #449 and main is merged into this branch (no force push). Once CI on #448 is green,
-mark it ready and merge. Then p3i-weekly-text.
+p3i-weekly-text, before the weekly run on Wed 2026-12-30 06:00 UTC.
 
 ## Docs
 - workflow.md rows R20.6 (a weekly run paints nothing since p3i-weekly-text; names test_weekly_text_only)
