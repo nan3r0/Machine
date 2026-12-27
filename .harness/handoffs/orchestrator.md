@@ -35,7 +35,8 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Done since: p3i-retire-painted (#466); old renderers are gone.
 - Done since: p3i-library-contracts (#468).
 - Done since: p3i-figure (#470).
-- **Next:** p3i-props (window, .claude/worktrees/p3i-props), then globe, scenery, scene contracts; plan the Gemini voice task (voice Iapetus, owner 2026-12-27). Clever Hans: versions 4 (Gacrux) and 7 (Iapetus) await the owner's pick before any upload.
+- Done since: p3i-props (#472).
+- **Next:** p3i-globe (window, .claude/worktrees/p3i-globe), then scenery, scene contracts; plan the Gemini voice task (voice Iapetus, owner 2026-12-27). Clever Hans: versions 4 (Gacrux) and 7 (Iapetus) await the owner's pick before any upload.
 - **Window quirks:** windows stall on non-allowlisted Bash (kill, resume with -SessionId); they cannot delete files.
 - **Hand-made videos:** the owner asks for one by hand until the renderer works. Clever Hans versions are in `.claude/worktrees/p3h-b9/out/clever-hans-post/` (keep that worktree); version 3 uses Gemini voice Gacrux at 1.25, awaiting review. Branch `spike/gemini-voice` must never merge.
 - Task sessions stall on any Bash command outside the launch allowlist: say so in the brief, and check transcript age under `~/.claude/projects/*worktrees-<name>` (idle 15+ minutes means a prompt). Relaunch with `-SessionId`.

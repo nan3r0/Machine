@@ -528,3 +528,4 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3i-retire-painted | done (PR #466) | painted compose, router, sets, overlays, diagrams and respec deleted |
 | p3i-library-contracts | done (PR #468) | stubs, constants and locked tests of figure, props, globe and scenery |
 | p3i-figure | done (PR #470) | `board/figure.py`: figure, five outfits, eight actions; Gate 2 and visual QA |
+| p3i-props | done (PR #472) | `board/props.py`: calendar, counted copies, lettered numbers; Gate 2 and visual QA |
