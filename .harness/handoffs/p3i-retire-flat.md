@@ -5,8 +5,7 @@ Move the frame pool and critic JPEG to `board/frames.py`, send every script thro
 the flat shot library, the toon scenes and the spikes.
 
 ## Status
-partial. Every code edit is made and committed on `task/p3i-retire-flat`; the files below still have to be deleted
-by the orchestrator (the session cannot delete). Run the full suite, ruff and mypy again after the deletion.
+done. The orchestrator deleted the listed files. After the deletion: 2552 passed, 345 skipped, ruff and mypy --strict (53 files), scope and docs checks clean. Gate 2 and security review approved. The evidence below was taken before the deletion.
 
 ## Files to delete
 pipeline/visuals/shots/__main__.py
