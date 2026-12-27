@@ -798,3 +798,4 @@ Both task sessions ran a Bash command outside the launch allowlist and waited wi
 ## 2026-12-27: a new task failed the scope check because its YAML was not on main
 
 The Architect's contract fix was on a `task/<id>` branch whose YAML existed only on that branch, and the scope check reads task files from the base. Rule: a task created in its own branch uses a `plan/` branch name.
+An Architect window pushed its branch and opened the PR although its brief said not to push (2026-12-27, p3i-library-contracts). Rule: a brief is not a control; check `gh pr list` and the branch head after every task window.
