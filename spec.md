@@ -33,7 +33,6 @@ pipeline/script/gemini.py                   # the only file that talks to Gemini
 pipeline/script/sources.py, generate.py     # pick unused sources, write a script
 pipeline/script/prompt_data.py              # shared untrusted-text cleaning and delimiters for prompts
 pipeline/script/batch.py                    # entry point of Workflow A
-pipeline/script/respec.py                   # unused since p3i-weekly-text; goes with p3i-retire-painted
 sources/<slug>.yaml                         # hand-curated facts, one solved mystery each
 .github/workflows/weekly_scripts.yml        # Workflow A
 ```
@@ -41,9 +40,6 @@ sources/<slug>.yaml                         # hand-curated facts, one solved mys
 Phase 3 (built as Phase 3c) adds:
 
 ```
-pipeline/visuals/router.py                  # scene spans, painted shots and scenes.ass
-pipeline/visuals/diagram.py                 # "chart" and "steps" diagram scenes as libass events
-pipeline/visuals/overlays.py                # art overlays: counter, timer, percent
 pipeline/visuals/sets.py, art.py            # flat set fallback layers and the set art loader
 pipeline/visuals/ass_kit.py                 # shared libass drawing and text events
 pipeline/visuals/flux_cf.py                 # the only file that talks to Cloudflare Workers AI
