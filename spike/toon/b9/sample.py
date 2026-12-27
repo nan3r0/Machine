@@ -226,9 +226,6 @@ def person(look, s, t0, pose, until=99):
         if look == "detective":
             out.append(("thick", np.array([lean(-60, -6), lean(60, -6)], float), (176, 112, 40), 20 * s))
             out.append(("thick", np.array([lean(0, -44), lean(0, 36)], float), INK, 7 * s))
-        for row, word in enumerate(("DAILY", "MYSTERIES", "EXPLAINED")):  # the channel's name
-            for _, pts in letters(word, 0, -128 + row * 24, 16 if row == 0 else 13):
-                out.append(("thick", np.array([lean(*v) for v in pts], float), INK, 3.2 * s))
         head = lean(0, -238)
         circle(head, 66, SKIN, 12)
         blink = (t + q["x"] / 97) % 2.7 < 0.12

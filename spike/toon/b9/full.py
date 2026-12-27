@@ -43,15 +43,6 @@ def box(cx, cy, w, h):
     return [(cx - w, cy - h), (cx + w, cy - h), (cx + w, cy + h), (cx - w, cy + h), (cx - w, cy - h)]
 
 
-def sign(cx, cy, t0, size=36):
-    """A wooden signboard on a post carrying the channel's name."""
-    w, h = size * 4.6, size * 2.25
-    blob(box(cx, cy + h + size, size * 0.22, size), t0, 0.15, PLANK, width=6, amp=0.5)
-    blob(box(cx, cy, w, h), t0, 0.35, (244, 222, 176), width=7, amp=1.2)
-    for i, word in enumerate(NAME):
-        write(word, cx, cy + (i - 1) * size * 1.3, size, t0 + 0.2 + i * 0.12, 0.25, INK, size * 0.13)
-
-
 def gear_points(x, y, r, teeth=10, turn=0.0):
     a = np.linspace(0, 2 * math.pi, teeth * 4 + 1) + turn
     rad = np.array([r if i % 4 < 2 else r * 0.78 for i in range(len(a))])
@@ -150,6 +141,12 @@ def cheer(x, ground, at):
     return pose
 
 
+# the channel's name on a board across the hull
+board = [(-275, 2515), (-5, 2515), (-5, 2625), (-275, 2625), (-275, 2515)]
+blob(board, 8.1, 0.3, (244, 222, 176), width=6, amp=1)
+for row, word in enumerate(("DAILY", "MYSTERIES", "EXPLAINED")):
+    write(word, -140, 2538 + row * 32, 24, 8.7 + row * 0.12, 0.25, INK, 4)
+
 # S2 (14.4 to 23): the crusted lump and its dates
 seafloor(4240, 14.0)
 crusted(0, 4060, 1.9, 14.3)
@@ -165,7 +162,6 @@ fish(640, 3860, -1, 60, (242, 156, 62), 0.6, 14.6)
 person("diver", 0.75, 15.2, diver(-430, 3760, 40, 15.2, aim=(16.6, 17.2)))
 calendar(-200, 4720, ["205", "BC"], 20.4)
 calendar(200, 4720, ["87", "BC"], 21.6)
-sign(0, 5010, 21.9, 34)
 
 # S3 (23.8 to 34): silence, then Derek de Solla Price in 1951
 S3 = 6400
@@ -203,11 +199,12 @@ person("detective", 0.95, 27.8, walk_in(-900, -440, 28.0, 29.6, S3 + 540, lambda
 for text, y, t0 in (("DEREK", -200, 29.5), ("PRICE", -120, 30.3)):
     write(text, 500, S3 + y, 58, t0, 0.5, INK, 8)
 write("?", 40, S3 - 110, 130, 32.3, 0.5, RED, 14)
-sign(500, S3 + 330, 29.0, 34)
 
 # S4 (35.2 to 43.9): what is inside, the X-ray
 S4 = 8300
 crusted(0, S4, 2.2, 35.0, bits=False)
+for i, word in enumerate(NAME):  # the channel's name, carved large on the rock
+    write(word, 0, S4 + (i - 1) * 72, 54, 35.7 + i * 0.15, 0.35, INK, 8)
 write("?", 0, S4 - 390, 150, 35.6, 0.6, RED, 16, until=39.0)
 for x in (-430, 430):
     blob(box(x, S4 + 20, 34, 330), 39.1, 0.4, (150, 164, 184), width=8, amp=1)
@@ -236,7 +233,6 @@ def xray(t):
 dyn(xray, 39.9)
 person("scientist", 0.85, 39.6, looker(-560, S4 + 560, 41.6, 1))
 person("scientist", 0.85, 39.9, looker(560, S4 + 560, 42.3, -1))
-sign(0, S4 + 560, 40.5, 34)
 
 # S5 (44.7 to 53.9): thirty survive, thirty-five in all
 S5 = 10200
@@ -249,7 +245,6 @@ for i in range(35):
     else:
         line(gear_points(x, y, 60), 49.2 + (i - 30) * 0.1, 0.3, GREY, 4, until=51.0 + (i - 30) * 0.12, amp=0.4)
         gear(x, y, 60, 51.0 + (i - 30) * 0.12, rgb=(236, 196, 120))
-sign(0, S5 + 500, 46.5, 34)
 TRAIN = S5 + 900
 spinner(-260, TRAIN, 190, 24, 0.7, 51.6)
 spinner(62, TRAIN + 56, 137, 17, -0.99, 51.8, (200, 140, 70), 0.14)
@@ -324,7 +319,6 @@ def runner(t):
 
 
 person("athlete", 0.75, 61.6, runner)
-sign(0, REAR + 520, 59.0, 34)
 
 # S7 (64 to 77): the 2021 rebuild at University College London
 S7 = 16000
@@ -349,7 +343,6 @@ for x, y, r, teeth, speed, t0 in ((-120, -80, 140, 20, 0.6, 70.2), (108, -110, 9
     spinner(x, CASE + y, r, teeth, speed, t0)
 person("scientist", 0.9, 69.0, cheer(-560, CASE + 330, 76.1))
 person("detective", 0.9, 69.3, cheer(560, CASE + 330, 76.3))
-sign(0, CASE + 520, 72.6, 36)
 
 # loop: the same nine gears the video opens on
 END = 19000
