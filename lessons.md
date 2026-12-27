@@ -790,3 +790,11 @@ The flat cartoon shot library was planned, built, reviewed and polished before a
 ## 2026-12-27: an audio speed fix cut a word in half
 
 To fix narration that sounded like slow motion, only one stretch was sped up, with the boundary taken from a rounded time that fell inside the word "reconstruction". The owner heard the word speed up, then slow down again. The video was handed over without anyone able to hear it. Rule: change narration tempo for the whole track, never for a stretch of it; cut only measured silence (`silencedetect`), never at a time inside a word, and assert it against the word timings; say plainly when audio was not listened to.
+
+## 2026-12-27: task windows sat on a permission prompt for 25 minutes
+
+Both task sessions ran a Bash command outside the launch allowlist and waited with nobody to answer; nothing reported it. Rule: the launch brief lists the commands that run unprompted, and a check-in treats a transcript idle for 15 minutes as a prompt.
+
+## 2026-12-27: a new task failed the scope check because its YAML was not on main
+
+The Architect's contract fix was on a `task/<id>` branch whose YAML existed only on that branch, and the scope check reads task files from the base. Rule: a task created in its own branch uses a `plan/` branch name.

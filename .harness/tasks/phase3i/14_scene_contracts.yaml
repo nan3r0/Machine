@@ -17,6 +17,7 @@ notes: |
   - Hand-written fixture plans for antikythera-mechanism (library names and words only, no coordinates) and
     a small synthetic one for the tests. Only the images a plan draws are loaded: antikythera lacks two.
   - One heavy render test at most, a few seconds long; the check job has about 30 of 75 minutes free.
+  The checks tests must cover a counted number that runs off the frame (owner's preview, 2026-12-27).
 paths_allowed:
   - pipeline/**
   - tests/**

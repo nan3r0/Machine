@@ -29,7 +29,8 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 ## State (2026-12-27, 67th session, replaces all earlier State blocks)
 - Phases 1 and 2 closed. Phase 3i open (whiteboard look B9, `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md`). `daily-publish` stays disabled until R17. Go-live waits for gate G3. Roadmap: https://claude.ai/artifact/NsQ87HCeD2skcvR7zbXxfp
 - Done: p3i-plan (#449), p3i-weekly-text-tests (#448), p3i-weekly-text (#455), p3i-trace (#457), p3i-ink-fullscreen (#458).
-- **Next:** lane A: p3i-ink (visual QA and Gate 2). Lane B: p3i-retire-tests (Architect; it first writes the list of tests to delete in its handoff and stops, then the owner approves the list), then p3i-retire-flat, p3i-retire-painted.
+- **Running:** p3i-ink (implementer window; close-out PR #459 is separate).
+- **Next:** lane A: after p3i-ink, visual QA (letter A-Z and 0-9 on frames) and Gate 2. Lane B: p3i-retire-tests (Architect; it first writes the list of tests to delete in its handoff and stops, then the owner approves the list), then p3i-retire-flat, p3i-retire-painted.
 - Task sessions stall on any Bash command outside the launch allowlist: say so in the brief, and check transcript age under `~/.claude/projects/*worktrees-<name>` (idle 15+ minutes means a prompt). Relaunch with `-SessionId`.
 - The owner published the antikythera preview by hand on YouTube and TikTok (2026-12-27). Before go-live, take `antikythera-mechanism` out of `queue/approved/` or mark it published, so it is not posted twice.
 - **No `repaint` dispatch before gate G2.** Do not merge #434. #431 (p3h-cso) is held for p3i-cso, no owner sign-off now. Scripts PRs #391 and #401 await the owner.
