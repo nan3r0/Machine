@@ -98,7 +98,10 @@ A change to the look changes this file first, with the owner's yes.
 
 ## Voice and pacing
 
-Decided and unchanged by the look: `VOICE_NAME` at `VOICE_SPEED`, with the pauses `SPEECH_SENTENCE_PAUSE_S` and `SPEECH_QUESTION_PAUSE_S`, capped at `GAP_CAP_S`. The tone is in PLAN.md section 4. The hook's picture is on the paper from the first second.
+Voice (owner, 2026-12-27): Gemini `Iapetus` sped up 1.25x, male, curious and suspenseful, rising on
+questions, with thinking pauses of about 1.2 s after the hook, after questions and before the reveal. Not
+wired in yet: the pipeline still voices with `VOICE_NAME` at `VOICE_SPEED`, and its pauses
+`SPEECH_SENTENCE_PAUSE_S` and `SPEECH_QUESTION_PAUSE_S`; `GAP_CAP_S` caps every gap. The tone is in PLAN.md section 4. The hook's picture is on the paper from the first second.
 
 No stretch may sound like slow motion (owner, 2026-12-27): no ellipses in the narration, no long mid-sentence pause, no run of long words. Not enforced by code yet; the writer and voice change is in `.harness/backlog.md`.
 

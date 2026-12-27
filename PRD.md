@@ -39,6 +39,10 @@ Goal: a hand-written script JSON becomes a good 65 s MP4, inside GitHub Actions.
 - R2.2 Model weights load from a cache directory given by the caller.
 - R2.3 If Kokoro fails, the run fails with an error. It never continues with a silent or empty file.
 
+> Owner decision of 2026-12-27, criteria not yet written: the voice becomes Gemini `Iapetus` at 1.25x with
+> thinking pauses, and every video carries the signature tune under it (docs/DESIGN.md "Music"). The voice
+> and music task adds their criteria and tests.
+
 **R3. Alignment.** Word timings come from forced alignment of the known script text.
 - R3.1 Exactly one timing per script word, same words, same order, punctuation and unicode intact.
 - R3.2 Timings are monotonic and lie inside the audio duration. This replaces PLAN.md's "no word timing off by more than 150 ms vs expected speech rate" check.
