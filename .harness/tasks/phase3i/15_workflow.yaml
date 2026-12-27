@@ -1,0 +1,23 @@
+id: p3i-workflow
+title: Workflow A plans, paints and judges whiteboard videos (wave 9)
+depends_on: [p3i-director, p3i-workflow-tests]
+role: implementer
+notes: |
+  The test file named below does not exist until p3i-workflow-tests writes it; do not start before that merges.
+  Then the owner dispatches it for clever-hans (all six images pass the key check; people, a horse, rooms and
+  streets, no sea) and its render is gate G3. Security review.
+paths_allowed:
+  - .github/workflows/weekly_scripts.yml
+  - pipeline/script/shots_job.py
+  - pipeline/script/generate.py
+  - pipeline/visuals/paint.py
+  - pipeline/visuals/toon/preflight.py
+tests:
+  - tests/test_weekly_board.py
+acceptance: tests/test_weekly_board.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-plan.md
+  - .github/workflows/weekly_scripts.yml
+  - pipeline/script/shots_job.py
+  - tests/workflow_rules.py
+max_turns: 40

@@ -1,0 +1,16 @@
+id: p3i-cso
+title: Threat model refresh for the whiteboard path (wave 9)
+depends_on: [p3i-workflow]
+role: cso
+notes: |
+  Director output is a BoardPlan, traces run in the keyless job that decodes untrusted JPEGs, caps on points
+  and marks bound the work. Take over what is still open in p3h-cso (PR #431). Owner signs off.
+paths_allowed:
+  - docs/threat-model.md
+tests: []
+acceptance: null
+context_files:
+  - docs/threat-model.md
+  - .harness/handoffs/p3i-plan.md
+  - .github/workflows/weekly_scripts.yml
+max_turns: 40

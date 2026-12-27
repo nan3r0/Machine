@@ -1,0 +1,29 @@
+id: p3i-ink
+title: Pen, lettering, paint and the one-take camera (wave 1)
+depends_on: [p3i-plan]
+role: implementer
+notes: |
+  Implement pipeline/visuals/board/ink.py and camera.py to their docstrings.
+  Reference code: `git show origin/spike/b9-sample:spike/toon/b9/sample.py` (in Git Bash set MSYS_NO_PATHCONV=1).
+  Port wobble, cut, letters, write and paint, not the scenes. Rasterize with shots/draw.py only.
+  - The spike has no 7, 8, D, F, J, L, M, O, P, Q, S, U, V, W, X or Z and drops them in silence. Draw the
+    missing ones on the same 4 x 6 grid and raise ToonError for anything unknown.
+  - Draw a line path segment by segment: one draw.stroke call over a long path rasters its whole box.
+  - Glyph strokes and the grid are drawing data and stay in the module; every other number is in constants.
+  Visual QA: letter "ABCDEFGHIJKLM NOPQRSTUVWXYZ 0123456789 87 BC" on frames and look at every glyph; the
+  tests cannot tell whether an S reads as an S. numpy only, light, fine to run locally.
+paths_allowed:
+  - pipeline/visuals/board/ink.py
+  - pipeline/visuals/board/camera.py
+tests:
+  - tests/visuals/board/test_ink.py
+acceptance: tests/visuals/board/test_ink.py::test_acceptance
+context_files:
+  - pipeline/visuals/board/types.py
+  - pipeline/visuals/board/ink.py
+  - pipeline/visuals/board/camera.py
+  - pipeline/visuals/shots/draw.py
+  - tests/visuals/board/test_ink.py
+  - docs/DESIGN.md
+  - .harness/handoffs/p3i-plan.md
+max_turns: 40

@@ -185,7 +185,20 @@ Rows locked by p3h-contracts (2026-12-19), plan `.harness/handoffs/p3h-plan.md` 
 - R24.4 Every shot draws in the one look: flat fills with outlines, hard shadow, vignette, grain 3, no glow, dust only on request behind the subject (`tests/visuals/shots/`).
 - R24.5 The critic judges one frame per beat in one request, allows one redo and fails closed: a fail never reaches `queue/approved/` (`tests/visuals/test_critic.py`, `tests/script/test_shots_job.py`).
 - R24.6 A script with shots renders keyless with every beat showing its shot (`tests/visuals/shots/test_render.py::test_acceptance`) within the render budget.
-- R24.7 Done: the owner's yes on a blind test of a fresh, untouched script (gate M3b), then go-live (R17).
+- R24.7 Dropped 2026-12-26: gate M3b on this look. Go-live waits for R25.6.
+
+### Phase 3i: whiteboard look
+
+The look is `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md` (owner, 2026-12-26). It replaces R24.4 and R24.7 once gate G3 passes.
+
+**R25. Whiteboard.**
+- R25.1 Pen, lettering, paint and camera: lines draw on, every letter and digit exists, the camera eases with no jump, and the caption's rows are always bare paper (`tests/visuals/board/test_ink.py`).
+- R25.2 A painted object becomes pen strokes that keep its drawing; one the pen cannot follow is refused with its measured match (`tests/visuals/board/test_trace.py`).
+- R25.3 Figure, calendar, globe, counts and scenery follow `docs/DESIGN.md` (tests from p3i-library-contracts).
+- R25.4 A plan that names things renders as one take, with every owner rule checked before the first frame (tests from p3i-scene-contracts). Gate G2: the owner's yes on antikythera-mechanism.
+- R25.5 An object that fails its painting, key check, trace or critic is replaced from the library in the director's one redo; a second failure leaves the script out with a flag.
+- R25.6 Done: a second, different script (clever-hans) planned by the director renders well with no hand edits (gate G3), then go-live (R17).
+- R25.7 The channel's name (`CHANNEL_NAME`) is printed inside the scene, on the figure's chest and on suitable props, legible at the opening and at least every `BOARD_NAME_EVERY_S` (tests from p3i-scene-contracts).
 
 ### Phase 3g: toon port (script side)
 
@@ -348,6 +361,7 @@ Assumed by Claude (owner can overrule):
 - 2026-12-07: Owner approved sentence pauses: Kokoro ran a question straight into the next sentence, so the voice speaks each sentence on its own and adds 0.35 s of silence after it, 0.6 s after a `?` or `!`, none after the last (starting values; the owner picks by ear in p3e-pause-audition). The predicted length adds the same pauses (plan `.harness/handoffs/p3e-pauses-plan.md`).
 - 2026-12-07: Owner gate P1: pause pair A, 0.25 s after a sentence and 0.45 s after a `?` or `!`, inserted in full as heard in the audition. Kokoro leaves up to 0.70 s of its own at a sentence end and about 1 to 1.09 s where it splits its output, so a pause on top of the latter reached QA's 1.5 s silence limit (blood-falls, 1.54 s). The owner approved a cap: the whole gap at a cut is cut back to 1.2 s (`GAP_CAP_S`), which in the audition touched only those 13 of 135 pauses. Re-measured: 132 wpm, words 137 to 198 with target 143, syllables at 249.6 a minute plus the pauses (largest error 4.7 s, 5.6 %), syllable guide 241 to 349, target 253 (task p3e-pause-numbers; code in p3e-pause-gap). Supersedes the 2026-12-01 rate numbers.
 - 2026-12-08: Owner approved hook rules and the loop line into the hook (backlog item of 2026-12-07, widened 2026-12-08). New scripts only: the writer rejects a loop line that ends a sentence; a hook over 8 spoken words (`HOOK_MAX_WORDS`) is flagged in the approval PR, not dropped, because a drop spends writer calls under the free daily Gemini limit and loses a video over a judgement call the owner can fix in the PR. The hook states its claim flatly with no hedge ("supposedly"); the loop line can carry the framing ("Yet it all began when people believed that"), so the flat hook reads as the belief on replay. Hedges stay prompt guidance, not a word-list check. Plan `.harness/handoffs/p4f-loop-line-plan.md`.
+- 2026-12-26: Owner chose the whiteboard style B9 (reference `spike/toon/b9/sample.py` on branch `spike/b9-sample`) for every video, in place of the flat cartoon shot library: one take with zooms and no hard cut, the cartoon figure always moving, a calendar that draws itself, a globe with no added marks, detailed scenery, numbers drawn in full, nothing over the caption, no hand edits. The channel's name, dailymysteriesexplained, is printed on the figure's shirt and on props, inside the scene and not as an overlay. The rules are in `docs/DESIGN.md`. The shot library stays until a second script passes (gate G3).
 
 ## 8. Open questions
 

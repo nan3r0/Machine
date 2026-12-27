@@ -1,0 +1,25 @@
+id: p3i-director
+title: The director picks from the library per beat (wave 8, after gate G2)
+depends_on: [p3i-render]
+role: implementer
+notes: |
+  The test file named below does not exist until p3i-scene-contracts writes it; do not start before that merges.
+  script/director.py asks for a BoardPlan, validate.py checks it, the critic's questions follow docs/DESIGN.md
+  (invented print on an object, an object cut off, the wrong thing). Send every closed list and every problem
+  at once (lessons 2026-12-26). An object whose painting, key check or trace failed is taken off the list of
+  the redo, so the director shows the beat with the library instead. Security review.
+paths_allowed:
+  - pipeline/script/director.py
+  - pipeline/script/validate.py
+  - pipeline/visuals/critic.py
+tests:
+  - tests/script/test_director_board.py
+acceptance: tests/script/test_director_board.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-plan.md
+  - docs/DESIGN.md
+  - pipeline/script/director.py
+  - pipeline/script/validate.py
+  - pipeline/visuals/critic.py
+  - lessons.md
+max_turns: 40

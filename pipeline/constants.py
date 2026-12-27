@@ -750,7 +750,7 @@ SHOT_TEXT_MAX_CHARS = 24  # number, start and end of a shot
 SHOT_MANY_MAX = 40  # the most copies a many shot may ask for; validate rejects more, nothing clamps
 SHOT_MARK_AT_S, SHOT_MARK_SIZE = 0.8, 130.0  # hero mark pop-in time; px per glyph unit
 # (start, end) after the cut. The shell enters whole and the scan alone shows the inner subject;
-# SHOT_XRAY_CLOSE_S goes with p3h-retire-tests.
+# SHOT_XRAY_CLOSE_S goes with p3i-retire-tests.
 SHOT_XRAY_CLOSE_S, SHOT_XRAY_SCAN_S = (0.0, 0.5), (1.9, 3.0)
 SHOT_XRAY_INNER_SHARE = 0.45  # xray, crack: the hidden subject fits this share of the outer one's w and h
 SHOT_PAIR_GAP = 60.0  # px between the two subjects of versus and cause
@@ -801,6 +801,45 @@ SHOT_RULER_STOPS = (0.25, 0.75)
 SHOT_RULER_TICKS, SHOT_RULER_TICK_PX, SHOT_RULER_MARKER_PX = 13, 36, 90
 SHOT_RULER_SLIDE_S = (0.9, 2.2)
 SHOT_YEAR_RANGE = (-12_000, 2100)
+
+# Whiteboard look B9 (Phase 3i; rules in docs/DESIGN.md). Colours and pen numbers are the owner-approved
+# spike's (spike/toon/b9/sample.py on branch spike/b9-sample) unless a comment says otherwise. RGB tuples.
+BOARD_PAPER, BOARD_INK, BOARD_ACCENT = (251, 252, 251), (22, 22, 24), (164, 30, 52)
+# A pen line is resampled every BOARD_WOBBLE_STEP_PX and the added points shaken by a sigma of
+# BOARD_WOBBLE_PX. On screen a line is never under BOARD_LINE_MIN_PX, nor over BOARD_LINE_MAX_SCALE x its
+# own width however close the camera is.
+BOARD_WOBBLE_STEP_PX, BOARD_WOBBLE_PX = 45.0, 2.2
+BOARD_LINE_MIN_PX, BOARD_LINE_MAX_SCALE = 1.6, 2.2
+# Captions: one line whose room starts at BOARD_CAPTION_TOP; the rows from there down are always bare
+# paper, and drawings fade out over the BOARD_FADE_PX above it. The spike had its caption at y 1500, under
+# SAFE_BOTTOM_PX, where the platforms put their own text, so it moves up.
+BOARD_CAPTION_SIZE, BOARD_CAPTION_RGB = 64, (85, 85, 85)
+BOARD_CAPTION_TOP = SAFE_BOTTOM_PX - 2 * BOARD_CAPTION_SIZE
+BOARD_FADE_PX = 60
+# The screen point the camera's target stands on: the middle of the frame between the safe top and the
+# fade.
+BOARD_FOCUS = (WIDTH / 2, (SAFE_TOP_PX + BOARD_CAPTION_TOP - BOARD_FADE_PX) / 2)
+# An object drawn from its painting (board/trace.py): the pen draws the outline for BOARD_RIM_SHARE of the
+# time, then the inner lines; the colour comes in at BOARD_TINT_SHARE. Judged beside the figure on
+# clever-hans' horse and the mechanical-turk cabinet, 2026-12-26 (.harness/handoffs/p3i-plan.md).
+BOARD_RIM_SHARE, BOARD_TINT_SHARE = 0.35, 0.8
+BOARD_RIM_PX, BOARD_DETAIL_PX = 6.0, 3.0
+# The channel's name (owner, 2026-12-26), printed inside the scene, one word a line, on the figure's chest and
+# on library props, never as an overlay. It counts as legible when it is whole, uncovered and lettered at
+# least BOARD_NAME_MIN_PX high on screen (at phone size 24 px reads easily and 16 px does not) for
+# BOARD_NAME_HOLD_S. The view the video opens on shows it, from the moment it is drawn, and no gap after
+# that is over BOARD_NAME_EVERY_S, so a trimmed clip still carries it. Hold and interval are proposals
+# until gate G2.
+CHANNEL_NAME = "dailymysteriesexplained"
+CHANNEL_PRINT = ("DAILY", "MYSTERIES", "EXPLAINED")
+BOARD_NAME_MIN_PX = 24
+BOARD_NAME_HOLD_S, BOARD_NAME_EVERY_S = 1.0, 8.0
+# Tracing, measured on 49 painted sprites in queue/images (2026-12-26): about 300 to 6,600 points
+# each. Sprites that pass the key check match 0.77 to 0.99, except a journal page of made-up print
+# (0.52), which is what TRACE_MATCH_MIN refuses.
+TRACE_TOLERANCE_PX, TRACE_RING_MIN_PX2 = 0.75, 12.0
+TRACE_MATCH_MIN = 0.7
+TRACE_POINTS_MAX = 12_000
 
 # Shot render budget. The spikes measured 0.4 to 0.9 s a frame on one core (14 to 29 min for 65 s);
 # frames are drawn by SHOTS_WORKERS processes (the runner has 4 cores) and the shot compose is allowed

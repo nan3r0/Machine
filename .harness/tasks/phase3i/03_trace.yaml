@@ -1,0 +1,28 @@
+id: p3i-trace
+title: Painted line art to vector rings (wave 1)
+depends_on: [p3i-plan]
+role: implementer
+notes: |
+  Implement pipeline/visuals/board/trace.py to its docstrings: the answer to objects the library does not have
+  (.harness/handoffs/p3i-plan.md, "Objects the library does not have"). Method that was measured on 49 sprites
+  (0.4 s at most each, plain Python and numpy):
+  - rings: directed unit edges between a mask pixel and a clear one, ink always on the same side, chained
+    from corner to corner through a dict.
+  - simplify: replace each corner by the middle of its edge (this takes the stairs out), then
+    Douglas-Peucker on the two halves of the ring, iterative, not recursive.
+  - match: fill the rings with shots/draw.polygon and compare with the ink mask.
+  Never decode an image in a test. In the handoff, list points and match for every sprite in queue/images that
+  passes the key check (a CI step or the orchestrator can decode them), and any that raise.
+paths_allowed:
+  - pipeline/visuals/board/trace.py
+tests:
+  - tests/visuals/board/test_trace.py
+acceptance: tests/visuals/board/test_trace.py::test_acceptance
+context_files:
+  - pipeline/visuals/board/types.py
+  - pipeline/visuals/board/trace.py
+  - pipeline/visuals/toon/sprites.py
+  - pipeline/visuals/shots/draw.py
+  - tests/visuals/board/test_trace.py
+  - .harness/handoffs/p3i-plan.md
+max_turns: 40

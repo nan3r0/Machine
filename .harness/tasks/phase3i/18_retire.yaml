@@ -1,0 +1,21 @@
+id: p3i-retire
+title: Delete the retired looks (wave 11)
+depends_on: [p3i-retire-tests]
+role: implementer
+notes: |
+  Delete what p3i-retire-tests listed. Keep what the whiteboard uses: shots/draw.py and shots/types.py, the
+  frame pool, toon/types.py, sprites.py and globe.py, compose_toon, load_sprites, dry_timings, key_flags.
+  Full suite, ruff and mypy green. Security review (workflows).
+paths_allowed:
+  - spike/**
+  - .github/workflows/spike_director.yml
+  - .github/workflows/weekly_scripts.yml
+  - pipeline/visuals/**
+  - pipeline/render_one.py
+  - pipeline/script/**
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3i-plan.md
+  - .harness/handoffs/p3i-retire-tests.md
+max_turns: 40
