@@ -576,8 +576,6 @@ def frame(t):
             continue
         pts = points + move(t) if move else points
         paint(layer, kind, pts, rgb, width, (t - t0) / dur if dur else 1, at, zoom)
-    fade = np.clip((np.arange(H) - 1340) / 80, 0, 1)[:, None, None]  # drawings never reach the caption
-    layer[..., :3] += (np.array(PAPER) - layer[..., :3]) * fade
     return np.clip(layer[..., :3] + 0.5, 0, 255).astype(np.uint8)
 
 
@@ -592,7 +590,7 @@ def png(path, rgb):
 
 
 def captions():
-    """One grey line at a time, broken at sentence ends and every five words."""
+    """One dark line at a time, outlined in white over the picture, broken at sentence ends and every five words."""
     words = json.loads((HERE / TIMINGS).read_text(encoding="utf-8"))
     chunks, now = [], []
     for w in words:
@@ -606,14 +604,14 @@ def captions():
         return f"0:{int(s // 60):02d}:{s % 60:05.2f}"
 
     head = ("[Script Info]\nPlayResX: 1080\nPlayResY: 1920\n\n[V4+ Styles]\n"
-            "Format: Name, Fontname, Fontsize, PrimaryColour, Bold, Alignment, BorderStyle, Outline, Shadow\n"
-            "Style: D,Montserrat,64,&H00555555,0,5,1,0,0\n\n[Events]\nFormat: Layer, Start, End, Style, Text\n")
+            "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, Bold, Alignment, BorderStyle, Outline, Shadow\n"
+            "Style: D,Montserrat,64,&H00222222,&H00FFFFFF,-1,5,1,8,0\n\n[Events]\nFormat: Layer, Start, End, Style, Text\n")
     events = []
     for i, c in enumerate(chunks):
         end = chunks[i + 1][0]["start"] if i + 1 < len(chunks) else LENGTH
         end = min(end, c[-1]["end"] + 0.9)
         text = " ".join(w["word"] for w in c)
-        events.append(f"Dialogue: 0,{stamp(c[0]['start'])},{stamp(end)},D,{{\\pos(540,1500)}}{text}")
+        events.append(f"Dialogue: 0,{stamp(c[0]['start'])},{stamp(end)},D,{{\\pos(540,1370)}}{text}")
     return head + "\n".join(events) + "\n"
 
 
