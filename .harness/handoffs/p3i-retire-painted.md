@@ -4,8 +4,7 @@
 Delete the paintings, the diagrams and the respec code (plan: p3i-plan.md, "Old renderers go now").
 
 ## Status
-partial. Code edits are done and committed on `task/p3i-retire-painted`; the files below still need deleting
-by the orchestrator (the implementer cannot delete). Not pushed. Gate 2 and CI still to run.
+done. The orchestrator deleted the five listed files. After the deletion: 2527 passed, 370 skipped, ruff and mypy --strict (48 files), scope and docs checks clean. Gate 2 and security review approved.
 
 ## Files to delete
 pipeline/visuals/router.py
