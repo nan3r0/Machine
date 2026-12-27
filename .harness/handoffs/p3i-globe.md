@@ -16,8 +16,11 @@ was rendered.
   The outline is the last mark, so it covers the coast ends at the limb.
 - Land and place fills are one `fill` mark per ring (a ring partly behind the limb has its far points moved
   onto the limb and could overlap a neighbour, which the even-odd rule would turn into a hole). The place is
-  one mark of all its rings. Coast lines are one `line` mark of the rings that lie wholly on the front, so no
-  line runs along the limb.
+  one mark of all its rings. Coast lines are one `line` mark: a ring wholly on the front gets a closed coast;
+  a ring partly behind the limb gets one open line for each run of its front points (`_coasts`), so every
+  filled piece shows its visible coast and no line follows the limb or crosses open water (the outline
+  closes the piece at the rim). Visual QA (`.harness/reviews/globe-vqa.json`) found the earlier rule, which
+  drew no coast for partly hidden rings, left beige patches without an outline.
 - Thinning is greedy by distance (`_thin`): a point is kept once it is `step` px from the last kept one, with
   `step` r / 110 for land and r / 330 for the place; a ring left under 3 points stays whole. Greedy distance
   keeps fewer points than cutting by arc length, which broke the budget (13.1k for Greece, 13.4k for Pskov).
@@ -31,7 +34,8 @@ was rendered.
   them. The turn reuses `GLOBE_SPIN_FROM` from constants.
 - The outline is a 96-point circle, not wobbled: segments are shorter than `BOARD_WOBBLE_STEP_PX`, so
   `ink.wobble` would add nothing.
-- Coasts of rings partly behind the limb are not drawn (the spike did the same); their fills are.
+- The spike drew no coast for rings partly behind the limb; that was the visual QA finding, so they now get
+  their front runs (see What changed).
 
 ## Tried and abandoned
 - Thinning by arc length (`floor(cumulative length / step)`): too many points, over BOARD_POINTS_MAX for
@@ -39,9 +43,11 @@ was rendered.
 
 ## Known risks
 - The point budget is proven by the locked tests only (Greece, Texas, Gulf of Mexico at r 330, Pskov at r 60
-  and 1500). A sweep of all 491 places could not be run in this session (no way to run a throwaway script),
+  and 1500); the front-run coasts add points and the tests still pass, margin unmeasured. A sweep of all 491 places could not be run in this session (no way to run a throwaway script),
   so run one in the next session that may: `globe` for every place at t 0.6 and 3.0, r 330, count points.
   Pskov passes with a margin I did not measure.
+- Not re-rendered after the coast fix: the visual QA finding is addressed by reading and the locked tests
+  (every non-rim ink point stays near a world.json ring) only. Re-run the QA sheets, with a zoomed sea.
 - Nothing rendered: how the turn, the rim pen (9 px) and the coast pen (2.4 px) look is judged by the tests
   and reading only. A visual QA sheet is advised.
 - A place with no ring of 3 or more points on the front at `done` would fail on an empty fill; no world.json

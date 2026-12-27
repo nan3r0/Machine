@@ -22,8 +22,8 @@ from pipeline.visuals.toon.types import Pt, ease
 RIM_SHARE, RIM_PTS, RIM_PEN, COAST_PEN = 0.3, 96, 9.0, 2.4
 COAST_DIV, PLACE_DIV = 110.0, 330.0
 
-_Ring = tuple[Points, bool]
-"""A projected ring thinned, and whether every point of it is on the front of the globe."""
+_Ring = tuple[Points, list[Points]]
+"""A projected ring thinned for its fill, and the coast lines of its part on the front of the globe."""
 
 
 @cache
@@ -49,14 +49,29 @@ def _thin(xy: Points, step: float) -> Points:
     return xy[keep] if len(keep) >= 3 else xy
 
 
+def _coasts(xy: Points, thin: Points, front: np.ndarray, step: float) -> list[Points]:
+    """The coast of a projected ring (`thin` is its thinned fill): closed when the whole ring is on the
+    front, else one open line for each run of front points, so no line follows the limb or crosses open
+    water."""
+    if front.all():
+        return [np.vstack([thin, thin[:1]])]
+    start = int(np.argmin(front))  # a point behind the limb, so no run wraps round the end
+    xy, front = np.roll(xy, -start, axis=0), np.roll(front, -start)
+    edges = np.diff(np.r_[False, front, False].astype(int))
+    runs = zip(np.flatnonzero(edges == 1), np.flatnonzero(edges == -1), strict=True)
+    return [_thin(xy[a:b], step) for a, b in runs if b - a >= 2]
+
+
 def _front_rings(rings: list[np.ndarray], lon0: float, lat0: float, r: float, centre: Pt, step: float
                  ) -> list[_Ring]:
-    """The rings with a point on the front, projected and thinned."""
+    """The rings with a point on the front, projected and thinned, each with its coast lines."""
     out: list[_Ring] = []
     for ring in rings:
         front = _front(ring, lon0, lat0) >= 0
         if len(ring) >= 3 and front.any():
-            out.append((_thin(project(ring, lon0, lat0, r, centre), step), bool(front.all())))
+            xy = project(ring, lon0, lat0, r, centre)
+            thin = _thin(xy, step)
+            out.append((thin, _coasts(xy, thin, front, step)))
     return out
 
 
@@ -105,7 +120,7 @@ def globe(place: str, x: float, y: float, r: float, t: float, length: float) -> 
     land = _front_rings(_land(), lon0, lat0, r, (x, y), r / COAST_DIV)
     marks = [Mark("fill", (rim,), c.BOARD_PALETTE["globe_sea"])]
     marks += [Mark("fill", (ring,), c.BOARD_PALETTE["globe_land"]) for ring, _ in land]
-    coasts = tuple(np.vstack([ring, ring[:1]]) for ring, whole in land if whole)
+    coasts = tuple(line for _, lines in land for line in lines)
     marks += [Mark("line", coasts, c.BOARD_INK, COAST_PEN)] if coasts else []
 
     focus = None
