@@ -3,10 +3,8 @@
 Usage: python -m pipeline.render_one SCRIPT_JSON OUT_DIR [--cache-dir DIR]
 
 Wiring only. Steps are called through their modules (`kokoro.synthesize`, `align.align_words`,
-`captions_ass.build_ass`, `router.plan_shots`, `router.build_scenes_ass`, `compose.compose`,
-`qa.run_qa`), never imported by name, so tests can replace them with fakes. A script with `shots`
-is rendered by `shots.render`, and one with only a cast by `toon.render`, in place of captions, router
-and compose. The paintings and the cast sprites are read from IMAGES_DIR/<script id>, relative to the
+`board.render`, `qa.run_qa`), never imported by name, so tests can replace them with fakes. Every script
+is rendered by `board.render`. The cast sprites are read from IMAGES_DIR/<script id>, relative to the
 working directory like FONTS_DIR. `--cache-dir` (default DEFAULT_CACHE_DIR) holds the model weights
 for both voice and alignment; the Actions workflow caches it between runs.
 """
@@ -17,10 +15,10 @@ import traceback
 from pathlib import Path
 
 from pipeline.constants import FONTS_DIR, IMAGES_DIR
-from pipeline.render import captions_ass, compose, qa
-from pipeline.schema import QAReport, Script, WordTiming
+from pipeline.render import qa
+from pipeline.schema import QAReport, Script
 from pipeline.script import validate
-from pipeline.visuals import router, shots, toon
+from pipeline.visuals import board
 from pipeline.voice import align, kokoro
 
 DEFAULT_CACHE_DIR = Path(".cache/models")
@@ -33,10 +31,9 @@ class ScriptRejected(Exception):
 def render(script_path: Path, out_dir: Path, cache_dir: Path) -> QAReport:
     """Validate the script, then voice, align, render and QA.
 
-    A script with `shots` is rendered by `shots.render`, one with only a cast by `toon.render`, any
-    other by captions, router and compose.
-    Writes voice.wav, captions.ass, scenes.ass (under.ass and over.ass for a shots or toon script), final.mp4
-    and qa.json to `out_dir` (created if missing), and FFmpeg's log to `out_dir/logs/compose.log`.
+    Every script is rendered by `board.render`.
+    Writes voice.wav, final.mp4 and qa.json to `out_dir` (created if missing), the renderer's own files
+    beside them, and FFmpeg's log to `out_dir/logs/compose.log`.
     qa.json is written whether QA passes or fails. Raises pydantic.ValidationError for an invalid
     script before any step runs, and lets step errors (VoiceError, AlignError, ToonError,
     ComposeError) propagate.
@@ -51,37 +48,10 @@ def render(script_path: Path, out_dir: Path, cache_dir: Path) -> QAReport:
 
     kokoro.synthesize(script.narration_text(), voice_path, cache_dir)
     timings = align.align_words(voice_path, script.narration_text(), cache_dir)
-    if script.shots is not None:
-        video_path = shots.render(script, timings, voice_path, images, out_dir, Path(FONTS_DIR))
-    elif script.cast:
-        video_path = toon.render(script, timings, voice_path, images, out_dir, Path(FONTS_DIR))
-    else:
-        video_path = _render_paintings(script, timings, voice_path, images, out_dir)
+    video_path = board.render(script, timings, voice_path, images, out_dir, Path(FONTS_DIR))
     report = qa.run_qa(video_path, voice_path, timings, script.narration_words())
     (out_dir / "qa.json").write_text(report.model_dump_json(indent=2), encoding="utf-8")
     return report
-
-
-def _render_paintings(
-    script: Script, timings: list[WordTiming], voice_path: Path, images: Path, out_dir: Path
-) -> Path:
-    """Captions, router and compose for a script without a cast; returns the path of final.mp4."""
-    captions_path = out_dir / "captions.ass"
-    scenes_path = out_dir / "scenes.ass"
-    video_path = out_dir / "final.mp4"
-    captions_path.write_text(captions_ass.build_ass(timings), encoding="utf-8")
-    painted = router.plan_shots(script, timings, images)
-    scenes_path.write_text(router.build_scenes_ass(script, timings, painted=bool(painted)), encoding="utf-8")
-    compose.compose(
-        voice_path,
-        captions_path,
-        video_path,
-        Path(FONTS_DIR),
-        out_dir / "logs" / "compose.log",
-        scenes=scenes_path,
-        shots=painted,
-    )
-    return video_path
 
 
 def main(argv: list[str] | None = None) -> int:
