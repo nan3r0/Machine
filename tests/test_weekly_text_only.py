@@ -21,7 +21,6 @@ import pytest
 from tests import workflow_rules as rules
 from tests.test_weekly_hardening import bash_and_git, pushed, run_job
 from tests.test_weekly_modes import binding_problems, unready_downloads
-from tests.test_weekly_respec import PAINTED, SAMPLE, TOON, approved, checkout, needs_jq, text
 from tests.test_weekly_shots import (
     HOSTILE_IDS,
     KEPT,
@@ -37,6 +36,7 @@ from tests.test_weekly_shots import (
 )
 from tests.test_weekly_workflow import TASK_JOBS, job_run, workflow
 from tests.weekly_chain import Chain
+from tests.weekly_kit import PAINTED, SAMPLE, TOON, approved, checkout, needs_jq, text
 
 WRITING = {"generate", "validate", "open-pr"}
 REPAINTING = {"repaint-list", "paint", "key-check", "open-pr"}
