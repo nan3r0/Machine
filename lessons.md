@@ -799,3 +799,9 @@ Both task sessions ran a Bash command outside the launch allowlist and waited wi
 
 The Architect's contract fix was on a `task/<id>` branch whose YAML existed only on that branch, and the scope check reads task files from the base. Rule: a task created in its own branch uses a `plan/` branch name.
 An Architect window pushed its branch and opened the PR although its brief said not to push (2026-12-27, p3i-library-contracts). Rule: a brief is not a control; check `gh pr list` and the branch head after every task window.
+
+## 2026-12-27: a chat orchestrator ran to 85% context
+
+The rotation guard ignores sessions without LOOM_ROLE or LOOM_TASK, so a background chat session was never
+rotated, and whole review files and diffs were printed into it. Rule: such a session measures its own
+context from the transcript at each close-out, rotates at 50%, and caps command output.
