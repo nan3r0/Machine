@@ -1,6 +1,6 @@
 id: p3i-ink
 title: Pen, lettering, paint and the one-take camera (wave 1)
-depends_on: [p3i-plan]
+depends_on: [p3i-plan, p3i-ink-fullscreen]
 role: implementer
 notes: |
   Implement pipeline/visuals/board/ink.py and camera.py to their docstrings.

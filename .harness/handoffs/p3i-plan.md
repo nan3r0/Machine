@@ -146,7 +146,7 @@ code places. Dates, places and counts reuse `timeline_years`, the place list and
 ## Owner rules as checks
 | Rule | How it holds |
 |---|---|
-| Nothing over the caption | `ink.frame` clears it (wave 1, tested) |
+| Nothing over the caption | the renderer lays the outlined caption over the finished frame (p3i-render) |
 | No hard cut | camera step and zoom step per frame are bounded |
 | A drawing stays | a thing disappears only while off screen |
 | No stray lines | every mark belongs to a thing of the plan and lies in its station |
@@ -165,7 +165,7 @@ At most 2 in parallel; no two parallel tasks share a path.
 | Wave | Tasks |
 |---|---|
 | 0, before Wed 2026-12-30 06:00 UTC | p3i-weekly-text-tests (Architect, needs the owner's yes), then p3i-weekly-text |
-| 1 | p3i-ink, p3i-trace in one lane; p3i-retire-tests (Architect), p3i-retire-flat, p3i-retire-painted in the other |
+| 1 | p3i-ink-fullscreen (Architect), then p3i-ink, and p3i-trace, in one lane; p3i-retire-tests (Architect), p3i-retire-flat, p3i-retire-painted in the other |
 | 2 | p3i-library-contracts (Architect), after p3i-retire-tests |
 | 3 | p3i-figure, p3i-props |
 | 4 | p3i-globe, p3i-scenery |
@@ -203,11 +203,9 @@ Go-live (R17) waits for G3, in place of M3b.
 - A local contact sheet with `ffmpeg -y`: blocked by the permission check. Pillow made the sheets instead.
 
 ## Known risks
-- Captions now lie over a full-screen picture with no bare band or fade (docs/DESIGN.md, owner 2026-12-27).
-  The locked tests/visuals/board/test_ink.py still asserts the bare band below `BOARD_CAPTION_TOP` and the
-  `BOARD_FADE_PX` fade (lines 236 to 282), and the "Nothing over the caption" row above relies on it. The
-  Architect rewrites those cases, and `BOARD_FADE_PX` and `BOARD_CAPTION_RGB` in constants, before p3i-ink
-  starts, so p3i-ink does not build the fade only for p3i-scene-contracts to remove it.
+- Resolved by p3i-ink-fullscreen (2026-12-27): captions lie over a full-screen picture with no bare band or
+  fade. `ink.frame` paints to every edge, `BOARD_FADE_PX` is gone, and the caption is dark with a white
+  outline (`BOARD_CAPTION_RGB`, `BOARD_CAPTION_OUTLINE_*`, the spike's style).
 - p3i-layout is where the hand-made spike hides the most judgement. If its result looks mechanical at G2,
   fix the placement rules there, not the plan.
 - A video whose sets have no large surface shows no name. Judge at G2 whether that is often enough;

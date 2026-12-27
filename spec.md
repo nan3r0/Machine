@@ -96,7 +96,7 @@ All of these live in `pipeline/constants.py` and nowhere else.
 |---|---|---|
 | Resolution, frame rate | 1080x1920, 30 fps | PLAN.md section 2 |
 | Shot look (Phase 3h) | `LOOK_*`: style 4a background (24, 92, 124) to (6, 24, 52) per `setting`, two-stop sprite tints, hard shadow (22, 32) px at 0.4, vignette 0.25, grain 3 equal in R, G, B seeded from the frame; no glow; dust off unless a hero or xray shot asks | Owner G1 2026-12-19, spike PALETTE and TUNE |
-| Whiteboard look (Phase 3i) | `BOARD_*` (paper, ink, accent, line weight and wobble, caption room, drawing-on shares, channel name and its smallest legible size) and `TRACE_*` (painting to strokes); the rules are in `docs/DESIGN.md` | Owner 2026-12-26, spike b9-sample, p3i-plan |
+| Whiteboard look (Phase 3i) | `BOARD_*` (paper, ink, accent, line weight and wobble, caption row, size, colour and outline, camera focus, drawing-on shares, channel name and its smallest legible size) and `TRACE_*` (painting to strokes); the rules are in `docs/DESIGN.md` | Owner 2026-12-26 and 2026-12-27 (full-screen drawing), spike b9-sample, p3i-plan, p3i-ink-fullscreen |
 | Shots and render budget | `BEAT_MIN_S` 2.0 (scenes only), `SHOT_MANY_MAX` 40, `SHOT_*`, `ACT_*`; frames from 4 worker processes, compose allowed 1800 s, render jobs at least 60 min (spikes: 0.4 to 0.9 s a frame on one core) | p3h-contracts |
 | Director and critic | Checker model for both until the owner reads the AI Studio limits; director 2 attempts plus one redo a script (up to 24 HTTP a run), critic 2 verdicts a script (up to 16 HTTP); critic frames 540 px JPEG at `low` media resolution, one per beat at 0.7 of it | p3h-contracts, PRD.md section 7 |
 | Loudness | -14 LUFS integrated, tolerance 1 LU | PLAN.md section 2 |
