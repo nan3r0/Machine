@@ -103,6 +103,7 @@ All of these live in `pipeline/constants.py` and nowhere else.
 | Caption safe zone | Nothing in the top 15%, bottom 25% or right 15% of the frame, plus a 5% left margin: x from 54 to 918 px, y from 288 to 1440 px | Platform UI overlap |
 | File size range | 100 KB to 100 MB. Smaller means an empty or broken render; the top is far below every platform's upload limit | PLAN.md section 7 |
 | Voice | Kokoro-82M, voice `am_liam` (lang code `a`, American English), speed 0.75, mono wav at 24 kHz; silent if the peak stays below 0.01 of full scale | Kokoro's native output |
+| Target voice (owner, 2026-12-27, not built yet) | Gemini TTS `gemini-3.8-flash-tts`, voice `Iapetus`, `atempo` 1.25, style "a deep, captivating mystery narrator: curious and suspenseful, rising on questions, quiet and deliberate at the reveals", thinking pauses about 1.2 s (never over `GAP_CAP_S`), -14 LUFS. Numbers move to `pipeline/constants.py` with the voice task | Owner pick after listening to samples |
 | Voice length check | Within 40% of the word count's duration at 132 wpm | R2.1 |
 | Alignment slack | Word timings may end up to 0.05 s past the voice | Rounding |
 | FFmpeg render | Audio 48 kHz, true peak -1 dBTP, 600 s timeout per FFmpeg call, last 20 stderr lines in errors | Player support, loudnorm linear mode, run 43873059742 |
