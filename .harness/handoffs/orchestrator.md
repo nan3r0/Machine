@@ -31,7 +31,8 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Done: p3i-plan (#449), p3i-weekly-text-tests (#448), p3i-weekly-text (#455), p3i-trace (#457), p3i-ink-fullscreen (#458).
 - Done since: p3i-ink (#460).
 - Done since: p3i-retire-tests (#462).
-- **Next:** p3i-retire-flat (window open), p3i-retire-painted, then p3i-library-contracts.
+- Done since: p3i-retire-flat (#464).
+- **Next:** p3i-retire-painted (window), then p3i-library-contracts.
 - **Hand-made videos:** the owner asks for one by hand until the renderer works. Clever Hans versions are in `.claude/worktrees/p3h-b9/out/clever-hans-post/` (keep that worktree); version 3 uses Gemini voice Gacrux at 1.25, awaiting review. Branch `spike/gemini-voice` must never merge.
 - Task sessions stall on any Bash command outside the launch allowlist: say so in the brief, and check transcript age under `~/.claude/projects/*worktrees-<name>` (idle 15+ minutes means a prompt). Relaunch with `-SessionId`.
 - The owner published the antikythera preview by hand on YouTube and TikTok (2026-12-27). Before go-live, take `antikythera-mechanism` out of `queue/approved/` or mark it published, so it is not posted twice.
