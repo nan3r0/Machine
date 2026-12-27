@@ -35,7 +35,7 @@ _SHOULDER_X, _SHOULDER_Y, _NECK_Y, _HEAD_Y = 48.0, -160.0, -174.0, -238.0
 _HEAD_R, _HAND_R, _OUTLINE = 66.0, 16.0, 16.0
 _SIT_HIP = 132.0
 _EASE_S, _SIT_S, _SETTLE_S, _SWAY_S, _STRIDE = 0.35, 0.5, 0.3, 1.4, 300.0
-_FIELDS = ("hip", "lean", "bf_x", "bf_lift", "ff_x", "ff_lift", "bh_x", "bh_y", "fh_x", "fh_y")
+_FIELDS = ("hip", "lean", "bf_x", "bf_lift", "ff_x", "ff_lift", "bh_x", "bh_y", "fh_x", "fh_y", "spin")
 
 _Shape = tuple[str, tuple[Pt, ...]]
 _Stroke = tuple[str, float, tuple[Pt, ...]]
@@ -56,12 +56,13 @@ class _Look:
 
 
 _BELT = ((-60.0, -6.0), (60.0, -6.0))
+_STRIPES = tuple(("blue", 14.0, ((-58.0, y), (58.0, y))) for y in (-130.0, -90.0, -50.0, -10.0))
 _LOOKS: dict[Outfit, _Look] = {
     "detective": _Look("lilac", "lilac", "navy", "leather",
                        (("leather", 20, _BELT), ("ink", 7, ((0, -44), (0, 36)))), (
         ("leather", ((-48, -296), (-44, -348), (-16, -360), (20, -360), (44, -348), (48, -296))),
         ("leather", ((-92, -284), (-52, -302), (52, -302), (92, -284), (52, -276), (-52, -276))))),
-    "sailor": _Look("white", "blue", "blue", "charcoal", (("blue", 18, ((-56, 10), (56, 10))),), (
+    "sailor": _Look("white", "blue", "blue", "charcoal", _STRIPES, (
         ("white", ((-60, -282), (-56, -318), (0, -334), (56, -318), (60, -282))),
         ("blue", ((-66, -280), (66, -280), (64, -296), (-64, -296))))),
     "diver": _Look("brass", "brass", "brass_dark", "slate", (("brass_dark", 20, _BELT),),
@@ -183,15 +184,16 @@ def _stance(action: Action, t: float, phase: float, amp: float) -> Vec:
     if action == "swim":
         kick, stroke = 8 * t, math.sin(4 * t)
         arm_y = -40 - 110 * abs(stroke)
-        return _vec(hip=160, lean=0.15 + 0.3 * math.sin(1.6 * t), bf_x=-20 + 55 * math.sin(kick),
+        return _vec(hip=160, spin=0.15 + 0.35 * math.sin(1.6 * t), bf_x=-20 + 55 * math.sin(kick),
                     bf_lift=40 + 40 * math.cos(kick), ff_x=20 - 55 * math.sin(kick),
-                    ff_lift=40 - 40 * math.cos(kick), bh_x=-120 - 60 * stroke, bh_y=arm_y,
-                    fh_x=120 + 60 * stroke, fh_y=arm_y)
+                    ff_lift=40 - 40 * math.cos(kick), bh_x=-150 - 60 * stroke, bh_y=arm_y,
+                    fh_x=150 + 60 * stroke, fh_y=arm_y)
     return _look(t)
 
 
-def _solve(actor: Actor, t: float, length: float) -> tuple[Pose, float]:
-    """The pose with the figure facing right, and the lean of its upper body."""
+def _solve(actor: Actor, t: float, length: float) -> tuple[Pose, float, float]:
+    """The pose with the figure facing right, the turn of its upper body (lean and spin) and the spin of
+    the whole body about the hip, which only a swim has."""
     if actor.height <= 0 or length <= 0:
         raise ToonError(f"a figure needs a positive height and length, got {actor.height} and {length}")
     s = actor.height / _FULL
@@ -201,28 +203,28 @@ def _solve(actor: Actor, t: float, length: float) -> tuple[Pose, float]:
     phase = math.pi / 2 + 2 * math.pi * travelled / s / _STRIDE
     amp = 1 - _smooth((t - c.BOARD_WALK_SPAN / c.BOARD_WALK_SPEED) / _SETTLE_S) if walking else 1.0
     stance = (float(v) for v in _stance(actor.action, t, phase, amp))
-    hip_h, lean, bfx, bfl, ffx, ffl, bhx, bhy, fhx, fhy = stance
+    hip_h, lean, bfx, bfl, ffx, ffl, bhx, bhy, fhx, fhy, spin = stance
     hip = (actor.x - span / 2 + travelled if walking else actor.x, actor.ground - hip_h * s)
+    upper = lean + spin
 
-    def up(x: float, y: float) -> Pt:
-        rx, ry = rot((x, y), lean)
+    def at(x: float, y: float, turn: float) -> Pt:
+        rx, ry = rot((x, y), turn)
         return (hip[0] + rx * s, hip[1] + ry * s)
 
-    placed: dict[str, Pt] = {"hip": hip, "neck": up(0, _NECK_Y)}
+    placed: dict[str, Pt] = {"hip": hip, "neck": at(0, _NECK_Y, upper)}
     sides = (("back", -1, (bhx, bhy), bfx, bfl), ("front", 1, (fhx, fhy), ffx, ffl))
     for side, sign, hand, foot_x, lift in sides:
-        shoulder = up(sign * _SHOULDER_X, _SHOULDER_Y)
+        shoulder = at(sign * _SHOULDER_X, _SHOULDER_Y, upper)
         target = (shoulder[0] + hand[0] * s, shoulder[1] + hand[1] * s)
-        # The back arm bends away from the head when it reaches up or back, and below the ray when it holds
-        # something in front.
-        bend = -1 if side == "back" and actor.action not in ("carry", "sit") else 1
+        # The back arm bends away from the head when it reaches up or back (the elbow clockwise of the ray
+        # would run into the head); every other arm hangs or holds below its ray.
+        bend = -1 if side == "back" and actor.action in ("react", "swim") else 1
         elbow, end = ik(shoulder, target, _ARM1 * s, _ARM2 * s, bend)
-        root = (hip[0] + sign * 16 * s, hip[1])
-        ankle_at = (root[0] + foot_x * s, actor.ground - (_SHOE_H + lift) * s)
-        knee, ankle = ik(root, ankle_at, _LEG * s, _LEG * s, -1)
+        root = at(sign * 16, 0, spin)
+        knee, ankle = ik(root, at(sign * 16 + foot_x, hip_h - _SHOE_H - lift, spin), _LEG * s, _LEG * s, -1)
         placed |= {f"{side}_shoulder": shoulder, f"{side}_elbow": elbow, f"{side}_hand": end,
                    f"{side}_knee": knee, f"{side}_foot": (ankle[0], ankle[1] + _SHOE_H * s)}
-    return Pose(placed, up(0, _HEAD_Y), _HEAD_R * s, _HAND_R * s), lean
+    return Pose(placed, at(0, _HEAD_Y, upper), _HEAD_R * s, _HAND_R * s), upper, spin
 
 
 def _mirror_pt(p: Pt, x: float) -> Pt:
@@ -244,7 +246,7 @@ def joints(actor: Actor, t: float, length: float) -> Pose:
       `x`. A carry's hands hold the load in front of the chest.
     - `facing` -1 mirrors every joint about `x`.
     Raises ToonError for a height or length that is not over 0."""
-    pose, _ = _solve(actor, t, length)
+    pose = _solve(actor, t, length)[0]
     if actor.facing == 1:
         return pose
     flipped = {name: _mirror_pt(p, actor.x) for name, p in pose.joints.items()}
@@ -259,8 +261,8 @@ def figure(actor: Actor, t: float, length: float) -> Drawn:
     reveal (ink.draw_on with kind "body") and the colours fill in from BOARD_TINT_SHARE of it; from
     `done` every part is whole. Colours from BOARD_PALETTE and BOARD_INK only, never BOARD_ACCENT, and no
     lettering: no outfit carries CHANNEL_PRINT. Different outfits give different colours."""
-    pose, lean = _solve(actor, t, length)
-    parts = _paint(actor, pose, lean, t)
+    pose, upper, spin = _solve(actor, t, length)
+    parts = _paint(actor, pose, (upper, spin), t)
     if actor.facing == -1:
         parts = [Mark(m.kind, tuple(p * (-1, 1) + (2 * actor.x, 0) for p in m.paths), m.rgb, m.width)
                  for m in parts]
@@ -272,14 +274,25 @@ def figure(actor: Actor, t: float, length: float) -> Drawn:
     return Drawn(tuple(marks), box, done_at(length))
 
 
+def _is_core(bar: Mark, m: Mark) -> bool:
+    """Whether `m` is the colour laid on the ink bar `bar` of a limb: the same path, painted just after."""
+    return (bar.kind == m.kind == "body" and bar.rgb == c.BOARD_INK and len(bar.paths) == len(m.paths)
+            and all(np.array_equal(p, q) for p, q in zip(bar.paths, m.paths, strict=True)))
+
+
 def _pen(parts: Sequence[Mark], share: float) -> list[Mark]:
-    """The pen's work before the colours: every ink outline, bar and stroke, grouped by width."""
-    by_width: dict[float, list[Points]] = {}
-    for m in parts:
-        if m.kind == "body" and m.rgb == c.BOARD_INK:
-            by_width.setdefault(m.width, []).extend(m.paths)
-    return [mark for width, paths in by_width.items()
-            for mark in ink.draw_on(paths, share, c.BOARD_INK, width, "body")]
+    """The pen's work before the colours, in painting order: every ink outline and stroke, and a limb's
+    ink bar with a white core on it, so a limb is an outline and not a black tube."""
+    white = c.BOARD_PALETTE["white"]
+    marks: list[Mark] = []
+    for i, m in enumerate(parts):
+        if m.kind != "body":
+            continue
+        if m.rgb == c.BOARD_INK:
+            marks += ink.draw_on(m.paths, share, m.rgb, m.width, "body")
+        elif i and _is_core(parts[i - 1], m):
+            marks += ink.draw_on(m.paths, share, white, m.width, "body")
+    return marks
 
 
 def _rgb(name: str) -> Rgb:
@@ -318,16 +331,21 @@ class _Sketch:
         self.marks.append(Mark("body", (np.array(pts, np.float64),), rgb, width * self.s))
 
 
-def _paint(actor: Actor, pose: Pose, lean: float, t: float) -> list[Mark]:
-    """Every part of the right-facing figure, whole, back to front."""
+def _paint(actor: Actor, pose: Pose, turn: tuple[float, float], t: float) -> list[Mark]:
+    """Every part of the right-facing figure, whole, back to front. `turn` is the upper body's turn and the
+    whole body's spin, as `_solve` gives them."""
     s = actor.height / _FULL
     look, j, skin = _LOOKS[actor.outfit], pose.joints, c.BOARD_PALETTE["skin"]
-    hip = j["hip"]
+    hip, spin = j["hip"], turn[1]
     cv = _Sketch(s)
 
     def g(x: float, y: float) -> Pt:
-        rx, ry = rot((x, y), lean)
+        rx, ry = rot((x, y), turn[0])
         return (hip[0] + rx * s, hip[1] + ry * s)
+
+    def spun(origin: Pt, x: float, y: float) -> Pt:
+        rx, ry = rot((x, y), spin)
+        return (origin[0] + rx * s, origin[1] + ry * s)
 
     def arm(side: str) -> None:
         cv.limb([j[f"{side}_shoulder"], j[f"{side}_elbow"], j[f"{side}_hand"]], 24, _rgb(look.sleeve))
@@ -339,18 +357,18 @@ def _paint(actor: Actor, pose: Pose, lean: float, t: float) -> list[Mark]:
     for side, sign in (("back", -1), ("front", 1)):
         sole = j[f"{side}_foot"]
         ankle = (sole[0], sole[1] - _SHOE_H * s)
-        cv.limb([(hip[0] + sign * 16 * s, hip[1]), j[f"{side}_knee"], ankle], 30, _rgb(look.pants))
-        cv.poly([(ankle[0] + x * s, ankle[1] + y * s) for x, y in _SHOE], _rgb(look.shoes), 7)
+        cv.limb([spun(hip, sign * 16, 0), j[f"{side}_knee"], ankle], 30, _rgb(look.pants))
+        cv.poly([spun(ankle, x, y) for x, y in _SHOE], _rgb(look.shoes), 7)
     cv.poly([g(*p) for p in _TORSO], _rgb(look.coat), 9)
     for colour, width, pts in look.trim:
         cv.line([g(*p) for p in pts], width, _rgb(colour))
     cv.disc(pose.head, _HEAD_R, skin, 12)
     _face(cv, g, actor, t)
-    for colour, pts in look.hat:
-        cv.poly([g(*p) for p in pts], _rgb(colour), 9)
     if look.ring:
         ring = _ring(pose.head, 98 * s, 40)
         cv.limb(np.vstack([ring, ring[:1]]), 14, _rgb(look.ring))
+    for colour, pts in look.hat:
+        cv.poly([g(*p) for p in pts], _rgb(colour), 9)
     if actor.action == "carry":
         _crate(cv, j["back_hand"], j["front_hand"])
     arm("front")
@@ -395,4 +413,5 @@ def _crate(cv: _Sketch, back: Pt, front: Pt) -> None:
     half = 62 * s
     cv.poly([(mx - half, my - half), (mx + half, my - half), (mx + half, my + half), (mx - half, my + half)],
             c.BOARD_PALETTE["wood"], 9)
-    cv.line([(mx, my - half), (mx, my + half)], 22, c.BOARD_PALETTE["plank"])
+    inset = 11 * s  # the stripe's round caps stay inside the crate
+    cv.line([(mx, my - half + inset), (mx, my + half - inset)], 22, c.BOARD_PALETTE["plank"])
