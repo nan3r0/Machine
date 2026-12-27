@@ -19,15 +19,16 @@ from pipeline.visuals.toon.types import ToonError
 # An added point of a wobbled line moves at most this many sigmas per axis.
 WOBBLE_CLIP_SIGMAS = 3.0
 
-# Lettering is drawing data: every glyph is strokes on a GLYPH_W wide, GLYPH_H high grid, and a letter
-# starts GLYPH_STEP grid units after the one before it.
-GLYPH_W, GLYPH_H, GLYPH_STEP = 4.0, 6.0, 5.4
+# Lettering is drawing data: every glyph is strokes on a grid GLYPH_H high and at most 4 wide. A glyph
+# takes the width of its strokes, a letter starts GLYPH_GAP grid units after the one before it, and a
+# space is GLYPH_SPACE wide, so a word gap is much wider than a letter gap.
+GLYPH_H, GLYPH_GAP, GLYPH_SPACE = 6.0, 1.4, 3.0
 _Glyph = list[list[tuple[float, float]]]
 _RING_O: list[tuple[float, float]] = [(2, 0), (3.4, 0.5), (4, 2), (4, 4), (3.4, 5.5), (2, 6), (0.6, 5.5),
                                       (0, 4), (0, 2), (0.6, 0.5), (2, 0)]
 _DOT: list[tuple[float, float]] = [(2, 5.3), (2, 6)]
 _GLYPHS: dict[str, _Glyph] = {
-    "0": [[(1, 0), (3, 0), (4, 1.5), (4, 4.5), (3, 6), (1, 6), (0, 4.5), (0, 1.5), (1, 0)]],
+    "0": [[(1, 0), (2.4, 0), (3.2, 1.5), (3.2, 4.5), (2.4, 6), (1, 6), (0.2, 4.5), (0.2, 1.5), (1, 0)]],
     "1": [[(1, 1.2), (2.2, 0), (2.2, 6)]],
     "2": [[(0.2, 1.4), (1.4, 0), (3, 0), (4, 1.4), (3.4, 2.8), (0, 6), (4, 6)]],
     "3": [[(0, 0.6), (2, 0), (4, 1.2), (1.6, 2.9), (4, 4.5), (2, 6), (0, 5.4)]],
@@ -70,7 +71,7 @@ _GLYPHS: dict[str, _Glyph] = {
     ")": [[(1, 0), (2.6, 1.8), (3, 3), (2.6, 4.2), (1, 6)]],
     "-": [[(0.6, 3.2), (3.4, 3.2)]],
     ".": [_DOT],
-    ",": [[(2.4, 5.2), (2.4, 5.8), (1.6, 6)]],
+    ",": [[(2.6, 4.6), (2.6, 5.5), (1.8, 6)]],
     ":": [[(2, 1.8), (2, 2.4)], _DOT],
     "?": [[(0.4, 1.4), (1.2, 0.2), (2.6, 0), (3.8, 1), (3.6, 2.4), (2, 3.4), (2, 4.4)], _DOT],
     "!": [[(2, 0), (2, 4.2)], _DOT],
@@ -90,9 +91,12 @@ def wobble(points: Points, seed: int, amp: float = c.BOARD_WOBBLE_PX) -> Points:
     clip = WOBBLE_CLIP_SIGMAS * amp
     parts = [pts[:1]]
     for a, b in zip(pts[:-1], pts[1:], strict=True):
-        n = max(1, math.ceil(float(np.linalg.norm(b - a)) / c.BOARD_WOBBLE_STEP_PX))
+        length = float(np.linalg.norm(b - a))
+        n = max(1, math.ceil(length / c.BOARD_WOBBLE_STEP_PX))
         seg = a + (b - a) * (np.arange(1, n + 1) / n)[:, None]
-        seg[:-1] += np.clip(rng.normal(0, amp, (n - 1, 2)), -clip, clip)
+        # A segment just over one step gets one point that barely moves, so a short stroke does not kink.
+        eased = min(1.0, length / c.BOARD_WOBBLE_STEP_PX - 1)
+        seg[:-1] += np.clip(rng.normal(0, amp, (n - 1, 2)), -clip, clip) * eased
         seg[-1] = b
         parts.append(seg)
     return np.vstack(parts)
@@ -170,11 +174,14 @@ def place(marks: Sequence[Mark], x: float, y: float, scale: float) -> list[Mark]
                  m.width * scale if m.kind == "body" else m.width) for m in marks]
 
 
+_DASHES = str.maketrans("\u2013\u2014\u2212", "---")
+
+
 def _caps(text: str) -> str:
     """`text` as capitals with accents dropped; raises ToonError naming a character there is no glyph for."""
     caps = ""
-    for ch in text:
-        base = "".join(k for k in unicodedata.normalize("NFKD", ch.upper()) if not unicodedata.combining(k))
+    for ch in text.translate(_DASHES):
+        base ="".join(k for k in unicodedata.normalize("NFKD", ch.upper()) if not unicodedata.combining(k))
         if not base or any(b not in _GLYPHS for b in base):
             raise ToonError(f"no hand lettering for character {ch!r} in {text!r}")
         caps += base
@@ -189,14 +196,27 @@ def letters(text: str, x: float, y: float, size: float) -> list[Points]:
     a digit is never dropped in silence."""
     unit = size / GLYPH_H
     left, top = x - text_width(text, size) / 2, y - size / 2
-    return [np.array([(left + (i * GLYPH_STEP + px) * unit, top + py * unit) for px, py in part], np.float64)
-            for i, ch in enumerate(_caps(text)) for part in _GLYPHS[ch]]
+    strokes: list[Points] = []
+    cursor = 0.0
+    for ch in _caps(text):
+        lo, hi = _extent(ch)
+        strokes += [np.array([(left + (cursor + px - lo) * unit, top + py * unit) for px, py in part],
+                             np.float64) for part in _GLYPHS[ch]]
+        cursor += hi - lo + GLYPH_GAP
+    return strokes
+
+
+def _extent(ch: str) -> tuple[float, float]:
+    """The left and right edge of a glyph's strokes on the grid; a space is GLYPH_SPACE wide."""
+    xs = [px for part in _GLYPHS[ch] for px, _ in part]
+    return (min(xs), max(xs)) if xs else (0.0, GLYPH_SPACE)
 
 
 def text_width(text: str, size: float) -> float:
     """The width of `text` lettered `size` high. Proportional to `size`."""
-    n = len(_caps(text))
-    return (n * GLYPH_STEP - (GLYPH_STEP - GLYPH_W)) * size / GLYPH_H if n else 0.0
+    caps = _caps(text)
+    grid = sum(hi - lo for lo, hi in map(_extent, caps)) + GLYPH_GAP * (len(caps) - 1)
+    return grid * size / GLYPH_H if caps else 0.0
 
 
 def fit_size(text: str, w: float, h: float) -> float:

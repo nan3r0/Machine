@@ -13,11 +13,18 @@ done (Gate 1 locally: ruff clean, `mypy --strict pipeline/` clean, `tests/visual
   - `cut`, `draw_on`, `draw_object`, `place` as documented. `draw_on` stops at `left <= 0`, so a share that ends exactly on a path boundary does not leave a stray dot for the next path.
   - Lettering: the spike's 20 glyphs plus 7, 8, D, F, J, L, M, O, P, Q, S, U, V, W, X, Z and ' ( ) - . , : ? ! %, all on the 4 x 6 grid. Small letters and accents fold to capitals with `unicodedata` (NFKD, combining marks dropped). Any other character raises `ToonError` naming it, from `letters`, `text_width` and `fit_size`.
   - `paint` draws a line segment by segment and skips segments that are off the layer; fills go to `draw.polygon` whole after a bounding box check. `frame` is paper plus the marks to every edge; no band, no fade (p3i-ink-fullscreen).
-- Visual QA done on a frame: every glyph of "A to Z 0 to 9 87 BC 35 ' ( ) - . , : ? ! %" read at size 70 and 100 (throwaway render, not kept). O and 0 are told apart only by the 0's flat sides; the 0 is the owner-approved spike glyph and was left alone.
+- Visual QA done on a frame: every glyph of "A to Z 0 to 9 87 BC 35 ' ( ) - . , : ? ! %" read at size 70 and 100 (throwaway render, not kept). O and 0 were told apart only by the 0's flat sides (fixed in round 1, below).
+
+- Round 1 (`.harness/reviews/p3i-ink-round1.md`, visual QA):
+  - Each glyph now takes the width of its strokes (`_extent`) plus `GLYPH_GAP` (1.4 grid units); a space is `GLYPH_SPACE` (3.0) wide, so a word gap is 5.8 against a letter gap of 1.4. `letters`, `text_width` and `fit_size` all go through `_extent`, so they agree and every point stays in the box. I, 1 and punctuation are narrow now.
+  - 0 is 3 grid units wide (O stays 4), told apart by width.
+  - The comma tail is longer than the period (1.8 against 0.7 grid units).
+  - `wobble` eases the shake of an added point by `min(1, length / step - 1)`, so a stroke just over one step (the hyphen) barely moves and does not kink; long lines shake as before.
+  - En dash, em dash and minus sign (U+2013, U+2014, U+2212) are lettered as the hyphen.
 
 ## Decisions made
-- `WOBBLE_CLIP_SIGMAS = 3.0` and the glyph grid (`GLYPH_W`, `GLYPH_H`, `GLYPH_STEP`) are module constants in `ink.py`, not `pipeline/constants.py`: the task's `paths_allowed` does not include `constants.py`. The grid is drawing data; the 3 sigma clip is the only real number that belongs in constants.
-- Punctuation takes the same letter advance as a letter (a lone `.` sits in a full cell). Simple, and the contract's `text_width` is a plain count.
+- `WOBBLE_CLIP_SIGMAS = 3.0` and the glyph grid (`GLYPH_H`, `GLYPH_GAP`, `GLYPH_SPACE`) are module constants in `ink.py`, not `pipeline/constants.py`: the task's `paths_allowed` does not include `constants.py`. The grid is drawing data; the 3 sigma clip is the only real number that belongs in constants.
+- Round 1 regression tests (word gap wider than letter gap, I narrower than H, 0 narrower than O, dashes lettered as hyphen, short-stroke wobble) are not written: `tests/visuals/board/test_ink.py` is locked. Needs the Architect to add them. The locked test passes unchanged.
 
 ## Tried and abandoned
 - A QA test file under `out/qa/` and in the scratchpad: the lock hook refused both (outside `paths_allowed`). The render was made with a temporary doctest in `ink.py` and removed before the commit.
@@ -35,6 +42,7 @@ p3i-trace and the library tasks may use `ink.draw_object`, `ink.place`, `ink.let
 - `workflow.md` status line for p3i-ink: done. No other doc is made false.
 
 ## Evidence
+- Round 1: `pytest tests/visuals/board/test_ink.py -q`: 46 passed; `ruff check pipeline/visuals/board`: clean; `mypy --strict pipeline/visuals/board/ink.py`: clean. The fix was not re-rendered (no frame tool in this window), so visual QA should re-check `out/qa/glyphs.png`.
 - `pytest tests/visuals/board -q`: 46 passed, 13 skipped (trace).
 - `ruff check .`: all checks passed. `mypy --strict pipeline/`: no issues in 64 source files.
 - Not run locally: `tests/docs_check.py`, the full suite (only pytest, ruff and mypy were allowed in this window).
