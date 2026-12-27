@@ -828,3 +828,8 @@ The voice and music decisions went into three docs. The design guide still calle
 and the requirements, architecture and status said nothing until the owner asked. Rule: in the turn an owner
 decides something, grep every source-of-truth doc (PLAN, PRD, spec, architecture, docs/DESIGN, CLAUDE) for the
 old value and the topic, update each one that is now wrong or silent, and report the list without being asked.
+
+## 2026-12-27: the owner was sent to the wrong window
+
+A window was named from a list of titles without checking which process it was, and the name given was the
+old chat itself. Rule: identify a window by its process and transcript before telling the owner to use or close it.
