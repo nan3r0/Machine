@@ -5,10 +5,9 @@ Contracts, constants and locked tests of the drawing library (figure, props, glo
 p3i-figure, p3i-props, p3i-globe and p3i-scenery can be built in parallel.
 
 ## Status
-partial. The contracts, constants and four locked test files are written and committed, and ruff and
-`mypy --strict` are clean. With `--noconftest`, every library test fails on NotImplementedError only.
-Not done yet: proving that the tests can be met by a throwaway port. Context passed the rotation mark
-before that could start.
+done. The contracts, constants and four locked test files are committed. A throwaway port, never
+committed, passes every library test file. Without it the library tests fail on NotImplementedError
+only. ruff, `mypy --strict`, the full suite and the harness tests are green.
 
 ## What changed
 - `pipeline/visuals/board/types.py` (locked): `Box`, `Lettering`, `Drawn`, `reveal` (the pen's clock, a
@@ -27,6 +26,14 @@ before that could start.
   each with `test_acceptance`.
 - `11_props.yaml` now covers `numeral`. `12_globe.yaml` now covers the fixed radius, sea fill, approved
   imports and point budget.
+- After the port (second session):
+  - `kit.overlap` lets boxes touch within 1e-6. Copies packed edge to edge met with float error, and
+    the strict test read that as an overlap.
+  - `test_globe.py` measures the wobble's reach radially: SHAKE is 3 x sqrt(2) sigmas, because the
+    wobble clips per axis.
+  - `test_globe.py` adds `test_any_radius_keeps_the_point_budget` at r 60 and 1500, on Pskov.
+  - `globe.py`: the docstring says to draw only front rings and to thin coasts to a point about every
+    r / 110 px. `12_globe.yaml` records the port's numbers.
 
 ## Decisions made
 - Every library function takes world position and size, plus `t` from the cue and the beat's `length`.
@@ -59,28 +66,32 @@ before that could start.
   where allowed. The figure and scenery never use the accent.
 
 ## Tried and abandoned
-none
+- The port in `out/` (the first session's plan): the lock hook allows only `paths_allowed`, so it went
+  in `.harness/port/`, which is untracked. It holds `port_figure.py`, `port_props.py`, `port_globe.py`,
+  `port_scenery.py` and `test_sweep.py`. Delete the folder by hand; nothing there is to be committed.
+- Coasts thinned to 2 px at r 330: Greece came to 13,163 points, over BOARD_POINTS_MAX. At 3 px the worst
+  of 491 places was Pskov with 10,819. At r 600 with a fixed 3 px step it was 14,306, which is why the
+  step now scales with r.
 
 ## Known risks
-- The tests have not been run against an implementation. The ones most likely to be impossible or too
-  tight:
-  - hands versus face, and joints moving in every second, for all eight actions
-  - the figure's draw-on ratios
-  - the calendar's BOARD_CAL_TEXT_MIN for the widest BC label (about 0.13 of the page height
-    available on one row, from a hand estimate)
-  - the globe's point budget over all front-facing land
+- What the port proves, and what it leaves open:
+  - Figure: the hand and face rule and a move in every second hold for all eight actions with the
+    spike's arm lengths. The back arm bends away from the head (`ik` bend -1) when it reaches up or back.
+    A sway of 40 figure units with a period of 1.6 s is enough. The react hop needs about 70 units: 40
+    was too small.
+  - Calendar: the widest BC, AD and plain labels fit BOARD_CAL_TEXT_MIN with a 0.2 band, 0.06 margins
+    and two rows.
+  - Scenery: the tests were met by a generic set (backdrop, moving wave line, ground, a rock per
+    station beside its free box, a name panel). The point budget of a set drawn to the spike's seabed
+    detail over three stations is not measured.
 - `BOARD_PALETTE` is closed. A set that needs another colour (ice, street, room, sky) has to ask by
   CONTRACT_CHANGE.md.
 - `test_props.py` reads `SHOT_YEAR_RANGE`, `TOON_YEAR_RANGE` and `SHOT_MANY_MAX`. p3i-scene-contracts
   must keep or rename these when it clears the SHOT_* and TOON_* constants.
 
 ## Next step
-A fresh Architect session continues this task:
-1. In `out/` (check that git ignores it), write a throwaway port of the spike as pytest plugins that
-   patch the four modules. Run each test file with `--noconftest -p <plugin>`.
-2. Start with the figure's hand/face and move tests, then the calendar and copies, then the globe point
-   budget.
-3. Loosen any test that cannot be met, write down why, and set Status to done.
+Close-out by the orchestrator: Gate 2 review, PR, merge. Then p3i-figure, p3i-props, p3i-globe and
+p3i-scenery can start in parallel. Delete the untracked `.harness/port/` folder.
 
 ## Docs
 For the close-out:
@@ -88,6 +99,9 @@ For the close-out:
 - docs/DESIGN.md: name `BOARD_PALETTE` under "Canvas and colour".
 - workflow.md: criterion map rows for the four test files.
 - PRD.md R25.7: reword to the 2026-12-27 channel name rule (already noted in p3i-plan).
+- lessons.md: a task session cannot write `out/` or the job scratch folder (the lock hook allows only
+  `paths_allowed`). An Architect's throwaway port goes in an untracked folder under `.harness/`, loaded
+  with `-o "pythonpath=. <folder>" -p <module>`.
 
 ## Evidence
 - `pytest tests/visuals/board/test_types.py`: 10 passed.
@@ -95,4 +109,10 @@ For the close-out:
   failures are NotImplementedError in the stubs.
 - `ruff check` on the board package, its tests and constants: clean. `mypy --strict` on the board
   package and constants: clean.
-- Full suite not run.
+- With the port (`pytest --noconftest -o "pythonpath=. .harness/port" -p port_<module>`): figure 109
+  passed, props 28 passed, globe 26 passed, scenery 81 passed. The sweep of every world.json place
+  passed (worst Pskov, 10,819 points).
+- Without it, after the test changes: only the two closed-list tests pass. Every other failure is
+  NotImplementedError.
+- `ruff check` and `mypy --strict` on the board package, its tests and constants: clean.
+- Full suite: 2562 passed, 589 skipped. `pytest .harness/tests`: 90 passed.
