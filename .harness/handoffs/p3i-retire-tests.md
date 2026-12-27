@@ -5,12 +5,11 @@ Clear the locked tests of the old renderers so p3i-retire-flat and p3i-retire-pa
 the contracts `board/frames.py` (frame pool) and the `board.render` stub, and keep every test of what stays.
 
 ## Status
-partial. **Owner approved the list on 2026-12-27, keeping `build_ass` (section D).** Next session makes the
-edits; no test is deleted or edited yet. The list comes
-from reading imports, test names and the shared helpers; it has not yet been confirmed in a scratch copy with
-the code deleted. That run is the first thing the edit step does, and any surprise comes back to the owner.
+done, awaiting Gate 2 and CI. Owner approved the list on 2026-12-27, keeping `build_ass` (section D). The
+edits below are made; the list was confirmed in a scratch copy with the retire-flat and retire-painted
+deletions simulated (see Evidence).
 
-## The list for approval
+## The list (approved 2026-12-27, now applied)
 
 Rule for every row: the edit passes on today's code and after the deleting task. A test that can only pass after
 a deletion goes in a new file listed under that task's `tests:`, so it skips until then (conftest). A test that
@@ -142,27 +141,76 @@ Rows with nothing left say so, as R21.1 does today.
   p3i-retire-flat, C3 under p3i-render).
 
 ## What changed (and why)
-Only this handoff.
+- Contracts: `pipeline/visuals/board/frames.py` (`Draw`, `frames(draw, n)`, `jpeg(frame, over, t)`, stubs
+  raising NotImplementedError) and `board.render` in `pipeline/visuals/board/__init__.py` with
+  `shots.render`'s signature, raising NotImplementedError until p3i-render.
+- New test files: `tests/visuals/board/test_frames.py` (C1, owned by p3i-retire-flat, acceptance there),
+  `tests/test_render_one_board.py` (C2, added to p3i-retire-flat's `tests:`), `tests/test_render_one_e2e.py`
+  (C3, added to p3i-render's `tests:`), `tests/visuals/shots/test_draw.py` (C4, always runs).
+- Moved: the sprite decode test into `test_sprites.py` (C5); the timeout, render job budget, both subtitle
+  path tests and the no-shell check into `test_compose_toon.py` (C6).
+- Deleted: every file in section A, `tests/fixtures/toon/golden/` and `tests/fixtures/toon/blood-falls-t8.json`.
+- Changed in place: every file in section B, as listed.
+- `workflow.md`: the criterion rows of section "Criterion map rows" plus the QA lead row (it named
+  `test_render_one_files.py`) and the p3g-spec-writer status row.
+- `.harness/tasks/phase3i/05_retire_flat.yaml` and `17_render.yaml`: the `tests:` lists.
 
 ## Decisions made
 - Old copies are deleted here, not left for the implementers: they cannot edit locked tests.
 - Tests that pass on both sides stay in always-running files; only the board-path tests skip.
-- Recommend keeping `build_ass` (D).
+- Keep `build_ass` (owner).
+- Frame pool errors name the frame ("frame <i> at <t> s", t to 2 decimals) instead of a beat: the pool no
+  longer knows about beats. p3i-render can wrap the error if it wants a scene name.
+- Added two cheap pool cases the old tests lacked: a closed generator stops its workers and leaves no
+  files, and frames missing at SHOTS_RENDER_TIMEOUT_S are a ComposeError. `jpeg` gained cases for FFmpeg
+  that cannot run or times out and for output that is not a JPEG (the docstring already promised them).
+- The heavy `jpeg` tests now use their own ASS event (black "1911" from 1 s to 2 s) and a synthetic busy
+  board frame, since the shot windows and drawers go.
+- The board wiring test runs every kind of script (plain, cast, shots) through `board.render`.
+- `tests/visuals/shots/kit.py` keeps only `FIXTURE` and `script`: no surviving test uses `blob` (the plan
+  said it stayed). `toon_kit.dry` now returns `(timings, voice_s)`, counted on its own, so
+  `test_dry_timings_match_the_kit` still compares two independent counts.
+- `.harness/locks.yaml` needs no change: `tests/**` already locks every new test file, and frames.py is
+  filled by p3i-retire-flat, so it stays unlocked.
+- `test_spec_rules.py` keeps only `TOON_CAST_KINDS` from the constants test; the year and theory constants
+  go with p3i-scene-contracts.
 
 ## Tried and abandoned
 none
 
 ## Known risks
-- The frame pool, `jpeg` and render_one routing tests skip between this merge and p3i-retire-flat.
-- R6.2 has no running test until p3i-render.
+- The frame pool, `jpeg` and render_one wiring tests skip between this merge and p3i-retire-flat.
+- R6.2 has no running test until p3i-render. `test_render_one_e2e.py` still renders the plain sample-65s
+  and counts one caption per word: p3i-scene-contracts must point it at a script with a board plan and the
+  one-line caption before p3i-render starts (said in its docstring). The same applies to
+  `test_render_one_board.py` once render_one refuses a script with no `board` (p3i-render's notes).
+- The pool tests passed on Windows only (scratch copy, the old pool ported with a frame function). The
+  Linux hang (lessons 2026-12-26) is checked by CI once p3i-retire-flat runs them.
+- The heavy `test_jpeg_fits_a_busy_grainy_frame` frame (noise sigma 8, pen lines every 40 rows) was not run
+  locally (heavy tests are CI only); if it does not fit at quality 31, p3i-retire-flat flags it with
+  CONTRACT_CHANGE.md.
+- The scratch copy simulated module and function deletions, not the batch and validate rule removals of
+  p3i-retire-painted. The kept batch and validate tests only check cast rules and that fewer checks pass.
+- Coverage that falls out until the deleting tasks run: as listed above.
 
 ## Next step
-Approved. A fresh session confirms the list in a scratch copy, makes the edits, runs the suite
-on today's code and on the scratch copy, and hands off.
+Gate 2 review of this branch, then merge. Then p3i-retire-flat (it fills frames.py from shots/__init__.py and
+routes render_one to board.render) and p3i-library-contracts.
 
 ## Docs
-workflow.md criterion map (rows above, in the real edit). CLAUDE.md status at close-out.
+- `workflow.md` criterion map: done in this branch.
+- CLAUDE.md status at close-out: p3i-retire-tests merged, next p3i-retire-flat.
+- Close-out note for p3i-scene-contracts' handoff: re-point `tests/test_render_one_e2e.py` and adjust
+  `tests/test_render_one_board.py` when render_one starts refusing scripts with no board.
 
 ## Evidence
-Read-only survey: grep of imports, cross-test imports, test names and fixture paths under `tests/`; read of
-`compose_toon`, `build_toon_args`, the pool tests and the workflow allowlist. No tests run.
+- Light suite on this branch: 2495 passed, 416 skipped, 1 failed (the docs check, fixed by the workflow.md
+  edit; `tests/test_docs_check.py` then 34 passed, `python tests/docs_check.py` passed).
+- `ruff check .` clean, `mypy --strict pipeline/` clean, `pytest .harness/tests` 90 passed.
+- Scratch copy (temporary worktree, removed after): retire-flat simulated (shots act/look/moving/posed/
+  __main__ and the rest of __init__, toon layout/scene/effects/layer/checks, render and windows, dry_flags,
+  spikes and spike_director.yml deleted; frames.py ported from shots/__init__.py with a frame function;
+  render_one routed to board.render). `LOOM_TASK=p3i-retire-flat pytest tests`: 2521 passed, 391 skipped;
+  `test_frames.py` and `test_render_one_board.py` ran (32 passed, 2 heavy skipped). Then retire-painted
+  simulated on top (router, sets, overlays, diagram, respec.py, compose's painted graph and `compose`,
+  `write_spec`, `shape_event` deleted): 2521 passed, 391 skipped.
