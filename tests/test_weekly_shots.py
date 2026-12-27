@@ -36,10 +36,13 @@ import pytest
 from pipeline.constants import IMAGES_DIR
 from tests import workflow_rules as rules
 from tests.test_weekly_hardening import BASH, ROOT, bash_and_git, run_steps, write
-from tests.test_weekly_respec import PAINTED, SAMPLE, TOON, approved, needs_jq, text
 from tests.test_weekly_workflow import TASK_JOBS, job_steps, workflow
 from tests.weekly_chain import Chain, Files
+from tests.weekly_kit import PAINTED, SAMPLE, TOON, approved, needs_jq, text
 
+# Not a module-level pytest.skip: tests/test_weekly_text_only.py imports helpers from here.
+pytestmark = pytest.mark.skipif("direct" not in workflow()["jobs"],
+                                reason="no shot jobs until p3i-workflow; p3i-workflow-tests rewrites this")
 SHOT_JOBS = sorted(TASK_JOBS["p3h-workflow-a"])
 MODES: dict[str, dict[str, bool]] = {"normal": {}, "respec": {"respec": True}, "shots": {"shots": True}}
 KEPT, REDONE, UNDIRECTED, REJECTED = "a-kept", "b-redone", "c-undirected", "d-rejected"

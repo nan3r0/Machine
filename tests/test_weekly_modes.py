@@ -125,11 +125,12 @@ def binding_problems(wf: Workflow) -> list[str]:
     """Hostile code in a job that decodes images holds the runner's artifact token, so it can replace an
     artifact another job already made. A replaced artifact gets a new id and the old id is gone (README of
     the pinned upload-artifact), so every download names the id its producer put out, and then fails.
-    From p3h-workflow-a on. An empty id downloads every artifact of the run, and "1,2" two of them, into
-    folders with the artifacts' names. So every upload fails when it finds nothing, and `mode_problems`
-    checks that a download only runs after its producer succeeded. That is not enough: code in a job that
-    decodes images can set the outputs of that job's later steps and still end green. So each job first
-    checks every id it uses, in a run step (what it must refuse is in tests/test_weekly_shots.py)."""
+    From p3h-workflow-a on, and still after p3i-weekly-text removed the shot jobs. An empty id downloads
+    every artifact of the run, and "1,2" two of them, into folders with the artifacts' names. So every
+    upload fails when it finds nothing, and `mode_problems` checks that a download only runs after its
+    producer succeeded. That is not enough: code in a job that decodes images can set the outputs of that
+    job's later steps and still end green. So each job first checks every id it uses, in
+    a run step (what it must refuse is in tests/test_weekly_text_only.py)."""
     found = []
     for job_id in wf["jobs"]:
         for step in rules.uploads(wf, job_id):
@@ -209,8 +210,7 @@ def mode_problems(wf: Workflow) -> list[str]:
         for output in outputs:
             got = rules.job_results(wf, inputs, forced, output)
             where = f"{label} (outputs {output!r})"
-            if "critic" in jobs:
-                found.extend(f"{where}: {p}" for p in unready_downloads(wf, inputs, got, output))
+            found.extend(f"{where}: {p}" for p in unready_downloads(wf, inputs, got, output))
             found.extend(f"{where}: {j} does not run" for j in sorted(run & jobs) if got[j] == "skipped")
             found.extend(f"{where}: {j} runs" for j in sorted(skip & jobs) if got[j] != "skipped")
 
@@ -218,13 +218,15 @@ def mode_problems(wf: Workflow) -> list[str]:
         for state in ("failure", "cancelled"):
             check(f"{label}, {bad} {state}", inputs, run, skip, {bad: state})
 
-    chain, writing = set(SHOT_CHAIN), {"generate", "validate", "paint", "key-check"}
+    # Without the shot jobs (p3i-weekly-text) a weekly run writes and checks scripts and paints nothing.
+    painting = {"paint", "key-check"}
+    chain, writing = set(SHOT_CHAIN), {"generate", "validate"} | (painting if "direct" in jobs else set())
     judged = {*chain, "frames-final", "open-pr"}
     modes: dict[str, dict[str, bool]] = {"schedule": {}, "dispatch": dict.fromkeys(given, False)}
     if "respec" in given:
         modes["respec"] = {**modes["dispatch"], "respec": True}
     for label, inputs in modes.items():
-        check(label, inputs, writing | chain | {"open-pr"}, {"repaint-list"})
+        check(label, inputs, writing | chain | {"open-pr"}, {"repaint-list"} | (painting - writing))
         for bad in ("generate", "validate"):
             check_bad(label, inputs, bad, set(), {"paint", "key-check", *judged})
         # Until the critic exists the PR opens without paintings or the key report; after that, unchecked
@@ -263,8 +265,7 @@ def mode_problems(wf: Workflow) -> list[str]:
 
 def problems(wf: Workflow) -> list[str]:
     jobs = wf["jobs"]
-    found = rules.safety_problems(wf, NAME) + artifact_problems(wf) + mode_problems(wf)
-    found += binding_problems(wf) if "critic" in jobs else []
+    found = rules.safety_problems(wf, NAME) + artifact_problems(wf) + mode_problems(wf) + binding_problems(wf)
     found += [f"unknown job {j}" for j in sorted(set(jobs) - BASE_JOBS - NEW_JOBS)]
     for job_id, job in jobs.items():
         found += secret_problems(job_id, job) + tamper_problems(wf, job_id)

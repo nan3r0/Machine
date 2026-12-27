@@ -113,16 +113,6 @@ def pr_body(tmp_path: Path) -> str:
 
 
 @bash_and_git
-def test_paint_job_paints_only_the_new_scripts(tmp_path: Path) -> None:
-    repo, _, _ = checkout_with_artifact(tmp_path)
-    assert run_job(tmp_path, repo, "paint") == 0
-    log = (tmp_path / "python.log").read_text(encoding="utf-8")
-    assert "-m pipeline.visuals.paint" in log, "the paint step ran"
-    listed = (tmp_path / "paint.list").read_text(encoding="utf-8").split()
-    assert listed == [Path(NEW).name], "old approved scripts are never repainted"
-
-
-@bash_and_git
 def test_open_pr_commits_the_new_paintings_and_the_report(tmp_path: Path) -> None:
     repo, remote, base = checkout_with_artifact(tmp_path)
     with_images(tmp_path, f"{NEW_ID}/1.jpg", f"{NEW_ID}/7.jpg")

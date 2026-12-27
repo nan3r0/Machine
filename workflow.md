@@ -103,7 +103,7 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R20.1, R20.2 | `tests/visuals/test_router.py::test_acceptance` (spans with no host, shots, overlays only on paintings), `tests/render/test_compose_layers.py::test_acceptance`, `tests/visuals/test_ass_kit.py::test_acceptance` |
 | R20.3 | `tests/render/test_compose_stills.py::test_acceptance`, `tests/render/test_compose_motion.py::test_acceptance` (both heavy), `tests/visuals/test_overlays.py::test_acceptance`, `tests/test_render_constants_paint.py::test_acceptance` |
 | R20.4 | `tests/visuals/test_sets.py::test_acceptance`, `tests/visuals/test_sets_art.py::test_acceptance` |
-| R20.6 | `tests/visuals/test_paint.py::test_acceptance`, `tests/test_weekly_images.py::test_acceptance` (plus its shell tests, CI); repaint mode: `tests/visuals/test_repaint.py`, `tests/test_weekly_repaint.py`, `tests/test_weekly_modes.py` |
+| R20.6 | `tests/visuals/test_paint.py::test_acceptance`, `tests/test_weekly_images.py::test_acceptance` (plus its shell tests, CI); since p3i-weekly-text a weekly run paints nothing: `tests/test_weekly_text_only.py`; repaint mode: `tests/visuals/test_repaint.py`, `tests/test_weekly_repaint.py`, `tests/test_weekly_modes.py` |
 | R20.5 | `tests/test_render_one_visuals.py::test_acceptance` (heavy; renders sample-65s and paint-demo, writes golden frames, the strip across the first picture change and consecutive frames) |
 | R21.1 | none since p3g-contracts-spec: the painted writer tests went with the writer's painted fields; the toon writer is `tests/script/test_generate_toon.py::test_acceptance` |
 | R21.2, R21.3 | tests/script/test_batch_visuals.py::test_acceptance (rewritten by p3c-contracts-script), `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body` |
@@ -119,7 +119,7 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R23.2 | `tests/script/test_validate_toon.py::test_acceptance` |
 | R23.3 | `tests/visuals/test_paint_sprites.py::test_acceptance`, `tests/test_weekly_sprites.py::test_acceptance` (shell, CI) |
 | R23.4 | `tests/script/test_generate_toon.py::test_acceptance`, `tests/script/test_batch_toon.py::test_acceptance` |
-| R23.5 | `tests/script/test_respec.py::test_acceptance`, `tests/test_weekly_respec.py::test_acceptance` (shell, CI) |
+| R23.5 | `tests/script/test_respec.py::test_acceptance`; the weekly respec mode is gone (p3i-weekly-text), its shell tests deleted by p3i-weekly-text-tests |
 
 Phase 2 rows without backticks name test files that do not exist yet; the task that writes each file adds the backticks, so the docs check starts checking them.
 

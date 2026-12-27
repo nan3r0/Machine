@@ -29,8 +29,8 @@ from pipeline.constants import FLUX_IMAGE_MAX_BYTES, IMAGES_DIR, PAINT_REPORT_MA
 from tests.test_weekly_hardening import ROOT, bash_and_git, pushed, run_job, write
 from tests.test_weekly_images import images_of, pr_body
 from tests.test_weekly_keys import keys_of
-from tests.test_weekly_respec import DEMOS, SAMPLE, TOON, approved, checkout, needs_jq, sprites, text
 from tests.test_weekly_workflow import uses, workflow
+from tests.weekly_kit import DEMOS, SAMPLE, TOON, approved, checkout, needs_jq, sprites, text
 
 REPAINT = {"repaint": "true"}
 FIRST, SECOND = (sprites(name) for name in DEMOS)
