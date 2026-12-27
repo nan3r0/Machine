@@ -35,7 +35,10 @@ s.GLYPHS.update({
 s.LOOKS["scientist"] = (s.WHITE, s.WHITE, (70, 84, 108), (40, 40, 46), "none")
 s.LOOKS["athlete"] = (s.WHITE, s.SKIN, s.SKIN, (176, 112, 40), "none")
 
-s.LENGTH, s.OUT, s.VOICE, s.TIMINGS = 80.4, s.Path("out/b9full"), "voice-full.wav", "timings-full.json"
+# the pictures keep their own clock; these knots map it to the retimed narration
+OLD = [0.0, 64.0, 69.5, 71.65, 74.1, 80.4]
+NEW = [0.0, 64.0, 68.583, 69.38, 71.421, 77.721]
+s.LENGTH, s.OUT, s.VOICE, s.TIMINGS = NEW[-1], s.Path("out/b9full"), "voice-post.wav", "timings-post.json"
 NAME = ("DAILY", "MYSTERIES", "EXPLAINED")
 
 
@@ -74,7 +77,7 @@ def spinner(x, y, r, teeth, speed, t0, rgb=BRONZE, phase=0.0):
 
 def seafloor(y, t0, span=900):
     top = [(x, y + 20 * math.sin(x / 120)) for x in range(-span, span + 1, 40)]
-    fill(top + [(span, y + 170), (-span, y + 170)], t0 + 0.3, SAND)
+    fill(top + [(span, y + 900), (-span, y + 900)], t0 + 0.3, SAND)
     line(top, t0, 0.7)
     for x, dy in zip(rng.uniform(-span * 0.8, span * 0.8, 50), rng.uniform(45, 150, 50)):
         line([(x, y + dy), (x + rng.uniform(3, 12), y + dy + rng.uniform(-3, 3))], t0 + rng.uniform(0.3, 1.0), 0.1,
@@ -368,7 +371,7 @@ s.CAMERA.extend([
 
 
 def raw_frame(i):
-    return s.frame(i / s.FPS).tobytes()
+    return s.frame(float(np.interp(i / s.FPS, NEW, OLD))).tobytes()
 
 
 def main():
