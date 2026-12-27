@@ -821,3 +821,10 @@ written by whoever knows the answer (here the script writer) over a guess from t
 
 A frame script with a wrong call made no images, and the visual review was sent anyway. Rule: chain the
 review to the render with `&&` and look for the files before paying for a review.
+
+## 2026-12-27: a decision was written into some docs and reported as done
+
+The voice and music decisions went into three docs. The design guide still called the old voice unchanged,
+and the requirements, architecture and status said nothing until the owner asked. Rule: in the turn an owner
+decides something, grep every source-of-truth doc (PLAN, PRD, spec, architecture, docs/DESIGN, CLAUDE) for the
+old value and the topic, update each one that is now wrong or silent, and report the list without being asked.
