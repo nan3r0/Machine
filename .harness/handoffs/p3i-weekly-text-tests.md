@@ -6,8 +6,8 @@ Clear the locked tests that demand the old weekly jobs, so p3i-weekly-text can r
 2026-12-26 (`.harness/handoffs/p3i-plan.md`, "Locked tests p3i-weekly-text needs cleared").
 
 ## Status
-partial: committed on `task/p3i-weekly-text-tests`, not pushed. The shell tests skip on Windows, so the
-edits are proven only in CI (awaiting CI). Gate 2 not run yet.
+partial: awaiting CI. Gate 2 passed (no blocking findings). The shell tests skip on Windows, so the
+edits are proven only in CI; a draft PR runs it.
 
 ## What changed (and why)
 1. `tests/test_weekly_shots.py`: `pytestmark = pytest.mark.skipif("direct" not in workflow()["jobs"], ...)`.
@@ -52,7 +52,7 @@ edits are proven only in CI (awaiting CI). Gate 2 not run yet.
     52) and the words-per-minute rule, so it needs its own contracts task plus the owner's choice of value.
 
 ## Next step
-Gate 2 review, then a draft PR so CI runs the shell tests. Then p3i-weekly-text.
+Wait for CI green on the draft PR, mark it ready and merge. Then p3i-weekly-text.
 
 ## Docs
 - workflow.md rows R20.6 (a weekly run paints nothing since p3i-weekly-text; names test_weekly_text_only)
@@ -76,5 +76,6 @@ Gate 2 review, then a draft PR so CI runs the shell tests. Then p3i-weekly-text.
   ("schedule (outputs 'true'): paint runs").
 - Shim: the system Python has a site-packages `tests` package (lessons.md 2026-11-15), so the runs used
   the p3h-look worktree's `.venv`.
-- Full light suite (`-m "not heavy"`): started, not finished when the session rotated at 62% context. The
-  next session reruns it before Gate 2.
+- Full light suite (`-m "not heavy"`): 3465 passed, 514 skipped, 37 deselected.
+- Gate 2 (reviewer): pass, no blocking findings. Note: R23.5 says respec "is gone" while the input stays in
+  weekly_scripts.yml until p3i-weekly-text merges; close-out can reword it then.
