@@ -513,3 +513,10 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3h-shots-job | done (PR #425) | wave 7; `shots_job.py`: direct, critic, report |
 | p3h-key-fill | done (PR #429) | key check and cutout fill; sprites are judged on edges |
 | p3h-writer-slim | done (PR #432) | wave 8; the writer keeps the cast and writes no toon spec. P3h-4 closed by PR #433 |
+| p3h-shots-fix | done (PR #440) | real counts, date ruler, silent stickman |
+| p3h-director-fix | done (PR #441) | hook sentences as beats, truthful counts and dates |
+| p3h-director-counts | done (PR #442) | two `many` shots may follow each other when counts differ |
+| p3h-detail-xray | done (PR #443) | detail shots clear of captions, smoother edges, x-ray opens closed |
+| p3i-plan | done (PR #449) | whiteboard contracts, wave 1 locked tests, 21 YAMLs; old looks retire first |
+| p3i-weekly-text-tests | done (PR #448) | locked weekly tests that demanded the old jobs cleared |
+| p3i-weekly-text | done (PR #455) | weekly run writes and checks scripts only; paint runs only on `repaint` |

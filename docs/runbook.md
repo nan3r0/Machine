@@ -93,13 +93,13 @@ The generate job log ends with a warning, and the PR body (if any script was wri
 1. "Gemini daily quota used up": the free tier's 20 requests a day for the writer model is gone. Do not re-run the same day. Run it again after the next reset (midnight Pacific time, 08:00 UTC).
 2. "N Gemini errors in a row": Google was overloaded (HTTP 503). Wait a few hours and run again.
 
-Before a re-run: if the run opened a pull request, merge or close it first (section 5, step 3). If its paint job ran, wait for the next UTC day, so Flux is not spent twice in one day.
+Before a re-run: if the run opened a pull request, merge or close it first (section 5, step 3).
 3. Scripts already written are in the PR. The sources that were left out are picked again on the next run, so nothing is lost.
 4. The log line "<N> Gemini requests" says how many requests the run really sent, retries included.
 
 ## 8. Cloudflare and the paintings
 
-Workflow A's `paint` job makes the paintings with Cloudflare Workers AI (flux-1-schnell), and the scripts pull request commits them to `queue/images/<script id>/<scene>.jpg`, scene numbers starting at 1. Only "story" and "map" scripts get paintings. A toon script (one with a `cast`) gets one sprite per cast member, `queue/images/<script id>/<cast id>.jpg`. Only the `paint` job holds the two Cloudflare secrets; the render and publish jobs call no Cloudflare API.
+A weekly run paints nothing. Only a `repaint` dispatch (section 10) runs Workflow A's `paint` job, which paints with Cloudflare Workers AI (flux-1-schnell); its pull request commits the pictures to `queue/images/<script id>/<scene>.jpg`, scene numbers starting at 1. Only "story" and "map" scripts get paintings. A toon script (one with a `cast`) gets one sprite per cast member, `queue/images/<script id>/<cast id>.jpg`. Only the `paint` job holds the two Cloudflare secrets; the render and publish jobs call no Cloudflare API.
 
 ### Token setup and scope
 
@@ -109,7 +109,7 @@ Workflow A's `paint` job makes the paintings with Cloudflare Workers AI (flux-1-
 
 ### Rotate the token
 
-Use this when the token may have leaked, or every painting fails with an authorisation error.
+Use this when the token may have leaked, or every painting of a repaint fails with an authorisation error.
 
 1. Roll or delete the token in the Cloudflare dashboard and create a new one with the same scope (owner to confirm the dashboard steps).
 2. Replace the `CLOUDFLARE_API_TOKEN` repo secret. The account id does not change.
@@ -117,9 +117,9 @@ Use this when the token may have leaked, or every painting fails with an authori
 
 ### The daily quota
 
-- The free allocation resets at 00:00 UTC. One batch makes at most `FLUX_MAX_IMAGES_PER_BATCH` calls.
-- When Cloudflare answers that the daily allocation is used up, the batch stops calling at once. Every prompt left gets a "Flux daily quota used up, not painted" flag in the "Paintings" section of the pull request body. Past the batch cap the flag says "batch image cap reached, not painted".
-- Run at most one Flux-spending Workflow A run per UTC day (section 5, step 4, and section 7). A second run the same day finds the allocation used.
+- The free allocation resets at 00:00 UTC. One run makes at most `FLUX_MAX_IMAGES_PER_BATCH` calls.
+- When Cloudflare answers that the daily allocation is used up, the batch stops calling at once. Every prompt left gets a "Flux daily quota used up, not painted" flag in the paint log of the run. Past the batch cap the flag says "batch image cap reached, not painted".
+- Run at most one `repaint` per UTC day. A second one the same day finds the allocation used.
 - A scene without a painting keeps the painting before it, and a painted script with no painting at all renders on its flat set.
 
 ### A prompt edit does not repaint
@@ -128,32 +128,21 @@ Editing an `image` prompt in the scripts pull request does not make a new painti
 
 ### Delete a painting
 
-1. In the scripts pull request, or later by a pull request to `main` before the video's publish day, delete `queue/images/<script id>/<n>.jpg` (or the `<cast id>.jpg` sprite of a toon script).
+1. In the repaint pull request, or later by a pull request to `main` before the video's publish day, delete `queue/images/<script id>/<n>.jpg` (or the `<cast id>.jpg` sprite of a toon script).
 2. That scene then keeps the painting of the scene before it. If you delete scene 1's painting, the first painting left shows from the start. With every painting of a script deleted, the video falls back to its flat set.
 3. Deleting a file takes it out of the video, not out of git history. See the next section if it must not stay public.
 
 ### Remove a painting that is already public
 
-The repo is public, and `open-pr` pushes the `scripts/<date>` branch before you open the pull request, so every painting is public before review. A deleted file stays in its commit, and GitHub keeps pull request refs.
+The repo is public, and `open-pr` pushes the repaint branch before you open the pull request, so every painting is public before review. A deleted file stays in its commit, and GitHub keeps pull request refs.
 
-1. If the pull request is not merged, close it and delete its branch. Its sources are not used on `main`, so the next Workflow A run can pick them again.
+1. If the pull request is not merged, close it and delete its branch.
 2. If it is merged, delete the file by a pull request to `main` (previous section).
 3. To remove the image from history, ask GitHub Support to purge it (owner to confirm the request form). Nothing in the repo can do this.
 
-## 9. Give approved scripts a toon spec (respec)
+## 9. Respec (removed)
 
-A `rejected, dry build: ...` line under "Sprite keys" in a scripts PR means the script's toon spec cannot be built or fails a render check. Respec that script.
-
-
-Approved scripts written before the toon port have no cast. Dispatching `weekly-scripts` with the `respec` input gives up to 4 of them a spec, in name order, and opens a `respec/<day>-<run id>` pull request for you to read. It spends the writer's quota and Flux like a normal run.
-
-1. Dispatch in a safe window: from Sunday 08:00 UTC until Tuesday 07:00 UTC, or from Thursday 08:00 UTC until Friday 07:00 UTC (the end is not included). The workflow refuses the other times, because the writer's quota day is the Pacific date. Section 5 step 4 keeps the writer's other days free of hand runs.
-2. Merge or close the previous respec pull request first. A run only sees scripts on `main`, so a second dispatch before the merge picks the same scripts and spends the same calls.
-3. In Actions, open `weekly-scripts`, choose Run workflow on `main`, tick `respec` and run it.
-4. In the pull request, read each script's cast and its `Spec:` line. Check the `Text:` lines like the narration (section 5, step 6). Merging the pull request approves the scripts and their sprites.
-5. Repeat from step 1 until a run ends red with "0 scripts respecced" in the generate job log. That red run means nothing is left, and it is expected.
-
-A script that fails every time keeps its place in name order, so a run can stop on the same four scripts. If the log shows the same scripts left as they were on two runs, read the reasons in the log before dispatching again.
+The `respec` input is gone (p3i-weekly-text). Nothing changes an approved script.
 
 ## 10. Repaint sprites that fail the key check
 

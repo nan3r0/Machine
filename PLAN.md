@@ -41,8 +41,7 @@ flowchart TD
             HOOK[(data/hook_stats.json)] --> GEN
             GEN --> FC1[Exact check in code<br/>numbers · dates · names]
             FC1 --> FC2[Meaning check by LLM<br/>does the source support this?]
-            FC2 --> PNT[Paint job · Cloudflare Workers AI Flux<br/>queue/images/id/n.jpg or cast.jpg]
-            PNT --> PR[Open pull request<br/>queue/approved/*.json + paintings<br/>⚠️ flags in PR description]
+            FC2 --> PR[Open pull request<br/>queue/approved/*.json<br/>⚠️ flags in PR description]
         end
 
         PR --> YOU{{You · GitHub mobile app<br/>edit lines → Merge}}
@@ -250,7 +249,7 @@ The channel's look (whiteboard style B9, owner, 2026-12-26) is defined in `docs/
 1. Pick the oldest approved script whose `publish_after` ≤ today. If the queue is empty → alert ("queue empty") and exit cleanly.
 2. Voice: Kokoro → `voice.wav`. A voice failure stops the run with an alert; it never continues with an empty or silent file.
 3. Timing: `stable-ts` aligns the **known script text** to the audio → per-word timings.
-4. Visuals: the template router plans the shots from the paintings already committed in `queue/images/<id>/` (painted by Workflow A) and draws the diagrams and overlays as libass events. No API is called at render time. Stock b-roll is retired (owner, 2026-12-05). All of this is being removed (owner, 2026-12-26): Phase 3i draws every script from its whiteboard plan in `visuals/board/` as one continuous take, also with no API call, and until that renderer merges no video can be rendered.
+4. Visuals: the template router plans the shots from the paintings already committed in `queue/images/<id>/` and draws the diagrams and overlays as libass events. No API is called at render time. Stock b-roll is retired (owner, 2026-12-05). All of this is being removed (owner, 2026-12-26): Phase 3i draws every script from its whiteboard plan in `visuals/board/` as one continuous take, also with no API call, and until that renderer merges no video can be rendered.
 5. Captions: build `captions.ass` (word pop/highlight, safe zones away from the platform UI). The whiteboard look has one plain grey line instead (`docs/DESIGN.md`).
 6. Render with FFmpeg: visuals + voice + SFX + captions → `final.mp4`.
 7. **QA gate:** duration in range, no silence > 1.5 s, every script word aligned once, in order, with timings inside the audio, file size in range. Fail → skip, alert, try the next script.
