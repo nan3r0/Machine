@@ -810,15 +810,16 @@ BOARD_PAPER, BOARD_INK, BOARD_ACCENT = (251, 252, 251), (22, 22, 24), (164, 30, 
 # own width however close the camera is.
 BOARD_WOBBLE_STEP_PX, BOARD_WOBBLE_PX = 45.0, 2.2
 BOARD_LINE_MIN_PX, BOARD_LINE_MAX_SCALE = 1.6, 2.2
-# Captions: one line whose room starts at BOARD_CAPTION_TOP; the rows from there down are always bare
-# paper, and drawings fade out over the BOARD_FADE_PX above it. The spike had its caption at y 1500, under
-# SAFE_BOTTOM_PX, where the platforms put their own text, so it moves up.
-BOARD_CAPTION_SIZE, BOARD_CAPTION_RGB = 64, (85, 85, 85)
+# Captions: one line whose row starts at BOARD_CAPTION_TOP, laid over the full-screen drawing with no bare
+# band and no fade (owner, 2026-12-27). It stays readable over paper and over solid ink alike because
+# it is dark text with a BOARD_CAPTION_OUTLINE_PX outline in BOARD_CAPTION_OUTLINE_RGB (the spike's
+# style D). The row ends at SAFE_BOTTOM_PX, under which the platforms put their own text.
+BOARD_CAPTION_SIZE, BOARD_CAPTION_RGB = 64, (34, 34, 34)
+BOARD_CAPTION_OUTLINE_PX, BOARD_CAPTION_OUTLINE_RGB = 8, (255, 255, 255)
 BOARD_CAPTION_TOP = SAFE_BOTTOM_PX - 2 * BOARD_CAPTION_SIZE
-BOARD_FADE_PX = 60
 # The screen point the camera's target stands on: the middle of the frame between the safe top and the
-# fade.
-BOARD_FOCUS = (WIDTH / 2, (SAFE_TOP_PX + BOARD_CAPTION_TOP - BOARD_FADE_PX) / 2)
+# caption's row, so the subject is not under the caption.
+BOARD_FOCUS = (WIDTH / 2, (SAFE_TOP_PX + BOARD_CAPTION_TOP) / 2)
 # An object drawn from its painting (board/trace.py): the pen draws the outline for BOARD_RIM_SHARE of the
 # time, then the inner lines; the colour comes in at BOARD_TINT_SHARE. Judged beside the figure on
 # clever-hans' horse and the mechanical-turk cabinet, 2026-12-26 (.harness/handoffs/p3i-plan.md).

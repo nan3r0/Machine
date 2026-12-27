@@ -78,7 +78,7 @@ def paint(layer: Layer, marks: Sequence[Mark], view: View) -> None:
 
 
 def frame(marks: Sequence[Mark], view: View) -> np.ndarray:
-    """The (HEIGHT, WIDTH, 3) uint8 frame: BOARD_PAPER, the marks painted over it, then the caption's
-    room cleared: from row BOARD_CAPTION_TOP down every pixel is exactly BOARD_PAPER, and over the
-    BOARD_FADE_PX rows above it the drawing fades into the paper, so nothing can cover the caption."""
+    """The (HEIGHT, WIDTH, 3) uint8 frame: BOARD_PAPER with the marks painted over it to every edge,
+    caption rows included; nothing is cleared or faded. The caption is not drawn here: the renderer lays
+    it over the finished frame, dark with a white outline (BOARD_CAPTION_*), so nothing covers it."""
     raise NotImplementedError

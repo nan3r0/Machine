@@ -41,9 +41,9 @@ A change to the look changes this file first, with the owner's yes.
 
 ## Caption
 
-- One line of dark text (`CAPTION_FONT_NAME`, `BOARD_CAPTION_SIZE`) with a white outline, centred, laid over the picture just above `SAFE_BOTTOM_PX`. No box, highlight or word pop.
+- One line of dark text (`CAPTION_FONT_NAME`, `BOARD_CAPTION_SIZE`, `BOARD_CAPTION_RGB`) with a white outline (`BOARD_CAPTION_OUTLINE_PX`, `BOARD_CAPTION_OUTLINE_RGB`), centred, laid over the picture from `BOARD_CAPTION_TOP`, just above `SAFE_BOTTOM_PX`. The outline keeps it readable over paper and over solid ink. No box, highlight or word pop.
 - A line ends at a sentence end or after a few words, always on one row and inside the safe width.
-- The drawing fills the whole screen: no bare caption band and no fade (owner, 2026-12-27). Ground and sky run past the screen edge at every zoom. `p3i-scene-contracts` removes `BOARD_FADE_PX` and changes `BOARD_CAPTION_RGB` to match.
+- The drawing fills the whole screen: no bare caption band and no fade (owner, 2026-12-27). Ground and sky run past the screen edge at every zoom. The camera's target stands between the safe top and the caption (`BOARD_FOCUS`), so the subject is not under the caption.
 
 ## The figure
 
@@ -104,6 +104,5 @@ No stretch may sound like slow motion (owner, 2026-12-27): no ellipses in the na
 
 ## Different from the reference
 
-- The caption stands higher. The reference has it under `SAFE_BOTTOM_PX`, where TikTok and YouTube put their own text.
 - The reference has no channel name on it.
 - The reference has two ropes from the mast that cross behind a fish. They break the stray lines rule and are not ported.

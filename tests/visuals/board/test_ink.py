@@ -233,14 +233,12 @@ def test_marks_off_the_layer_change_nothing_and_partly_off_are_cut() -> None:
     assert alpha[FY, -1] > 250 and alpha[FY, FX - 20] == 0
 
 
-def test_nothing_reaches_the_caption_and_the_drawing_fades_out_above_it() -> None:
+def test_the_drawing_fills_the_whole_frame_with_no_band_or_fade() -> None:
     everything = Mark("fill", (box(-5000, -5000, 5000, 5000),), c.BOARD_INK)
     frame = ink.frame([everything], View(300, -200, 0.7))
     assert frame.shape == (c.HEIGHT, c.WIDTH, 3) and frame.dtype == np.uint8
-    assert (frame[c.BOARD_CAPTION_TOP :] == c.BOARD_PAPER).all()
-    fade = frame[c.BOARD_CAPTION_TOP - c.BOARD_FADE_PX - 1 : c.BOARD_CAPTION_TOP, 0, 0].astype(int)
-    assert fade[0] == c.BOARD_INK[0] and (np.diff(fade) >= 0).all()
-    assert np.diff(fade).max() <= 3 * 255 / c.BOARD_FADE_PX
+    assert (frame == c.BOARD_INK).all()
+    assert (ink.frame([], HOME) == c.BOARD_PAPER).all()
 
 
 # The camera
@@ -270,7 +268,7 @@ def test_bad_camera_keys_are_refused(keys: list[Key]) -> None:
 
 def test_acceptance() -> None:
     """A dated page draws itself while the camera closes in on it: ink only ever grows, the finished
-    year stands inside the page, and the caption's room stays bare in every frame."""
+    year stands inside the page."""
     page = box(-170, -150, 170, 150)
     size = ink.fit_size("1901", 270, 200)
     strokes = [ink.wobble(np.vstack([page, page[:1]]), 1), *ink.letters("1901", 0, 0, size)]
@@ -279,7 +277,6 @@ def test_acceptance() -> None:
     assert drawn[0] == 0 and (np.diff(drawn) > 0).all()
     for t in (0.0, 1.0, 2.0):
         frame = ink.frame(ink.draw_on(strokes, t / 2, c.BOARD_INK, 8), camera.view_at(keys, t))
-        assert (frame[c.BOARD_CAPTION_TOP :] == c.BOARD_PAPER).all()
         dark = (frame < 100).all(axis=-1)
         assert dark.any() == (t > 0)
     inside = dark[FY - 140 * 2 : FY + 140 * 2, FX - 160 * 2 : FX + 160 * 2]
