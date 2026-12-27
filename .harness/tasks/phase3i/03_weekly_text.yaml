@@ -1,0 +1,31 @@
+id: p3i-weekly-text
+title: Weekly runs write and check scripts only, no old-look plans or paintings (before Wed 2026-12-30 06:00 UTC)
+depends_on: [p3i-weekly-text-tests]
+role: implementer
+notes: |
+  Owner, 2026-12-26: weekly-scripts stays on, plans no old-look shots and paints nothing for the old look.
+  Only deletions and shorter conditions in weekly_scripts.yml. Contract: the docstring of
+  tests/test_weekly_text_only.py. No Python file changes.
+  - Delete the jobs direct, frames, critic, frames-final and critic-final, and the inputs shots and respec.
+  - generate: runs unless `repaint`; its keyed step is the one batch command.
+  - The shared copy step (same text in every job that has it) refuses any change to an approved script, so
+    its jq rules and its env go. It stays the filter for names, links and new files.
+  - paint: runs only when repaint-list succeeded with `any` = 'true', and says so with `!cancelled()` first,
+    because generate and validate are skipped then. key-check follows paint. Keep the steps of both.
+  - open-pr: runs after generate and validate, or after a repaint list. Drop critic-final from needs, its id
+    check and its download, the step "Take the shot plans", the shots and respec branches, and the "## Shots"
+    block, which would read a file that no longer exists and stop the job.
+  The batch code and its cast prompts stay: `repaint` paints a missing sprite later, when a plan needs it.
+  Security review (workflow with a write token). The shell tests run on Linux only: partial until CI is green.
+paths_allowed:
+  - .github/workflows/weekly_scripts.yml
+tests:
+  - tests/test_weekly_text_only.py
+acceptance: tests/test_weekly_text_only.py::test_acceptance
+context_files:
+  - .github/workflows/weekly_scripts.yml
+  - tests/test_weekly_text_only.py
+  - tests/test_weekly_modes.py
+  - tests/test_weekly_hardening.py
+  - .harness/handoffs/p3i-plan.md
+max_turns: 30

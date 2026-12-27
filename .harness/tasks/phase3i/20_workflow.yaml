@@ -1,5 +1,5 @@
 id: p3i-workflow
-title: Workflow A plans, paints and judges whiteboard videos (wave 9)
+title: Workflow A plans, paints and judges whiteboard videos (wave 10)
 depends_on: [p3i-director, p3i-workflow-tests]
 role: implementer
 notes: |

@@ -786,3 +786,7 @@ The detail zoom was set for a sprite of about 900 px. The painted ones measured 
 ## 2026-12-26: a look was built for weeks without the owner's reference
 
 The flat cartoon shot library was planned, built, reviewed and polished before anyone asked which video the owner had in mind. It was a stickman whiteboard in one take, and a 14 s sample settled it in a day. Approving single stills and shots hid the gap, since each was judged on its own. Rule: before contracts for anything visual, ask for the reference, build a short throwaway sample of it, and get a yes on that sample; write the agreed look down (`docs/DESIGN.md`) and check later work against it.
+
+## 2026-12-27: an audio speed fix cut a word in half
+
+To fix narration that sounded like slow motion, only one stretch was sped up, with the boundary taken from a rounded time that fell inside the word "reconstruction". The owner heard the word speed up, then slow down again. The video was handed over without anyone able to hear it. Rule: change narration tempo for the whole track, never for a stretch of it; cut only measured silence (`silencedetect`), never at a time inside a word, and assert it against the word timings; say plainly when audio was not listened to.

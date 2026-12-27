@@ -1,15 +1,19 @@
 id: p3i-scene-contracts
 title: BoardPlan schema, layout, checks, render and director contracts (wave 5)
-depends_on: [p3i-figure, p3i-props, p3i-globe, p3i-scenery]
+depends_on: [p3i-figure, p3i-props, p3i-globe, p3i-scenery, p3i-retire-painted]
 role: architect
 notes: |
   Stubs, constants and locked tests for layout, checks, render and director (.harness/handoffs/p3i-plan.md, "Plan data" and "Owner
   rules as checks"). Settle here:
-  - schema.py: `BoardPlan` as a new optional `Script.board`, beside `shots`, which stays until p3i-retire.
+  - schema.py: `BoardPlan` as a new optional `Script.board`, beside `shots`, which goes with p3i-workflow-tests.
+  - Delete what the retirement left in locked files: art.py, ToonScene and its parts, and the constants nothing
+    uses. The spike_director entry in tests/workflow_rules.py goes too.
+  - Clear the locked tests of the shot plan director (tests/script/test_director*.py and what test_shots_job.py
+    takes from it), or p3i-director cannot replace that code. shots_job keeps working until p3i-workflow.
   - CastMember.kind cannot tell a person from an animal ("character" covers both). A person is always the
     figure and is never painted; an animal is painted and traced. Older files must still parse.
   - The world is built once in each worker from script, timings and drawings; closures do not pickle.
-  - The frame pool in shots/__init__.py is made reusable (a frame function as an argument), not copied.
+  - The frame pool is board/frames.py (p3i-retire-flat); render hands it a frame function.
   - Hand-written fixture plans for antikythera-mechanism (library names and words only, no coordinates) and
     a small synthetic one for the tests. Only the images a plan draws are loaded: antikythera lacks two.
   - One heavy render test at most, a few seconds long; the check job has about 30 of 75 minutes free.
@@ -28,6 +32,6 @@ context_files:
   - pipeline/schema.py
   - pipeline/script/director.py
   - pipeline/script/validate.py
-  - pipeline/visuals/shots/__init__.py
+  - pipeline/visuals/board/frames.py
   - pipeline/visuals/critic.py
 max_turns: 80

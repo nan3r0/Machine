@@ -5,7 +5,7 @@ role: implementer
 notes: |
   The test file named below does not exist until p3i-library-contracts writes it; do not start before that merges.
   Port `calendar` and the grid of `gears`, for any drawing in place of the gear. Reference code: `git show origin/spike/b9-sample:spike/toon/b9/sample.py` (in Git Bash set MSYS_NO_PATHCONV=1). The calendar draws
-  itself and never flips, with CHANNEL_PRINT on one line on its band; the year is lettered with ink.fit_size inside the page.
+  itself and never flips; the year is lettered with ink.fit_size inside the page.
 paths_allowed:
   - pipeline/visuals/board/props.py
 tests:

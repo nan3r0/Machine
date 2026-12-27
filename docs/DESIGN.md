@@ -6,9 +6,11 @@ The one source for how every video looks. Style B9, chosen by the owner on 2026-
 
 **Numbers** live in `pipeline/constants.py` only. This guide names the constant. Where it names none, the task that builds that part adds it, starting from the reference.
 
-**Enforced by code.** The renderer makes some rules impossible to break (the caption's bare paper), the scene checks (`pipeline/visuals/board/checks.py`, task p3i-checks) stop a render that breaks one, and the critic judges what code cannot see. A video that breaks a rule is fixed in the system, never by hand.
+**Enforced by code.** The renderer makes some rules impossible to break (the single take), the scene checks (`pipeline/visuals/board/checks.py`, task p3i-checks) stop a render that breaks one, and the critic judges what code cannot see. A video that breaks a rule is fixed in the system, never by hand.
 
 A change to the look changes this file first, with the owner's yes.
+
+**The only look.** The owner scrapped every older look on 2026-12-26: paintings with a camera move, diagrams, toon scenes and the flat shot library. Nothing new is planned, painted or fixed for them, and their code is removed before this look is finished. A painting is only raw material here, traced into pen strokes.
 
 ## Canvas and colour
 
@@ -39,9 +41,9 @@ A change to the look changes this file first, with the owner's yes.
 
 ## Caption
 
-- One line of grey text (`BOARD_CAPTION_RGB`) under the picture, `CAPTION_FONT_NAME`, `BOARD_CAPTION_SIZE`, centred. No outline, box, highlight or word pop.
+- One line of dark text (`CAPTION_FONT_NAME`, `BOARD_CAPTION_SIZE`) with a white outline, centred, laid over the picture just above `SAFE_BOTTOM_PX`. No box, highlight or word pop.
 - A line ends at a sentence end or after a few words, always on one row and inside the safe width.
-- From `BOARD_CAPTION_TOP` down the paper stays bare. Drawings fade out just above (`BOARD_FADE_PX`).
+- The drawing fills the whole screen: no bare caption band and no fade (owner, 2026-12-27). Ground and sky run past the screen edge at every zoom. `p3i-scene-contracts` removes `BOARD_FADE_PX` and changes `BOARD_CAPTION_RGB` to match.
 
 ## The figure
 
@@ -54,10 +56,9 @@ A change to the look changes this file first, with the owner's yes.
 ## The channel's name
 
 - The channel is `CHANNEL_NAME`. Its name is part of the drawing: printed on things in the scene, never laid over the picture as a logo or watermark.
-- It stands on the figure's chest in every outfit, one word a line (`CHANNEL_PRINT`), and moves with the body. A coat's seam, stripes or straps leave room for it.
-- It also stands on library props with room for it: the calendar's band, a boat's hull, signs, crates. Never on the globe, on a traced object or on a real thing whose name matters to the story.
-- It is legible in the view the video opens on and again at least every `BOARD_NAME_EVERY_S`, for `BOARD_NAME_HOLD_S`, so a trimmed clip still carries it. Legible means whole, uncovered and at least `BOARD_NAME_MIN_PX` high on screen.
-- A figure shown from head to foot is too small for that. The name is read when the camera is close (head to waist) or on a prop, so every video opens on such a view.
+- It stands only on a large surface in the scene with room for all three words (`CHANNEL_PRINT`): a ship's hull, a big rock, a wall. Never on a figure, never on a signboard added just to carry it, and never on the globe, a traced object or a real thing whose name matters to the story (owner, 2026-12-27).
+- At most two places a video. Legible means whole, uncovered and at least `BOARD_NAME_MIN_PX` high on screen.
+- This replaces the 2026-12-26 rules (chest of every outfit, signs, repeat every `BOARD_NAME_EVERY_S`). `p3i-scene-contracts` removes `BOARD_NAME_EVERY_S` and `p3i-layout` follows this section.
 
 ## Dates
 
@@ -98,6 +99,8 @@ A change to the look changes this file first, with the owner's yes.
 ## Voice and pacing
 
 Decided and unchanged by the look: `VOICE_NAME` at `VOICE_SPEED`, with the pauses `SPEECH_SENTENCE_PAUSE_S` and `SPEECH_QUESTION_PAUSE_S`, capped at `GAP_CAP_S`. The tone is in PLAN.md section 4. The hook's picture is on the paper from the first second.
+
+No stretch may sound like slow motion (owner, 2026-12-27): no ellipses in the narration, no long mid-sentence pause, no run of long words. Not enforced by code yet; the writer and voice change is in `.harness/backlog.md`.
 
 ## Different from the reference
 

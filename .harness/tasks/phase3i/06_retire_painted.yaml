@@ -1,0 +1,36 @@
+id: p3i-retire-painted
+title: Delete the paintings, the diagrams and the respec code
+depends_on: [p3i-retire-flat]
+role: implementer
+notes: |
+  After p3i-retire-flat, because toon scene and checks and the shot library import diagram. Delete
+  (.harness/handoffs/p3i-plan.md, "Old renderers go now"):
+  - visuals/router.py, sets.py, overlays.py, diagram.py; ass_kit.shape_event, the one user of art.Shape left.
+  - compose.py: `compose`, its measure and argument builders for paintings, the painted graph and its motion
+    layers. Keep compose_toon and all it uses. captions_ass: build_ass, if nothing calls it any more.
+  - respec.py; in generate.py write_spec, its cleaning and `_keep_cues`; in batch.py _check_spec, _check_overlay
+    and _spec_line. The cast rules and cast cleaning stay.
+  - validate.py: the ToonScene and painting rules, only as far as p3i-retire-tests unlocked them. Approved
+    scripts with old visual.data still parse and pass.
+  Locked leftovers (art.py, ToonScene and its parts in schema.py, unused TOON_*, LOOK_*, ACT_* and painting
+  constants) go with p3i-scene-contracts. paint.py stays whole. Full suite, ruff and mypy green. Security review.
+paths_allowed:
+  - pipeline/visuals/router.py
+  - pipeline/visuals/sets.py
+  - pipeline/visuals/overlays.py
+  - pipeline/visuals/diagram.py
+  - pipeline/visuals/ass_kit.py
+  - pipeline/render/**
+  - pipeline/script/respec.py
+  - pipeline/script/generate.py
+  - pipeline/script/batch.py
+  - pipeline/script/validate.py
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3i-plan.md
+  - .harness/handoffs/p3i-retire-tests.md
+  - pipeline/render/compose.py
+  - pipeline/script/generate.py
+  - pipeline/script/batch.py
+max_turns: 60
