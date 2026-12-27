@@ -117,13 +117,13 @@ that look like a loose strap. The critic is told to look for these. Expect a few
 a wall), at most two places a video, never on a figure, the calendar or an added sign. docs/DESIGN.md, "The
 channel's name", holds the rule. PRD.md R25.7 still states the old rule; reword it at the next close-out.
 - p3i-scene-contracts removes `BOARD_NAME_EVERY_S`; p3i-layout places the name on such a surface when a set
-  has one, inside the picture area above the fade.
+  has one, inside the picture area and clear of the caption line.
 - p3i-checks samples the camera and the marks: all three words, letter height on screen of at least
-  `BOARD_NAME_MIN_PX`, inside the picture area above the fade, and not covered by a later mark.
+  `BOARD_NAME_MIN_PX`, inside the picture area, clear of the caption line, and not covered by a later mark.
 
 ## Canvas and camera (for p3i-scene-contracts)
 - World space, one unit a px at zoom 1. Each beat has a station, a box the size of the picture area (safe top
-  to the caption's fade). Stations follow each other without gaps a camera would have to jump, and
+  to just above the caption line). Stations follow each other without gaps a camera would have to jump, and
   neighbours with the same scenery share one wide set, so the camera travels inside it.
 - A beat holds one to three things with a cue each. Dates, places and numbers are cued by the word they are
   spoken on, found by code. Other things are cued by order. The camera visits them at their cue.
@@ -203,6 +203,11 @@ Go-live (R17) waits for G3, in place of M3b.
 - A local contact sheet with `ffmpeg -y`: blocked by the permission check. Pillow made the sheets instead.
 
 ## Known risks
+- Captions now lie over a full-screen picture with no bare band or fade (docs/DESIGN.md, owner 2026-12-27).
+  The locked tests/visuals/board/test_ink.py still asserts the bare band below `BOARD_CAPTION_TOP` and the
+  `BOARD_FADE_PX` fade (lines 236 to 282), and the "Nothing over the caption" row above relies on it. The
+  Architect rewrites those cases, and `BOARD_FADE_PX` and `BOARD_CAPTION_RGB` in constants, before p3i-ink
+  starts, so p3i-ink does not build the fade only for p3i-scene-contracts to remove it.
 - p3i-layout is where the hand-made spike hides the most judgement. If its result looks mechanical at G2,
   fix the placement rules there, not the plan.
 - A video whose sets have no large surface shows no name. Judge at G2 whether that is often enough;

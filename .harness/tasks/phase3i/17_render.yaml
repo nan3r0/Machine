@@ -1,5 +1,5 @@
 id: p3i-render
-title: Whiteboard renderer, grey one-line captions and routing (wave 7)
+title: Whiteboard renderer, outlined one-line captions and routing (wave 7)
 depends_on: [p3i-layout, p3i-checks]
 role: implementer
 notes: |
