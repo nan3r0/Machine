@@ -1,7 +1,8 @@
-"""Exact FFmpeg arguments, filter escaping and the two-pass run with FFmpeg faked.
+"""Loudnorm parsing, filter escaping and the FFmpeg run of a compose with FFmpeg faked.
 
-Task p1-qa-tests, QA lead items 3, 4, 5 and 13. No FFmpeg needed: `subprocess.run` is replaced and
-pass 1 returns the real loudnorm log in tests/fixtures/ffmpeg/loudnorm_pass1.log.
+Task p1-qa-tests, QA lead items 4, 5 and 13. No FFmpeg needed: `subprocess.run` is replaced. The
+painted compose() and its argument tests went with p3i-retire-tests; the run checks go through
+compose_toon's pass 1, which shares compose's FFmpeg runner.
 """
 
 import subprocess
@@ -23,50 +24,8 @@ PASS1_LOG = (FIXTURES / "loudnorm_pass1.log").read_text(encoding="utf-8")
 # The values loudnorm printed in PASS1_LOG, by the loudnorm pass 2 option they feed.
 MEASURED = {"measured_I": "-25.38", "measured_TP": "-2.94", "measured_LRA": "2.80",
             "measured_thresh": "-35.89", "offset": "0.94"}
-LOUDNORM = f"loudnorm=I={constants.LOUDNESS_LUFS:g}:TP=-1"
 TAIL_LINES = 20
 VOICE_S = 1.0
-
-
-def render_args(voice: Path, vf: str, af: str, out: Path) -> list[str]:
-    return [
-        "ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
-        "-f", "lavfi", "-i",
-        f"color=c={constants.BACKGROUND_COLOR}:s={constants.WIDTH}x{constants.HEIGHT}:r={constants.FPS}",
-        "-i", str(voice),
-        "-vf", vf,
-        "-af", af,
-        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-r", str(constants.FPS),
-        "-c:a", "aac", "-b:a", constants.AUDIO_BITRATE, "-ar", "48000",
-        "-shortest",
-        str(out),
-    ]
-
-
-def measure_args(voice: Path) -> list[str]:
-    return ["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "info", "-i", str(voice),
-            "-af", f"{LOUDNORM}:print_format=json", "-f", "null", "-"]
-
-
-# --- item 3: build_ffmpeg_args -------------------------------------------------------------------
-
-WORK = Path("work")
-VF = "subtitles=filename='work/captions.ass':fontsdir='assets/fonts'"
-
-
-def test_render_args_single_pass() -> None:
-    args = compose.build_ffmpeg_args(WORK / "voice.wav", WORK / "captions.ass", WORK / "final.mp4",
-                                     Path("assets/fonts"))
-    assert args == render_args(WORK / "voice.wav", VF, LOUDNORM, WORK / "final.mp4")
-
-
-def test_render_args_with_pass_one_measurement() -> None:
-    """Pass 2 feeds every measured value back and runs loudnorm in linear mode (lessons.md)."""
-    args = compose.build_ffmpeg_args(WORK / "voice.wav", WORK / "captions.ass", WORK / "final.mp4",
-                                     Path("assets/fonts"), dict(MEASURED))
-    af = (f"{LOUDNORM}:measured_I=-25.38:measured_TP=-2.94:measured_LRA=2.80"
-          ":measured_thresh=-35.89:offset=0.94:linear=true")
-    assert args == render_args(WORK / "voice.wav", VF, af, WORK / "final.mp4")
 
 
 # --- item 5: parse_loudnorm_json -----------------------------------------------------------------
@@ -87,102 +46,65 @@ def test_parse_missing_or_broken_measurement_raises(stderr: str) -> None:
         compose.parse_loudnorm_json(stderr)
 
 
-# --- item 4: compose with FFmpeg faked ------------------------------------------------------------
+# --- item 4: the FFmpeg run of compose_toon's pass 1, faked ---------------------------------------
 
 class FakeFFmpeg:
-    """Records each FFmpeg call. Pass 1 prints the real loudnorm log; pass 2 writes `out`."""
+    """subprocess.run: pass 1 prints `stderr` and exits `code`, or raises `error`."""
 
-    def __init__(self, out: Path) -> None:
-        self.out = out
+    def __init__(self) -> None:
         self.calls: list[tuple[list[str], dict[str, Any]]] = []
-        self.render_stderr = "pass 2 warning\n"
-        self.render_code = 0
-        self.out_bytes = b"mp4 data"
+        self.stderr = "pass 1 error\n"
+        self.code = 1
         self.error: Exception | None = None
 
     def run(self, args: list[str], **kwargs: Any) -> SimpleNamespace:
         self.calls.append((list(args), kwargs))
         if self.error:
             raise self.error
-        if len(self.calls) == 1:
-            return SimpleNamespace(args=args, returncode=0, stdout="", stderr=PASS1_LOG)
-        if self.out_bytes is not None:
-            self.out.write_bytes(self.out_bytes)
-        return SimpleNamespace(args=args, returncode=self.render_code, stdout="", stderr=self.render_stderr)
+        return SimpleNamespace(args=args, returncode=self.code, stdout="", stderr=self.stderr)
 
 
 @pytest.fixture
 def work(tmp_path: Path) -> SimpleNamespace:
     voice = tmp_path / "voice.wav"
     write_wav(voice, VOICE_S, constants.VOICE_SAMPLE_RATE)
-    captions = tmp_path / "captions.ass"
-    captions.write_text("[Script Info]\n", encoding="utf-8")
-    return SimpleNamespace(voice=voice, captions=captions, out=tmp_path / "final.mp4",
+    layers = []
+    for name in ("under", "over", "captions"):
+        layers.append(tmp_path / f"{name}.ass")
+        layers[-1].write_text("[Script Info]\n", encoding="utf-8")
+    return SimpleNamespace(voice=voice, layers=layers, out=tmp_path / "final.mp4",
                            fonts=tmp_path / "fonts", log=tmp_path / "logs" / "deep" / "compose.log")
 
 
 @pytest.fixture
-def ffmpeg(monkeypatch: pytest.MonkeyPatch, work: SimpleNamespace) -> FakeFFmpeg:
-    fake = FakeFFmpeg(work.out)
+def ffmpeg(monkeypatch: pytest.MonkeyPatch) -> FakeFFmpeg:
+    fake = FakeFFmpeg()
     monkeypatch.setattr(subprocess, "run", fake.run)
     return fake
 
 
 def run_compose(work: SimpleNamespace) -> Path:
-    return compose.compose(work.voice, work.captions, work.out, work.fonts, work.log)
-
-
-def test_acceptance(work: SimpleNamespace, ffmpeg: FakeFFmpeg) -> None:
-    """Two passes in order: measure the voice, then render with the measured values; log both."""
-    assert run_compose(work) == work.out
-    assert [args for args, _ in ffmpeg.calls] == [
-        measure_args(work.voice),
-        compose.build_ffmpeg_args(work.voice, work.captions, work.out, work.fonts, dict(MEASURED),
-                                  voice_s=VOICE_S),
-    ]
-    second = ffmpeg.calls[1][0]
-    assert second[second.index("-af") + 1].endswith(":offset=0.94:linear=true")
-    for _, kwargs in ffmpeg.calls:
-        assert not kwargs.get("shell")
-    assert work.log.read_text(encoding="utf-8") == PASS1_LOG + "pass 2 warning\n"
+    return compose.compose_toon(work.voice, *work.layers, lambda n: iter([]), work.out, work.fonts, work.log)
 
 
 def test_log_is_truncated_first(work: SimpleNamespace, ffmpeg: FakeFFmpeg) -> None:
     work.log.parent.mkdir(parents=True)
     work.log.write_text("stale log from the last run\n", encoding="utf-8")
-    run_compose(work)
-    assert "stale" not in work.log.read_text(encoding="utf-8")
-
-
-@pytest.mark.parametrize("missing", ["voice", "captions"])
-def test_missing_input_is_named(work: SimpleNamespace, ffmpeg: FakeFFmpeg, missing: str) -> None:
-    gone, other = (work.voice, work.captions) if missing == "voice" else (work.captions, work.voice)
-    gone.unlink()
-    with pytest.raises(ComposeError) as exc:
+    with pytest.raises(ComposeError):
         run_compose(work)
-    assert str(gone) in str(exc.value)
-    assert str(other) not in str(exc.value)
-    assert ffmpeg.calls == []
+    assert work.log.read_text(encoding="utf-8") == "pass 1 error\n", "a failed pass is logged too"
 
 
 def test_ffmpeg_failure_carries_exactly_the_stderr_tail(work: SimpleNamespace, ffmpeg: FakeFFmpeg) -> None:
     lines = [f"ffmpeg error line {i:02d}" for i in range(30)]
-    ffmpeg.render_stderr = "\n".join(lines) + "\n"
-    ffmpeg.render_code = 1
+    ffmpeg.stderr = "\n".join(lines) + "\n"
     with pytest.raises(ComposeError) as exc:
         run_compose(work)
     message = str(exc.value)
     assert message.endswith("\n".join(lines[-TAIL_LINES:]))
     assert lines[-TAIL_LINES - 1] not in message
-    assert work.log.read_text(encoding="utf-8").endswith(ffmpeg.render_stderr), "a failed pass is logged too"
-
-
-@pytest.mark.parametrize("out_bytes", [b"", None])
-def test_empty_or_missing_output_raises(work: SimpleNamespace, ffmpeg: FakeFFmpeg,
-                                        out_bytes: bytes | None) -> None:
-    ffmpeg.out_bytes = out_bytes
-    with pytest.raises(ComposeError):
-        run_compose(work)
+    for _, kwargs in ffmpeg.calls:
+        assert not kwargs.get("shell")
 
 
 def test_ffmpeg_that_cannot_start_raises_compose_error(work: SimpleNamespace, ffmpeg: FakeFFmpeg) -> None:

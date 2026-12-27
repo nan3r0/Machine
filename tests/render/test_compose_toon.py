@@ -4,14 +4,16 @@ with no edge strip (lessons 2026-12-03) at LOUDNESS_LUFS. Spike: render.py at e2
 render_ffmpeg. Light cases fake subprocess; heavy cases need FFmpeg and run in CI only.
 """
 
+import inspect
 import math
 import subprocess
 import wave
 from collections.abc import Iterator
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from typing import Any
 
 import pytest
+import yaml
 
 from pipeline import constants as c
 from pipeline.render import compose
@@ -19,6 +21,8 @@ from pipeline.render.compose import ComposeError
 from tests import media
 from tests.render.test_compose_overrun import PASS1_LOG, frame_cap
 from tests.wavs import write_wav
+
+ROOT = Path(__file__).resolve().parents[2]
 
 VOICE = Path(__file__).resolve().parent.parent / "fixtures" / "align_sample.wav"
 FRAME = c.WIDTH * c.HEIGHT * 4
@@ -300,3 +304,35 @@ def test_a_late_knock_keeps_the_head_audible(tmp_path: Path) -> None:
     for path in (out, head):
         lufs = media.integrated_loudness(path)
         assert math.isfinite(lufs) and abs(lufs - c.LOUDNESS_LUFS) <= c.LOUDNESS_TOLERANCE_LU, path.name
+
+
+# moved by p3i-retire-tests from test_compose.py and visuals/shots/test_render.py, whose subjects go
+
+
+def test_compose_toon_takes_a_timeout() -> None:
+    params = inspect.signature(compose.compose_toon).parameters
+    assert params["timeout_s"].default == c.COMPOSE_TIMEOUT_S
+
+
+@pytest.mark.parametrize("workflow", ["render.yml", "daily_publish.yml"])
+def test_render_jobs_have_the_shot_budget(workflow: str) -> None:
+    jobs = yaml.safe_load((ROOT / ".github" / "workflows" / workflow).read_text(encoding="utf-8"))["jobs"]
+    assert jobs["render"]["timeout-minutes"] >= c.RENDER_JOB_TIMEOUT_MIN
+
+
+def test_windows_subtitles_path_is_escaped() -> None:
+    value = compose.subtitles_filter_value(PureWindowsPath(r"C:\work\out\captions.ass"))
+    assert r"C\:/work/out/captions.ass" in value
+    assert "\\w" not in value and "\\o" not in value and "\\c" not in value
+
+
+def test_linux_subtitles_path_keeps_its_folders() -> None:
+    value = compose.subtitles_filter_value(PurePosixPath("/tmp/run/captions.ass"))
+    assert "/tmp/run/captions.ass" in value
+
+
+def test_no_shell_strings() -> None:
+    source = Path(compose.__file__).read_text(encoding="utf-8")
+    assert "shell=True" not in source
+    assert "os.system" not in source
+    assert "os.popen" not in source

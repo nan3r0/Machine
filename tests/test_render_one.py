@@ -1,20 +1,21 @@
-"""R6.2, R6.3 and the golden render: one script JSON to final.mp4 (task p1-render-cli)."""
+"""render_one stops a bad script or a failed voice before anything is rendered, and the golden frame
+times (task p1-render-cli). These hold on every renderer: the fixture fakes the steps and board.render,
+and no test here reaches the renderer. The wiring through board.render is test_render_one_board.py, the
+heavy end-to-end render (R6.2) test_render_one_e2e.py (p3i-retire-tests).
+"""
 
 import json
-import subprocess
-import sys
 from pathlib import Path
 from typing import Any
 
 import pytest
 
 from pipeline import constants, render_one
-from pipeline.render import captions_ass, compose, qa
-from pipeline.render.compose import ComposeError
+from pipeline.render import qa
 from pipeline.schema import QAFailure, QAReport, Script, WordTiming
+from pipeline.visuals import board
 from pipeline.voice import align, kokoro
 from pipeline.voice.kokoro import VoiceError
-from tests import media
 from tests.wavs import write_wav
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -32,8 +33,7 @@ class Fakes:
         self.calls: list[tuple[str, tuple[Any, ...]]] = []
         self.report = PASS
         self.voice_error: Exception | None = None
-        self.compose_error: Exception | None = None
-        self.compose_kwargs: dict[str, Any] = {}
+        self.render_error: Exception | None = None
 
     def synthesize(self, text: str, out_path: Path, cache_dir: Path, *args: Any, **kwargs: Any) -> Path:
         self.calls.append(("voice", (text, out_path, cache_dir)))
@@ -45,16 +45,12 @@ class Fakes:
         self.calls.append(("align", (audio, text, cache_dir)))
         return [WordTiming(word=w, start=i * 0.3, end=i * 0.3 + 0.25) for i, w in enumerate(text.split())]
 
-    def build_ass(self, timings: list[WordTiming], *args: Any, **kwargs: Any) -> str:
-        self.calls.append(("captions", (timings,)))
-        return "[Script Info]\n"
-
-    def compose(self, voice: Path, captions: Path, out: Path, fonts_dir: Path, log_path: Path,
-                **kwargs: Any) -> Path:
-        self.calls.append(("compose", (voice, captions, out, fonts_dir, log_path)))
-        self.compose_kwargs = kwargs  # p3-wiring passes scenes=
-        if self.compose_error:
-            raise self.compose_error
+    def render(self, script: Script, timings: list[WordTiming], voice: Path, images: Path, out_dir: Path,
+               fonts_dir: Path) -> Path:
+        self.calls.append(("render", (script, timings, voice, images, out_dir, fonts_dir)))
+        if self.render_error:
+            raise self.render_error
+        out = out_dir / "final.mp4"
         out.write_bytes(b"mp4")
         return out
 
@@ -75,8 +71,7 @@ def fakes(monkeypatch: pytest.MonkeyPatch) -> Fakes:
     f = Fakes()
     monkeypatch.setattr(kokoro, "synthesize", f.synthesize)
     monkeypatch.setattr(align, "align_words", f.align_words)
-    monkeypatch.setattr(captions_ass, "build_ass", f.build_ass)
-    monkeypatch.setattr(compose, "compose", f.compose)
+    monkeypatch.setattr(board, "render", f.render)
     monkeypatch.setattr(qa, "run_qa", f.run_qa)
     return f
 
@@ -93,45 +88,6 @@ def write_script(tmp_path: Path, **changes: Any) -> Path:
     return path
 
 
-@pytest.mark.heavy
-def test_acceptance(tmp_path: Path) -> None:
-    """R6.2: the sample renders, passes QA and the CLI exits 0. Also the golden render checks."""
-    out = tmp_path / "out"
-    result = subprocess.run([sys.executable, "-m", "pipeline.render_one", str(SAMPLE), str(out),
-                             "--cache-dir", str(ROOT / render_one.DEFAULT_CACHE_DIR)],
-                            cwd=ROOT, capture_output=True, text=True, timeout=1200)
-    assert result.returncode == 0, result.stdout[-2000:] + result.stderr[-2000:]
-    for name in ("voice.wav", "captions.ass", "final.mp4", "qa.json"):
-        assert (out / name).exists(), name
-    report = QAReport.model_validate_json((out / "qa.json").read_text(encoding="utf-8"))
-    assert report.passed
-
-    final = out / "final.mp4"
-    video = media.stream(media.probe(final), "video")
-    assert (video["width"], video["height"]) == (constants.WIDTH, constants.HEIGHT)
-    low, high = constants.TIKTOK_SECONDS
-    assert low <= media.duration(final) <= high
-    drift = abs(media.duration(final) - media.duration(out / "voice.wav"))
-    assert drift <= constants.DURATION_MATCH_TOLERANCE_S
-
-    ass = (out / "captions.ass").read_text(encoding="utf-8")
-    dialogues = [line for line in ass.splitlines() if line.startswith("Dialogue:")]
-    assert len(dialogues) == len(SCRIPT.narration_words())
-    for line in dialogues:
-        positions = media.ASS_POS.findall("".join(media.ASS_OVERRIDE.findall(line)))
-        assert len(positions) == 1, line
-        x, y = map(float, positions[0])
-        assert constants.SAFE_LEFT_PX <= x <= constants.SAFE_RIGHT_PX
-        assert constants.SAFE_TOP_PX <= y <= constants.SAFE_BOTTOM_PX
-
-    assert max(constants.GOLDEN_FRAME_TIMES_S) < media.duration(final)
-    frames = media.extract_golden_frames(final)
-    assert len(frames) == len(constants.GOLDEN_FRAME_TIMES_S) + 1
-    for frame in frames:
-        image = media.stream(media.probe(frame), "video")
-        assert (image["width"], image["height"]) == (constants.WIDTH, constants.HEIGHT), frame.name
-
-
 def test_golden_frames_span_every_video_that_passes_qa() -> None:
     """Fixed frames fit the shortest video QA passes, at most 10 s apart up to its length."""
     times = constants.GOLDEN_FRAME_TIMES_S
@@ -141,49 +97,6 @@ def test_golden_frames_span_every_video_that_passes_qa() -> None:
     assert times[-1] < shortest - constants.GOLDEN_END_OFFSET_S
     gaps = [b - a for a, b in zip((0.0, *times), (*times, shortest), strict=True)]
     assert max(gaps) <= 10.0, gaps
-
-
-def test_steps_run_in_order_and_files_are_written(tmp_path: Path, fakes: Fakes) -> None:
-    out = tmp_path / "out"
-    assert render_one.main([str(SAMPLE), str(out)]) == 0
-    assert fakes.steps() == ["voice", "align", "captions", "compose", "qa"]
-    for name in ("voice.wav", "captions.ass", "final.mp4", "qa.json"):
-        assert (out / name).exists(), name
-    assert QAReport.model_validate_json((out / "qa.json").read_text(encoding="utf-8")).passed
-
-
-def test_steps_get_the_script_text_and_paths(tmp_path: Path, fakes: Fakes) -> None:
-    out = tmp_path / "out"
-    render_one.main([str(SAMPLE), str(out), "--cache-dir", str(tmp_path / "models")])
-    text, voice_path, cache_dir = fakes.args("voice")
-    assert text == SCRIPT.narration_text()
-    assert voice_path == out / "voice.wav"
-    assert cache_dir == tmp_path / "models"
-    assert fakes.args("align") == (out / "voice.wav", SCRIPT.narration_text(), tmp_path / "models")
-    _, captions, final, _, log = fakes.args("compose")
-    assert (captions, final, log) == (out / "captions.ass", out / "final.mp4", out / "logs" / "compose.log")
-    video, voice, timings, words = fakes.args("qa")
-    assert (video, voice, words) == (out / "final.mp4", out / "voice.wav", SCRIPT.narration_words())
-    assert [t.word for t in timings] == SCRIPT.narration_words()
-
-
-def test_default_cache_dir(tmp_path: Path, fakes: Fakes) -> None:
-    render_one.main([str(SAMPLE), str(tmp_path / "out")])
-    assert fakes.args("voice")[2] == render_one.DEFAULT_CACHE_DIR
-    assert fakes.args("align")[2] == render_one.DEFAULT_CACHE_DIR
-
-
-def test_qa_failure_exits_non_zero_and_names_checks(tmp_path: Path, fakes: Fakes,
-                                                    capsys: pytest.CaptureFixture[str]) -> None:
-    """R6.3."""
-    fakes.report = FAIL
-    out = tmp_path / "out"
-    assert render_one.main([str(SAMPLE), str(out)]) == 1
-    printed = capsys.readouterr()
-    assert "silence" in printed.out + printed.err
-    assert "2.4 s silence" in printed.out + printed.err
-    assert not QAReport.model_validate_json((out / "qa.json").read_text(encoding="utf-8")).passed
-    assert (out / "final.mp4").exists()
 
 
 @pytest.mark.parametrize("changes", [{"hook": None}, {"scenes": "nope"}, {"publish_after": "soon"}])
@@ -216,15 +129,3 @@ def test_voice_failure_stops_the_run(tmp_path: Path, fakes: Fakes,
     assert fakes.steps() == ["voice"]
     assert "kokoro exploded" in capsys.readouterr().err
     assert not (out / "final.mp4").exists()
-
-
-def test_compose_failure_exits_2(tmp_path: Path, fakes: Fakes, capsys: pytest.CaptureFixture[str]) -> None:
-    fakes.compose_error = ComposeError("ffmpeg said no")
-    assert render_one.main([str(SAMPLE), str(tmp_path / "out")]) == 2
-    assert "qa" not in fakes.steps()
-    assert "ffmpeg said no" in capsys.readouterr().err
-
-
-def test_render_returns_the_report(tmp_path: Path, fakes: Fakes) -> None:
-    fakes.report = FAIL
-    assert render_one.render(SAMPLE, tmp_path / "out", tmp_path / "models") == FAIL

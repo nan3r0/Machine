@@ -8,6 +8,7 @@ import shutil
 import subprocess
 from functools import cache
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pytest
@@ -399,3 +400,30 @@ def test_decode_refuses_a_file_that_is_not_an_image(tmp_path: Path) -> None:
     bad.write_bytes(b"not a jpeg")
     with pytest.raises(ToonError):
         sprites.decode(bad)
+
+
+# moved by p3i-retire-tests from visuals/shots/test_polish.py
+
+
+def test_decode_reads_one_frame_no_bigger_than_the_header_says(monkeypatch: pytest.MonkeyPatch,
+                                                               tmp_path: Path) -> None:
+    """A JPEG file can hold more frames, or a bigger one, than its first header; FFmpeg must stop there,
+    since its output is kept in memory. FFmpeg's own side of this is the heavy tests of test_sprites.py."""
+    w, h = 660, 512
+    sof = bytes([0xFF, 0xD8, 0xFF, 0xC0, 0, 17, 8, *h.to_bytes(2, "big"), *w.to_bytes(2, "big"), 3])
+    jpeg = tmp_path / "rock.jpg"
+    jpeg.write_bytes(sof + bytes(20))
+    calls: list[list[str]] = []
+
+    def fake_run(args: Any, **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+        assert not kwargs.get("shell") and kwargs["timeout"] == c.SPRITE_DECODE_TIMEOUT_S
+        calls.append(args)
+        return subprocess.CompletedProcess(args, 0, bytes(w * h * 3), b"")
+
+    monkeypatch.setattr(subprocess, "run", fake_run)
+    assert sprites.decode(jpeg).shape == (h, w, 3)
+    (args,) = calls
+    source = args.index("-i")
+    cap = int(args[args.index("-max_pixels", 0, source) + 1])  # an input option
+    assert 704 * h <= cap < (w + 64) * h, "FFmpeg compares it with the width rounded up to 64"
+    assert args[args.index("-frames:v", source) + 1] == "1", "an output option"

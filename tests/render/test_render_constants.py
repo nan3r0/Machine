@@ -26,72 +26,67 @@ WORK = Path("work")
 
 
 class FakeFFmpeg:
-    """Pass 1 prints the real loudnorm log, pass 2 writes `out`. Can fail or time out on one call."""
+    """compose_toon's pass 1: prints the real loudnorm log, or fails with `stderr`, or times out."""
 
-    def __init__(self, out: Path) -> None:
-        self.out = out
+    def __init__(self) -> None:
         self.calls: list[dict[str, Any]] = []
-        self.render_stderr = ""
-        self.render_code = 0
-        self.timeout_on_call: int | None = None
+        self.stderr = PASS1_LOG
+        self.code = 0
+        self.timeout = False
         self.timeout_stderr: bytes | None = None
 
     def run(self, args: list[str], **kwargs: Any) -> SimpleNamespace:
         self.calls.append(kwargs)
-        if self.timeout_on_call == len(self.calls):
+        if self.timeout:
             raise subprocess.TimeoutExpired(args, kwargs.get("timeout") or 0, stderr=self.timeout_stderr)
-        if len(self.calls) == 1:
-            return SimpleNamespace(args=args, returncode=0, stdout="", stderr=PASS1_LOG)
-        self.out.write_bytes(b"mp4 data")
-        return SimpleNamespace(args=args, returncode=self.render_code, stdout="", stderr=self.render_stderr)
+        return SimpleNamespace(args=args, returncode=self.code, stdout="", stderr=self.stderr)
 
 
 @pytest.fixture
 def work(tmp_path: Path) -> SimpleNamespace:
     voice = tmp_path / "voice.wav"
     write_wav(voice, 1.0, constants.VOICE_SAMPLE_RATE)
-    captions = tmp_path / "captions.ass"
-    captions.write_text("[Script Info]\n", encoding="utf-8")
-    return SimpleNamespace(voice=voice, captions=captions, out=tmp_path / "final.mp4",
+    layers = []
+    for name in ("under", "over", "captions"):
+        layers.append(tmp_path / f"{name}.ass")
+        layers[-1].write_text("[Script Info]\n", encoding="utf-8")
+    return SimpleNamespace(voice=voice, layers=layers, out=tmp_path / "final.mp4",
                            fonts=tmp_path / "fonts", log=tmp_path / "logs" / "compose.log")
 
 
 @pytest.fixture
-def ffmpeg(monkeypatch: pytest.MonkeyPatch, work: SimpleNamespace) -> FakeFFmpeg:
-    fake = FakeFFmpeg(work.out)
+def ffmpeg(monkeypatch: pytest.MonkeyPatch) -> FakeFFmpeg:
+    fake = FakeFFmpeg()
     monkeypatch.setattr(subprocess, "run", fake.run)
     return fake
 
 
 def run_compose(work: SimpleNamespace) -> Path:
-    return compose.compose(work.voice, work.captions, work.out, work.fonts, work.log)
+    return compose.compose_toon(work.voice, *work.layers, lambda n: iter([]), work.out, work.fonts, work.log)
 
 
 # --- compose timeout --------------------------------------------------------------------------------
+# Pass 2 of compose_toon pipes frames under its own timeout_s: tests/render/test_compose_toon.py.
 
 def test_acceptance(work: SimpleNamespace, ffmpeg: FakeFFmpeg, monkeypatch: pytest.MonkeyPatch) -> None:
-    """Both FFmpeg calls get COMPOSE_TIMEOUT_S, and a hung FFmpeg ends as a ComposeError."""
+    """The measuring pass gets COMPOSE_TIMEOUT_S, and a hung FFmpeg ends as a ComposeError."""
     monkeypatch.setattr(constants, "COMPOSE_TIMEOUT_S", 7)
-    assert run_compose(work) == work.out
-    assert [call.get("timeout") for call in ffmpeg.calls] == [7, 7]
-
-    ffmpeg.calls.clear()
-    ffmpeg.timeout_on_call = 2
+    ffmpeg.timeout = True
     with pytest.raises(ComposeError) as exc:
         run_compose(work)
     assert isinstance(exc.value.__cause__, subprocess.TimeoutExpired)
+    assert [call.get("timeout") for call in ffmpeg.calls] == [7]
 
 
-@pytest.mark.parametrize("call", [1, 2])
 @pytest.mark.parametrize("partial_stderr", [None, b"frame=  100 fps=12\n"])
-def test_timeout_on_either_pass_raises_compose_error(work: SimpleNamespace, ffmpeg: FakeFFmpeg, call: int,
-                                                     partial_stderr: bytes | None) -> None:
+def test_a_timeout_raises_compose_error(work: SimpleNamespace, ffmpeg: FakeFFmpeg,
+                                        partial_stderr: bytes | None) -> None:
     """TimeoutExpired carries bytes or None as stderr even with text=True; neither may escape."""
-    ffmpeg.timeout_on_call = call
+    ffmpeg.timeout = True
     ffmpeg.timeout_stderr = partial_stderr
     with pytest.raises(ComposeError):
         run_compose(work)
-    assert len(ffmpeg.calls) == call
+    assert len(ffmpeg.calls) == 1
 
 
 def test_timeout_is_finite_and_positive() -> None:
@@ -101,8 +96,9 @@ def test_timeout_is_finite_and_positive() -> None:
 # --- compose numbers from constants -----------------------------------------------------------------
 
 def render_args() -> list[str]:
-    return compose.build_ffmpeg_args(WORK / "voice.wav", WORK / "captions.ass", WORK / "final.mp4",
-                                     Path("assets/fonts"))
+    under, over, captions = WORK / "under.ass", WORK / "over.ass", WORK / "cap.ass"
+    return compose.build_toon_args(WORK / "voice.wav", under, over, captions, WORK / "final.mp4",
+                                   Path("assets/fonts"), None, 30, [], 1.0)
 
 
 def test_audio_rate_comes_from_constants(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -114,7 +110,7 @@ def test_audio_rate_comes_from_constants(monkeypatch: pytest.MonkeyPatch) -> Non
 def test_true_peak_comes_from_constants(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(constants, "TRUE_PEAK_DBTP", -2.5)
     args = render_args()
-    assert ":TP=-2.5" in args[args.index("-af") + 1]
+    assert ":TP=-2.5" in args[args.index("-filter_complex") + 1]
     measure = compose.build_measure_args(WORK / "voice.wav")
     assert ":TP=-2.5:" in measure[measure.index("-af") + 1]
 
@@ -123,8 +119,8 @@ def test_compose_error_tail_length_comes_from_constants(work: SimpleNamespace, f
                                                         monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(constants, "COMPOSE_STDERR_TAIL_LINES", 3)
     lines = [f"render line {i:02d}" for i in range(10)]
-    ffmpeg.render_stderr = "\n".join(lines) + "\n"
-    ffmpeg.render_code = 1
+    ffmpeg.stderr = "\n".join(lines) + "\n"
+    ffmpeg.code = 1
     with pytest.raises(ComposeError) as exc:
         run_compose(work)
     message = str(exc.value)

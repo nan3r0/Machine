@@ -3,7 +3,7 @@ title: Delete the flat shot library, the toon scenes and the spikes
 depends_on: [p3i-retire-tests]
 role: implementer
 notes: |
-  The test file named below does not exist until p3i-retire-tests writes it; do not start before that merges.
+  The test files named below do not exist until p3i-retire-tests writes them; do not start before that merges.
   Move the frame pool to pipeline/visuals/board/frames.py first, then delete (.harness/handoffs/p3i-plan.md, "Old renderers go now"):
   - visuals/shots/: act, act_figure, act_stage, look, moving, posed, __main__ and what is left of __init__.
     Keep draw.py and types.py: ink.py and the trace tests use them. DRAWERS, TEXTERS and windows go.
@@ -24,6 +24,7 @@ paths_allowed:
   - pipeline/render_one.py
 tests:
   - tests/visuals/board/test_frames.py
+  - tests/test_render_one_board.py
 acceptance: tests/visuals/board/test_frames.py::test_acceptance
 context_files:
   - .harness/handoffs/p3i-plan.md

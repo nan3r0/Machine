@@ -13,14 +13,11 @@ import pytest
 
 from pipeline.schema import Script
 from pipeline.script import gemini, generate, validate
-from pipeline.visuals import toon
-from pipeline.visuals.toon import preflight
 from tests.script.scripts import make_source
 from tests.script.test_batch_toon import CAST, run_one, slug
 from tests.script.test_batch_toon import toon as toon_script
-from tests.script.test_generate_toon import rules, sentences, spec_rules, toon_answer, write
+from tests.script.test_generate_toon import rules, sentences, toon_answer, write
 from tests.visuals.shots.kit import script
-from tests.visuals.toon.toon_kit import blob
 
 SPEC_FIELDS = ("members", "beats", "ground", "particles", "counter_kind", "grid_rows", "locate")
 
@@ -73,14 +70,13 @@ def test_the_writer_prompt_has_no_spec_rules(monkeypatch: pytest.MonkeyPatch) ->
     assert not [w for w in ("pull_out", "counter", "particles", "locate", "accent", " cue") if w in text]
 
 
-def test_both_prompts_ask_for_a_cast_the_image_model_can_draw(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_prompt_asks_for_a_cast_the_image_model_can_draw(monkeypatch: pytest.MonkeyPatch) -> None:
     """2026-12-26: a pixel grid came out as a bird, a light beam has no outline, a figure was cut off at
     the image edge and "subtle posture shift" was refused."""
-    for text in (rules(monkeypatch), spec_rules(monkeypatch)):
-        lines = sentences(text)
-        assert any("solid" in s and "outline" in s for s in lines)
-        assert any("light" in s and "pattern" in s for s in lines)
-        assert any("whole" in s and "feet" in s for s in lines) and any("pose" in s for s in lines)
+    lines = sentences(rules(monkeypatch))
+    assert any("solid" in s and "outline" in s for s in lines)
+    assert any("light" in s and "pattern" in s for s in lines)
+    assert any("whole" in s and "feet" in s for s in lines) and any("pose" in s for s in lines)
 
 
 def test_the_batch_writes_a_slim_script_and_its_body(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -89,8 +85,3 @@ def test_the_batch_writes_a_slim_script_and_its_body(tmp_path: Path, monkeypatch
     assert "Spec:" not in body and body.count("Text: ") == 7
     assert all(m["id"] in body and m["prompt"] in body for m in CAST)
     assert all(s.visual.data == {} for s in dirs.written()[slug(1)].scenes)
-
-
-def test_the_dry_build_skips_a_script_with_no_spec(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr(toon, "load_sprites", lambda sc, images: {m.id: blob(m.id) for m in sc.cast})
-    assert preflight.dry_flags([emptied(script())], tmp_path) == []

@@ -41,7 +41,7 @@ def source(n: int) -> SourceFile:
 def writer_answer(src: SourceFile, extra: str = "") -> dict[str, Any]:
     """7 scenes, each one fact text plus 11 plain words: 2 + 7 * 22 + 2 = 158 words. Template
     "steps" (a diagram video), so the painted-only fewer-paintings flag of p3c-batch-images stays out
-    of these tests; painted scripts are tested in test_batch_visuals.py."""
+    of these tests."""
     scenes = [{"narration": f"{fact.text} {SHORT}.", "on_screen_text": "case", "source_fact_ids": [fact.id]}
               for fact in src.facts[:7]]
     scenes[0]["narration"] += extra
@@ -359,8 +359,7 @@ def test_body_at_every_cap_fits(tmp_path: Path) -> None:
     """Worst case per script: title 100 (twice), narration 1500, 10 facts of 160 + 100, description
     1000, tags 10 * 30, 11 flags of 120: about 6900 characters. Sized for SCRIPTS_PER_BATCH scripts
     since p4e-batch-split (it was 7, which the p5-hashtags line no longer fits). Phase 3 scene
-    visuals use part of the room: arithmetic in tests/test_render_constants_visuals.py, real body in
-    tests/script/test_batch_visuals.py."""
+    visuals use part of the room: arithmetic in tests/test_render_constants_visuals.py."""
     written = [(capped_script(n, src), src) for n in range(1, constants.SCRIPTS_PER_BATCH + 1)
                for src in [capped_source(n)]]
     reason = "r" * constants.REASON_MAX_CHARS
