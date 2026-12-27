@@ -805,3 +805,19 @@ An Architect window pushed its branch and opened the PR although its brief said 
 The rotation guard ignores sessions without LOOM_ROLE or LOOM_TASK, so a background chat session was never
 rotated, and whole review files and diffs were printed into it. Rule: such a session measures its own
 context from the transcript at each close-out, rotates at 50%, and caps command output.
+
+## 2026-12-27: a question from the owner was left unanswered
+
+"Do we need background music?" arrived in the middle of other work and no reply ever answered it; the owner
+later thought it had been agreed. Rule: a message that arrives mid-task is answered by name in the next reply.
+
+## 2026-12-27: a rule tuned on one example failed on the next
+
+The music's reveal cue was guessed from pause lengths, matched one voice track and picked wrong lines on the
+next two tries. Rule: check a new rule against a second input before calling it dynamic, and prefer a mark
+written by whoever knows the answer (here the script writer) over a guess from timing.
+
+## 2026-12-27: review scripts were run without checking their output
+
+A frame script with a wrong call made no images, and the visual review was sent anyway. Rule: chain the
+review to the render with `&&` and look for the files before paying for a review.
