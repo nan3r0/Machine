@@ -75,16 +75,39 @@ def seg_dist(p: tuple[float, float], a: tuple[float, float], b: tuple[float, flo
     return float(np.linalg.norm(pv - (av + u * d)))
 
 
+def dense(path: Points) -> Points:
+    """The polyline sampled at least every 2 px along its segments."""
+    if len(path) < 2:
+        return path
+    pairs = zip(path[:-1], path[1:], strict=True)
+    return np.concatenate([np.linspace(a, b, int(np.linalg.norm(b - a) / 2) + 2) for a, b in pairs])
+
+
 def enters(path: Points, box: Box) -> bool:
     """Whether a polyline has a point strictly inside `box` or a segment crossing it (sampled finely)."""
     x0, y0, x1, y1 = box
-    if len(path) == 1:
-        dense = path
-    else:
-        pairs = zip(path[:-1], path[1:], strict=True)
-        dense = np.concatenate([np.linspace(a, b, int(np.linalg.norm(b - a) / 2) + 2) for a, b in pairs])
-    hit = (dense[:, 0] > x0) & (dense[:, 0] < x1) & (dense[:, 1] > y0) & (dense[:, 1] < y1)
+    d = dense(path)
+    hit = (d[:, 0] > x0) & (d[:, 0] < x1) & (d[:, 1] > y0) & (d[:, 1] < y1)
     return bool(hit.any())
+
+
+def near(pts: Points, ref: Points, tol: float) -> bool:
+    """Whether every point of `pts` lies within `tol` of some point of `ref`. Both are swept in x order,
+    a block of at most 64 points against the strip of `ref` that can reach it."""
+    if not len(pts):
+        return True
+    pts, ref = pts[np.argsort(pts[:, 0])], ref[np.argsort(ref[:, 0])]
+    start = 0
+    while start < len(pts):
+        end = min(int(np.searchsorted(pts[:, 0], pts[start, 0] + tol, "right")), start + 64)
+        block = pts[start:end]
+        lo = int(np.searchsorted(ref[:, 0], block[0, 0] - tol))
+        hi = int(np.searchsorted(ref[:, 0], block[-1, 0] + tol, "right"))
+        window = ref[lo:hi]
+        if not len(window) or (((block[:, None] - window[None]) ** 2).sum(-1).min(1) > tol * tol).any():
+            return False
+        start = end
+    return True
 
 
 def in_ring(x: float, y: float, rings: Sequence[Points]) -> bool:

@@ -12,6 +12,7 @@ from pipeline.visuals.toon.types import ToonError
 from tests.visuals.board.kit import COLOURS, LENGTHS, box_in, grows, inked, inside, overlap, points, same
 
 W = 340.0
+SHAKE = 3 * np.sqrt(2) * c.BOARD_WOBBLE_PX  # ink.wobble moves an added point at most 3 sigmas per axis
 
 
 def page(x: float = 0.0, y: float = 0.0, w: float = W) -> Box:
@@ -54,6 +55,17 @@ def test_every_year_fits_inside_the_page(dates: list[str]) -> None:
         one, two = got.letterings
         assert not overlap(one.box, two.box) and one.box[1] < two.box[1]
     assert inside(points(got.marks), got.box) and box_in(sheet, got.box)
+    x0, _, x1, y1 = got.letterings[0].frame
+    y0 = got.letterings[0].box[1]  # the rings may hang over the page above the first date
+    pts = points(m for m in got.marks if m.kind != "fill")
+    on_page = pts[(pts[:, 0] > x0 + SHAKE) & (pts[:, 0] < x1 - SHAKE)
+                  & (pts[:, 1] > y0) & (pts[:, 1] < y1 - SHAKE)]
+    lettered = np.zeros(len(on_page), bool)
+    for lt in got.letterings:
+        bx0, by0, bx1, by1 = lt.box
+        lettered |= ((on_page[:, 0] >= bx0 - SHAKE) & (on_page[:, 0] <= bx1 + SHAKE)
+                     & (on_page[:, 1] >= by0 - SHAKE) & (on_page[:, 1] <= by1 + SHAKE))
+    assert lettered.all()  # every stroke on the page is a date's, inside its box
 
 
 def test_the_band_is_red_and_the_page_white() -> None:
@@ -118,8 +130,10 @@ def test_the_count_drawn_is_the_count_stated(n: int) -> None:
             assert np.allclose(mine.paths[0], theirs.paths[0] * scale + middle)
         half = 50 * scale
         boxes.append((middle[0] - half, middle[1] - half, middle[0] + half, middle[1] + half))
-    assert len(scales) == 1 and min(scales) > 0
+    tightest = max(min(900.0 / (k * 100.0), 700.0 / (-(-n // k) * 100.0)) for k in range(1, n + 1))
+    assert len(scales) == 1 and min(scales) >= 0.5 * tightest  # as large as fits, gaps allowed
     assert all(box_in(b, area) for b in boxes)
+    assert same(got.marks, props.copies(cell, cell_box, n, area, 9.0, 3.0).marks)
     assert not any(overlap(a, b) for i, a in enumerate(boxes) for b in boxes[i + 1 :])
     assert inside(points(got.marks), got.box)
 

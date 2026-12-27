@@ -60,8 +60,9 @@ def test_no_hand_crosses_the_face(action: Action, facing: int) -> None:
         pose = figure.joints(a, t, 4.0)
         room = pose.head_r + pose.hand_r
         for side in ("back", "front"):
-            elbow, hand = pose.joints[f"{side}_elbow"], pose.joints[f"{side}_hand"]
+            shoulder, elbow, hand = (pose.joints[f"{side}_{j}"] for j in ("shoulder", "elbow", "hand"))
             assert seg_dist(pose.head, elbow, hand) > room, (action, facing, side, t)
+            assert seg_dist(pose.head, shoulder, elbow) > pose.head_r, (action, facing, side, t)
 
 
 @pytest.mark.parametrize("action", [a for a in ACTIONS if a != "swim"])

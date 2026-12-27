@@ -27,7 +27,7 @@ def rot(p: Pt, a: float) -> Pt:
 
 def ik(root: Pt, target: Pt, l1: float, l2: float, bend: int = 1) -> tuple[Pt, Pt]:
     """Two-bone chain from `root`: (joint, end). Out of reach the chain stretches straight at `target`.
-    `bend` +1 puts the joint on the left of the root-to-target ray in screen space (an elbow below a
+    `bend` +1 puts the joint clockwise of the root-to-target ray on screen, y down (an elbow below a
     forward arm), -1 on the other side (a knee in front of a downward leg)."""
     dx, dy = target[0] - root[0], target[1] - root[1]
     d = math.hypot(dx, dy)
@@ -73,7 +73,8 @@ def joints(actor: Actor, t: float, length: float) -> Pose:
     face change nothing here: the same proportions in every outfit. Motion runs on plain `t`, also past
     `length`. Rules:
     - In every one second window of the beat some joint moves at least BOARD_MOVE_SHARE x height.
-    - No hand, and no forearm (elbow to hand), comes within `head_r` + `hand_r` of the head's centre.
+    - No hand, and no forearm (elbow to hand), comes within `head_r` + `hand_r` of the head's centre,
+      and no upper arm (shoulder to elbow) within `head_r`.
     - Except in a swim, no sole is ever below `ground`, and except in a react's hop the lower sole is on
       it; a sit rests on a stool drawn with the figure.
     - The top of the head is about `height` above `ground` when the figure stands.

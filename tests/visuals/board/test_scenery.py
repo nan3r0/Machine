@@ -86,24 +86,36 @@ def test_the_same_arguments_give_the_same_set(name: SetName) -> None:
     assert not same(flat(draw(name, seed=1)), flat(draw(name, seed=2)))
 
 
+def covers(m: Mark, corners: list[tuple[float, float]]) -> bool:
+    """Whether a fill covers any of the corners."""
+    return m.kind == "fill" and any(in_ring(x, y, m.paths) for x, y in corners)
+
+
 @pytest.mark.parametrize("name", sorted(PRINTABLE))
-def test_the_name_stands_on_a_big_surface(name: SetName) -> None:
+def test_the_name_stands_on_a_surface_of_the_set(name: SetName) -> None:
+    """The surface under the name is drawn the same without the name, so it belongs to the set and is no
+    sign added to carry it, and in that set nothing is drawn over it."""
     got = draw(name, 2, print_name=True)
     assert [lt.text for lt in got.letterings] == list(c.CHANNEL_PRINT)
     assert len({lt.size for lt in got.letterings}) == 1 and got.letterings[0].size > 0
     marks = flat(got)
-    fills = [i for i, m in enumerate(marks) if m.kind == "fill"]
+    plain = draw(name, 2)
+    bare = flat(plain)
+    assert plain.letterings == ()
     for lt in got.letterings:
         assert box_in(lt.box, lt.frame) and box_in(lt.frame, got.box)
         assert not any(overlap(lt.frame, free) for free in got.free)
         x0, y0, x1, y1 = lt.box
         corners = [(x0, y0), (x1, y0), (x1, y1), (x0, y1), ((x0 + x1) / 2, (y0 + y1) / 2)]
-        under = [i for i in fills if all(in_ring(x, y, marks[i].paths) for x, y in corners)]
+        under = [i for i, m in enumerate(marks) if m.kind == "fill"
+                 and all(in_ring(x, y, m.paths) for x, y in corners)]
         assert under, (name, lt.text)  # lettered on a filled surface
-        later = [m for m in marks[under[-1] + 1 :] if m.kind == "fill"
-                 and any(in_ring(x, y, m.paths) for x, y in corners)]
-        assert not later, (name, lt.text)  # and nothing filled over it
-    assert draw(name, 2).letterings == ()
+        assert not any(covers(m, corners) for m in marks[under[-1] + 1 :]), (name, lt.text)
+        same_in_bare = [j for j, m in enumerate(bare) if same([marks[under[-1]]], [m])]
+        assert same_in_bare, (name, lt.text)  # the set has that surface without the name
+        over = bare[same_in_bare[-1] + 1 :]
+        assert not any(covers(m, corners) for m in over), (name, lt.text)
+        assert not any(enters(p, lt.box) for m in over if m.kind != "fill" for p in m.paths), (name, lt.text)
 
 
 def test_the_sky_has_no_surface_for_the_name() -> None:

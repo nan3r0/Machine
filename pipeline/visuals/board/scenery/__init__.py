@@ -42,6 +42,8 @@ def scenery(name: SetName, box: Box, stations: int, t: float, length: float, see
     Drawn on over the reveal as types.Drawn says.
     With `print_name` the set letters CHANNEL_PRINT, one Lettering a word in order, all one size, on a
     large filled surface of its own (its frame), outside every free box, and no later mark covers it.
+    That surface is part of the set, drawn the same with or without `print_name`, never a sign added
+    to carry the name.
     Raises ToonError for an unknown set, `stations` under 1, or `print_name` for a set not in
     PRINTABLE."""
     raise NotImplementedError

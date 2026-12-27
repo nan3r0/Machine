@@ -17,13 +17,16 @@ def calendar(dates: Sequence[str], x: float, y: float, w: float, t: float, lengt
     least BOARD_CAL_TEXT_MIN of the page's height. The page is filled white (BOARD_PALETTE) under the
     lines. It never flips: from `done` its marks stay exactly the same, and a line being drawn only grows
     (its points at an earlier t are the first points at a later one, the cut end aside). One Lettering a
-    date, its frame the page under the band. Raises ToonError for no dates or more than two."""
+    date, its frame the page under the band, its box holding the date's strokes: from the first date's
+    top down the page carries no other line (the rings may hang over the page above it). Raises
+    ToonError for no dates or more than two."""
     raise NotImplementedError
 
 
 def copies(cell: Sequence[Mark], cell_box: Box, count: int, area: Box, t: float, length: float) -> Drawn:
     """`count` copies of the finished drawing `cell` (its points inside `cell_box`) in a grid inside
-    `area`, all at one scale, as large as fits, no two copies' boxes overlapping. Drawn on one copy after
+    `area`, all at one scale, as large as fits (at least half the scale of the tightest grid), no two
+    copies' boxes overlapping. Drawn on one copy after
     the other in reading order, each copy's lines by the pen and its fills from BOARD_TINT_SHARE of its
     share; from `done` the marks are the copies in order, each exactly `cell` scaled about the origin and
     moved (ink.place), so len(marks) == count x len(cell). Raises ToonError for a count under 1 or over

@@ -18,6 +18,8 @@ def globe(place: str, x: float, y: float, r: float, t: float, length: float) -> 
     the front are drawn, and coasts are thinned in proportion to `r` (a point about every r / 110 px),
     so every place at any radius stays within BOARD_POINTS_MAX. The place's own rings are thinned no
     coarser than about r / 330 px, and a ring that thinning would leave under 3 points stays whole, so
-    no place vanishes. `focus` is the box of the
-    place's accent fill from `done`. Raises ToonError naming a place world.json does not have."""
+    no place vanishes. Coasts and fills are the projected rings, thinned and never wobbled; only the
+    disc's outline is drawn by the pen. From `done` the globe faces the place's lon and lat
+    (toon.globe.find). `focus` is the box of the place's accent fill from `done`. Raises ToonError
+    naming a place world.json does not have."""
     raise NotImplementedError

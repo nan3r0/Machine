@@ -9,8 +9,9 @@ import pytest
 from pipeline import constants as c
 from pipeline.visuals.board import globe
 from pipeline.visuals.board.types import done_at
+from pipeline.visuals.toon import globe as toon_globe
 from pipeline.visuals.toon.types import ToonError
-from tests.visuals.board.kit import LENGTHS, box_in, inside, points
+from tests.visuals.board.kit import LENGTHS, box_in, dense, inside, near, points, same
 
 X, Y, R = 300.0, 900.0, 330.0
 SHAKE = 3 * math.sqrt(2) * c.BOARD_WOBBLE_PX  # ink.wobble moves an added point at most 3 sigmas per axis
@@ -30,6 +31,37 @@ def test_nothing_but_sea_land_place_and_rim(place: str, t: float) -> None:
     reach = R + SHAKE
     assert inside(pts, got.box) and box_in(got.box, (X - reach, Y - reach, X + reach, Y + reach))
     assert len(pts) <= c.BOARD_POINTS_MAX
+
+
+@pytest.mark.parametrize("place", PLACES)
+def test_every_mark_is_the_sea_the_land_the_place_or_the_rim(place: str) -> None:
+    """Once turned, the globe faces the place's target, so every drawn point, along its segments too,
+    lies on the rim or on a world.json ring seen from there: no cross, pin, circle or arrow can hide.
+    Coasts and fills are never wobbled, so they keep to their rings within the thinning step and 1 px
+    (the rings are sampled every 2 px)."""
+    p = toon_globe.find(place)
+    coast_tol, place_tol = R / 110 + 1.0, R / 330 + 1.0
+
+    def seen(rings: list[np.ndarray]) -> np.ndarray:
+        return np.concatenate([dense(toon_globe.project(ring, p.lon, p.lat, R, (X, Y))) for ring in rings])
+
+    own = seen(toon_globe._rings(p.kind, p.name, p.country))
+    land = np.concatenate([seen(toon_globe._land()), own])
+    for t in (done_at(3.0), 9.0):
+        for m in globe.globe(place, X, Y, R, t, 3.0).marks:
+            pts = np.concatenate([dense(path) for path in m.paths])
+            rim = np.abs(np.hypot(pts[:, 0] - X, pts[:, 1] - Y) - R) <= SHAKE
+            if m.rgb == c.BOARD_PALETTE["globe_sea"]:
+                assert rim.all(), (place, t)
+            elif m.rgb == c.BOARD_ACCENT:
+                assert near(pts, own, place_tol), (place, t)
+            else:
+                assert near(pts[~rim], land, coast_tol), (place, t, m.kind, m.rgb)
+
+
+def test_the_same_arguments_give_the_same_globe() -> None:
+    one, two = (globe.globe("Texas", X, Y, R, 0.9, 3.0) for _ in range(2))
+    assert same(one.marks, two.marks) and one.focus == two.focus
 
 
 @pytest.mark.parametrize("place", PLACES)
