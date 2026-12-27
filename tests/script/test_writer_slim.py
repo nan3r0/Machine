@@ -13,14 +13,11 @@ import pytest
 
 from pipeline.schema import Script
 from pipeline.script import gemini, generate, validate
-from pipeline.visuals import toon
-from pipeline.visuals.toon import preflight
 from tests.script.scripts import make_source
 from tests.script.test_batch_toon import CAST, run_one, slug
 from tests.script.test_batch_toon import toon as toon_script
 from tests.script.test_generate_toon import rules, sentences, spec_rules, toon_answer, write
 from tests.visuals.shots.kit import script
-from tests.visuals.toon.toon_kit import blob
 
 SPEC_FIELDS = ("members", "beats", "ground", "particles", "counter_kind", "grid_rows", "locate")
 
@@ -89,8 +86,3 @@ def test_the_batch_writes_a_slim_script_and_its_body(tmp_path: Path, monkeypatch
     assert "Spec:" not in body and body.count("Text: ") == 7
     assert all(m["id"] in body and m["prompt"] in body for m in CAST)
     assert all(s.visual.data == {} for s in dirs.written()[slug(1)].scenes)
-
-
-def test_the_dry_build_skips_a_script_with_no_spec(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    monkeypatch.setattr(toon, "load_sprites", lambda sc, images: {m.id: blob(m.id) for m in sc.cast})
-    assert preflight.dry_flags([emptied(script())], tmp_path) == []

@@ -48,7 +48,8 @@ def keyed(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
     monkeypatch.setattr(sprites, "decode", decode)
     monkeypatch.setattr(sprites, "key", key)
-    monkeypatch.setattr(preflight, "dry_flags", lambda scripts, images: [])  # p3g-wire: test_wire.py
+    # dry_flags goes with p3i-retire-flat; until then main still calls it
+    monkeypatch.setattr(preflight, "dry_flags", lambda scripts, images: [], raising=False)
     return decoded
 
 
