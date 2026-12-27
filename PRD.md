@@ -192,7 +192,7 @@ Rows locked by p3h-contracts (2026-12-19), plan `.harness/handoffs/p3h-plan.md` 
 The look is `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md` (owner, 2026-12-26). It replaces every older look: R19, R20, R21c, R23.2, R23.5, R24.4 and R24.6 describe code that p3i-weekly-text, p3i-retire-flat and p3i-retire-painted remove, and the shot jobs of R24.3 and R24.5 come back with p3i-workflow. Until p3i-render no video can be rendered (owner, 2026-12-26; nothing is published yet).
 
 **R25. Whiteboard.**
-- R25.1 Pen, lettering, paint and camera: lines draw on, every letter and digit exists, the camera eases with no jump, and the caption's rows are always bare paper (`tests/visuals/board/test_ink.py`).
+- R25.1 Pen, lettering, paint and camera: lines draw on, every letter and digit exists, the camera eases with no jump, and the drawing fills the whole frame, caption rows included, with no band or fade (`tests/visuals/board/test_ink.py`).
 - R25.2 A painted object becomes pen strokes that keep its drawing; one the pen cannot follow is refused with its measured match (`tests/visuals/board/test_trace.py`).
 - R25.3 Figure, calendar, globe, counts and scenery follow `docs/DESIGN.md` (tests from p3i-library-contracts).
 - R25.4 A plan that names things renders as one take, with every owner rule checked before the first frame (tests from p3i-scene-contracts). Gate G2: the owner's yes on antikythera-mechanism.

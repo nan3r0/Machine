@@ -6,6 +6,8 @@ notes: |
   The test file named below does not exist until p3i-scene-contracts writes it; do not start before that merges.
   pipeline/visuals/board/checks.py: one function per rule of docs/DESIGN.md, reading marks, boxes and camera keys, never pixels.
   The channel name rule counts letter height on screen, whole words and marks drawn over them.
+  A stated count is wholly inside the picture area when it is named: the hand-published antikythera
+  preview (2026-12-27) cut a column of its 35 gears off at the right edge.
   Runs before the first frame is drawn; a problem names the beat and stops the render.
 paths_allowed:
   - pipeline/visuals/board/checks.py

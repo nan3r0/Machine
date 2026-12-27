@@ -520,3 +520,5 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3i-plan | done (PR #449) | whiteboard contracts, wave 1 locked tests, 21 YAMLs; old looks retire first |
 | p3i-weekly-text-tests | done (PR #448) | locked weekly tests that demanded the old jobs cleared |
 | p3i-weekly-text | done (PR #455) | weekly run writes and checks scripts only; paint runs only on `repaint` |
+| p3i-trace | done (PR #457) | painted line art to vector rings; 51 committed sprites trace, one refused for low match |
+| p3i-ink-fullscreen | done (PR #458) | contract fix: the drawing fills the whole frame, outlined caption over it |

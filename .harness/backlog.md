@@ -141,3 +141,4 @@ Severity: critical, high, medium, low. Source: the handoff or review that raised
 
 - p3h-writer-slim review: `render_one` should raise `ScriptRejected` for a script waiting for shots before voicing; `pick` should skip it (go-live checklist).
 - p3h-writer-slim security note: the director prompt takes cast prompts outside a data block.
+- medium | The fact-check passed a hook that overstates its source: antikythera says 35 bronze gears are inside the lump of rock, but 30 survive and 35 is the original machine (published by hand 2026-12-27). Decide whether the meaning check should compare the hook against the facts on its own.
