@@ -31,8 +31,10 @@ def box_in(a: Box, b: Box, slack: float = 1e-6) -> bool:
     return a[0] >= b[0] - slack and a[1] >= b[1] - slack and a[2] <= b[2] + slack and a[3] <= b[3] + slack
 
 
-def overlap(a: Box, b: Box) -> bool:
-    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+def overlap(a: Box, b: Box, slack: float = 1e-6) -> bool:
+    """Whether two boxes share an area; boxes that only touch, within `slack`, do not (copies packed edge
+    to edge meet with float error)."""
+    return a[0] < b[2] - slack and b[0] < a[2] - slack and a[1] < b[3] - slack and b[1] < a[3] - slack
 
 
 def inked(marks: Iterable[Mark]) -> float:
