@@ -1,42 +1,442 @@
 {
-  "beats": [
-    {"scenery": "seabed", "things": [{"kind": "count", "number": "Thirty-five", "subject": "bronze-gear"}]},
-    {"scenery": "seabed", "things": [{"kind": "object", "subject": "rock-lump"}]},
-    {"scenery": "sea", "things": [
-      {"kind": "date", "start": "1901"},
-      {"kind": "figure", "outfit": "diver", "action": "swim"},
-      {"kind": "place", "place": "Greece", "said": "Greek island of Antikythera"}
-    ]},
-    {"scenery": "seabed", "things": [
-      {"kind": "object", "subject": "shipwreck"},
-      {"kind": "date", "start": "sixty BC"}
-    ]},
-    {"scenery": "seabed", "things": [{"kind": "object", "subject": "rock-lump"}]},
-    {"scenery": "room", "things": [{"kind": "date", "start": "two hundred five", "end": "eighty seven BC"}]},
-    {"scenery": "room", "things": [
-      {"kind": "date", "start": "1951"},
-      {"kind": "figure", "outfit": "plain", "action": "look"}
-    ]},
-    {"scenery": "room", "things": [{"kind": "object", "subject": "rock-lump"}]},
-    {"scenery": "room", "things": [
-      {"kind": "figure", "outfit": "doctor", "action": "point"},
-      {"kind": "object", "subject": "rock-lump"}
-    ]},
-    {"scenery": "room", "things": [{"kind": "count", "number": "thirty", "subject": "bronze-gear"}]},
-    {"scenery": "room", "things": [{"kind": "count", "number": "thirty five", "subject": "bronze-gear"}]},
-    {"scenery": "room", "things": [
-      {"kind": "object", "subject": "bronze-gear"},
-      {"kind": "figure", "outfit": "plain", "action": "react", "face": "shock"}
-    ]},
-    {"scenery": "land", "things": [{"kind": "figure", "outfit": "plain", "action": "look"}]},
-    {"scenery": "room", "things": [
-      {"kind": "date", "start": "2021"},
-      {"kind": "figure", "outfit": "doctor", "action": "point"}
-    ]},
-    {"scenery": "room", "things": [
-      {"kind": "object", "subject": "bronze-gear"},
-      {"kind": "figure", "outfit": "plain", "action": "react", "face": "smile"}
-    ]}
+  "schema_version": 1,
+  "id": "antikythera-mechanism",
+  "topic": "The Antikythera mechanism",
+  "template": "story",
+  "hook": "Thirty-five bronze gears. Inside a lump of rock.",
+  "scenes": [
+    {
+      "narration": "In 1901, divers searched sunken wreckage off the Greek island of Antikythera. The ship had rested on the seabed since sixty BC.",
+      "on_screen_text": "A deep sea discovery",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "water",
+          "particles": "bubbles",
+          "members": [
+            {
+              "id": "shipwreck",
+              "place": "in_water",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "diver",
+              "place": "in_water",
+              "count": 2,
+              "accent": false
+            },
+            {
+              "id": "rock-lump",
+              "place": "in_water",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "lump",
+              "camera": "detail",
+              "subject": "rock-lump",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "divers",
+              "camera": "follow",
+              "subject": "diver",
+              "motion": "drift",
+              "frame": "fact"
+            },
+            {
+              "cue": "seabed",
+              "camera": "detail",
+              "subject": "shipwreck",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none",
+          "locate": {
+            "place": "Greece",
+            "cue": "Antikythera"
+          }
+        }
+      },
+      "source_fact_ids": [
+        601,
+        602
+      ]
+    },
+    {
+      "narration": "Among the ruins lay a crusted lump of rock and bronze. Scientists dated its creation between two hundred five and eighty seven BC.",
+      "on_screen_text": "Centuries beneath the sea",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "water",
+          "particles": "dust",
+          "members": [
+            {
+              "id": "rock-lump",
+              "place": "in_water",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "crusted",
+              "camera": "detail",
+              "subject": "rock-lump",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "bronze",
+              "camera": "wide",
+              "subject": "rock-lump",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        603
+      ]
+    },
+    {
+      "narration": "Decades passed in silence. Then, in 1951, science historian Derek de Solla Price began to suspect it was not a simple relic.",
+      "on_screen_text": "A forgotten anomaly",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "historian",
+              "place": "ground",
+              "count": 1,
+              "accent": false
+            },
+            {
+              "id": "rock-lump",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "silence",
+              "camera": "wide",
+              "subject": "rock-lump",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "historian",
+              "camera": "detail",
+              "subject": "historian",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "suspect",
+              "camera": "detail",
+              "subject": "rock-lump",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        604
+      ]
+    },
+    {
+      "narration": "What was hiding inside this calcified rock? Advanced X-ray tomography and deep scanning finally pierced the corroded shell.",
+      "on_screen_text": "Looking deep inside",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "rock-lump",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "calcified",
+              "camera": "detail",
+              "subject": "rock-lump",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "scanning",
+              "camera": "detail",
+              "subject": "rock-lump",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "pierced",
+              "camera": "wide",
+              "subject": "rock-lump",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        605
+      ]
+    },
+    {
+      "narration": "Beneath the grime, thirty surviving bronze gears appeared. Scans revealed an original system of thirty five intricately interlocking wheels.",
+      "on_screen_text": "Thirty surviving gears",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "bronze-gear",
+              "place": "ground",
+              "count": 30,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "thirty",
+              "camera": "wide",
+              "subject": "bronze-gear",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "interlocking",
+              "camera": "detail",
+              "subject": "bronze-gear",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "counter",
+          "counter_value": "30",
+          "counter_label": "surviving bronze gears",
+          "counter_cue": "thirty",
+          "grid_rows": 5,
+          "grid_cols": 7,
+          "grid_fill": 30
+        }
+      },
+      "source_fact_ids": [
+        606
+      ]
+    },
+    {
+      "narration": "It was the oldest known analogue computer. Built to model the movements of the heavens, a rear dial even tracked the ancient Olympic Games.",
+      "on_screen_text": "The oldest analogue computer",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "mechanism-dial",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "analogue",
+              "camera": "wide",
+              "subject": "mechanism-dial",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "heavens",
+              "camera": "detail",
+              "subject": "mechanism-dial",
+              "motion": "still",
+              "frame": "fact"
+            },
+            {
+              "cue": "dial",
+              "camera": "detail",
+              "subject": "mechanism-dial",
+              "motion": "still",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        607,
+        608
+      ]
+    },
+    {
+      "narration": "In 2021, researchers at University College London published a new reconstruction... of the entire mechanism. An ancient puzzle... finally assembled.",
+      "on_screen_text": "Rebuilt after two millennia",
+      "visual": {
+        "type": "story",
+        "data": {
+          "ground": "flat",
+          "particles": "none",
+          "members": [
+            {
+              "id": "mechanism-frame",
+              "place": "ground",
+              "count": 1,
+              "accent": true
+            }
+          ],
+          "beats": [
+            {
+              "cue": "reconstruction",
+              "camera": "wide",
+              "subject": "mechanism-frame",
+              "motion": "appear",
+              "frame": "fact"
+            },
+            {
+              "cue": "assembled",
+              "camera": "detail",
+              "subject": "mechanism-frame",
+              "motion": "pulse",
+              "frame": "fact"
+            },
+            {
+              "cue": "started",
+              "camera": "pull_out",
+              "subject": "mechanism-frame",
+              "motion": "drift",
+              "frame": "fact"
+            }
+          ],
+          "counter_kind": "none"
+        }
+      },
+      "source_fact_ids": [
+        609
+      ]
+    }
   ],
-  "tints": {"bronze-gear": "bronze", "rock-lump": "crust", "shipwreck": "wood"}
+  "loop_line": "And it all started with",
+  "title": "The Mystery of the Antikythera Mechanism",
+  "description": "How a calcified lump from a Roman-era shipwreck turned out to be the world's oldest analogue computer.",
+  "tags": [
+    "antikythera",
+    "archaeology",
+    "ancienthistory",
+    "mystery",
+    "technology"
+  ],
+  "platforms": [
+    "youtube",
+    "instagram",
+    "tiktok"
+  ],
+  "publish_after": "2026-12-08",
+  "cast": [
+    {
+      "id": "diver",
+      "prompt": "antique deep sea diver in brass helmet and canvas suit underwater",
+      "kind": "character"
+    },
+    {
+      "id": "shipwreck",
+      "prompt": "decaying wooden ancient shipwreck hull resting on seafloor",
+      "kind": "object"
+    },
+    {
+      "id": "rock-lump",
+      "prompt": "calcified crusted lump of rock embedded with corroded metal fragments",
+      "kind": "object"
+    },
+    {
+      "id": "historian",
+      "prompt": "mid-century scholar examining artifacts through magnifying lens",
+      "kind": "character"
+    },
+    {
+      "id": "bronze-gear",
+      "prompt": "ancient toothed bronze gear wheel with triangular cogs",
+      "kind": "object"
+    },
+    {
+      "id": "mechanism-dial",
+      "prompt": "round bronze gear machine front with sun and moon pointers and planet balls, no lettering",
+      "kind": "object"
+    },
+    {
+      "id": "mechanism-frame",
+      "prompt": "small open box packed full of interlocking bronze gears with one round front dial",
+      "kind": "object"
+    }
+  ],
+  "board": {
+    "beats": [
+      {"scenery": "seabed", "things": [{"kind": "count", "number": "Thirty-five", "subject": "bronze-gear"}]},
+      {"scenery": "seabed", "things": [{"kind": "object", "subject": "rock-lump"}]},
+      {"scenery": "sea", "things": [
+        {"kind": "date", "start": "1901"},
+        {"kind": "figure", "outfit": "diver", "action": "swim"},
+        {"kind": "place", "place": "Greece", "said": "Greek island of Antikythera"}
+      ]},
+      {"scenery": "seabed", "things": [
+        {"kind": "object", "subject": "shipwreck"},
+        {"kind": "date", "start": "sixty BC"}
+      ]},
+      {"scenery": "seabed", "things": [{"kind": "object", "subject": "rock-lump"}]},
+      {"scenery": "room", "things": [{"kind": "date", "start": "two hundred five", "end": "eighty seven BC"}]},
+      {"scenery": "room", "things": [
+        {"kind": "date", "start": "1951"},
+        {"kind": "figure", "outfit": "plain", "action": "look"}
+      ]},
+      {"scenery": "room", "things": [{"kind": "object", "subject": "rock-lump"}]},
+      {"scenery": "room", "things": [
+        {"kind": "figure", "outfit": "doctor", "action": "point"},
+        {"kind": "object", "subject": "rock-lump"}
+      ]},
+      {"scenery": "room", "things": [{"kind": "count", "number": "thirty", "subject": "bronze-gear"}]},
+      {"scenery": "room", "things": [{"kind": "count", "number": "thirty five", "subject": "bronze-gear"}]},
+      {"scenery": "room", "things": [
+        {"kind": "object", "subject": "bronze-gear"},
+        {"kind": "figure", "outfit": "plain", "action": "react", "face": "shock"}
+      ]},
+      {"scenery": "land", "things": [{"kind": "figure", "outfit": "plain", "action": "look"}]},
+      {"scenery": "room", "things": [
+        {"kind": "date", "start": "2021"},
+        {"kind": "figure", "outfit": "doctor", "action": "point"}
+      ]},
+      {"scenery": "room", "things": [
+        {"kind": "object", "subject": "bronze-gear"},
+        {"kind": "figure", "outfit": "plain", "action": "react", "face": "smile"}
+      ]}
+    ],
+    "tints": {"bronze-gear": "bronze", "rock-lump": "crust", "shipwreck": "wood"}
+  }
 }

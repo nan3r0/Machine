@@ -1,30 +1,21 @@
 """Board plan fixtures (p3i-scene-contracts) for the layout, checks, render and director tests."""
 
-import json
 from pathlib import Path
 
 from pipeline.schema import Script
 
 ROOT = Path(__file__).resolve().parents[3]
 FIXTURES = ROOT / "tests" / "fixtures" / "board"
+ANTIKYTHERA = FIXTURES / "antikythera-mechanism.json"
+TINY = FIXTURES / "tiny.json"
 
 
 def antikythera() -> Script:
-    """queue/approved/antikythera-mechanism.json with the hand-written board plan of
-    tests/fixtures/board/antikythera-mechanism.json (library names and words only, no coordinates)."""
-    name = "antikythera-mechanism.json"
-    data = json.loads((ROOT / "queue" / "approved" / name).read_text(encoding="utf-8"))
-    data["board"] = json.loads((FIXTURES / name).read_text(encoding="utf-8"))
-    return Script.model_validate_json(json.dumps(data))
+    """queue/approved/antikythera-mechanism.json plus a hand-written board plan (library names and words
+    only, no coordinates). A whole Script, so render.yml can pass its path to render_one."""
+    return Script.model_validate_json(ANTIKYTHERA.read_text(encoding="utf-8"))
 
 
 def tiny() -> Script:
     """A synthetic two-beat script with no cast: a date and a figure, then a lettered count and a place."""
-    return Script.model_validate_json((FIXTURES / "tiny.json").read_text(encoding="utf-8"))
-
-
-def write(script: Script, folder: Path) -> Path:
-    """`script` as folder/<id>.json, for a command line that takes a script path."""
-    path = folder / f"{script.id}.json"
-    path.write_text(script.model_dump_json(indent=2), encoding="utf-8")
-    return path
+    return Script.model_validate_json(TINY.read_text(encoding="utf-8"))

@@ -169,3 +169,10 @@ def test_the_antikythera_plan_draws_only_painted_objects() -> None:
     assert drawn == {"bronze-gear", "rock-lump", "shipwreck"}
     assert all((ROOT / c.IMAGES_DIR / "antikythera-mechanism" / f"{cid}.jpg").exists() for cid in drawn)
     assert not (ROOT / c.IMAGES_DIR / "antikythera-mechanism" / "mechanism-dial.jpg").exists()
+
+
+def test_the_antikythera_fixture_is_the_queue_file_plus_a_board() -> None:
+    """The fixture copies the approved script so render.yml can render it by path; it must not drift."""
+    data = json.loads(plans.ANTIKYTHERA.read_text(encoding="utf-8"))
+    assert data.pop("board")
+    assert data == _raw()
