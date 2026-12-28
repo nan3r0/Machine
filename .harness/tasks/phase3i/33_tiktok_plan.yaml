@@ -1,0 +1,27 @@
+id: p3i-tiktok-plan
+title: Plan the TikTok draft publisher
+depends_on: [p3i-plan]
+role: architect
+notes: |
+  Owner, 2026-12-28: a TikTok draft is fine (the owner taps Post in the app). PLAN.md already describes it:
+  Content Posting API inbox upload, video.upload scope, one draft a day, spam_risk_too_many_pending_share
+  handled. Nothing is built. Stay $0; no TikTok audit.
+  Deliver: task YAMLs numbered 34 and up (contracts, implementer, workflow wiring, security review) with
+  paths_allowed and dependencies, placed so they run beside the p3i render chain without sharing paths, and a
+  handoff with the plan. Contracts and locked tests come in those tasks. Check TikTok's current official docs
+  for the OAuth flow, token refresh from a GitHub Actions job (where a rotated refresh token is stored) and
+  upload method; write down what you could not check. List exactly what the owner must do to create the
+  developer app and get the token, step by step, in docs/runbook.md.
+paths_allowed:
+  - .harness/handoffs/p3i-tiktok-plan.md
+  - .harness/tasks/phase3i/**
+  - docs/runbook.md
+  - lessons.md
+tests: []
+acceptance: null
+context_files:
+  - PLAN.md
+  - docs/threat-model.md
+  - pipeline/publish/youtube.py
+  - .github/workflows/daily-publish.yml
+max_turns: 60
