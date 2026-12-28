@@ -6,14 +6,15 @@ p3i-layout, p3i-checks, p3i-render and p3i-director, fixture plans, and the dele
 locked files (task YAML `.harness/tasks/phase3i/14_scene_contracts.yaml`).
 
 ## Status
-partial (session 3 of probably 5, rotated near 50% context). Session 1: the schema, the shared
+partial (session 4 of probably 6, rotated before writing the locked tests of step 4). Session 1: the schema, the shared
 built-scene types, the layout and checks stubs, new constants, the cue helper and their test, then a
 commit fixing contract errors an advisor review found. Session 2: most of step 1 (deletions). Session 3:
 step 1's unstarred constants, step 2 except the test_shots_job rewrite, step 3 (fixtures), all
 committed. Session 4: step 3's fix (antikythera fixture is a whole Script, test it equals the queue
 file plus board) and step 2's test_shots_job rewrite (antikythera board fixture; checked against a
-throwaway board shots_job, 24 passed, and the shots version, 12 failed), both committed. Not done: the
-starred constants, steps 4 to 6, docs.
+throwaway board shots_job, 24 passed, and the shots version, 12 failed), both committed; then the
+contract fixes and render stubs an advisor review asked for before step 4 (below), committed. Steps 1
+and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step 4, step 6, docs.
 
 ## What changed (and why)
 - `pipeline/schema.py`: `BoardDate`, `BoardPlace`, `BoardCount`, `BoardObject`, `BoardFigure` (union
@@ -67,6 +68,26 @@ starred constants, steps 4 to 6, docs.
     schema.ToonScene. Kept TOON_* names still read: CAST_KINDS, YEAR_RANGE, PLACE_MAX_CHARS, RGB,
     CAP_LINE, CAPTION_Y, CAP_BORD, KNOCK_*, DRY_*, FOCUS, WORLD_BOTTOM.
   - Director split (step 2 above); fixtures (step 3 above).
+- Session 4:
+  - `tests/fixtures/board/antikythera-mechanism.json` is the queue file plus `board` (a whole Script, so
+    render.yml can pass its path); `plans.py` loads it directly, exports `ANTIKYTHERA` and `TINY`, `write`
+    is gone; `test_schema_board.py` gained the fixture-equals-queue-file test.
+  - `tests/script/test_shots_job.py` uses the antikythera board fixture (`board` in place of `shots`).
+  - `types.Scene.shows` (new, required, last field): per plan beat, the indices of the things it names,
+    revisits included. judged_at is unchanged.
+  - `layout.py` docstring: odd beat counts (row 1 holds ceil(n/2); the first lower set also covers the
+    empty corner cell under the last upper station, so the diagonal 7 to 8 move shows no bare paper);
+    a beat is revisited only when every thing it names equals one already drawn in one earlier station
+    (a figure never does), else all of it is drawn in its own station; uncued things start once the camera
+    has arrived; at judged_at every thing of shows[i] is inside seen(view).
+  - `checks.py` RULES "reveal": also every thing of shows[beat] inside seen(view) at judged_at.
+  - `board/__init__.py`: stubs `build` (traces only drawn ids, layout, refuses on problems), `frame_at`,
+    `critic_frames`, plus the `__main__` command line in the module docstring (`--dry`) and render's
+    use of build, captions.ass and compose_toon. `captions_ass.build_board_ass` stub (one style at
+    BOARD_CAPTION_*, no highlight, pos y the centre of BOARD_CAPTION_TOP..SAFE_BOTTOM_PX).
+  - `18_director.yaml`: direct and redo take keyword `unusable` (cast ids left out of the offer).
+    `19_workflow_tests.yaml` notes: shots_job supplies `unusable`, paint skips persons, the clever-hans
+    horse relabel to "animal", the starred retired-look constants.
 
 ## Decisions made
 - The director names words only: a count is `number` as written ("thirty five"), the drawn count comes
@@ -96,7 +117,25 @@ starred constants, steps 4 to 6, docs.
   screen(view). `reveal` checks each thing is in view at cue + done and judged_at lies in the beat.
 
 ## Remaining work, in order (for the next session)
-1. **Deletions, what is left: the starred constants.** `.harness/reviews/scan_unused_constants.py`
+Session 4 state: steps 1, 2, 3 and 5 are done or handed to `19_workflow_tests.yaml` (starred constants,
+person skip, animal relabel). Only step 4 and step 6 are left; their notes below still hold, with the
+session 4 contract changes (Scene.shows, odd counts, revisit rule, critic frame, render stubs, the
+`build_board_ass` caption) on top. Order the advisor gave for step 4, one commit a file:
+(a) `test_checks.py` with a throwaway `checks` kept in the gitignored `.harness/reviews/`;
+(b) `test_layout.py` with a throwaway `layout`, then run the throwaway checks on its antikythera and tiny
+scenes outside the locked test (finds contradictions such as an odd count's corner); synthetic `Traced`
+shapes in layout tests, one cell of about 1,000 points; test a 15-beat (odd) case;
+(c) `test_render.py` (build refuses problems and loads only drawn ids, `build_board_ass` non-heavy caption
+test: one Dialogue a word, no colour override, pos y as specified, style values; render_one refuses a
+script with no board before voicing; the one heavy `tiny` render) and the render_one re-pointing: every
+always-run test in `tests/test_render_one_board.py` renders SAMPLE, CAST and the shots FIXTURE, none with a
+board, so p3i-render could never go green. Move their success paths to `plans.ANTIKYTHERA` (fakes stay),
+keep their names (grep workflow.md), and make the e2e non-heavy with faked steps and its caption checks
+moved to `build_board_ass`;
+(d) `tests/script/test_director_board.py` (step 2's list of rules, plus `unusable` left out of the cast
+enum of direct and redo).
+
+1. **(Done, session 4: handed to p3i-workflow-tests.) Deletions, what is left: the starred constants.** `.harness/reviews/scan_unused_constants.py`
    (gitignored; run with `.venv/Scripts/python.exe -m pytest -q -s .harness/reviews/scan_unused_constants.py`)
    prints every name nothing in `pipeline/`, `assets/` or `.github/` uses, `*` marking names a test reads.
    It skips tuple assignments (`A, B = ...`); check those with `git grep`. Session 3 deleted every
@@ -121,7 +160,8 @@ starred constants, steps 4 to 6, docs.
      together with that row (listed under Docs). They read `SET_IDS`, `SET_DEPTHS`, `SET_LAYERS`,
      `SET_SHAPES_MAX`, `SET_LAYER_MARGIN_PX`, `SETS_DIR` and `DRIFT_PX_PER_S`: keep those until then, and
      check at close-out whether `assets/sets/` has any other reader.
-2. **Director split: rewrite `tests/script/test_shots_job.py` for board plans.** Done in session 3:
+2. **(Done, session 4.) Director split: rewrite `tests/script/test_shots_job.py` for board plans.** The
+   rules for `test_director_board.py` below are still owed (step 4 d). Done in session 3:
    `test_director.py` and `test_director_counts.py` emptied to a docstring (delete at close-out);
    `test_director_fixes.py` keeps its beats, shot_problems and critic tests (its request and feedback tests
    are gone); `18_director.yaml` now gives p3i-director `pipeline/script/shots_job.py` and lists
@@ -135,7 +175,7 @@ starred constants, steps 4 to 6, docs.
    director model is not the writer's, Gemini errors pass through at once, redo has no retry and is told
    the failed reasons. The old file at e3ef99e (`git show e3ef99e:tests/script/test_director.py`) is a
    template (its `Fake` and `install`). `test_critic.py` pins no question text.
-3. **Fixtures: done except one fix.** `tests/fixtures/board/antikythera-mechanism.json` (15 beats; draws
+3. **(Done, session 4, both fixes.) Fixtures.** `tests/fixtures/board/antikythera-mechanism.json` (15 beats; draws
    shipwreck, rock-lump, bronze-gear only), `tests/fixtures/board/tiny.json` (a full Script, id
    `board-tiny`, no cast, 2 beats plus a two-word loop, about 6.4 s at TOON_DRY_WORD_S),
    `tests/visuals/board/plans.py` (loaders), and two tests at the end of `tests/test_schema_board.py`
@@ -175,7 +215,7 @@ starred constants, steps 4 to 6, docs.
      the contract must let uncued things start when the camera arrives and no test may pin their cue to
      the beat start. Tiny's loop is two words and climbs a full row: it fits at TOON_DRY_WORD_S plus the
      tail, not with compressed timings. Assert a revisit only where you computed it is reachable.
-5. Name the task that relabels clever-hans's horse (and any other animal) from "character" to "animal" in
+5. (Done, session 4: in `19_workflow_tests.yaml`.) Name the task that relabels clever-hans's horse (and any other animal) from "character" to "animal" in
    `queue/approved/`: G3 needs it, and p3i-workflow-tests' YAML allows only the `shots: null` strip there.
    Widen that YAML's notes or add a step; it does not block this task.
 6. Run each task's locked tests and the full suite against a throwaway implementation (uncommitted); real
@@ -205,8 +245,8 @@ starred constants, steps 4 to 6, docs.
 - Camera step constants are estimates, not measured on a render; G2 may move them.
 
 ## Next step
-A fresh session continues from "Remaining work": the fix of step 3 (full-Script antikythera
-fixture), then the test_shots_job rewrite (step 2), then step 4.
+A fresh session continues from "Remaining work": step 4 in the order (a) to (d) given at its top,
+then step 6 and the docs below.
 
 ## Docs
 Owed (not yet edited): spec.md (data model: Script.board, BoardPlan; no ToonScene; new constants),
@@ -221,6 +261,8 @@ behaviour before writing a test a backlog line asks for."
 spec.md section 4 (constants) also loses the deleted TOON_*, SHOT_*, LOOK_*, ACT_*, DIAGRAM_*, overlay,
 counter and set names if it lists them (grep it). workflow.md status rows for p3h-director and
 p3h-director-counts may note that their tests were replaced (close-out).
+Session 4 adds: spec.md and architecture.md also need `Scene.shows`, `board.build`, `frame_at`,
+`critic_frames`, the `python -m pipeline.visuals.board` command line and `captions_ass.build_board_ass`.
 Files to delete at close-out: `pipeline/visuals/art.py` (and its `.harness/locks.yaml` line),
 `tests/visuals/test_sets_art.py`, `tests/test_approved_queue.py`, `tests/script/test_director.py` and
 `tests/script/test_director_counts.py` (all emptied to a docstring).
@@ -248,3 +290,9 @@ Files to delete at close-out: `pipeline/visuals/art.py` (and its `.harness/locks
   tests/visuals/test_critic.py .harness/tests tests/test_docs_check.py` 1154 passed, 42 skipped
   (test_shots_job now skips). After the fixtures: `tests/test_docs_check.py tests/test_schema_board.py
   .harness/tests` 128 passed, 18 skipped (test_schema_board 22). ruff on the changed test files clean.
+- Session 4: `tests/test_schema_board.py` 23 passed after the fixture fix. `test_shots_job.py` with
+  `LOOM_TASK=p3i-director`: 24 passed against a throwaway board shots_job (restored from a scratchpad
+  copy, `git status` clean after), 12 failed against the real shots version. After the contract
+  changes: `mypy --strict pipeline/` clean (62 files); ruff on `pipeline/visuals/board`,
+  `captions_ass.py` and the changed tests clean; full non-heavy suite plus `.harness/tests`: 2810 passed,
+  387 skipped, 0 failed (fewer passes than session 3 because test_shots_job now skips until p3i-director).
