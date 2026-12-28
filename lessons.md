@@ -844,3 +844,10 @@ narration.
 The wider rule (owner, same day): a look rule that only lives in a document or a note gets missed. Every rule
 that can be checked from data must fail the run in code (task p3i-shown-rule covers places, dates and counts),
 because the owner does not review each video to find these.
+
+## 2026-12-28: the orchestrator ran to three quarters of its context before rotating
+
+The session was started by hand, so the context guard did not watch it, and it built a video (many images and
+renders) without ever measuring itself. The owner saw 76%. Rule: rotate at 50%: measure from the transcript
+after every delivery and before launching anything, keep hand-made video work out of the orchestrator
+session, and start the orchestrator with `open_task_window.ps1 -Task orchestrator` so the guard watches it.
