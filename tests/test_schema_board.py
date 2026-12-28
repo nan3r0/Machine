@@ -1,0 +1,127 @@
+"""The board plan schema and the helpers layout and checks share (p3i-scene-contracts)."""
+
+import json
+from pathlib import Path
+from typing import Any, get_args
+
+import numpy as np
+import pytest
+from pydantic import ValidationError
+
+from pipeline import constants as c
+from pipeline import schema
+from pipeline.script import validate
+from pipeline.visuals.board import figure, scenery
+from pipeline.visuals.board.types import Drawn, Mark, Scene, Thing, View, done_at, judged_at, seen
+
+ROOT = Path(__file__).resolve().parent.parent
+ANTIKYTHERA = ROOT / "queue" / "approved" / "antikythera-mechanism.json"
+
+
+def _raw() -> dict[str, Any]:
+    data: dict[str, Any] = json.loads(ANTIKYTHERA.read_text(encoding="utf-8"))
+    return data
+
+
+def _with_board(board: dict[str, Any], cast: list[dict[str, Any]] | None = None) -> schema.Script:
+    data = _raw()
+    data["board"] = board
+    if cast is not None:
+        data["cast"] = cast
+    return schema.Script.model_validate_json(json.dumps(data))
+
+
+def _beat(*things: dict[str, Any], scenery: str = "seabed") -> dict[str, Any]:
+    return {"scenery": scenery, "things": list(things)}
+
+
+def test_closed_lists_match_the_library() -> None:
+    assert get_args(schema.BoardSet) == scenery.SETS
+    assert get_args(schema.FigureOutfit) == get_args(figure.Outfit)
+    assert get_args(schema.FigureAction) == get_args(figure.Action)
+    assert get_args(schema.FigureFace) == get_args(figure.Face)
+
+
+def test_a_plan_with_every_kind_parses_and_names_its_objects() -> None:
+    script = _with_board({"beats": [
+        _beat({"kind": "count", "number": "Thirty-five", "subject": "bronze-gear"},
+              {"kind": "object", "subject": "rock-lump"}),
+        _beat({"kind": "date", "start": "1901"}, {"kind": "place", "place": "Greece"},
+              {"kind": "figure", "outfit": "diver", "action": "swim"}, scenery="sea"),
+        _beat({"kind": "count", "number": "thirty"}),
+    ]})
+    assert script.board is not None
+    assert schema.board_cast_ids(script.board) == ["bronze-gear", "rock-lump"]
+    figure_thing = script.board.beats[1].things[2]
+    assert isinstance(figure_thing, schema.BoardFigure) and figure_thing.face == "calm"
+
+
+@pytest.mark.parametrize("board", [
+    {"beats": []},
+    {"beats": [_beat()]},
+    {"beats": [_beat({"kind": "object", "subject": "nobody"})]},
+    {"beats": [_beat({"kind": "figure", "outfit": "pirate", "action": "walk"})]},
+    {"beats": [_beat({"kind": "date", "start": " "})]},
+    {"beats": [_beat({"kind": "object", "subject": "shipwreck"}, scenery="space")]},
+    {"beats": [_beat({"kind": "object", "subject": "shipwreck", "x": 3})]},
+])
+def test_bad_plans_are_refused(board: dict[str, Any]) -> None:
+    with pytest.raises(ValidationError):
+        _with_board(board)
+
+
+@pytest.mark.parametrize("kind", ["person", "character", None])
+def test_a_person_is_never_a_board_object(kind: str | None) -> None:
+    cast = [{"id": "diver", "prompt": "a diver", "kind": kind}]
+    with pytest.raises(ValidationError, match="object or an animal"):
+        _with_board({"beats": [_beat({"kind": "object", "subject": "diver"})]}, cast)
+    with pytest.raises(ValidationError, match="object or an animal"):
+        _with_board({"beats": [_beat({"kind": "count", "number": "two", "subject": "diver"})]}, cast)
+
+
+def test_an_animal_is_a_board_object_and_old_kinds_still_parse() -> None:
+    cast = [{"id": "horse", "prompt": "a horse", "kind": "animal"},
+            {"id": "teacher", "prompt": "a man", "kind": "character"},
+            {"id": "slate", "prompt": "a slate"}]
+    script = _with_board({"beats": [_beat({"kind": "object", "subject": "horse"})]}, cast)
+    assert [m.kind for m in script.cast] == ["animal", "character", None]
+
+
+def test_spoken_at_finds_the_word_a_thing_is_said_on() -> None:
+    script = schema.Script.model_validate_json(ANTIKYTHERA.read_text(encoding="utf-8"))
+    words = script.narration_words()
+    beats = validate.beats(script)
+    assert words[validate.spoken_at(script, beats[0], "thirty five")] == "Thirty-five"
+    in_1901 = next(b for b in beats if "1901," in b.text)
+    assert words[validate.spoken_at(script, in_1901, "1901", date=True)] == "1901,"
+    dated = next(b for b in beats if "eighty seven BC" in b.text)
+    i = validate.spoken_at(script, dated, "eighty seven BC", date=True)
+    assert words[i : i + 2] == ["eighty", "seven"]
+    assert words[validate.spoken_at(script, dated, "two hundred five", date=True)] == "two"
+    with pytest.raises(ValueError, match="1951"):
+        validate.spoken_at(script, beats[0], "1951", date=True)
+
+
+def test_seen_is_the_picture_area_mapped_through_the_view() -> None:
+    fx, fy = c.BOARD_FOCUS
+    assert seen(View(fx, fy, 1.0)) == pytest.approx(
+        (c.SAFE_LEFT_PX, c.SAFE_TOP_PX, c.SAFE_RIGHT_PX, c.BOARD_CAPTION_TOP))
+    x0, y0, x1, y1 = seen(View(100.0, 50.0, 2.0))
+    assert (x1 - x0, y1 - y0) == pytest.approx(
+        ((c.SAFE_RIGHT_PX - c.SAFE_LEFT_PX) / 2, (c.BOARD_CAPTION_TOP - c.SAFE_TOP_PX) / 2))
+    assert x0 == pytest.approx(100.0 + (c.SAFE_LEFT_PX - fx) / 2)
+
+
+def _thing(beat: int, cue: float, length: float) -> Thing:
+    def draw(t: float) -> Drawn:
+        mark = Mark("line", (np.array([[0.0, 0.0], [1.0, 1.0]]),), c.BOARD_INK, 2.0)
+        return Drawn((mark,), (0.0, 0.0, 1.0, 1.0), done_at(length))
+    return Thing(beat, "date", cue, length, draw, (0.0, 0.0, 10.0, 10.0))
+
+
+def test_the_critic_frame_waits_for_a_thing_cued_late_and_stays_in_the_beat() -> None:
+    early = Scene((_thing(0, 0.2, 9.8),), (), ((0.0, 10.0), (10.0, 12.0)), ((0, 0, 1, 1),), 12.0)
+    assert judged_at(early, 0) == pytest.approx(c.CRITIC_FRAME_AT * 10.0)
+    late = Scene((_thing(0, 9.0, 1.0),), (), ((0.0, 10.0), (10.0, 12.0)), ((0, 0, 1, 1),), 12.0)
+    at = judged_at(late, 0)
+    assert 9.0 + done_at(1.0) == pytest.approx(at) and at <= 10.0

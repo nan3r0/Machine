@@ -263,6 +263,37 @@ def beats(script: Script) -> list[Beat]:
     return found
 
 
+def spoken_at(script: Script, beat: Beat, said: str, date: bool = False) -> int:
+    """The index in script.narration_words() of the word on which `said` (a board plan's number, place
+    or, with `date`, a year as written) starts inside `beat`: the first place its words, numbers spelled
+    and lowercased, stand there in a row, an "and" inside the beat skipped and, for a date, a BC or AD of
+    `said` left out. Layout cues a thing on that word's start. Raises ValueError, naming `said`, when it
+    is not in the beat."""
+    want = _number_words(said)
+    if date and want and want[-1] in _ERAS:
+        want = want[:-1]
+    elif date and want and want[0] in _ERAS:
+        want = want[1:]
+    tokens = [(text, i) for i in range(beat.lo, beat.hi)
+              for text, _ in _beat_words(script.narration_words()[i]) if text != "and"]
+    for k in range(len(tokens) - len(want) + 1):
+        if want and tuple(text for text, _ in tokens[k : k + len(want)]) == want:
+            return tokens[k][1]
+    raise ValueError(f"{said!r} is not spoken in the beat")
+
+
+def board_problems(script: Script) -> list[str]:
+    """Problems of a script's `board` that the schema cannot see ([] when board is None; task
+    p3i-director): the plan's beat count is not len(beats(script)); a beat has over BOARD_THINGS_MAX
+    things; a date, place or count is not spoken in its beat (spoken_at), fails the text rules of
+    `shot_problems` or, for a date, is refused by timeline_years or is a duration; a place is not a
+    name in assets/geo/world.json; a count's number is under 2, or over SHOT_MANY_MAX with a subject;
+    a beat that states a figure from 2 to SHOT_MANY_MAX or a year shows no count or date of it. Each
+    problem names the beat as "beat <i>". `problems(script)` includes these once p3i-director wires
+    them in."""
+    raise NotImplementedError("p3i-director")
+
+
 def shot_problems(script: Script) -> list[str]:
     """Problems of a script's `shots` that the schema cannot see ([] when shots is None): the plan's
     beat count is not len(beats(script)); a locate place is not a name in assets/geo/world.json or

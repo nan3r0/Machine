@@ -828,12 +828,12 @@ BOARD_RIM_PX, BOARD_DETAIL_PX = 6.0, 3.0
 # The channel's name (owner, 2026-12-27), printed inside the scene, one word a line, on a large surface of a
 # scenery set (docs/DESIGN.md), never on a figure or as an overlay. It counts as legible when it is whole,
 # uncovered and lettered at least BOARD_NAME_MIN_PX high on screen (at phone size 24 px reads easily and
-# 16 px does not) for BOARD_NAME_HOLD_S. BOARD_NAME_EVERY_S belongs to the 2026-12-26 rule and goes with
-# p3i-scene-contracts. Hold is a proposal until gate G2.
+# 16 px does not) for BOARD_NAME_HOLD_S, on at most BOARD_NAME_MAX_SURFACES sets a video. Hold is a
+# proposal until gate G2.
 CHANNEL_NAME = "dailymysteriesexplained"
 CHANNEL_PRINT = ("DAILY", "MYSTERIES", "EXPLAINED")
 BOARD_NAME_MIN_PX = 24
-BOARD_NAME_HOLD_S, BOARD_NAME_EVERY_S = 1.0, 8.0
+BOARD_NAME_HOLD_S, BOARD_NAME_MAX_SURFACES = 1.0, 2
 # Tracing, measured on 49 painted sprites in queue/images (2026-12-26): about 300 to 6,600 points
 # each. Sprites that pass the key check match 0.77 to 0.99, except a journal page of made-up print
 # (0.52), which is what TRACE_MATCH_MIN refuses.
@@ -872,6 +872,17 @@ BOARD_CAL_ASPECT, BOARD_CAL_TEXT_MIN = 0.88, 0.1
 # the set's height, and has at least BOARD_SET_DEPTHS depths and BOARD_SET_COLOURS colours.
 BOARD_FREE_SHARE = 0.4
 BOARD_SET_DEPTHS, BOARD_SET_COLOURS = 3, 4
+# The built scene (board/layout.py, checks.py; p3i-scene-contracts). A beat shows 1 to BOARD_THINGS_MAX
+# things; one set spans at most BOARD_SET_STATIONS_MAX stations (scenery bounds its points up to 3). A
+# named city is at least BOARD_PLACE_MIN_PX across on screen when framed (about 20x for Delhi, p3i-globe).
+# No hard cut: from one frame to the next the view's centre moves at most BOARD_STEP_MAX of the seen
+# width and the zoom changes by at most a factor BOARD_ZOOM_STEP_MAX. A smoothstep glide over one
+# station (864 world px at zoom 1) in 0.6 s peaks near 0.08 of the width a frame; a 20x zoom at 1.08
+# takes about 2 s. Proposals until gate G2.
+BOARD_THINGS_MAX = 3
+BOARD_SET_STATIONS_MAX = 3
+BOARD_PLACE_MIN_PX = 40
+BOARD_STEP_MAX, BOARD_ZOOM_STEP_MAX = 0.15, 1.08
 
 # Shot render budget. The spikes measured 0.4 to 0.9 s a frame on one core (14 to 29 min for 65 s);
 # frames are drawn by SHOTS_WORKERS processes (the runner has 4 cores) and the shot compose is allowed

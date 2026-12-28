@@ -56,8 +56,11 @@ def test_schema_enums_equal_the_constants(model: type, field: str, expected: tup
 
 
 def test_cast_kinds_equal_the_constants() -> None:
-    """kind is optional (None for files written before p3g-spec-rules-contracts); its values are these."""
-    assert get_args(get_args(CastMember.model_fields["kind"].annotation)[0]) == c.TOON_CAST_KINDS
+    """kind is optional (None for files written before p3g-spec-rules-contracts). Phase 3i adds animal and
+    person; the writer still asks for TOON_CAST_KINDS until p3i-workflow."""
+    kinds = get_args(get_args(CastMember.model_fields["kind"].annotation)[0])
+    assert kinds == ("object", "animal", "person", "character")
+    assert set(c.TOON_CAST_KINDS) <= set(kinds)
 
 
 def test_enums_are_the_spike_spec_enums() -> None:

@@ -7,6 +7,7 @@ only from an explicit seed), so worker processes reproduce a frame exactly. A ba
 toon.types.ToonError.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
@@ -116,3 +117,69 @@ def reveal(t: float, length: float) -> float:
 def done_at(length: float) -> float:
     """The cue-relative time at which `reveal` reaches BOARD_REVEAL_S: the `done` of a full reveal."""
     return c.BOARD_REVEAL_S / (reveal(1.0, length))
+
+
+# The built scene (p3i-scene-contracts): layout.py makes it, checks.py reads it, render draws it.
+
+Kind = Literal["scenery", "date", "place", "count", "object", "figure"]
+
+
+@dataclass(frozen=True, eq=False)
+class Thing:
+    """One drawing of the built scene. `beat` is the plan beat that first names it (scenery: the first
+    beat of its set). `cue` is the video time its drawing starts and `length` the seconds from `cue` to
+    the end of that beat, the `length` its library function was called with, so its reveal ends by
+    `cue` + CRITIC_FRAME_AT x `length`. `draw(t)` is the library function's Drawn at video time `t`
+    (scenery as one Drawn: its depths in order, back first). `station` is the box of the beat that
+    first names it, a set's whole box for scenery.
+
+    For a count: `count` is the number the narration states (from the plan's words, not from the
+    layout) and `cell` the marks of one copy, so a finished count has count x `cell` marks, copy i being
+    marks[i x cell : (i + 1) x cell]; `cell` is 0 when the number is lettered (props.numeral). For a
+    date, place or count, `said` is the text its Lettering shows or the globe's place. For a figure,
+    `pose(t)` gives figure.joints at video time `t` as a dict of joint name to point; None otherwise."""
+
+    beat: int
+    kind: Kind
+    cue: float
+    length: float
+    draw: Callable[[float], Drawn]
+    station: Box
+    count: int = 0
+    cell: int = 0
+    said: str = ""
+    pose: Callable[[float], dict[str, tuple[float, float]]] | None = None
+
+
+@dataclass(frozen=True, eq=False)
+class Scene:
+    """A script's whole whiteboard: `things` in painting order (scenery first, then the rest in cue
+    order), the camera `keys`, `beats` as (start, end) video seconds of each plan beat, then one more
+    for the loop line, and `stations` one box a plan beat (the picture area's size at zoom 1).
+    `duration` is the video's length. Built once in each render worker from the script, its timings and
+    the traced drawings (closures do not pickle)."""
+
+    things: tuple[Thing, ...]
+    keys: tuple[Key, ...]
+    beats: tuple[tuple[float, float], ...]
+    stations: tuple[Box, ...]
+    duration: float
+
+
+def seen(view: View) -> Box:
+    """The world box the picture area shows at `view`: screen x SAFE_LEFT_PX to SAFE_RIGHT_PX, y
+    SAFE_TOP_PX to BOARD_CAPTION_TOP, mapped through world = (screen - BOARD_FOCUS) / zoom + view."""
+    fx, fy = c.BOARD_FOCUS
+    return ((c.SAFE_LEFT_PX - fx) / view.zoom + view.x, (c.SAFE_TOP_PX - fy) / view.zoom + view.y,
+            (c.SAFE_RIGHT_PX - fx) / view.zoom + view.x, (c.BOARD_CAPTION_TOP - fy) / view.zoom + view.y)
+
+
+def judged_at(scene: Scene, beat: int) -> float:
+    """The video time of a plan beat's critic frame: CRITIC_FRAME_AT of the way through the beat, or
+    later when one of the things it names finishes drawing later (a thing cued on the beat's last
+    word), so every reveal of the beat is over in the frame. Always inside the beat, since a thing's
+    reveal ends by CRITIC_FRAME_AT of the time from its cue to the beat's end."""
+    start, end = scene.beats[beat]
+    ends = [t.cue + t.draw(t.cue + c.BOARD_REVEAL_S).done for t in scene.things
+            if t.beat == beat and t.kind != "scenery"]
+    return max([start + c.CRITIC_FRAME_AT * (end - start), *ends])

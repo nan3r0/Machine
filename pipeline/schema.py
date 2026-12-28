@@ -32,13 +32,14 @@ CastId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")]
 
 
 class CastMember(_Strict):
-    """One subject of a toon script: Flux draws `prompt` once as a line-art sprite (Phase 3g).
-    `kind` says whether it is an object or a character (a person or an animal); only an object may
-    be a scene's accent. None, the default, keeps older files parsing; validate rejects it."""
+    """One subject of a script: Flux draws `prompt` once as a line-art sprite. `kind` is "object",
+    "animal" or "person" (Phase 3i): a person is always the code-drawn figure and is never painted or
+    traced; an object or an animal is painted and traced. "character" (a person or an animal, Phase 3g)
+    and None, the default, keep older files parsing; a board plan may not draw either as an object."""
 
     id: CastId
     prompt: NonBlank
-    kind: Literal["object", "character"] | None = None
+    kind: Literal["object", "animal", "person", "character"] | None = None
 
 
 class ToonMember(_Strict):
@@ -261,6 +262,81 @@ class ShotPlan(_Strict):
         return self
 
 
+BoardSet = Literal["sea", "seabed", "land", "ice", "street", "room", "sky"]
+"""A scenery set of the whiteboard library (equal to board.scenery.SetName)."""
+FigureOutfit = Literal["detective", "sailor", "diver", "doctor", "plain"]
+FigureAction = Literal["walk", "point", "react", "carry", "sit", "wave", "swim", "look"]
+FigureFace = Literal["calm", "smile", "shock"]
+"""The figure's closed lists (equal to board.figure.Outfit, Action and Face)."""
+
+
+class BoardDate(_Strict):
+    """A wall calendar with one year, or two when `end` is set: each as written in its beat
+    ("eighty seven BC", "1901"); validate.timeline_years turns them into the labels drawn."""
+
+    kind: Literal["date"]
+    start: ShotText
+    end: str = ""
+
+
+class BoardPlace(_Strict):
+    """The globe turns to `place`, a name in assets/geo/world.json, and colours it."""
+
+    kind: Literal["place"]
+    place: ShotText
+
+
+class BoardCount(_Strict):
+    """A stated number, `number` as written in its beat ("thirty five"). With `subject`, that many
+    copies of the cast member are drawn; without, the number is lettered."""
+
+    kind: Literal["count"]
+    number: ShotText
+    subject: CastId | None = None
+
+
+class BoardObject(_Strict):
+    """A cast member that is not a person, painted once and traced into pen strokes."""
+
+    kind: Literal["object"]
+    subject: CastId
+
+
+class BoardFigure(_Strict):
+    """The code-drawn figure: every person in the story is this figure."""
+
+    kind: Literal["figure"]
+    outfit: FigureOutfit
+    action: FigureAction
+    face: FigureFace = "calm"
+
+
+BoardThing = Annotated[BoardDate | BoardPlace | BoardCount | BoardObject | BoardFigure,
+                       Field(discriminator="kind")]
+
+
+class BoardBeat(_Strict):
+    """One beat of a board plan: its scenery set and the things it shows, in the order they are named.
+    Nothing about position, size or time: the director names, code places (p3i-layout)."""
+
+    scenery: BoardSet
+    things: Annotated[list[BoardThing], Field(min_length=1)]
+
+
+class BoardPlan(_Strict):
+    """The whiteboard plan of a script (Phase 3i): one BoardBeat per beat (validate.beats), in order.
+    The loop line is not a beat: it returns to beat 0. The cap on things a beat (BOARD_THINGS_MAX) and
+    the checks against the beat's words are validate.board_problems'."""
+
+    beats: Annotated[list[BoardBeat], Field(min_length=1)]
+
+
+def board_cast_ids(plan: BoardPlan) -> list[str]:
+    """The cast ids a board plan draws as objects or copies, in plan order (repeats kept)."""
+    return [thing.subject for beat in plan.beats for thing in beat.things
+            if isinstance(thing, BoardObject | BoardCount) and thing.subject is not None]
+
+
 class Scene(_Strict):
     """One narration line with its on-screen text, visual and the facts it rests on."""
 
@@ -275,7 +351,9 @@ class Script(_Strict):
     a toon script (Phase 3g): each scene's visual.data is a ToonScene. Cast ids are unique; an empty
     cast (the default, so older files still parse) is a painted or diagram script. A script with
     `shots` (Phase 3h, the director's plan) renders through the shot library and its visual.data is
-    ignored; every cast id the plan draws or tints is in the cast, and every drawn one has a tint."""
+    ignored; every cast id the plan draws or tints is in the cast, and every drawn one has a tint.
+    A script with `board` (Phase 3i) renders in the whiteboard look: every cast id it draws is in the
+    cast with kind "object" or "animal"."""
 
     schema_version: Literal[1] = 1
     id: ScriptId
@@ -291,12 +369,22 @@ class Script(_Strict):
     publish_after: date
     cast: list[CastMember] = []
     shots: ShotPlan | None = None
+    board: BoardPlan | None = None
 
     @model_validator(mode="after")
     def _unique_cast_ids(self) -> "Script":
         ids = [member.id for member in self.cast]
         if len(ids) != len(set(ids)):
             raise ValueError(f"cast ids repeat: {ids}")
+        if self.board is not None:
+            kinds = {member.id: member.kind for member in self.cast}
+            objects = board_cast_ids(self.board)
+            strays = sorted(set(objects) - set(ids))
+            if strays:
+                raise ValueError(f"board cast ids that are not in the cast: {strays}")
+            people = sorted({cid for cid in objects if kinds[cid] not in ("object", "animal")})
+            if people:
+                raise ValueError(f"board objects must be an object or an animal, not: {people}")
         if self.shots is not None:
             drawn = {cid for shot in self.shots.beats for cid in shot_cast_ids(shot)}
             strays = sorted((drawn | set(self.shots.tints)) - set(ids))
