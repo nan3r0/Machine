@@ -17,7 +17,7 @@ STYLE = (
 TEXT = (
     "Deep space signals were coming from lunch. <long pause> "
     "At Parkes Observatory in Australia, astronomers were catching strange radio pulses with their telescope. They seemed to come from far away, and the source was baffling. <long pause> "
-    "The first one happened in two thousand and one. But nobody noticed it. It sat quietly in the recorded data for six long years, until two thousand and seven. <long pause> "
+    "The oldest ones go back to nineteen ninety-eight. On a single June day that year, sixteen of them showed up within just seven minutes. Nobody could explain it. <long pause> "
     "Researchers searched the old records, from nineteen ninety-eight to twenty fifteen. They found forty-six of these flashes, and gave them a name: perytons. <long pause> "
     "And there was something odd. Every single peryton came with radio emission at two point five gigahertz. And it arrived from outside the spot the dish was watching. <long pause> "
     "So what were they? Alien beacons, or exotic stellar collisions? <long pause> "
