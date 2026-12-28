@@ -15,18 +15,20 @@ STYLE = (
     "quiet and deliberate at the reveals"
 )
 TEXT = (
-    "A glacier in Antarctica is bleeding. <long pause> "
-    "In the arid Taylor Valley, silence rules the dry valleys of East Antarctica. Nothing should flow here. "
-    "Yet something does. <long pause> "
-    "A stark red plume creeps down the tongue of Taylor Glacier, staining the frozen crust of West Lake Bonney. "
-    "In nineteen eleven, explorers stumbled upon this scarlet cascade. At first, they blamed red algae. <long pause> "
-    "They were wrong. What could survive under all that crushing ice to turn water red? <long pause> "
-    "The secret lay locked beneath. Trapped deep under the glacier rests ancient seawater, "
-    "isolated for millennia into a dense, salty brine. "
-    "Rich in dissolved iron, this buried brine slowly forces its way upward through fissures in the ice. "
-    "<long pause> The moment the clear liquid touches open air, oxygen triggers a sudden reaction. "
-    "The iron rusts on contact, painting the glacier in crimson iron oxides. "
-    "And that's why, deep in the frozen desert, to this day"
+    "NASA photographed a face on Mars. Twice. <long pause> "
+    "July nineteen seventy-six. The Viking One orbiter was passing high over Cydonia. "
+    "One mesa below looked strangely human. <long pause> "
+    "Scientists called it an illusion. Just random shadows dancing across a two-kilometer mound of Martian rock. "
+    "<long pause> Thirty-five orbits later, Viking returned under a completely different sun angle. "
+    "The eyes and mouth remained. <long pause> "
+    "Could ancient hands have built a monument on another world? "
+    "Or was our own technology hiding the truth? <long pause> "
+    "The early pictures were blurred, fifty meters per pixel. "
+    "Decades drifted by in speculation, until new orbiters finally peered closer. <long pause> "
+    "In two thousand one and two thousand seven, crystal-clear cameras revealed the chilling reality: "
+    "just a natural, crumbling hill. <long pause> "
+    "The face was an illusion. Pure pareidolia. Our minds simply forged humanity out of empty alien stone. "
+    "And it all started back on the day"
 )
 
 
