@@ -6,9 +6,9 @@ Plan the TikTok inbox draft publisher (PLAN.md section 7, Workflow B step 8): on
 
 ## Status
 
-done (plan). Two owner answers are needed before p3i-tiktok-contracts starts: O-TT1 and O-TT2 below.
+done (plan). Order from here: p3i-tiktok-facts checks the docs, then the owner answers O-TT1 and O-TT2 and makes the app (runbook section 11), then p3i-tiktok-contracts.
 
-**Read first:** this window had no web access (no fetch or search tool, and `curl` is outside the launch allowlist), so no TikTok fact below was checked against developers.tiktok.com today. They come from memory of the docs as of mid-2026. p3i-tiktok-contracts checks each one as its step 0 before writing a contract. The biggest unknown is the app route (O-TT2): if TikTok will not approve `video.upload` for a one-person app and sandbox drafts do not reach a real account, the whole track stops there.
+**Read first:** this window could not read the web. No fetch or search tool was loaded, and neither `curl` nor the Chrome tools are in the launch allowlist. So no TikTok or GitHub fact below was checked today; they come from memory of the docs as of mid-2026. Task p3i-tiktok-facts (34) exists only to check them, in a window launched with a web tool. The biggest unknown is the app route (O-TT2): if TikTok will not approve `video.upload` for a one-person app and sandbox drafts do not reach a real account, the whole track stops there.
 
 ## Owner decisions needed
 
@@ -19,8 +19,10 @@ done (plan). Two owner answers are needed before p3i-tiktok-contracts starts: O-
 
 **Flow, inside daily_publish.yml.** Three new jobs, all gated on `vars.TIKTOK_ENABLED == 'true'`, so YouTube can go live without TikTok and the jobs do not go red every day before the TikTok secrets exist:
 
-1. `tiktok-claim` (needs `render`; write token, ledger checkout only, runs no repo code). It refuses if `data/tiktok/<script_id>.json` exists, checks main still holds the rendered script blob, then commits `{script_id, script_sha, claimed_at, publish_id: null, sent_at: null, run_id, run_attempt}`. The push uses the same rebase retry as `claim`. The two claims touch different files, so a race rebases cleanly.
-2. `tiktok-upload` (needs `render`, `tiktok-claim`; environment `tiktok`, main only; read-only token). It requires this run's TikTok claim on the ledger, as `upload` does, then runs `python -m pipeline.publish.tiktok_inbox "$RUNNER_TEMP/artifact/final.mp4" "$GITHUB_OUTPUT"`.
+1. `tiktok-claim` (needs `render`; write token, ledger checkout only, runs no repo code). If `data/tiktok/<script_id>.json` exists with a `publish_id`, the draft was already sent: it skips cleanly and the later TikTok jobs are skipped. This is the normal case when YouTube released its claim and the same script is picked again the next day. A record with a null `publish_id` fails the job. Otherwise it checks main still holds the rendered script blob, then commits `{script_id, script_sha, claimed_at, publish_id: null, sent_at: null, run_id, run_attempt}`. The push uses the same rebase retry as `claim`. The two claims touch different files, so a race rebases cleanly.
+2. `tiktok-upload` (needs `render`, `tiktok-claim`; environment `tiktok`, main only; read-only token). It requires this run's TikTok claim on the ledger, as `upload` does, then runs two steps:
+   - refresh: `python -m pipeline.publish.tiktok_inbox refresh "$RUNNER_TEMP/tiktok_access" "$GITHUB_OUTPUT"`. Only this step gets `TIKTOK_SECRETS_PAT` (as `GH_TOKEN`), `TIKTOK_CLIENT_SECRET` and `TIKTOK_REFRESH_TOKEN`. It writes the access token to a file in `RUNNER_TEMP` (mode 600, never uploaded).
+   - upload: `python -m pipeline.publish.tiktok_inbox upload "$RUNNER_TEMP/tiktok_access" "$RUNNER_TEMP/artifact/final.mp4" "$GITHUB_OUTPUT"`. It holds no PAT and no client secret, so the step that parses TikTok's upload and status answers cannot write a secret.
 3. `tiktok-record` (`always() && needs.tiktok-claim.result == 'success'`; write token, ledger only). A publish id completes the record. `sent=false` releases the claim (`git rm`). Anything else keeps the claim and fails.
 
 The TikTok jobs never depend on the YouTube `upload` or `record` jobs, and those jobs never read `data/tiktok/`. So a TikTok failure cannot block or change a YouTube upload, and `pick.py` and the `PublishRecord` schema do not change. A kept TikTok claim blocks only that script on TikTok. Nothing reads the TikTok records with Python, so no schema model is added.
@@ -29,16 +31,24 @@ The TikTok jobs never depend on the YouTube `upload` or `record` jobs, and those
 
 **The module, `pipeline/publish/tiktok_inbox.py`.** Standard library, the same style as `youtube.py`: one opener that refuses redirects, every endpoint and limit read from `constants`, no retry (the next day is the retry), and `TikTokError(message, sent=bool)`. Steps:
 
-1. Checks before any request, each `sent=False`: the file size is between `MIN_FILE_BYTES` and `TIKTOK_MAX_CHUNK_BYTES` (one chunk only; ponytail: chunked upload only if a video ever passes the cap), and `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN`, `GH_TOKEN` and `GITHUB_REPOSITORY` are set.
-2. Refresh: POST `TIKTOK_TOKEN_ENDPOINT` as a form with client_key, client_secret, grant_type=refresh_token and refresh_token. The answer must hold `access_token` and `refresh_token`, both printable ASCII from "!" to "~". Print `::add-mask::` for both before anything else. The `scope` set must contain `TIKTOK_SCOPE` and be a subset of `TIKTOK_ALLOWED_SCOPES` (`video.upload`, plus `user.info.basic` if TikTok always adds it). If `refresh_expires_in` is under `TIKTOK_REFRESH_WARN_S`, print a `::warning::` that names the runbook step for a new token.
-3. Save a rotated token: if the new refresh token differs from the old one, run `gh secret set TIKTOK_REFRESH_TOKEN --env tiktok --repo $GITHUB_REPOSITORY` as an argument list with the token on stdin and a timeout. If that fails, raise `sent=False` with "TikTok rotated the refresh token and saving it failed: make a new token (docs/runbook.md section 11)" and send no init request. The token is saved before the upload, so a later failure cannot lose it.
-4. Init: POST `TIKTOK_INBOX_INIT_ENDPOINT` (JSON, bearer) with `{"source_info": {"source": "FILE_UPLOAD", "video_size": n, "chunk_size": n, "total_chunk_count": 1}}`. TikTok can return an error inside an HTTP 200 body, so `error.code` must be `ok`. `spam_risk_too_many_pending_share` gives `sent=False` with "clear your TikTok drafts". `data.upload_url` must be https on exactly `TIKTOK_UPLOAD_HOST` (no user info, port 443 only), and `data.publish_id` must match `TIKTOK_PUBLISH_ID_PATTERN`.
-5. Upload, `sent=True` from here: PUT the bytes with `Content-Type: video/mp4` and `Content-Range: bytes 0-(n-1)/n`.
-6. Status: POST `TIKTOK_STATUS_ENDPOINT` with `{"publish_id": ...}` up to `TIKTOK_STATUS_POLLS` times, `TIKTOK_STATUS_WAIT_S` apart. `SEND_TO_USER_INBOX` means done, `FAILED` raises with its `fail_reason`, and still processing after the last poll counts as done with a warning, because the bytes arrived.
+`refresh` step:
+
+1. Checks before any request, each `sent=False`: `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET`, `TIKTOK_REFRESH_TOKEN`, `GH_TOKEN` and `GITHUB_REPOSITORY` are set.
+2. Prove the PAT first: save the *current* refresh token with the same `gh secret set` call as in step 4. If that fails (expired PAT, wrong permission), stop `sent=False` and send no token request. Otherwise a bad PAT would be found only after TikTok had rotated the token, and the new token would be lost.
+3. Refresh: POST `TIKTOK_TOKEN_ENDPOINT` as a form with client_key, client_secret, grant_type=refresh_token and refresh_token. The answer must hold `access_token` and `refresh_token`, both printable ASCII from "!" to "~". Print `::add-mask::` for both before anything else. The `scope` set must contain `TIKTOK_SCOPE` and be a subset of `TIKTOK_ALLOWED_SCOPES` (`video.upload`, plus `user.info.basic` if TikTok always adds it). If `refresh_expires_in` is under `TIKTOK_REFRESH_WARN_S`, print a `::warning::` that names the runbook step for a new token.
+4. Save a rotated token: if the new refresh token differs from the old one, run `gh secret set TIKTOK_REFRESH_TOKEN --env tiktok --repo $GITHUB_REPOSITORY` as an argument list with the token on stdin and a timeout `TIKTOK_GH_TIMEOUT_S`. If that fails, raise `sent=False` with "TikTok rotated the refresh token and saving it failed: make a new token (docs/runbook.md section 11)"; the upload step then does not run. The token is saved before the upload, so a later failure cannot lose it.
+5. Write the access token to the given file (mode 600).
+
+`upload` step (reads the access token from the file and takes no secret from the environment):
+
+1. The file size is between `MIN_FILE_BYTES` and `TIKTOK_MAX_CHUNK_BYTES`, else `sent=False` (one chunk only; ponytail: chunked upload only if a video ever passes the cap).
+2. Init: POST `TIKTOK_INBOX_INIT_ENDPOINT` (JSON, bearer) with `{"source_info": {"source": "FILE_UPLOAD", "video_size": n, "chunk_size": n, "total_chunk_count": 1}}`. TikTok can return an error inside an HTTP 200 body, so `error.code` must be `ok`. `spam_risk_too_many_pending_share` gives `sent=False` with "clear your TikTok drafts". `data.upload_url` must be https on exactly `TIKTOK_UPLOAD_HOST` (no user info, port 443 only), and `data.publish_id` must match `TIKTOK_PUBLISH_ID_PATTERN`.
+3. Upload, `sent=True` from here: PUT the bytes with `Content-Type: video/mp4` and `Content-Range: bytes 0-(n-1)/n`.
+4. Status: POST `TIKTOK_STATUS_ENDPOINT` with `{"publish_id": ...}` up to `TIKTOK_STATUS_POLLS` times, `TIKTOK_STATUS_WAIT_S` apart. `SEND_TO_USER_INBOX` means done, `FAILED` raises with its `fail_reason`, and still processing after the last poll counts as done with a warning, because the bytes arrived.
 
 Messages redact the client secret, both tokens and the upload URL (only the host is named), as `youtube.py` does. The CLI appends `publish_id=<id>` (exit 0) or `sent=true|false` (exit 1) to the output file. p3i-tiktok-inbox moves the opener, the redaction and the JSON parse into `pipeline/publish/http_util.py` for both modules. youtube's tests patch `urllib.request.OpenerDirector.open`, so they stay valid.
 
-**Where the rotated refresh token lives.** In the `tiktok` environment secret `TIKTOK_REFRESH_TOKEN`. The job writes it back through `gh` with a fine-grained PAT, `TIKTOK_SECRETS_PAT` (this repo only, secrets read and write, 1 year expiry), passed to the step as `GH_TOKEN`. `GITHUB_TOKEN` cannot write secrets, and the repo is public, so the ledger, artifacts, the cache and job outputs are all ruled out. `gh` is on every hosted runner, so there is no new dependency, and its sealed-box encryption replaces a PyNaCl dependency. Risk for the CSO: the PAT can overwrite, but not read, every secret in the repo.
+**Where the rotated refresh token lives.** In the `tiktok` environment secret `TIKTOK_REFRESH_TOKEN`. The job writes it back through `gh` with a fine-grained PAT, `TIKTOK_SECRETS_PAT` (this repo only, 1 year expiry, the least permission that writes an environment secret: expected "Environments: read and write" alone, to be confirmed by p3i-tiktok-facts), passed to the refresh step only as `GH_TOKEN`. `GITHUB_TOKEN` cannot write secrets, and the repo is public, so the ledger, artifacts, the cache and job outputs are all ruled out. `gh` is on every hosted runner, so there is no new dependency, and its sealed-box encryption replaces a PyNaCl dependency. Risk for the CSO: the PAT can overwrite, but not read, other secrets (with Environments write, the `youtube` environment's too). That is why only the refresh step holds it, and why `TIKTOK_ENABLED` is set only after the CSO sign-off. TikTok's upload and status answers are parsed in a step without it.
 
 **Constants, all in one block after the YOUTUBE_ block:** `TIKTOK_TOKEN_ENDPOINT`, `TIKTOK_INBOX_INIT_ENDPOINT`, `TIKTOK_STATUS_ENDPOINT`, `TIKTOK_UPLOAD_HOST`, `TIKTOK_SCOPE`, `TIKTOK_ALLOWED_SCOPES`, `TIKTOK_PUBLISH_ID_PATTERN`, `TIKTOK_MAX_CHUNK_BYTES`, `TIKTOK_CONNECT_TIMEOUT_S`, `TIKTOK_UPLOAD_TIMEOUT_S`, `TIKTOK_STATUS_POLLS`, `TIKTOK_STATUS_WAIT_S`, `TIKTOK_REFRESH_WARN_S`, `TIKTOK_GH_TIMEOUT_S`. `TIKTOK_WORDS`, `TIKTOK_SECONDS` and `TIKTOK_SYLLABLES` already exist and mean the 65 s format, so the new names say what they are about.
 
@@ -58,22 +68,24 @@ Messages redact the client secret, both tokens and the upload URL (only the host
 | Status | `https://open.tiktokapis.com/v2/post/publish/status/fetch/`. States PROCESSING_UPLOAD, SEND_TO_USER_INBOX, PUBLISH_COMPLETE and FAILED, with `fail_reason` |
 | Errors | JSON `error: {code, message, log_id}` on every answer, `ok` on success, possibly inside HTTP 200. Pending cap code `spam_risk_too_many_pending_share`, 5 pending a day |
 | Rate limit | About 6 init requests a minute per user (one a day is far below it) |
-| Fine-grained PAT permission for environment secrets | "Secrets: read and write", or also "Environments: read and write". Unknown |
+| Fine-grained PAT permission for environment secrets (docs.github.com, REST "Create or update an environment secret") | Probably "Environments: read and write" alone, not "Secrets". Unknown |
+| `::add-mask::` from one step masks the value in later steps of the same job | Yes, job-wide. Not checked |
 | Brand names and watermarks in shared videos | Content Sharing Guidelines not read |
 
 ## Task graph
 
 | Id | File | Role | Depends on | Paths |
 |---|---|---|---|---|
-| p3i-tiktok-contracts | 34_tiktok_contracts.yaml | architect | p3i-tiktok-plan, owner O-TT1 and O-TT2 | constants.py (TikTok block only), tiktok_inbox.py stub, new and widened publish tests, workflow_rules.py row, locks.yaml, runbook |
-| p3i-tiktok-inbox | 35_tiktok_inbox.yaml | implementer, security review | contracts | tiktok_inbox.py, http_util.py, youtube.py |
-| p3i-tiktok-workflow | 36_tiktok_workflow.yaml | implementer, security review | inbox | daily_publish.yml |
-| p3i-tiktok-cso | 37_tiktok_cso.yaml | cso, owner signs off | workflow, p3i-cso | docs/threat-model.md |
+| p3i-tiktok-facts | 34_tiktok_facts.yaml | architect, window with a web tool | p3i-tiktok-plan | its handoff, this handoff, runbook |
+| p3i-tiktok-contracts | 35_tiktok_contracts.yaml | architect | facts, p3i-scene-contracts, owner O-TT1 and O-TT2 | constants.py (TikTok block only), tiktok_inbox.py stub, new and widened publish tests, workflow_rules.py rows, runbook |
+| p3i-tiktok-inbox | 36_tiktok_inbox.yaml | implementer, security review | contracts | tiktok_inbox.py, http_util.py, youtube.py |
+| p3i-tiktok-workflow | 37_tiktok_workflow.yaml | implementer, security review | inbox | daily_publish.yml |
+| p3i-tiktok-cso | 38_tiktok_cso.yaml | cso, owner signs off before TIKTOK_ENABLED | workflow, p3i-cso | docs/threat-model.md |
 
-**Beside the render chain.** None of these files is in tasks 15 to 18 or 32. The shared files and how the overlap is kept apart:
-- `pipeline/constants.py` (p3i-scene-contracts holds `pipeline/**`, p3i-workflow-tests holds the file): the TikTok block goes right after the YOUTUBE_ block, which no render task touches, never at the end of the file. Whichever merges second merges main into its branch.
-- `tests/workflow_rules.py` (p3i-workflow-tests prunes GEMINI rows): the TikTok change is one new row beside the youtube row at line 44.
-- `.harness/locks.yaml`: new entries beside the youtube entries.
+**Beside the render chain.** No TikTok task shares a file with p3i-layout, p3i-checks, p3i-render, p3i-director or p3i-shown-rule. The overlaps and how they are kept apart:
+- p3i-scene-contracts holds `pipeline/**`, `tests/**` and `.harness/**`, so no path list can be disjoint from it: p3i-tiktok-contracts depends on it. The facts task touches only docs and handoffs and can run now.
+- `pipeline/constants.py` and `tests/workflow_rules.py` are also in p3i-workflow-tests: the two tasks must not run at the same time. The TikTok block goes right after the YOUTUBE_ block and the allowlist rows beside line 44, so whichever merges second merges main in with no conflict.
+- `.harness/locks.yaml` already locks `tests/**`, so no TikTok task edits it (p3i-shown-rule does).
 - `docs/threat-model.md`: p3i-tiktok-cso waits for p3i-cso.
 - The voice and music tasks are not filed yet and may also edit constants.py; the same anchor rule applies.
 
@@ -83,14 +95,16 @@ Only the contracts task lists an existing test file, as a path it may edit. No Y
 
 ## What changed (and why)
 
-- `.harness/tasks/phase3i/34` to `37`: the task graph above.
+- `.harness/tasks/phase3i/34` to `38`: the task graph above.
 - `docs/runbook.md` section 11: the owner's TikTok setup, token, rotation and daily tap steps.
 - `lessons.md`: an entry on planning an external API without web access.
 
 ## Decisions made
 
 - Separate ledger folder `data/tiktok/`, so `pick.py`, `PublishRecord` and the YouTube jobs stay unchanged.
-- The rotated refresh token is saved through `gh secret set` with a single-repo PAT before the upload starts. No new dependency.
+- The rotated refresh token is saved through `gh secret set` with a single-repo PAT before the upload starts. No new dependency. The PAT is proven by saving the current token before the refresh, and only the refresh step holds it (also the answer to the commit security review's over-broad-grant finding).
+- A completed TikTok record makes `tiktok-claim` skip cleanly; only a record with a null `publish_id` fails.
+- A separate facts task, because this window could not read the docs and the contracts depend on them.
 - One chunk only. A video over `TIKTOK_MAX_CHUNK_BYTES` fails `sent=False`.
 - Gate on `vars.TIKTOK_ENABLED`, a repo variable and not a secret.
 - Only the video is sent; the caption is added by hand when tapping Post.
@@ -105,24 +119,26 @@ Only the contracts task lists an existing test file, as a path it may edit. No Y
 ## Known risks
 
 - Every TikTok fact is unchecked (table above). The app route can block the whole track.
-- If a refresh rotates the token and the `gh` save fails, the old token may already be dead. The run fails with the runbook step, and the owner makes a new token by hand.
+- If a refresh rotates the token and the `gh` save still fails (the PAT was proven seconds earlier, so mostly a GitHub outage), the old token may already be dead. The run fails with the runbook step, and the owner makes a new token by hand.
 - The PAT expires after 1 year at most and the refresh token after 365 days. Both need a calendar reminder; the job warns as the refresh token's end comes near.
-- The PAT can overwrite other repo secrets.
+- The PAT can overwrite other secrets, the `youtube` environment's included. Kept to the refresh step; CSO sign-off before go-live.
 
 ## Next step
 
-The owner answers O-TT1 and O-TT2 and does runbook section 11 steps 1 to 4 (the app). Then the orchestrator launches p3i-tiktok-contracts. It can run beside the render chain now.
+Launch p3i-tiktok-facts (34) in a window with a web tool allowed; it can run beside the render chain now. After it: the owner answers O-TT1 and O-TT2 and does runbook section 11, "Make the app", steps 1 to 7, and "Get the refresh token". p3i-tiktok-contracts starts once p3i-scene-contracts has merged.
 
 ## Docs
 
 - `docs/runbook.md` section 11: done here.
 - `lessons.md`: done here.
-- At close-out of this plan: `CLAUDE.md` Status (TikTok track planned, tasks 34 to 37); `PRD.md` a Phase 3i TikTok decision line (2026-12-28: inbox drafts, one tap) and O-TT1, O-TT2 as open questions.
-- After p3i-tiktok-contracts: `PRD.md` section 7 with each TikTok doc URL and check date; `spec.md` the TikTok numbers and the `tiktok` environment; `architecture.md` Workflow B flow with the three jobs and `data/tiktok/`; `PLAN.md` lines 261 and 276 if the owner picks skip in O-TT1, and line 300 (`tiktok_inbox.py` plus `http_util.py`).
+- At close-out of this plan: `CLAUDE.md` Status (TikTok track planned, tasks 34 to 38); `PRD.md` a Phase 3i TikTok decision line (2026-12-28: inbox drafts, one tap) and O-TT1, O-TT2 as open questions.
+- After p3i-tiktok-facts: `PRD.md` section 7 with each TikTok and GitHub doc URL and check date.
+- After p3i-tiktok-contracts: `spec.md` the TikTok numbers and the `tiktok` environment; `architecture.md` Workflow B flow with the three jobs and `data/tiktok/`; `PLAN.md` lines 261 and 276 if the owner picks skip in O-TT1, and line 300 (`tiktok_inbox.py` plus `http_util.py`).
 - `docs/threat-model.md`: p3i-tiktok-cso.
 
 ## Evidence
 
 - Read: the task YAML, PLAN.md (TikTok lines), `pipeline/publish/youtube.py`, `pipeline/publish/pick.py`, `.github/workflows/daily_publish.yml` (the YAML names `daily-publish.yml`, the file is `daily_publish.yml`), `docs/threat-model.md` section 5 and 6, `docs/runbook.md`, lessons.md, and the paths_allowed of tasks 14 to 21 and 32.
-- No web pages were read (no tool for it in this window).
-- Commands run: listed in the commit; the harness and docs tests are below.
+- No web pages were read: no fetch or search tool was loaded, and `curl` and the Chrome tools are not in the launch allowlist. `.claude/settings.json` in this worktree has no allow list, so the allowlist lives in the launcher, which was not read.
+- `.harness/locks.yaml` read: `tests/**` is locked as a whole.
+- `.venv/Scripts/python.exe -m pytest -q --tb=short .harness/tests tests/test_docs_check.py`: 106 passed, 18 skipped, before and again after the review changes. `tests/docs_check.py` itself was not run on the repo: only pytest may run Python in this window.

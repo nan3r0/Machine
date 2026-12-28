@@ -848,6 +848,7 @@ because the owner does not review each video to find these.
 ## 2026-12-28: an API plan was launched in a window that cannot read the web
 
 p3i-tiktok-plan had to check TikTok's current docs (rule of 2026-11-15), but its window had no fetch or search
-tool and `curl` was outside the launch allowlist, so every TikTok fact in the plan is from memory and marked
-unchecked. Rule: a task that must read external docs is launched with a web tool allowed, or its YAML says
-which later task checks the docs before any contract is written (here p3i-tiktok-contracts, step 0).
+tool, and neither `curl` nor the Chrome tools were in the launch allowlist, so every TikTok fact in the plan is
+from memory and marked unchecked. Rule: a task that must read external docs is launched with a web tool
+allowed; if it was not, a separate docs task launched with one checks them before any contract is written
+(here p3i-tiktok-facts).

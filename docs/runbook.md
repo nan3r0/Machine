@@ -164,7 +164,7 @@ What a run without a PR means:
 
 The daily run sends one video a day to your TikTok inbox as a draft. You add the caption and tap **Post** in the app. Nothing here costs money: add no payment method to the TikTok developer account.
 
-These steps were written on 2026-12-28 from memory of TikTok's developer docs, without opening them. Task p3i-tiktok-contracts checks every step against developers.tiktok.com and corrects this section. Until then, follow the TikTok portal where it differs from these steps.
+These steps were written on 2026-12-28 from memory of TikTok's developer docs, without opening them. Task p3i-tiktok-facts checks every step against developers.tiktok.com and corrects this section. Until then, follow the TikTok portal where it differs from these steps.
 
 ### Make the app (once)
 
@@ -182,12 +182,12 @@ These steps were written on 2026-12-28 from memory of TikTok's developer docs, w
    ```
    https://www.tiktok.com/v2/auth/authorize/?client_key=<client key>&scope=video.upload&response_type=code&redirect_uri=https%3A%2F%2Fgithub.com%2F<owner>%2F<repo>&state=<random word>
    ```
-2. Approve. The browser lands on the repo page. Copy the `code` value from the address bar, the text between `code=` and the next `&`. It is URL-encoded: turn `%2A` into `*` and `%21` into `!`, and so on. Use it within a few minutes; it works once.
-3. In PowerShell on your PC, exchange it. The script asks for each value, so none is saved in your shell history:
+2. Approve. The browser lands on the repo page. Copy the `code` value from the address bar, the text between `code=` and the next `&`, as it is. Use it within a few minutes; it works once.
+3. In PowerShell on your PC, exchange it. The script asks for each value, so none is saved in your shell history, and it decodes the code for you:
    ```
    $key = Read-Host "client key"
-   $secret = Read-Host "client secret" -MaskInput
-   $code = Read-Host "code" -MaskInput
+   $secret = Read-Host "client secret"
+   $code = [uri]::UnescapeDataString((Read-Host "code"))
    $body = @{ client_key = $key; client_secret = $secret; code = $code; grant_type = "authorization_code"; redirect_uri = "https://github.com/<owner>/<repo>" }
    $answer = Invoke-RestMethod -Method Post -Uri "https://open.tiktokapis.com/v2/oauth/token/" -ContentType "application/x-www-form-urlencoded" -Body $body
    $answer.scope; $answer.refresh_expires_in
@@ -200,9 +200,9 @@ These steps were written on 2026-12-28 from memory of TikTok's developer docs, w
 
 1. Settings, Environments, New environment: `tiktok`. Deployment branches: "Selected branches", only `main`.
 2. Add three environment secrets: `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` and `TIKTOK_REFRESH_TOKEN` (paste from the clipboard).
-3. Make a fine-grained personal access token (GitHub, Settings, Developer settings, Fine-grained tokens): repository access "Only select repositories" with this repo alone, repository permission **Secrets: Read and write**, nothing else, expiry 1 year. The daily job uses it only to save the new refresh token when TikTok hands out a new one. If the first run says the save was refused (HTTP 403), add **Environments: Read and write** to the token.
+3. Make a fine-grained personal access token (GitHub, Settings, Developer settings, Fine-grained tokens): repository access "Only select repositories" with this repo alone, repository permission **Environments: Read and write**, nothing else, expiry 1 year (p3i-tiktok-facts confirms this is the right permission). The daily job uses it only to save the refresh token. It saves the current token first, so a wrong or expired PAT stops the run before TikTok can hand out a new token.
 4. Add it to the `tiktok` environment as `TIKTOK_SECRETS_PAT`. Put a calendar reminder for its expiry.
-5. Settings, Secrets and variables, Actions, Variables: add the repo variable `TIKTOK_ENABLED` with the value `true`. Until this exists the TikTok jobs are skipped and YouTube publishes alone.
+5. Only after you sign off the TikTok threat model (task p3i-tiktok-cso): Settings, Secrets and variables, Actions, Variables, add the repo variable `TIKTOK_ENABLED` with the value `true`. Until this exists the TikTok jobs are skipped and YouTube publishes alone.
 
 ### Every day
 
@@ -215,9 +215,10 @@ These steps were written on 2026-12-28 from memory of TikTok's developer docs, w
 The YouTube upload does not depend on the TikTok jobs, so check the YouTube result first; a red TikTok job never stops it.
 
 1. "clear your TikTok drafts": post or delete the pending drafts. The next day's video is sent as usual.
-2. "the refresh token was revoked or expired" or "saving it failed": make a new refresh token (above) and replace `TIKTOK_REFRESH_TOKEN`.
-3. "outcome is unknown, claim kept": look in your TikTok inbox for that day's draft. If it is there, on the `ledger` branch fill `publish_id` in `data/tiktok/<script_id>.json` (any text, for example `by-hand`) and `sent_at`; if it is not, delete that file. Commit and push to `ledger`. A kept TikTok claim blocks only that script on TikTok.
-4. A warning that the refresh token ends soon: make a new one this week.
+2. "the refresh token was revoked or expired" or "TikTok rotated the refresh token and saving it failed": make a new refresh token (above) and replace `TIKTOK_REFRESH_TOKEN`.
+3. A save refused before the refresh (the PAT check): the TikTok token is still good. Make a new PAT and replace `TIKTOK_SECRETS_PAT`.
+4. "outcome is unknown, claim kept": look in your TikTok inbox for that day's draft. If it is there, on the `ledger` branch fill `publish_id` in `data/tiktok/<script_id>.json` (any text, for example `by-hand`) and `sent_at`; if it is not, delete that file. Commit and push to `ledger`. A kept TikTok claim blocks only that script on TikTok.
+5. A warning that the refresh token ends soon: make a new one this week.
 
 ### Revoke and rotate
 

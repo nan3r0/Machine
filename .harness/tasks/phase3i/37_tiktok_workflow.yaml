@@ -5,7 +5,8 @@ role: implementer
 notes: |
   Add the tiktok-claim, tiktok-upload and tiktok-record jobs to daily_publish.yml as the contracts handoff
   says. The YouTube jobs and their record stay byte for byte as they are. The jobs run only when the repo
-  variable TIKTOK_ENABLED is 'true', so YouTube can go live first. Security review (workflow, secrets).
+  variable TIKTOK_ENABLED is 'true', so YouTube can go live first. TIKTOK_SECRETS_PAT reaches only the refresh
+  step. Security review (workflow, secrets).
 paths_allowed:
   - .github/workflows/daily_publish.yml
 tests:
