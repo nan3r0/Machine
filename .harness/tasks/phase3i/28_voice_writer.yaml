@@ -1,0 +1,31 @@
+id: p3i-voice-writer
+title: The writer marks the reveal; validation for the new voice; reveal marks on approved scripts (wave 9)
+depends_on: [p3i-voice-contracts]
+role: implementer
+notes: |
+  The test file below does not exist until p3i-voice-contracts writes it; do not start before that merges.
+  Plan: .harness/handoffs/p3i-voice-plan.md, "Reveal mark".
+  - generate.py: the writer sets `reveal` on the scene whose first sentence answers the last question (one a
+    script), and writes no ellipses. Send the rule with the other rules in one prompt (lessons 2026-12-26).
+  - validate.py: at most one reveal, never on the first scene, and a question before it; no `<`, `>` or
+    ellipsis in spoken text (the TTS reads tags, and an ellipsis gives a long mid-sentence pause). A new
+    script without a reveal is flagged, not dropped; a script already in queue/approved/ without one passes.
+    The length model uses the re-set constants.
+  - queue/approved/: set `reveal` on every approved script by reading it, antikythera-mechanism first (gate
+    G2 renders it). Change no spoken word. If a script has no clear reveal, leave it unmarked and say which in
+    the handoff. A script the new length model refuses is listed for the owner, never rewritten here.
+  Security review (writer prompt).
+paths_allowed:
+  - pipeline/script/generate.py
+  - pipeline/script/validate.py
+  - pipeline/script/batch.py
+  - queue/approved/*.json
+tests:
+  - tests/script/test_reveal.py
+acceptance: tests/script/test_reveal.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-voice-plan.md
+  - pipeline/script/generate.py
+  - pipeline/script/validate.py
+  - lessons.md
+max_turns: 50

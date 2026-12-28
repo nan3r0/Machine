@@ -1,0 +1,32 @@
+id: p3i-voice-wire
+title: Voice job with the key, keyless render with the tune, in render.yml and daily-publish (wave 9)
+depends_on: [p3i-render, p3i-voice, p3i-music, p3i-voice-writer]
+role: implementer
+notes: |
+  The test files below do not exist until p3i-voice-contracts writes them; do not start before that merges.
+  Plan: .harness/handoffs/p3i-voice-plan.md, "Workflows".
+  - render_one takes `--voice PATH` (required) in place of calling kokoro: validate, heard-words check,
+    align, tune, mix, board.render with the mix, QA on voice.wav and final.mp4. It never holds the key.
+  - render.yml and daily_publish.yml: a `voice` job with GEMINI_API_KEY on the voice step only, installing
+    FFmpeg and the voice's few packages, never torch; it uploads voice.wav. render needs it, downloads the wav
+    and stays keyless. In daily-publish the pick moves into the voice job and render checks the script blob
+    it was given, so the voiced script is the rendered one.
+  - The voice step is the last step that can fail before the TTS call is spent: install and validate first.
+  - Then dispatch render.yml for antikythera-mechanism with its fixture plan: that run is gate G2. Name it.
+  Security review (workflows, secret placement) and the CSO delta (p3i-voice-cso) follow.
+paths_allowed:
+  - pipeline/render_one.py
+  - .github/workflows/render.yml
+  - .github/workflows/daily_publish.yml
+tests:
+  - tests/test_render_one_voice.py
+  - tests/test_voice_workflows.py
+acceptance: tests/test_render_one_voice.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-voice-plan.md
+  - pipeline/render_one.py
+  - .github/workflows/render.yml
+  - .github/workflows/daily_publish.yml
+  - tests/workflow_rules.py
+  - lessons.md
+max_turns: 50

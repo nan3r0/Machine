@@ -1,0 +1,37 @@
+id: p3i-voice
+title: Gemini voice module and the heard-words check (wave 8)
+depends_on: [p3i-voice-contracts]
+role: implementer
+notes: |
+  The test files below do not exist until p3i-voice-contracts writes them; do not start before that merges.
+  Plan: .harness/handoffs/p3i-voice-plan.md, "Voice step".
+  - script/gemini.py gains a public audio call that reuses its retry, attempt log, no-redirect opener, key
+    redaction and quota detection. One request a video, one retry on a 5xx or timeout, none on a daily-quota
+    429.
+  - voice/gemini_tts.py: script to TTS text with thinking pause tags (after the hook, after each question,
+    before the reveal scene), one call, atempo 1.25 on the whole track, then every pause over GAP_CAP_S cut
+    back inside measured silence, never at a time inside a word (lessons 2026-12-27). check_wav as for Kokoro.
+    Any failure raises VoiceError and leaves no file. No fallback to Kokoro.
+  - voice/__main__.py: `python -m pipeline.voice SCRIPT_JSON OUT_WAV`; validates the script first. Imports
+    no torch, whisper or kokoro: it runs in a job with the key and a small install.
+  - align.heard_problems: transcribe the final wav with ALIGN_MODEL_NAME, normalise numbers as validate
+    spells them, compare to the script words; a skipped, added or changed word past the tolerance is a
+    problem. Runs in the keyless render.
+  Security review (network client, key handling, FFmpeg call).
+paths_allowed:
+  - pipeline/voice/gemini_tts.py
+  - pipeline/voice/__main__.py
+  - pipeline/voice/align.py
+  - pipeline/script/gemini.py
+tests:
+  - tests/voice/test_gemini_tts.py
+  - tests/voice/test_heard.py
+  - tests/script/test_gemini_audio.py
+acceptance: tests/voice/test_gemini_tts.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-voice-plan.md
+  - pipeline/voice/kokoro.py
+  - pipeline/voice/align.py
+  - pipeline/script/gemini.py
+  - lessons.md
+max_turns: 60

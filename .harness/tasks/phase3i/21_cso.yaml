@@ -5,7 +5,8 @@ role: cso
 notes: |
   Director output is a BoardPlan, traces run in the keyless job that decodes untrusted JPEGs, caps on points
   and marks bound the work. Take over what is still open in p3h-cso (PR #431),
-  and record the weekly run without shot jobs (p3i-weekly-text) and the jobs that came back. Owner signs off.
+  and record the weekly run without shot jobs (p3i-weekly-text) and the jobs that came back. The Gemini voice
+  is covered by p3i-voice-cso; check its rows still hold. Owner signs off.
 paths_allowed:
   - docs/threat-model.md
 tests: []

@@ -120,6 +120,12 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R23.3 | `tests/visuals/test_paint_sprites.py::test_acceptance`, `tests/test_weekly_sprites.py::test_acceptance` (shell, CI) |
 | R23.4 | `tests/script/test_generate_toon.py::test_acceptance`, `tests/script/test_batch_toon.py::test_acceptance` (the cast parts; the toon spec parts went with p3i-retire-tests) |
 | R23.5 | none since p3i-retire-tests: the respec tests went with the respec code; the weekly respec mode is gone (p3i-weekly-text), its shell tests deleted by p3i-weekly-text-tests |
+| R26.1, R26.2 | tests/voice/test_gemini_tts.py::test_acceptance, tests/script/test_gemini_audio.py, tests/voice/test_heard.py (written by p3i-voice-contracts) |
+| R26.3 | tests/test_voice_workflows.py, tests/test_render_one_voice.py::test_acceptance (written by p3i-voice-contracts) |
+| R26.4 | tests/test_render_one_voice.py (heavy, a committed voice wav) |
+| R26.5, R26.8 | tests/script/test_reveal.py::test_acceptance (written by p3i-voice-contracts) |
+| R26.6, R26.7 | tests/render/test_music.py::test_acceptance, tests/render/test_qa_audio.py (written by p3i-voice-contracts) |
+| R26.9 | none: a removal, checked by the suite and the CI lock job |
 
 Phase 2 rows without backticks name test files that do not exist yet; the task that writes each file adds the backticks, so the docs check starts checking them.
 
@@ -375,9 +381,12 @@ Planned 2026-12-26 by the Architect (p3i-plan), task YAMLs in `.harness/tasks/ph
 | 4 | p3i-globe, p3i-scenery | R25.3 |
 | 5 | p3i-scene-contracts (after p3i-retire-painted) | |
 | 6 | p3i-layout, p3i-checks | R25.4, R25.7 |
-| 7 | p3i-render; no video can be rendered from p3i-retire-flat until here | R25.4 |
-| gate G2 | Owner watches antikythera-mechanism | R25.4 |
-| 8 | p3i-director | R25.5 |
+| any time | p3i-voice-measure (spike on `spike/gemini-voice`, after the owner reads the TTS free limit) | R26.8 |
+| 7 | p3i-render; no video can be rendered from p3i-retire-flat until here. Beside it p3i-voice-contracts (after p3i-scene-contracts and p3i-voice-measure) | R25.4 |
+| 7b | p3i-voice, p3i-music | R26.1, R26.2, R26.4, R26.6, R26.7 |
+| 7c | p3i-voice-writer, p3i-voice-wire; then p3i-voice-cso | R26.3, R26.5, R26.8 |
+| gate G2 | Owner watches antikythera-mechanism, voiced by Gemini with the tune (plan `.harness/handoffs/p3i-voice-plan.md`) | R25.4, R26 |
+| 8 | p3i-director; beside it p3i-retire-kokoro | R25.5, R26.9 |
 | 9 | p3i-workflow-tests | |
 | 10, 11 | p3i-workflow, then p3i-cso | R25.5 |
 | gate G3 | clever-hans with no hand edits | R25.6 |

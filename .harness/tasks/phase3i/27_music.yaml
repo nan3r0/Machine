@@ -1,0 +1,34 @@
+id: p3i-music
+title: The signature tune in the pipeline, the voice and tune mix, and audio QA (wave 8)
+depends_on: [p3i-voice-contracts]
+role: implementer
+notes: |
+  The test files below do not exist until p3i-voice-contracts writes them; do not start before that merges.
+  Plan: .harness/handoffs/p3i-voice-plan.md, "Tune and mix".
+  - render/music.py: port assets/music/signature.py. The score and the instruments stay as written; the
+    golden fixture shows the same samples for the same cues. Cues come from the script's reveal scene and the
+    word timings: build-up from the last question before the reveal to the reveal, music cut and
+    vibraphone chord as the voice resumes. No reveal mark means the plain tune with no build-up or cut,
+    never a guess from pauses. Delete assets/music/signature.py.
+  - music.mix(voice, tune, out): one FFmpeg call with argument lists, gain, sidechain keyed by the voice,
+    amix without normalising, limiter, all numbers from constants. compose stays unchanged: its two-pass
+    loudnorm measures the mix it is given.
+  - qa.py: silence measured on voice.wav (the tune would hide a dead voice in the video); loudness of
+    final.mp4 within LOUDNESS_TOLERANCE_LU of LOUDNESS_LUFS.
+  Security review (FFmpeg path). Visual QA does not apply; audio is judged by the owner at gate G2.
+paths_allowed:
+  - pipeline/render/music.py
+  - pipeline/render/qa.py
+  - assets/music/signature.py
+tests:
+  - tests/render/test_music.py
+  - tests/render/test_qa_audio.py
+acceptance: tests/render/test_music.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-voice-plan.md
+  - docs/DESIGN.md
+  - assets/music/signature.py
+  - pipeline/render/qa.py
+  - pipeline/render/compose.py
+  - lessons.md
+max_turns: 50
