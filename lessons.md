@@ -841,3 +841,6 @@ zooms" is a rule in docs/DESIGN.md. The frames were checked for the faults seen 
 the rule list. Rule: before showing a video, go through every section of docs/DESIGN.md (globe for each place,
 calendar for each date, counts, channel name, nothing over the caption, loop) and mark each one against the
 narration.
+The wider rule (owner, same day): a look rule that only lives in a document or a note gets missed. Every rule
+that can be checked from data must fail the run in code (task p3i-shown-rule covers places, dates and counts),
+because the owner does not review each video to find these.
