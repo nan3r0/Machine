@@ -6,9 +6,12 @@ p3i-layout, p3i-checks, p3i-render and p3i-director, fixture plans, and the dele
 locked files (task YAML `.harness/tasks/phase3i/14_scene_contracts.yaml`).
 
 ## Status
-partial (session 1 of probably 3, rotated near 50% context). Slice 2 of the advisor's order is done and
-committed: schema, shared types, stubs, constants, the cue helper and their test. Not done: the deletions,
-fixtures, the four tasks' locked tests, the director/shots_job split, YAML edits, docs.
+partial (session 1 of probably 3, rotated near 50% context). Done and committed: the schema, the shared
+built-scene types, the layout and checks stubs, new constants, the cue helper and their test, then a second
+commit fixing contract errors an advisor review found (loop path, full-screen sets, copies over the point
+cap, object colours, place cue words, framing wording, part-of-a-number cue, figure height, the stays and
+reveal rules). Not done: the deletions, fixtures, the four tasks' locked tests, the director/shots_job
+split, YAML edits, docs.
 
 ## What changed (and why)
 - `pipeline/schema.py`: `BoardDate`, `BoardPlace`, `BoardCount`, `BoardObject`, `BoardFigure` (union
@@ -43,6 +46,21 @@ fixtures, the four tasks' locked tests, the director/shots_job split, YAML edits
 - Checks report "beat <i>: <rule>: ..." with the rule from `checks.RULES`, so each test can assert only its
   rule fired.
 - The world is built in each worker (`Thing.draw` and `pose` are closures), as the YAML says.
+- Stations are WIDTH x HEIGHT world px (the whole frame at zoom 1) and the zoom never drops under 1, so the
+  sets cover every edge (DESIGN.md: no bare paper). New rule "paper" in checks; `types.screen(view)`.
+  Risk: `scenery/kit.py` was tuned on 1080 x 1500 columns; judge the taller column at G2.
+- Stations run in two rows, the second right to left, so the last beat sits under beat 0 and the loop's
+  return fits BOARD_STEP_MAX (a single row would put the last station about 11,000 px away).
+- A repeated thing is revisited only when the camera can get there within the step limits; otherwise it
+  is drawn again. "Same thing" is equal kind and fields.
+- `BoardPlan.tints` (palette names, checked by board_problems) colours every traced object, as
+  `ShotPlan.tints` did. `BoardPlace.said` is the beat's own words for a place ("Greek island of
+  Antikythera" for Greece), the cue word.
+- Copies over BOARD_POINTS_MAX: layout thins the cell with `trace.simplify` (35 gears allow about 342
+  points a gear; traces run 300 to 6,600). Measure `bronze-gear.jpg` and add a layout test with a cell of
+  about 1,000 points.
+- `stays` covers dates, counts and objects only (a globe turns, a figure blinks, scenery moves), over
+  screen(view). `reveal` checks each thing is in view at cue + done and judged_at lies in the beat.
 
 ## Remaining work, in order (for the next session)
 1. **Deletions** (no `git rm` in the launch allowlist: empty a test file to a docstring, reduce `art.py` to a
@@ -77,7 +95,13 @@ fixtures, the four tasks' locked tests, the director/shots_job split, YAML edits
    `tests/test_render_one_e2e.py` and any other render_one test at a board fixture (backlog line 147).
    Layout points to test: at most 3 stations a set, dates in order, name zoom meets BOARD_NAME_MIN_PX, a
    city at least BOARD_PLACE_MIN_PX, a repeated thing is revisited not redrawn, last view equals first.
-5. Run each task's locked tests and the full suite against a throwaway implementation (uncommitted); real
+   The clean scene in test_checks.py is built from the real library functions (scenery, calendar, globe,
+   copies, numeral, figure, a traced object), one of each kind: synthetic marks would hide false failures
+   until p3i-render, which refuses any scene with problems.
+5. Name the task that relabels clever-hans's horse (and any other animal) from "character" to "animal" in
+   `queue/approved/`: G3 needs it, and p3i-workflow-tests' YAML allows only the `shots: null` strip there.
+   Widen that YAML's notes or add a step; it does not block this task.
+6. Run each task's locked tests and the full suite against a throwaway implementation (uncommitted); real
    stubs fail only on NotImplementedError. ruff on explicit paths, mypy, docs_check, harness tests.
 
 ## Tried and abandoned
@@ -100,9 +124,13 @@ PRD.md R25.7 (close-out), workflow.md criterion map rows for the new tests (clos
 close-out: listed by the deletion step.
 
 ## Evidence
-- `pytest tests/test_schema_board.py`: 16 passed.
-- `pytest tests/test_schema.py tests/test_schema_toon.py tests/test_schema_shots.py tests/visuals/board
-  tests/script/test_validate.py tests/script/test_spec_rules.py`: 606 passed, 2 skipped after the cast kinds
-  test was updated (it failed as expected before).
-- `mypy --strict pipeline/`: clean. ruff on the seven changed files: clean. `tests/docs_check.py`: passed.
-- Full suite not run this session.
+- First commit: the group `tests/test_schema.py tests/test_schema_toon.py tests/test_schema_shots.py
+  tests/visuals/board tests/script/test_validate.py tests/script/test_spec_rules.py` gave 1 failed, 606
+  passed, 2 skipped; the failure was the cast kinds test, which was then updated, and only
+  `test_schema_toon.py` and `test_docs_check.py` were rerun (98 passed).
+- Second commit: `tests/test_schema_board.py tests/test_schema.py tests/test_schema_toon.py
+  tests/test_schema_shots.py tests/script/test_validate.py tests/script/test_timeline_years.py`: 330 passed
+  (test_schema_board has 19).
+- `mypy --strict pipeline/`: clean. ruff on the changed files by name: clean. `tests/docs_check.py`: passed
+  after the first commit.
+- Full suite and harness tests not run this session.

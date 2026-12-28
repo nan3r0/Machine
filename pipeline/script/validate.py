@@ -266,19 +266,35 @@ def beats(script: Script) -> list[Beat]:
 def spoken_at(script: Script, beat: Beat, said: str, date: bool = False) -> int:
     """The index in script.narration_words() of the word on which `said` (a board plan's number, place
     or, with `date`, a year as written) starts inside `beat`: the first place its words, numbers spelled
-    and lowercased, stand there in a row, an "and" inside the beat skipped and, for a date, a BC or AD of
-    `said` left out. Layout cues a thing on that word's start. Raises ValueError, naming `said`, when it
-    is not in the beat."""
+    and lowercased, stand there in a row, the "and" of "two hundred and five" skipped and, for a date,
+    a BC or AD of `said` left out. A number stands whole: no number word right before or after it in
+    the same run of words ("thirty" is not in "thirty five"). Layout cues a thing on that word's start.
+    Raises ValueError, naming `said`, when it is not in the beat."""
     want = _number_words(said)
     if date and want and want[-1] in _ERAS:
         want = want[:-1]
     elif date and want and want[0] in _ERAS:
         want = want[1:]
-    tokens = [(text, i) for i in range(beat.lo, beat.hi)
-              for text, _ in _beat_words(script.narration_words()[i]) if text != "and"]
-    for k in range(len(tokens) - len(want) + 1):
-        if want and tuple(text for text, _ in tokens[k : k + len(want)]) == want:
-            return tokens[k][1]
+    words: list[_Word] = []
+    where: list[int] = []
+    for i in range(beat.lo, beat.hi):
+        word = script.narration_words()[i]
+        loose = i > beat.lo and not script.narration_words()[i - 1][-1].isalnum()
+        for k, part in enumerate(_beat_words(word)):
+            words.append(_Word(part.text, part.joined if k else not loose))
+            where.append(i)
+    kept = _without_and(words)  # the same _Word objects, so `where` follows by identity
+    where = [where[next(n for n, w in enumerate(words) if w is word)] for word in kept]
+    words = kept
+    for k in range(len(words) - len(want) + 1):
+        j = k + len(want)
+        if not want or tuple(w.text for w in words[k:j]) != want:
+            continue
+        if want[0] in _NUMBER_WORDS and words[k].joined and k and _is_number(words, k - 1):
+            continue
+        if want[-1] in _NUMBER_WORDS and j < len(words) and words[j].joined and _is_number(words, j):
+            continue
+        return where[k]
     raise ValueError(f"{said!r} is not spoken in the beat")
 
 

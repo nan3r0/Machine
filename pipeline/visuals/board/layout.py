@@ -18,16 +18,21 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     beat's first word; the last plan beat ends where the loop line's first word starts, and the loop
     beat runs from there to `duration`.
 
-    Stations: one box a plan beat, the picture area's size at zoom 1 (SAFE_RIGHT_PX - SAFE_LEFT_PX by
-    BOARD_CAPTION_TOP - SAFE_TOP_PX), side by side with no gap. Neighbouring beats with the same set
-    share one scenery Thing over their stations (at most 3 stations a set; a longer run starts a new
-    set), its `free` box i holding beat i's things.
+    Stations: one box a plan beat, WIDTH x HEIGHT world px, with no gaps, laid out in two rows: the first
+    half of the beats left to right, the rest right to left in the row below, so the last station sits
+    under station 0 and the loop's return is one short move. Neighbouring beats in a row with the same
+    set share one scenery Thing over their stations (at most BOARD_SET_STATIONS_MAX a set; a longer run
+    starts a new set), its `free` box i holding beat i's things. The camera's zoom is never under 1, so
+    screen(view) always lies inside the sets' boxes: no bare paper at any edge.
 
     Things: a date, place or count is cued on the start time of the word it is spoken on
-    (validate.spoken_at); other things in order through the beat. A thing named again in a later beat
-    is not drawn again: the camera goes back to it. Two dates in one beat share a calendar, earlier year
-    first. A count with a subject is props.copies of its traced drawing, all copies inside the
-    station, `count` from the plan's number; a count over SHOT_MANY_MAX or with no subject is
+    (validate.spoken_at; a place on its `said` when set); other things in order through the beat. A
+    thing equal to one already drawn (same kind and fields) is not drawn again when the camera can go
+    back to it within the step limits before its cue; otherwise it is drawn again. Two dates in one beat
+    share a calendar, earlier year first. Objects and copies are ink.draw_object of the traced drawing in
+    the plan's tint. A count with a subject is props.copies of its traced drawing, all copies inside the
+    station, `count` from the plan's number; when the copies would hold over BOARD_POINTS_MAX points the
+    cell is thinned with trace.simplify until they fit. A count over SHOT_MANY_MAX or with no subject is
     props.numeral. A figure is figure.figure on the set's ground. A city on the globe is drawn at least
     BOARD_PLACE_MIN_PX across on screen when the camera frames it.
 
@@ -35,11 +40,12 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     the set (print_name), and the camera frames it for at least BOARD_NAME_HOLD_S at a zoom where its
     letters are at least BOARD_NAME_MIN_PX high on screen; none when no set has a surface.
 
-    Camera: a key at every cue, framing the thing's box inside the picture area (seen(view) holds it)
-    and arriving at the cue; travel between stations takes the end of the beat before; between keys
-    the camera drifts, so no two keys are the same view. The step from frame to frame is at most
-    BOARD_STEP_MAX of the view's width and the zoom changes at most BOARD_ZOOM_STEP_MAX a frame. The
-    loop beat goes back to beat 0's first view and ends on exactly the view of the first frame.
+    Camera: a key at every cue, arriving at the cue, so that the thing's `focus` when set, else its box,
+    lies inside seen(view) from its cue to its cue + done (when the next cue comes sooner, the view
+    frames both). Travel between stations takes the end of the beat before; between keys the camera
+    drifts, so no two consecutive keys are the same view. From frame to frame the centre moves at most
+    BOARD_STEP_MAX of seen(view)'s width and the zoom changes by at most a factor BOARD_ZOOM_STEP_MAX.
+    The loop beat goes back to beat 0's first view and ends on exactly the view of the first frame.
 
     Raises toon.types.ToonError when the script has no board, a drawing is missing, or the timings are
     not the script's words."""

@@ -280,10 +280,12 @@ class BoardDate(_Strict):
 
 
 class BoardPlace(_Strict):
-    """The globe turns to `place`, a name in assets/geo/world.json, and colours it."""
+    """The globe turns to `place`, a name in assets/geo/world.json, and colours it, on the beat's words
+    `said` that name it ("Greek island of Antikythera" for Greece), or on `place` itself when empty."""
 
     kind: Literal["place"]
     place: ShotText
+    said: str = ""
 
 
 class BoardCount(_Strict):
@@ -325,10 +327,12 @@ class BoardBeat(_Strict):
 
 class BoardPlan(_Strict):
     """The whiteboard plan of a script (Phase 3i): one BoardBeat per beat (validate.beats), in order.
-    The loop line is not a beat: it returns to beat 0. The cap on things a beat (BOARD_THINGS_MAX) and
-    the checks against the beat's words are validate.board_problems'."""
+    The loop line is not a beat: it returns to beat 0. `tints` gives every drawn cast member its one flat
+    colour for the whole video, a BOARD_PALETTE name. The cap on things a beat (BOARD_THINGS_MAX), the
+    palette names and the checks against the beat's words are validate.board_problems'."""
 
     beats: Annotated[list[BoardBeat], Field(min_length=1)]
+    tints: dict[CastId, NonBlank]
 
 
 def board_cast_ids(plan: BoardPlan) -> list[str]:
@@ -353,7 +357,7 @@ class Script(_Strict):
     `shots` (Phase 3h, the director's plan) renders through the shot library and its visual.data is
     ignored; every cast id the plan draws or tints is in the cast, and every drawn one has a tint.
     A script with `board` (Phase 3i) renders in the whiteboard look: every cast id it draws is in the
-    cast with kind "object" or "animal"."""
+    cast with kind "object" or "animal" and has a tint."""
 
     schema_version: Literal[1] = 1
     id: ScriptId
@@ -385,6 +389,9 @@ class Script(_Strict):
             people = sorted({cid for cid in objects if kinds[cid] not in ("object", "animal")})
             if people:
                 raise ValueError(f"board objects must be an object or an animal, not: {people}")
+            untinted = sorted(set(objects) - set(self.board.tints))
+            if untinted:
+                raise ValueError(f"board cast ids with no tint: {untinted}")
         if self.shots is not None:
             drawn = {cid for shot in self.shots.beats for cid in shot_cast_ids(shot)}
             strays = sorted((drawn | set(self.shots.tints)) - set(ids))

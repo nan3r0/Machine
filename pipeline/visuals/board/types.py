@@ -137,7 +137,8 @@ class Thing:
     layout) and `cell` the marks of one copy, so a finished count has count x `cell` marks, copy i being
     marks[i x cell : (i + 1) x cell]; `cell` is 0 when the number is lettered (props.numeral). For a
     date, place or count, `said` is the text its Lettering shows or the globe's place. For a figure,
-    `pose(t)` gives figure.joints at video time `t` as a dict of joint name to point; None otherwise."""
+    `pose(t)` gives figure.joints at video time `t` as a dict of joint name to point and `height` is its
+    Actor's height; None and 0 otherwise."""
 
     beat: int
     kind: Kind
@@ -149,13 +150,15 @@ class Thing:
     cell: int = 0
     said: str = ""
     pose: Callable[[float], dict[str, tuple[float, float]]] | None = None
+    height: float = 0.0
 
 
 @dataclass(frozen=True, eq=False)
 class Scene:
     """A script's whole whiteboard: `things` in painting order (scenery first, then the rest in cue
     order), the camera `keys`, `beats` as (start, end) video seconds of each plan beat, then one more
-    for the loop line, and `stations` one box a plan beat (the picture area's size at zoom 1).
+    for the loop line, and `stations` one box a plan beat, each WIDTH x HEIGHT world px (the whole frame
+    at zoom 1).
     `duration` is the video's length. Built once in each render worker from the script, its timings and
     the traced drawings (closures do not pickle)."""
 
@@ -172,6 +175,13 @@ def seen(view: View) -> Box:
     fx, fy = c.BOARD_FOCUS
     return ((c.SAFE_LEFT_PX - fx) / view.zoom + view.x, (c.SAFE_TOP_PX - fy) / view.zoom + view.y,
             (c.SAFE_RIGHT_PX - fx) / view.zoom + view.x, (c.BOARD_CAPTION_TOP - fy) / view.zoom + view.y)
+
+
+def screen(view: View) -> Box:
+    """The world box the whole frame (0 to WIDTH, 0 to HEIGHT) shows at `view`."""
+    fx, fy = c.BOARD_FOCUS
+    return (-fx / view.zoom + view.x, -fy / view.zoom + view.y,
+            (c.WIDTH - fx) / view.zoom + view.x, (c.HEIGHT - fy) / view.zoom + view.y)
 
 
 def judged_at(scene: Scene, beat: int) -> float:

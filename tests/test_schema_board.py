@@ -12,7 +12,7 @@ from pipeline import constants as c
 from pipeline import schema
 from pipeline.script import validate
 from pipeline.visuals.board import figure, scenery
-from pipeline.visuals.board.types import Drawn, Mark, Scene, Thing, View, done_at, judged_at, seen
+from pipeline.visuals.board.types import Drawn, Mark, Scene, Thing, View, done_at, judged_at, screen, seen
 
 ROOT = Path(__file__).resolve().parent.parent
 ANTIKYTHERA = ROOT / "queue" / "approved" / "antikythera-mechanism.json"
@@ -25,7 +25,7 @@ def _raw() -> dict[str, Any]:
 
 def _with_board(board: dict[str, Any], cast: list[dict[str, Any]] | None = None) -> schema.Script:
     data = _raw()
-    data["board"] = board
+    data["board"] = {"tints": {m["id"]: "bronze" for m in cast or data["cast"]}, **board}
     if cast is not None:
         data["cast"] = cast
     return schema.Script.model_validate_json(json.dumps(data))
@@ -46,7 +46,8 @@ def test_a_plan_with_every_kind_parses_and_names_its_objects() -> None:
     script = _with_board({"beats": [
         _beat({"kind": "count", "number": "Thirty-five", "subject": "bronze-gear"},
               {"kind": "object", "subject": "rock-lump"}),
-        _beat({"kind": "date", "start": "1901"}, {"kind": "place", "place": "Greece"},
+        _beat({"kind": "date", "start": "1901"},
+              {"kind": "place", "place": "Greece", "said": "Greek island of Antikythera"},
               {"kind": "figure", "outfit": "diver", "action": "swim"}, scenery="sea"),
         _beat({"kind": "count", "number": "thirty"}),
     ]})
@@ -64,6 +65,7 @@ def test_a_plan_with_every_kind_parses_and_names_its_objects() -> None:
     {"beats": [_beat({"kind": "date", "start": " "})]},
     {"beats": [_beat({"kind": "object", "subject": "shipwreck"}, scenery="space")]},
     {"beats": [_beat({"kind": "object", "subject": "shipwreck", "x": 3})]},
+    {"beats": [_beat({"kind": "object", "subject": "shipwreck"})], "tints": {"rock-lump": "rock"}},
 ])
 def test_bad_plans_are_refused(board: dict[str, Any]) -> None:
     with pytest.raises(ValidationError):
@@ -98,8 +100,17 @@ def test_spoken_at_finds_the_word_a_thing_is_said_on() -> None:
     i = validate.spoken_at(script, dated, "eighty seven BC", date=True)
     assert words[i : i + 2] == ["eighty", "seven"]
     assert words[validate.spoken_at(script, dated, "two hundred five", date=True)] == "two"
+    island = next(b for b in beats if "Greek" in b.text)
+    assert words[validate.spoken_at(script, island, "Greek island of Antikythera")] == "Greek"
     with pytest.raises(ValueError, match="1951"):
         validate.spoken_at(script, beats[0], "1951", date=True)
+
+
+@pytest.mark.parametrize("said", ["thirty", "five"])
+def test_spoken_at_never_takes_part_of_a_number(said: str) -> None:
+    script = schema.Script.model_validate_json(ANTIKYTHERA.read_text(encoding="utf-8"))
+    with pytest.raises(ValueError, match=said):
+        validate.spoken_at(script, validate.beats(script)[0], said)
 
 
 def test_seen_is_the_picture_area_mapped_through_the_view() -> None:
@@ -110,6 +121,9 @@ def test_seen_is_the_picture_area_mapped_through_the_view() -> None:
     assert (x1 - x0, y1 - y0) == pytest.approx(
         ((c.SAFE_RIGHT_PX - c.SAFE_LEFT_PX) / 2, (c.BOARD_CAPTION_TOP - c.SAFE_TOP_PX) / 2))
     assert x0 == pytest.approx(100.0 + (c.SAFE_LEFT_PX - fx) / 2)
+    assert screen(View(fx, fy, 1.0)) == pytest.approx((0, 0, c.WIDTH, c.HEIGHT))
+    sx0, sy0, sx1, sy1 = screen(View(100.0, 50.0, 2.0))
+    assert (sx1 - sx0, sy1 - sy0) == pytest.approx((c.WIDTH / 2, c.HEIGHT / 2))
 
 
 def _thing(beat: int, cue: float, length: float) -> Thing:

@@ -6,25 +6,27 @@ Architect's.
 
 from pipeline.visuals.board.types import Scene
 
-RULES = ("camera", "stays", "stray", "date", "count", "figure", "name", "reveal")
+RULES = ("camera", "paper", "stays", "stray", "date", "count", "figure", "name", "reveal")
 """Each problem's rule, the second part of its text:
 - camera: from frame to frame (1 / FPS) the view's centre moves at most BOARD_STEP_MAX of seen(view)'s
   width and the zoom changes by at most a factor BOARD_ZOOM_STEP_MAX; the last frame's view is the
   first frame's.
-- stays: a thing's marks never lose a point once drawn (a mark count or a mark's points never shrink)
-  while any of its box is inside seen(view).
+- paper: every frame's screen(view) lies inside the union of the scenery things' boxes.
+- stays: once a date, count or object is drawn, its mark count and each mark's points never shrink
+  while any of its box is inside screen(view) (a globe turns, a figure blinks and scenery moves, so
+  they are not held to it).
 - stray: every mark lies inside the station of its thing (scenery: its set's box).
 - date: every Lettering of a date lies inside its frame (the page).
 - count: a finished count has exactly `count` x `cell` marks, or one Lettering whose text is the stated
   number when `cell` is 0; at its cue + done the box of every copy (or the lettering) lies inside
   seen(view).
-- figure: in every whole second of its beat some joint of a figure moves at least BOARD_MOVE_SHARE of
-  the figure's height.
+- figure: in every whole second of its beat some joint of a figure (Thing.pose) moves at least
+  BOARD_MOVE_SHARE of its Thing.height.
 - name: the CHANNEL_PRINT words, whole and in order, are lettered on at most BOARD_NAME_MAX_SURFACES
   things; each appears for at least BOARD_NAME_HOLD_S inside seen(view) with its letters at least
   BOARD_NAME_MIN_PX high on screen (size x zoom), and no mark of a later thing covers its box.
-- reveal: every thing of a beat is done drawing by types.judged_at(scene, beat), which lies inside the
-  beat."""
+- reveal: every thing but scenery has its `focus` when set, else its box, inside seen(view) at its cue +
+  done, and types.judged_at(scene, beat) lies inside the beat."""
 
 
 def problems(scene: Scene) -> list[str]:
