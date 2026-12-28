@@ -20,7 +20,7 @@ TEXT = (
     "Yet something does. <long pause> "
     "A stark red plume creeps down the tongue of Taylor Glacier, staining the frozen crust of West Lake Bonney. "
     "In nineteen eleven, explorers stumbled upon this scarlet cascade. At first, they blamed red algae. <long pause> "
-    "They were wrong. What could survive under miles of crushing ice to turn water red? <long pause> "
+    "They were wrong. What could survive under all that crushing ice to turn water red? <long pause> "
     "The secret lay locked beneath. Trapped deep under the glacier rests ancient seawater, "
     "isolated for millennia into a dense, salty brine. "
     "Rich in dissolved iron, this buried brine slowly forces its way upward through fissures in the ice. "
