@@ -10,7 +10,10 @@ partial (session 3 of probably 5, rotated near 50% context). Session 1: the sche
 built-scene types, the layout and checks stubs, new constants, the cue helper and their test, then a
 commit fixing contract errors an advisor review found. Session 2: most of step 1 (deletions). Session 3:
 step 1's unstarred constants, step 2 except the test_shots_job rewrite, step 3 (fixtures), all
-committed. Not done: the starred constants, the test_shots_job rewrite, steps 4 to 6, docs.
+committed. Session 4: step 3's fix (antikythera fixture is a whole Script, test it equals the queue
+file plus board) and step 2's test_shots_job rewrite (antikythera board fixture; checked against a
+throwaway board shots_job, 24 passed, and the shots version, 12 failed), both committed. Not done: the
+starred constants, steps 4 to 6, docs.
 
 ## What changed (and why)
 - `pipeline/schema.py`: `BoardDate`, `BoardPlace`, `BoardCount`, `BoardObject`, `BoardFigure` (union
