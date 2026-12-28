@@ -833,3 +833,10 @@ old value and the topic, update each one that is now wrong or silent, and report
 
 A window was named from a list of titles without checking which process it was, and the name given was the
 old chat itself. Rule: identify a window by its process and transcript before telling the owner to use or close it.
+
+## 2026-12-28: settled decisions were reported as if still open
+
+The orchestrator wrote that two published scripts "must be marked published" and that the Gemini voice was
+"unplanned", without saying that the owner had already posted both videos and chosen the voice and speed. The
+owner read it as a session with no context. Rule: in every report, name what is already decided or done first,
+then say exactly which piece of code or record is still missing.

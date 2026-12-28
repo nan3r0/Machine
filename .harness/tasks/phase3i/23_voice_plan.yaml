@@ -1,0 +1,32 @@
+id: p3i-voice-plan
+title: Plan the Gemini voice and signature tune build, and bring the docs up to date
+depends_on: [p3i-plan]
+role: architect
+notes: |
+  Both are decided by the owner; do not reopen them. Voice: Gemini TTS, Iapetus, atempo 1.25, thinking pauses
+  of about 1.2 s. Tune: docs/DESIGN.md "Music", assets/music/signature.py, cued from the story (reveals are
+  marked by the writer, not guessed from pauses). Both must land before gate G2.
+  Deliver: task YAMLs (numbered after 23) with paths_allowed, dependencies and wave placement against the
+  p3i task graph; a handoff with the plan. Contracts and locked tests come in those tasks, not this one.
+  Cover: pause and reveal marks in the writer, the voice module, constants, forced alignment still working,
+  the API key in render and daily-publish workflows for that step only, fail on error, free-tier quota of the
+  TTS model (unknown, must stay $0), mix and loudness QA, security review and threat model, what happens to
+  Kokoro. State anything only the owner can answer.
+  Update the docs that are wrong or silent about the voice and tune (PLAN.md, PRD.md, workflow.md, CLAUDE.md
+  status). Also reword PRD.md R25.7 to the 2026-12-27 channel name rule. p3i-scene-contracts runs in parallel
+  and owns spec.md, architecture.md and docs/DESIGN.md: list their changes in your handoff instead.
+paths_allowed:
+  - .harness/handoffs/p3i-voice-plan.md
+  - .harness/tasks/phase3i/**
+  - PLAN.md
+  - PRD.md
+  - workflow.md
+  - CLAUDE.md
+  - lessons.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3i-plan.md
+  - docs/DESIGN.md
+  - .harness/backlog.md
+max_turns: 60
