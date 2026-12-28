@@ -15,23 +15,14 @@ STYLE = (
     "quiet and deliberate at the reveals"
 )
 TEXT = (
-    "Nobody could read these tablets. Who wrote them? <long pause> "
-    "In nineteen hundred, excavators broke ground at Knossos on Crete. "
-    "Deep under the ruins, hundreds of unreadable clay tablets emerged from the dark earth. <long pause> "
-    "They carried forgotten markings from fourteen fifty BC. "
-    "An unknown civilization had carved eighty-seven phonetic signs and over one hundred symbols. <long pause> "
-    "Arthur Evans, who led the dig, believed the script was not Greek. "
-    "Most of the tablets stayed unpublished for decades. <long pause> "
-    "Alice Kober began sorting the symbols into meticulous grids of three. "
-    "She proved the mystery language had complex grammar, without knowing how it sounded. <long pause> "
-    "Then in nineteen fifty-two, architect Michael Ventris took the risk. "
-    "He tested the names of places, like Knossos itself. "
-    "Teaming up with classicist John Chadwick, the code suddenly shattered. "
-    "So what language had it been hiding? <long pause> "
-    "The script was not an alien tongue at all. "
-    "It was an archaic dialect of early Greek, whispering across thirty-four centuries. <long pause> "
-    "And the tablets held no epic poems. Just lists of sheep, chariots and offerings. "
-    "Yet before Ventris,"
+    "A wooden cabinet plays master chess. <long pause> "
+    "In seventeen seventy, Wolfgang von Kempelen built a wooden figure that played chess, to impress the Empress Maria Theresa. <long pause> "
+    "It won most of its games. It even beat Napoleon Bonaparte and Benjamin Franklin, without saying a word. "
+    "For eighty-four years it toured, and crowds came to see the machine that could think. <long pause> "
+    "Yet how could clockwork outsmart great players, unless something breathing sat inside the wood? <long pause> "
+    "At one show, the hidden operator slipped out of the cabinet, and two teens watching from a rooftop saw him. "
+    "The secret was a chess master, hidden in the lower cabinet. Each piece had a small, strong magnet on its base, and levers let the hidden player make each move. <long pause> "
+    "In eighteen fifty-seven, an article by the owner's son explained it all, ending the belief that,"
 )
 
 
