@@ -52,7 +52,7 @@ def source_for(data: dict[str, Any]) -> SourceFile:
 
 
 def flat(spec: dict[str, Any]) -> dict[str, Any]:
-    """One scene's ToonScene data as the writer's flat fields."""
+    """One scene's old toon data as the writer's flat fields."""
     locate = spec.get("locate") or {}
     return {"ground": spec["ground"], "particles": spec["particles"],
             "members": copy.deepcopy(spec["members"]), "beats": copy.deepcopy(spec["beats"]),

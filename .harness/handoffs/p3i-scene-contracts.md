@@ -6,12 +6,10 @@ p3i-layout, p3i-checks, p3i-render and p3i-director, fixture plans, and the dele
 locked files (task YAML `.harness/tasks/phase3i/14_scene_contracts.yaml`).
 
 ## Status
-partial (session 1 of probably 3, rotated near 50% context). Done and committed: the schema, the shared
-built-scene types, the layout and checks stubs, new constants, the cue helper and their test, then a second
-commit fixing contract errors an advisor review found (loop path, full-screen sets, copies over the point
-cap, object colours, place cue words, framing wording, part-of-a-number cue, figure height, the stays and
-reveal rules). Not done: the deletions, fixtures, the four tasks' locked tests, the director/shots_job
-split, YAML edits, docs.
+partial (session 2 of probably 4, rotated near 50% context). Session 1: the schema, the shared
+built-scene types, the layout and checks stubs, new constants, the cue helper and their test, then a
+commit fixing contract errors an advisor review found. Session 2: most of step 1 (deletions), committed;
+left of step 1 is the constants (list below). Not done: steps 2 to 6, docs.
 
 ## What changed (and why)
 - `pipeline/schema.py`: `BoardDate`, `BoardPlace`, `BoardCount`, `BoardObject`, `BoardFigure` (union
@@ -34,6 +32,23 @@ split, YAML edits, docs.
 - `tests/test_schema_board.py` (new, owned by no task so it always runs): 16 tests.
 - `tests/test_schema_toon.py::test_cast_kinds_equal_the_constants`: now pins the four kinds and that the
   writer's `TOON_CAST_KINDS` are a subset.
+- Session 2 deletions:
+  - `schema.py`: `ToonMember`, `ToonBeat`, `ToonLocate`, `ToonScene` gone; `Script` docstring says
+    visual.data is read by nothing.
+  - `validate.py`: the ToonScene rules (`_toon_problems` and its six helpers), `_value_problem`,
+    `_item_text_problems`, `_word_key`, `_COUNTER`, `_VALUE_FORMATS` (the dead `compare`/`timer`
+    formats), `_BARE_COUNT` and their imports. `problems` no longer reads visual.data at all.
+  - `paint.py`: the scene-painting branch (backlog line 149, security note) and what only it used
+    (`_Image.scene`, `_Image.name`, the `_generate` fork, the scene case of `_flag_line`). Every call
+    now carries SPRITE_STYLE_PREFIX.
+  - Tests: `test_paint.py` cut to `test_acceptance` (regression: a castless script whose scenes hold
+    `image` prompts makes no Flux call) and the CLI refusal test; the rest was covered by
+    `test_paint_sprites.py`, whose painting cases now assert no call. ToonScene cases left
+    `test_schema_toon.py`, `test_batch_toon.py`, `test_beats.py` (old specs are ignored with or without
+    shots) and `test_spec_rules.py` (the accent test became "old scene data is never read").
+  - `tests/workflow_rules.py`: the `spike_director.yml` secret entry (the workflow is gone).
+  - New `tests/test_approved_queue.py` (owned by no task): every `queue/approved/*.json` parses and
+    passes `validate.problems` (9 scripts, all pass).
 
 ## Decisions made
 - The director names words only: a count is `number` as written ("thirty five"), the drawn count comes
@@ -63,20 +78,34 @@ split, YAML edits, docs.
   screen(view). `reveal` checks each thing is in view at cue + done and judged_at lies in the beat.
 
 ## Remaining work, in order (for the next session)
-1. **Deletions** (no `git rm` in the launch allowlist: empty a test file to a docstring, reduce `art.py` to a
-   docstring, and list every such file under Docs for deletion at close-out):
-   - schema: `ToonScene`, `ToonMember`, `ToonBeat`, `ToonLocate`; validate's ToonScene rules
-     (`_cue_problems`, `_toon_scene_problems`, `_beat_problems`, `_counter_problems`, `_meaning_problems`,
-     `_toon_problems`, the `compare`/`timer` value formats); `paint._images`'s prompt branch (backlog line 149).
-   - `pipeline/visuals/art.py` and its line in `.harness/locks.yaml`; `tests/visuals/test_sets_art.py`.
-   - `TOON_*`, `LOOK_*`, `ACT_*`, `SHOT_*` and painting constants nothing uses (grep each; keep the
-     `SHOT_*` still used by ShotPlan, validate, frames.py and props until p3i-workflow-tests).
-   - the `spike_director` entry in `tests/workflow_rules.py`.
-   - tests reading ToonScene: `tests/test_schema_toon.py` (ToonScene parts), `tests/script/test_validate_toon.py`,
-     `test_batch_toon.py` line 65, `test_beats.py` line 131 note, `test_generate_toon.py` (check).
-   - Add the backlog's test that every `queue/approved/*.json` passes `validate.problems` (do not edit queue/).
-   - Before each deletion grep PRD.md, workflow.md, PLAN.md and `tests/docs_check.py` for the name: if
-     docs_check would fail, keep the name and list it for close-out.
+1. **Deletions, what is left: constants.** Session 2 scanned `constants.py` with a gitignored throwaway,
+   `.harness/reviews/scan_unused_constants.py` (run it with `.venv/Scripts/python.exe -m pytest -q -s
+   .harness/reviews/scan_unused_constants.py`; plain `python` is not allowlisted). It prints every name
+   nothing in `pipeline/`, `assets/` or `.github/` uses (iterated through definitions), `*` marking names
+   a test still reads. After the session 2 deletions it found 236. Delete with the Edit tool (never a
+   script that writes constants.py):
+   - Unstarred retired-look names first (no test to change): every unstarred `TOON_*`, `SHOT_*`,
+     `LOOK_*` (RAMP_DEG, FALLOFF, SHADOW_PX, NOISE_*, DUST_*), `SET_DIM_ALPHA`, `CARD_ACCENT_RGB`,
+     `COUNTER_STEPS`, `COUNTER_STEP_S`, `PAINTED_TEMPLATES`, `OVERLAY_UNIT_MAX_CHARS`,
+     `OVERLAY_TIMER_MAX_S`, `DIAGRAM_TEMPLATES`, `DIAGRAM_BIG_STATEMENT_*`, `DIAGRAM_DELAY_S`,
+     `DIAGRAM_STEP_S`, `BACKGROUND_COLOR` (check it). Re-run the scan, ruff and mypy after: a kept
+     constant may be defined from a deleted one.
+   - Starred retired-look names (`VISUAL_*`, `OVERLAY_*`, `DIAGRAM_*`, `IRIS_*`, `FOG_*`, `RIPPLE_*`,
+     `PARTICLE_*`, `MOTION_LAYERS`, `KB_UPSCALE`, `IMAGE_FIT`, `TRANSITION*`, `CHAIN_*`, `SET_IDS`,
+     `SET_DEPTHS`, `ASS_LAYER_*`, `CAMERA_MOVES`, `DEFAULT_CAMERA`, `DEFAULT_SET`, `SCENE_FADE_S`,
+     `SCENE_TAIL_S`, `PAN_PX_PER_S`, `PUSH_IN_SCALE`, `IMAGE_PROMPT_MAX_CHARS`, `IMAGES_PER_VIDEO`,
+     `LOOK_SETTINGS`/`RGB`/`LAND`/`VIGNETTE`/`SHADOW_ALPHA`/`GRAIN`, `ACT_SPEED`, `SHOT_MIN_S`,
+     `RESPEC_BLOCKED_WEEKDAYS`, `GLOBE_S`): each needs its test lines cut too; grep workflow.md first
+     (docs_check fails on a mapped test function that disappears). If that is too wide, leave them and
+     say so; they are dead weight, not a risk.
+   - Starred names that are not a retired look (tolerances, `CHANNEL_NAME`, `GEMINI_FREE_DAILY_REQUESTS`,
+     `CRITIC_ATTEMPTS`, `FACT_*`, `GOLDEN_*`, `YOUTUBE_DESCRIPTION_MAX_BYTES`, `TIKTOK_SYLLABLES`,
+     `TARGET_SYLLABLES`, `RENDER_BUDGET_S`, `CAPTION_BAND_TOP_PX`): keep; tests or docs use them as
+     limits. Note for p3i-render: `CHANNEL_NAME` is read by no pipeline code.
+   - Kept on purpose: `pipeline/visuals/art.py`, its lock line and `tests/visuals/test_sets_art.py`.
+     workflow.md's R20.4 row names `test_sets_art.py::test_acceptance`, and docs_check fails when a mapped
+     test function is gone; workflow.md is outside this task's paths. Delete all three at close-out
+     together with that row (listed under Docs).
 2. **Director split.** Clear `tests/script/test_director.py`, `test_director_counts.py`,
    `test_director_fixes.py` (move `answer`, `bare`, `install` to a kit first if anything else needs them).
    `shots_job.py` calls `director.direct/redo` and writes `shots`; when p3i-director makes them return a
@@ -105,7 +134,18 @@ split, YAML edits, docs.
    stubs fail only on NotImplementedError. ruff on explicit paths, mypy, docs_check, harness tests.
 
 ## Tried and abandoned
-none
+- A scan script in the scratchpad: the lock hook refuses writes outside the project, so it lives in the
+  gitignored `.harness/reviews/` and runs through pytest.
+
+## Notes for later steps (session 2, from an advisor review)
+- Person sprites: `schema.py` says a person is never painted, but `paint._images` paints every cast
+  member. Settle before close: skip `kind == "person"` there with a test (check the key check and the
+  images PR steps do not expect one jpg a member), or assign it by name in a later task's YAML.
+- Step 2: before clearing the director tests, check the coverage config for a threshold; `director.py`
+  stays live with no tests until p3i-director.
+- Step 6: commit the stubs before trying a throwaway implementation and restore them with Write
+  (`git restore` may not be allowlisted).
+- Step 4 (locked tests) is the largest; start it in a fresh session.
 
 ## Known risks
 - Old scripts label animals "character" (clever-hans's horse). The schema refuses them as board objects, so
@@ -115,13 +155,18 @@ none
 - Camera step constants are estimates, not measured on a render; G2 may move them.
 
 ## Next step
-A fresh session continues from "Remaining work", step 1.
+A fresh session continues from "Remaining work", step 1 (constants only), then step 2.
 
 ## Docs
-Owed (not yet edited): spec.md (data model: Script.board, BoardPlan; new constants), architecture.md (board
-layout/checks/types flow), docs/DESIGN.md ("The channel's name" last bullet: BOARD_NAME_EVERY_S is now gone),
-PRD.md R25.7 (close-out), workflow.md criterion map rows for the new tests (close-out). Files to delete at
-close-out: listed by the deletion step.
+Owed (not yet edited): spec.md (data model: Script.board, BoardPlan; no ToonScene; new constants),
+architecture.md (board layout/checks/types flow; line 90 still lists `art.py`), docs/DESIGN.md ("The
+channel's name" last bullet: BOARD_NAME_EVERY_S is now gone), PRD.md R25.7 and the ToonScene mention
+(close-out), workflow.md (close-out): criterion map R20.6 (`test_paint.py` now holds the sprite-only
+regression), R23.1 (`test_schema_toon.py` now holds cast cases only), R23.2 (the accent rule is gone),
+R20.4 (row goes with `test_sets_art.py`), plus rows for the new tests including
+`tests/test_approved_queue.py`. docs/threat-model.md line 235 cites `art.py:120` (CSO at close-out).
+Files to delete at close-out: `pipeline/visuals/art.py` (and its `.harness/locks.yaml` line),
+`tests/visuals/test_sets_art.py`.
 
 ## Evidence
 - First commit: the group `tests/test_schema.py tests/test_schema_toon.py tests/test_schema_shots.py
@@ -133,4 +178,9 @@ close-out: listed by the deletion step.
   (test_schema_board has 19).
 - `mypy --strict pipeline/`: clean. ruff on the changed files by name: clean. `tests/docs_check.py`: passed
   after the first commit.
-- Full suite and harness tests not run this session.
+- Session 1 ran neither the full suite nor the harness tests.
+- Session 2: baseline full non-heavy suite before the edits: 2830 passed, 320 skipped. After the
+  deletions it had 2 failures (`test_spec_rules.py`'s accent tests, then rewritten); the rerun of
+  `test_spec_rules.py test_validate_toon.py` gave 16 passed. `ruff check pipeline tests` clean, `mypy
+  --strict pipeline/` clean, `tests/test_docs_check.py` plus `.harness/tests`: 106 passed, 18 skipped.
+  `tests/test_approved_queue.py`: 9 passed.

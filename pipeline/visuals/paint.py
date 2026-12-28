@@ -1,4 +1,4 @@
-"""Paint a batch: one Flux call per cast sprite or scene image, for Workflow A's paint job
+"""Paint a batch: one Flux call per cast sprite, for Workflow A's paint job
 (tasks p3c-paint, p3g-paint-sprites).
 
 Usage: python -m pipeline.visuals.paint [--only TARGETS_TXT] SCRIPTS_DIR IMAGES_DIR REPORT_MD
@@ -24,28 +24,24 @@ _TARGET = TypeAdapter(tuple[ScriptId, CastId])
 
 class _Image(NamedTuple):
     script_id: str
-    scene: int | None  # None for a cast sprite
-    cast_id: str  # "" for a scene painting
-    name: str  # file name without .jpg
+    cast_id: str
     prompt: str
     over_cap: bool = False  # past CAST_MAX, flagged without a call
 
     def flag(self, reason: str) -> Flag:
         # The cast id goes first, so clipping the report line cannot drop it.
-        named = f"sprite {self.cast_id}: {reason}" if self.cast_id else reason
-        return Flag(script_id=self.script_id, scene=self.scene, reason=named)
+        return Flag(script_id=self.script_id, scene=None, reason=f"sprite {self.cast_id}: {reason}")
 
 
 def paint_batch(scripts: Sequence[Script], images_dir: Path) -> list[Flag]:
-    """Paint the images of `scripts`, in order, and return flags for the PR body.
+    """Paint the cast sprites of `scripts`, in order, and return flags for the PR body.
 
-    A script with a cast gets one sprite per member, at images_dir/<script id>/<cast id>.jpg, at
-    most CAST_MAX a script. A script without one gets its scene `image` prompts painted, at
-    images_dir/<script id>/<n>.jpg, n the 1-based scene number. A file is written only after
-    flux_cf.generate_image returned (it checks the image). At most FLUX_MAX_IMAGES_PER_BATCH calls.
-    FluxQuotaError stops the batch at once; any other FluxError skips that one image. Every prompt
-    that got no image (an error, the quota or a cap) gets a Flag naming its script and either the
-    scene (Flag.scene is the 0-based scene index, as in batch.py) or the cast id.
+    Each cast member gets one sprite, with SPRITE_STYLE_PREFIX, at images_dir/<script id>/<cast id>.jpg,
+    at most CAST_MAX a script. Scenes' visual.data is never read (old `image` prompts get no call).
+    A file is written only after flux_cf.generate_image returned (it checks the image). At most
+    FLUX_MAX_IMAGES_PER_BATCH calls. FluxQuotaError stops the batch at once; any other FluxError skips
+    that one image. Every prompt that got no image (an error, the quota or a cap) gets a Flag naming
+    its script and the cast id.
     """
     return _paint((image for script in scripts for image in _images(script)), images_dir)
 
@@ -71,7 +67,7 @@ def _paint(images: Iterable[_Image], images_dir: Path) -> list[Flag]:
         else:
             folder = images_dir / image.script_id
             folder.mkdir(parents=True, exist_ok=True)
-            (folder / f"{image.name}.jpg").write_bytes(data)
+            (folder / f"{image.cast_id}.jpg").write_bytes(data)
     return flags
 
 
@@ -91,8 +87,7 @@ def repaint(scripts: Sequence[Script], images_dir: Path, targets: Sequence[tuple
 
 
 def _sprites(scripts: Sequence[Script]) -> dict[tuple[str, str], _Image]:
-    return {(image.script_id, image.cast_id): image
-            for script in scripts for image in _images(script) if image.cast_id}
+    return {(image.script_id, image.cast_id): image for script in scripts for image in _images(script)}
 
 
 def _read_targets(path: Path, scripts: Sequence[Script]) -> list[tuple[str, str]]:
@@ -117,20 +112,12 @@ def _read_targets(path: Path, scripts: Sequence[Script]) -> list[tuple[str, str]
 
 
 def _images(script: Script) -> Iterator[_Image]:
-    if script.cast:
-        for index, member in enumerate(script.cast):
-            yield _Image(script.id, None, member.id, member.id, member.prompt, index >= constants.CAST_MAX)
-        return
-    for index, scene in enumerate(script.scenes):
-        prompt = scene.visual.data.get("image")
-        if isinstance(prompt, str):
-            yield _Image(script.id, index, "", str(index + 1), prompt)
+    for index, member in enumerate(script.cast):
+        yield _Image(script.id, member.id, member.prompt, index >= constants.CAST_MAX)
 
 
 def _generate(image: _Image) -> bytes:
-    if image.cast_id:
-        return flux_cf.generate_image(image.prompt, style_prefix=constants.SPRITE_STYLE_PREFIX)
-    return flux_cf.generate_image(image.prompt)
+    return flux_cf.generate_image(image.prompt, style_prefix=constants.SPRITE_STYLE_PREFIX)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -194,14 +181,13 @@ def _left_out(count: int) -> str:
 
 
 def _flag_line(flag: Flag) -> str:
-    """One report line, scene 1-based like the file names. The reason can quote a Cloudflare error
+    """One report line. The reason can quote a Cloudflare error
     body and the report goes into a public PR, so it is flattened, clipped and shown as a code span
     whose backtick run is longer than any run inside it (the padding keeps edge backticks inert)."""
     flat = " ".join(flag.reason.split())[: constants.REASON_MAX_CHARS]
     longest = max((len(run) for run in re.findall(r"`+", flat)), default=0)
     ticks = "`" * (longest + 1)
-    where = flag.script_id if flag.scene is None else f"{flag.script_id}, scene {flag.scene + 1}"
-    return f"- {where}: {ticks} {flat} {ticks}\n"
+    return f"- {flag.script_id}: {ticks} {flat} {ticks}\n"
 
 
 if __name__ == "__main__":

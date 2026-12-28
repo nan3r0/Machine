@@ -2,10 +2,9 @@
 
 A script with a cast gets one Flux call per cast member, in cast order, sent with
 SPRITE_STYLE_PREFIX in place of the painting prefix, and its raw bytes go to
-<images_dir>/<script id>/<cast id>.jpg. A script without a cast keeps its scene paintings. Calls,
-caps, quota and errors share one batch, as for paintings; a sprite flag has scene None and names
-the cast id, so the owner can reword that prompt. Painting calls stay `generate_image(prompt)` with
-no keyword, as tests/visuals/test_paint.py's fake takes none. The report `main` writes is capped at
+<images_dir>/<script id>/<cast id>.jpg. A script without a cast paints nothing (scene paintings
+went with p3i-scene-contracts). Calls, caps, quota and errors share one batch; a sprite flag has
+scene None and names the cast id, so the owner can reword that prompt. The report `main` writes is capped at
 PAINT_REPORT_MAX_CHARS, since open-pr appends it to a batch body of up to PR_BODY_MAX_CHARS.
 """
 
@@ -83,20 +82,18 @@ def test_acceptance(flux: Flux, tmp_path: Path) -> None:
         assert (tmp_path / "bloop" / f"{member.id}.jpg").read_bytes() == JPEG + member.prompt.encode()
 
 
-def test_a_script_without_a_cast_keeps_its_paintings(flux: Flux, tmp_path: Path) -> None:
+def test_a_script_without_a_cast_paints_nothing(flux: Flux, tmp_path: Path) -> None:
+    """Old scene `image` prompts are never sent (p3i-scene-contracts)."""
     old = painted("old")
     assert old.cast == [] and painted_prompts(old)
     assert paint.paint_batch([old], tmp_path) == []
-    assert flux.calls == [(p, c.FLUX_STYLE_PREFIX) for p in painted_prompts(old)]
-    assert all(p.stem.isdigit() for p in (tmp_path / "old").iterdir())
+    assert flux.calls == []
 
 
-def test_a_mixed_batch_keeps_script_order(flux: Flux, tmp_path: Path) -> None:
-    old, new = painted("old"), toon("new", ["ship", "whale"])
-    assert paint.paint_batch([new, old], tmp_path) == []
-    expected = [("ship art", c.SPRITE_STYLE_PREFIX), ("whale art", c.SPRITE_STYLE_PREFIX)]
-    expected += [(p, c.FLUX_STYLE_PREFIX) for p in painted_prompts(old)]
-    assert flux.calls == expected
+def test_a_batch_keeps_script_order(flux: Flux, tmp_path: Path) -> None:
+    first, second = toon("new", ["ship", "whale"]), toon("next", ["squid"])
+    assert paint.paint_batch([first, painted("old"), second], tmp_path) == []
+    assert flux.calls == [(f"{i} art", c.SPRITE_STYLE_PREFIX) for i in ("ship", "whale", "squid")]
 
 
 def test_at_most_cast_max_calls_for_one_script(flux: Flux, tmp_path: Path) -> None:
@@ -109,7 +106,7 @@ def test_at_most_cast_max_calls_for_one_script(flux: Flux, tmp_path: Path) -> No
         assert cast_id in flag.reason
 
 
-def test_the_batch_cap_counts_sprites_and_paintings_together(flux: Flux, tmp_path: Path) -> None:
+def test_the_batch_cap_counts_sprites_across_scripts(flux: Flux, tmp_path: Path) -> None:
     scripts = [toon(f"s{n}", [f"subject{k}" for k in range(c.CAST_MAX)]) for n in range(5)]
     assert 5 * c.CAST_MAX > c.FLUX_MAX_IMAGES_PER_BATCH
     flags = paint.paint_batch(scripts, tmp_path)
@@ -131,12 +128,10 @@ def test_a_failed_sprite_is_flagged_and_the_rest_are_painted(monkeypatch: pytest
 def test_quota_stops_the_batch_and_flags_every_sprite_left(monkeypatch: pytest.MonkeyPatch,
                                                           tmp_path: Path) -> None:
     fake = fake_with(monkeypatch, {"whale art": flux_cf.FluxQuotaError("daily allocation used up")})
-    flags = paint.paint_batch([toon("a", ["ship", "whale", "squid"]), painted("b")], tmp_path)
+    flags = paint.paint_batch([toon("a", ["ship", "whale", "squid"]), toon("b", ["rock"])], tmp_path)
     assert [prompt for prompt, _ in fake.calls] == ["ship art", "whale art"]
-    sprite_flags = [f for f in flags if f.script_id == "a"]
-    assert [f.scene for f in sprite_flags] == [None, None]
-    assert "whale" in sprite_flags[0].reason and "squid" in sprite_flags[1].reason
-    assert len([f for f in flags if f.script_id == "b"]) == len(painted_prompts(painted("b")))
+    assert [(f.script_id, f.scene) for f in flags] == [("a", None), ("a", None), ("b", None)]
+    assert "whale" in flags[0].reason and "squid" in flags[1].reason and "rock" in flags[2].reason
 
 
 def test_main_paints_a_toon_folder_and_reports_flags(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

@@ -42,77 +42,6 @@ class CastMember(_Strict):
     kind: Literal["object", "animal", "person", "character"] | None = None
 
 
-class ToonMember(_Strict):
-    """A cast member in a toon scene: where it stands, how many copies, and whether it is the accent."""
-
-    id: CastId
-    place: Literal["sky", "horizon", "ground", "in_water", "on_water"]
-    count: int
-    accent: bool
-
-
-class ToonBeat(_Strict):
-    """A shot change on the narration word `cue`: camera, the member it frames, its motion, and
-    whether it shows a fact or a theory the narration names."""
-
-    cue: NonBlank
-    camera: Literal["wide", "detail", "pull_out", "follow"]
-    subject: CastId
-    motion: Literal["still", "appear", "slide", "drift", "bob", "fall", "rise", "pulse", "shake", "sway",
-                    "spread", "crack", "shove", "tap", "spin", "colour"]
-    frame: Literal["fact", "theory"]
-
-
-class ToonLocate(_Strict):
-    """The globe spins to `place` (a name in assets/geo/world.json) and lights it on the word `cue`."""
-
-    place: NonBlank
-    cue: NonBlank
-
-
-class ToonScene(_Strict):
-    """A toon scene, as held in `visual.data` of a script with a cast. Parse with
-    `ToonScene.model_validate(scene.visual.data)`. The headline is the scene's on_screen_text and the
-    palette is fixed, so neither is a field. Caps (members, beats, count, grid size, string lengths)
-    are validate.py's, from constants.py; this model checks shape and what one scene alone decides:
-    member ids are unique, every beat's subject is a member, the counter fields are set exactly when
-    `counter_kind` is not "none", and the grid fields are all set or all absent with `grid_fill` at
-    most rows times columns."""
-
-    ground: Literal["flat", "water", "ice", "cracked", "sky", "none"]
-    particles: Literal["none", "wind", "snow", "dust", "bubbles", "splash", "ripples"]
-    members: Annotated[list[ToonMember], Field(min_length=1)]
-    beats: Annotated[list[ToonBeat], Field(min_length=1)]
-    locate: ToonLocate | None = None
-    counter_kind: Literal["counter", "percent", "none"]
-    counter_value: str = ""
-    counter_label: str = ""
-    counter_cue: str = ""
-    grid_rows: Annotated[int, Field(ge=1)] | None = None
-    grid_cols: Annotated[int, Field(ge=1)] | None = None
-    grid_fill: Annotated[int, Field(ge=0)] | None = None
-
-    @model_validator(mode="after")
-    def _consistent(self) -> "ToonScene":
-        ids = [member.id for member in self.members]
-        if len(ids) != len(set(ids)):
-            raise ValueError(f"member ids repeat: {ids}")
-        strays = sorted({beat.subject for beat in self.beats} - set(ids))
-        if strays:
-            raise ValueError(f"beat subjects that are not members of the scene: {strays}")
-        counter = (self.counter_value, self.counter_label, self.counter_cue)
-        if self.counter_kind == "none" and any(counter):
-            raise ValueError("counter_value, counter_label and counter_cue need a counter_kind")
-        if self.counter_kind != "none" and not all(text.strip() for text in counter):
-            raise ValueError(f"a {self.counter_kind} needs counter_value, counter_label and counter_cue")
-        grid = (self.grid_rows, self.grid_cols, self.grid_fill)
-        if any(n is not None for n in grid) and any(n is None for n in grid):
-            raise ValueError("grid_rows, grid_cols and grid_fill are set together or not at all")
-        if self.grid_rows and self.grid_cols and (self.grid_fill or 0) > self.grid_rows * self.grid_cols:
-            raise ValueError(f"grid_fill {self.grid_fill} is over {self.grid_rows} x {self.grid_cols} cells")
-        return self
-
-
 ShotText = Annotated[str, Field(pattern=r"\S")]
 """A number or year as written in its beat, or a known place. Length caps and the "appears in its beat" rule
 are validate.py's (SHOT_TEXT_MAX_CHARS, TOON_PLACE_MAX_CHARS)."""
@@ -351,11 +280,10 @@ class Scene(_Strict):
 
 
 class Script(_Strict):
-    """One video script, as written to queue/approved/<id>.json. A script with a non-empty `cast` is
-    a toon script (Phase 3g): each scene's visual.data is a ToonScene. Cast ids are unique; an empty
-    cast (the default, so older files still parse) is a painted or diagram script. A script with
-    `shots` (Phase 3h, the director's plan) renders through the shot library and its visual.data is
-    ignored; every cast id the plan draws or tints is in the cast, and every drawn one has a tint.
+    """One video script, as written to queue/approved/<id>.json. Cast ids are unique; the cast may be
+    empty (the default, so older files still parse). Scenes' visual.data is not read by any renderer
+    (old toon, image and diagram data). A script with `shots` (Phase 3h, the director's plan): every
+    cast id the plan draws or tints is in the cast, and every drawn one has a tint.
     A script with `board` (Phase 3i) renders in the whiteboard look: every cast id it draws is in the
     cast with kind "object" or "animal" and has a tint."""
 
