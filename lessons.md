@@ -851,3 +851,10 @@ narration.
 The wider rule (owner, same day): a look rule that only lives in a document or a note gets missed. Every rule
 that can be checked from data must fail the run in code (task p3i-shown-rule covers places, dates and counts),
 because the owner does not review each video to find these.
+
+## 2026-12-28: a map was drawn the unfamiliar way round
+
+The Blood Falls globe showed East Antarctica on the left, with a ruled straight border, because the view was
+turned to put the place in the middle. The owner read it as the wrong half. Rule: a map keeps its usual
+orientation (south polar maps have 0 degrees at the top, so East is on the right), and a region's border follows
+its real line, never a ruler.
