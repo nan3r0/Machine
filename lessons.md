@@ -884,3 +884,15 @@ Face on Mars went to YouTube (Private) and TikTok (draft) straight after the aut
 ## 2026-12-28: a narration was voiced without checking its length
 
 The Mechanical Turk script has about 128 words, and Gemini at 1.25x speaks close to 2.7 words a second, so the first take ran 50 s against a 62 s floor and cost a second voice call. Rule: check the word count against about 170 words before asking for a voice.
+
+## 2026-12-28: the first frame gave the mystery away and the last line sounded cut off
+
+The Perytons video opened on a microwave with "Deep space signals were coming from lunch", and ended on the open clause "explaining at last why,". The owner rejected both. Rule: the hook and the first frame never name or show the answer, and the last line is a complete sentence that leads back into the hook.
+
+## 2026-12-28: a source fact was wrong and the Wikipedia check was circular
+
+`sources/perytons.yaml` dates the first peryton to 2001, but the paper counts 46 since 1998, 16 of them on 23 June 1998. Wikipedia repeats the 2001 line, so matching it proved nothing. Rule: check a date or count against the primary paper, not the page the source file was taken from.
+
+## 2026-12-28: a complete last sentence still did not loop
+
+The fix for the cut-off ending was a closing statement, with a 2 s music fade-out and 0.7 s of silence, so the Perytons video stopped instead of looping. Rule: the last line is a complete sentence that runs into the hook ("And it all began like this."), with no fade or dead air at the join, and the join is checked by playing the video twice in a row.
