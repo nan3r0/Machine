@@ -52,7 +52,9 @@ Messages redact the client secret, both tokens and the upload URL (only the host
 
 **Constants, all in one block after the YOUTUBE_ block:** `TIKTOK_TOKEN_ENDPOINT`, `TIKTOK_INBOX_INIT_ENDPOINT`, `TIKTOK_STATUS_ENDPOINT`, `TIKTOK_UPLOAD_HOST`, `TIKTOK_SCOPE`, `TIKTOK_ALLOWED_SCOPES`, `TIKTOK_PUBLISH_ID_PATTERN`, `TIKTOK_MAX_CHUNK_BYTES`, `TIKTOK_CONNECT_TIMEOUT_S`, `TIKTOK_UPLOAD_TIMEOUT_S`, `TIKTOK_STATUS_POLLS`, `TIKTOK_STATUS_WAIT_S`, `TIKTOK_REFRESH_WARN_S`, `TIKTOK_GH_TIMEOUT_S`. `TIKTOK_WORDS`, `TIKTOK_SECONDS` and `TIKTOK_SYLLABLES` already exist and mean the 65 s format, so the new names say what they are about.
 
-## Not checked (step 0 of p3i-tiktok-contracts)
+## Checked 2026-12-28 (see p3i-tiktok-facts.md)
+
+The middle column is the old memory text. The findings file overrides it: access token 2 h, refresh token 180 days, one chunk at most 64 MB, sandbox inbox drafts unconfirmed, personal apps not accepted by review.
 
 | Fact the plan relies on | From memory |
 |---|---|
@@ -120,7 +122,7 @@ Only the contracts task lists an existing test file, as a path it may edit. No Y
 
 - Every TikTok fact is unchecked (table above). The app route can block the whole track.
 - If a refresh rotates the token and the `gh` save still fails (the PAT was proven seconds earlier, so mostly a GitHub outage), the old token may already be dead. The run fails with the runbook step, and the owner makes a new token by hand.
-- The PAT expires after 1 year at most and the refresh token after 365 days. Both need a calendar reminder; the job warns as the refresh token's end comes near.
+- The PAT expires after 1 year at most and the refresh token after 180 days. Both need a calendar reminder; the job warns as the refresh token's end comes near.
 - The PAT can overwrite other secrets, the `youtube` environment's included. Kept to the refresh step; CSO sign-off before go-live.
 
 ## Next step
