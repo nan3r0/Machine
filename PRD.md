@@ -39,9 +39,8 @@ Goal: a hand-written script JSON becomes a good 65 s MP4, inside GitHub Actions.
 - R2.2 Model weights load from a cache directory given by the caller.
 - R2.3 If Kokoro fails, the run fails with an error. It never continues with a silent or empty file.
 
-> Owner decision of 2026-12-27, criteria not yet written: the voice becomes Gemini `Iapetus` at 1.25x with
-> thinking pauses, and every video carries the signature tune under it (docs/DESIGN.md "Music"). The voice
-> and music task adds their criteria and tests.
+> R2 holds until p3i-voice-wire merges; R26 replaces it then (owner, 2026-12-27; plan
+> `.harness/handoffs/p3i-voice-plan.md`). R2.1's 148 wpm is out of date: the measured rate is in spec.md.
 
 **R3. Alignment.** Word timings come from forced alignment of the known script text.
 - R3.1 Exactly one timing per script word, same words, same order, punctuation and unicode intact.
@@ -202,9 +201,20 @@ The look is `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md` (owner, 2026-
 - R25.4 A plan that names things renders as one take, with every owner rule checked before the first frame (tests from p3i-scene-contracts). Gate G2: the owner's yes on antikythera-mechanism.
 - R25.5 An object that fails its painting, key check, trace or critic is replaced from the library in the director's one redo; a second failure leaves the script out with a flag.
 - R25.6 Done: a second, different script (clever-hans) planned by the director renders well with no hand edits (gate G3), then go-live (R17).
-- R25.7 The channel's name (`CHANNEL_PRINT`) stands only on a large surface in the scene with room for all three words, at most two places a video, never on a figure, the calendar or an added sign, and legible there (`docs/DESIGN.md`, tests from p3i-scene-contracts). (Owner, 2026-12-27.)
+- R25.7 The channel's name (`CHANNEL_PRINT`) stands only on a large surface in the scene with room for all three words, at most two places a video, never on a figure, the calendar, the globe, a traced object, a real thing whose name matters to the story or a sign added to carry it, and legible there (whole, uncovered, at least `BOARD_NAME_MIN_PX` high on screen) (`docs/DESIGN.md`, tests from p3i-scene-contracts). (Owner, 2026-12-27.)
 - R25.8 Until the whiteboard director exists, `weekly-scripts` keeps its schedule, writes and fact-checks scripts and opens the scripts PR, with no shot plan and no painting. No dispatch gives an approved script an old-look plan (`tests/test_weekly_text_only.py`).
 - R25.9 The older renderers are gone from `main`, approved scripts still parse, and the parts the whiteboard uses keep their tests: `draw`, sprites, globe, the frame pool, `compose_toon`, painting for tracing (tests from p3i-retire-tests).
+
+**R26. Gemini voice and signature tune** (owner, 2026-12-27; plan `.harness/handoffs/p3i-voice-plan.md`, tests from p3i-voice-contracts). Must hold before gate G2.
+- R26.1 The narration is voiced by Gemini TTS, voice `Iapetus`, in one request a video, sped up 1.25x on the whole track, with a thinking pause after the hook, after each question and before the reveal; no pause is longer than `GAP_CAP_S`, and a pause is cut only inside measured silence.
+- R26.2 A failed request, a daily-quota answer, a silent or empty wav, or a transcription that misses, adds or changes words past the tolerance fails the run with the reason. There is no fallback voice and nothing is published that day.
+- R26.3 `GEMINI_API_KEY` is held only by the voice step of a `voice` job in `render.yml` and `daily_publish.yml`; the render job stays keyless and renders the voice.wav it is handed (R16.2 holds with this one added job).
+- R26.4 Forced alignment still gives one timing per script word on the sped-up voice.
+- R26.5 The writer marks the reveal (`Scene.reveal`, at most one a script, never the first scene). Spoken text has no ellipsis, `<` or `>`.
+- R26.6 The signature tune (docs/DESIGN.md "Music") sounds the same as `assets/music/signature.py` did, runs under every video and dips under the voice; the build-up and the music cut with the vibraphone chord follow the reveal mark, and a script without one gets the tune without them.
+- R26.7 QA checks silence on the voice track and loudness of the final video at `LOUDNESS_LUFS` within `LOUDNESS_TOLERANCE_LU`.
+- R26.8 The script length model (predicted seconds, word and syllable bounds) is re-measured on the new voice; approved scripts it refuses are listed for the owner.
+- R26.9 Kokoro is removed after gate G2 (p3i-retire-kokoro).
 
 ### Phase 3g: toon port (script side)
 
@@ -256,7 +266,7 @@ Requirements are written when each phase starts, from PLAN.md sections 5, 7 and 
 ## 6. Risks and flags
 
 The main list is PLAN.md section 10. Added during kickoff:
-- Kokoro is the only voice, so a Kokoro break stops the pipeline until fixed. Accepted for a CPU model with pinned weights.
+- Kokoro is the only voice, so a Kokoro break stops the pipeline until fixed. Accepted for a CPU model with pinned weights. (From p3i-voice-wire the voice is Gemini TTS: a network call on a free daily limit not yet read, so an outage or a used-up limit costs that day's video. Accepted by the owner's fail-on-error rule.)
 - stable-ts and Kokoro pull in torch. Install size and time on Actions need caching or the 15-minute target fails.
 - Heavy tests (ffmpeg, torch, Kokoro) run only in CI, so tasks that need them can't pass Gate 1 without a GitHub repo, and each fix round waits on a CI run.
 
@@ -368,6 +378,8 @@ Assumed by Claude (owner can overrule):
 - 2026-12-07: Owner gate P1: pause pair A, 0.25 s after a sentence and 0.45 s after a `?` or `!`, inserted in full as heard in the audition. Kokoro leaves up to 0.70 s of its own at a sentence end and about 1 to 1.09 s where it splits its output, so a pause on top of the latter reached QA's 1.5 s silence limit (blood-falls, 1.54 s). The owner approved a cap: the whole gap at a cut is cut back to 1.2 s (`GAP_CAP_S`), which in the audition touched only those 13 of 135 pauses. Re-measured: 132 wpm, words 137 to 198 with target 143, syllables at 249.6 a minute plus the pauses (largest error 4.7 s, 5.6 %), syllable guide 241 to 349, target 253 (task p3e-pause-numbers; code in p3e-pause-gap). Supersedes the 2026-12-01 rate numbers.
 - 2026-12-08: Owner approved hook rules and the loop line into the hook (backlog item of 2026-12-07, widened 2026-12-08). New scripts only: the writer rejects a loop line that ends a sentence; a hook over 8 spoken words (`HOOK_MAX_WORDS`) is flagged in the approval PR, not dropped, because a drop spends writer calls under the free daily Gemini limit and loses a video over a judgement call the owner can fix in the PR. The hook states its claim flatly with no hedge ("supposedly"); the loop line can carry the framing ("Yet it all began when people believed that"), so the flat hook reads as the belief on replay. Hedges stay prompt guidance, not a word-list check. Plan `.harness/handoffs/p4f-loop-line-plan.md`.
 - 2026-12-26: Owner chose the whiteboard style B9 (reference `spike/toon/b9/sample.py` on branch `spike/b9-sample`) for every video, in place of the flat cartoon shot library: one take with zooms and no hard cut, the cartoon figure always moving, a calendar that draws itself, a globe with no added marks, detailed scenery, numbers drawn in full, nothing over the caption, no hand edits. The channel's name, dailymysteriesexplained, is printed on the figure's shirt and on props, inside the scene and not as an overlay. The rules are in `docs/DESIGN.md`. Later the same day: scrap the old look now, do not wait for gate G3. `weekly-scripts` stays on and only writes and checks scripts; the old renderers go before the new one is built, so no video can be rendered in between.
+- 2026-12-27: Owner chose the voice and the music, both on every video: Gemini TTS `Iapetus` sped up 1.25x with thinking pauses of about 1.2 s, and the signature tune made by `assets/music/signature.py` (docs/DESIGN.md "Voice and pacing", "Music"). A voice error fails the run; there is no fallback.
+- 2026-12-28: Plan for that build (p3i-voice-plan): the writer marks only the reveal, and code adds the pauses after the hook and questions and before the reveal; the key sits in a separate `voice` job so the render keeps no secret; the spoken words are checked by transcription, since alignment hides a skipped word; the tune is mixed into the voice before compose, so the existing loudness passes measure the real mix; the length model is re-measured on the new voice; Kokoro goes after gate G2. Tasks p3i-voice-measure to p3i-retire-kokoro, R26.
 
 ## 8. Open questions
 
@@ -376,3 +388,4 @@ Assumed by Claude (owner can overrule):
 - To verify in Phase 4: one test upload confirms an unaudited YouTube project's uploads go public. Answered on paper 2026-11-21: the `videos.insert` reference says "Videos uploaded from unverified API projects are not restricted to private viewing mode"; R17 confirms it live. `publishAt` is not used in Phase 4.
 - Decided 2026-11-21 and 2026-11-22: O1 to O8 in `.harness/handoffs/p4-plan.md` (see section 7).
 - To verify in Phase 2: Gemini free-tier limits for the chosen models in the owner's AI Studio dashboard (published figures come from third parties). Each model's free daily limit must cover 28 requests, since a run can make up to 28 HTTP requests per model (CSO P2-6). Still open 2026-12-18: the docs publish no free limit for either model (section 7, "Research for Phase 3h"); Phase 3h adds the critic and a director model to the count.
+- **[Owner]** The free daily limit of the TTS model (`gemini-3.8-flash-tts`) on the project of `GEMINI_API_KEY`, read from the AI Studio rate limit page. The voice spends one request a video plus one retry; p3i-voice-measure waits for this answer.

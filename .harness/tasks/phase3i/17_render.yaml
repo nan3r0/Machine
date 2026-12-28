@@ -7,7 +7,8 @@ notes: |
   pipeline/visuals/board/__init__.py (build, frame_at, critic frames, render through compose.compose_toon with board/frames.py),
   the one-line caption, and render_one refusing a script with no `board` before any voicing. Until this merges
   no video can be rendered (owner, 2026-12-26). Security review (compose
-  path) and visual QA. The render of antikythera from its fixture plan is gate G2: name the run.
+  path) and visual QA. Render antikythera from its fixture plan and name the run for visual QA; gate G2 is
+  the later render after p3i-voice-wire, with the Gemini voice and the tune (p3i-voice-plan).
 paths_allowed:
   - pipeline/visuals/board/__init__.py
   - pipeline/visuals/board/__main__.py
