@@ -1,5 +1,6 @@
-"""Locked tests of pipeline/script/shots_job.py (task p3h-shots-job). director, critic and the frames are
-faked; scripts are the shots fixture without its plan. Its workflow jobs: tests/test_weekly_shots.py.
+"""Locked tests of pipeline/script/shots_job.py (task p3h-shots-job; board plans since p3i-director, by
+p3i-scene-contracts). director, critic and the frames are faked; scripts are the antikythera board fixture
+without its plan. Its workflow jobs: tests/test_weekly_shots.py.
 """
 
 import json
@@ -12,27 +13,37 @@ from typing import Any
 import pytest
 
 from pipeline import constants as c
-from pipeline.schema import BeatVerdict, Script
+from pipeline.schema import BeatVerdict, BoardPlan, Script
 from pipeline.script import director, gemini, shots_job
 from pipeline.visuals import critic
-from tests.visuals.shots.kit import FIXTURE, script
+from tests.visuals.board import plans
 
 ROOT = Path(__file__).resolve().parents[2]
 JPEG = b"\xff\xd8\xff" + b"\x00" * 8
+
+
+def script() -> Script:
+    return plans.antikythera()
+
+
+def plan() -> BoardPlan:
+    board = script().board
+    assert board is not None
+    return board
 
 
 def batch(tmp_path: Path, ids: list[str], planned: bool = False) -> Path:
     folder = tmp_path / "scripts"
     folder.mkdir()
     for i in ids:
-        sc = script().model_copy(update={"id": i, "shots": script().shots if planned else None})
+        sc = script().model_copy(update={"id": i, "board": plan() if planned else None})
         (folder / f"{i}.json").write_text(sc.model_dump_json(), encoding="utf-8")
     return folder
 
 
 def frames(tmp_path: Path, ids: list[str]) -> Path:
     folder = tmp_path / "frames"
-    n = len(script().shots.beats)  # type: ignore[union-attr]
+    n = len(plan().beats)
     for i in ids:
         (folder / i).mkdir(parents=True)
         for b in range(n):
@@ -46,17 +57,16 @@ def load(folder: Path, i: str) -> Script:
 
 def test_direct_writes_plans_and_leaves_out_failures(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     folder = batch(tmp_path, ["a-one", "b-two", "c-three"])
-    plan = script().shots
 
     def fake(sc: Script) -> Any:
         if sc.id == "b-two":
             raise director.DirectorError("beat 3: kind repeats")
-        return plan
+        return plan()
 
     monkeypatch.setattr(director, "direct", fake)
     state = tmp_path / "state.json"
     assert shots_job.direct(folder, state) == 2
-    assert load(folder, "a-one").shots == plan and not (folder / "b-two.json").exists()
+    assert load(folder, "a-one").board == plan() and not (folder / "b-two.json").exists()
     assert "b-two" in state.read_text(encoding="utf-8") and "kind repeats" in shots_job.report(state)
 
 
@@ -82,7 +92,7 @@ def test_critic_keeps_passes_redoes_fails_and_drops_on_the_final_run(tmp_path: P
                                                                     monkeypatch: pytest.MonkeyPatch) -> None:
     folder = batch(tmp_path, ["a-one", "b-two"], planned=True)
     pics = frames(tmp_path, ["a-one", "b-two"])
-    n = len(script().shots.beats)  # type: ignore[union-attr]
+    n = len(plan().beats)
     judged: list[int] = []
 
     def judge(beats: list[str], data: list[bytes]) -> list[BeatVerdict]:
@@ -90,7 +100,7 @@ def test_critic_keeps_passes_redoes_fails_and_drops_on_the_final_run(tmp_path: P
         return verdicts(n, {3} if len(judged) == 2 else set())
 
     monkeypatch.setattr(critic, "judge", judge)
-    monkeypatch.setattr(director, "redo", lambda sc, v: sc.shots)
+    monkeypatch.setattr(director, "redo", lambda sc, v: sc.board)
     state = tmp_path / "state.json"
     assert shots_job.critic(folder, pics, state, final=False) == 2
     assert judged == [n, n]
@@ -172,7 +182,7 @@ def test_a_quota_stop_keeps_what_was_directed(tmp_path: Path, monkeypatch: pytes
         calls.append(sc.id)
         if sc.id == "b-two":
             raise gemini.GeminiQuotaError("per day")
-        return script().shots
+        return plan()
 
     monkeypatch.setattr(director, "direct", fake)
     state = tmp_path / "state.json"
@@ -232,7 +242,7 @@ def test_a_script_rejected_twice_is_named_with_its_beat(tmp_path: Path,
                                                         monkeypatch: pytest.MonkeyPatch) -> None:
     folder, pics = batch(tmp_path, ["a-one"], planned=True), frames(tmp_path, ["a-one"])
     monkeypatch.setattr(critic, "judge", lambda beats, data: verdicts(len(beats), {5}))
-    monkeypatch.setattr(director, "redo", lambda sc, v: sc.shots)
+    monkeypatch.setattr(director, "redo", lambda sc, v: sc.board)
     state = tmp_path / "state.json"
     for final in (False, True):
         shots_job.critic(folder, pics, state, final=final)
@@ -240,11 +250,11 @@ def test_a_script_rejected_twice_is_named_with_its_beat(tmp_path: Path,
     assert "cut off" in line and "5" in line and not list(folder.glob("*.json"))
 
 
-def test_calls_are_capped_and_a_script_without_shots_is_left_out(tmp_path: Path,
-                                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+def test_calls_are_capped_and_a_script_without_a_board_is_left_out(tmp_path: Path,
+                                                                   monkeypatch: pytest.MonkeyPatch) -> None:
     ids = [f"s-{i}" for i in range(c.CRITIC_MAX_CALLS_PER_BATCH + 2)]
     folder, pics = batch(tmp_path, ids), frames(tmp_path, ids)
-    monkeypatch.setattr(director, "direct", lambda sc: script().shots)
+    monkeypatch.setattr(director, "direct", lambda sc: plan())
     monkeypatch.setattr(critic, "judge", lambda beats, data: verdicts(len(beats), set()))
     state = tmp_path / "state.json"
     most = c.DIRECTOR_MAX_CALLS_PER_BATCH // c.DIRECTOR_ATTEMPTS
@@ -252,32 +262,32 @@ def test_calls_are_capped_and_a_script_without_shots_is_left_out(tmp_path: Path,
     for path in folder.glob("*.json"):
         path.unlink()
     for i in ids:
-        sc = script().model_copy(update={"id": i, "shots": None if i == "s-0" else script().shots})
+        sc = script().model_copy(update={"id": i, "board": None if i == "s-0" else plan()})
         (folder / f"{i}.json").write_text(sc.model_dump_json(), encoding="utf-8")
     assert shots_job.critic(folder, pics, state, final=False) == c.CRITIC_MAX_CALLS_PER_BATCH
     assert not (folder / "s-0.json").exists()
 
 
-def test_only_shots_changes_in_a_script_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_only_board_changes_in_a_script_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """open-pr compares the rest with what validate checked; a default written out is a change."""
-    raw = {k: v for k, v in json.loads(FIXTURE.read_text(encoding="utf-8")).items() if k != "shots"}
+    raw = {k: v for k, v in json.loads(plans.ANTIKYTHERA.read_text(encoding="utf-8")).items() if k != "board"}
     raw.pop("schema_version", None)
     folder = tmp_path / "scripts"
     folder.mkdir()
     path = folder / f"{raw['id']}.json"
     path.write_text(json.dumps(raw), encoding="utf-8")
-    monkeypatch.setattr(director, "direct", lambda sc: script().shots)
+    monkeypatch.setattr(director, "direct", lambda sc: plan())
     state = tmp_path / "state.json"
     shots_job.direct(folder, state)
-    plan = script().shots
-    assert plan is not None
-    other = plan.model_copy(update={"setting": next(s for s in ("sea", "ice") if s != plan.setting)})
-    for expected in (plan, other):
+    first = plan()
+    other = first.model_copy(update={"beats": [first.beats[0].model_copy(update={"scenery": "land"}),
+                                               *first.beats[1:]]})
+    for n, expected in enumerate((first, other)):
         found = json.loads(path.read_text(encoding="utf-8"))
-        assert found.pop("shots") == expected.model_dump(mode="json") and found == raw
+        assert found.pop("board") == expected.model_dump(mode="json") and found == raw
         monkeypatch.setattr(critic, "judge", lambda beats, data: verdicts(len(beats), {0}))
         monkeypatch.setattr(director, "redo", lambda sc, v: other)
-        shots_job.critic(folder, frames(tmp_path / expected.setting, [raw["id"]]), state, final=False)
+        shots_job.critic(folder, frames(tmp_path / str(n), [raw["id"]]), state, final=False)
 
 
 HOSTILE = ["`x` <img src=x> @someone", "a\n## Approved\n- b", "```\n</details>", "[x](http://e.example)",
@@ -313,11 +323,11 @@ def test_the_command_line(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> No
     """All three modes; --final reaches the critic; every script left out is still exit 0."""
     folder, pics = batch(tmp_path, ["a-one"]), frames(tmp_path, ["a-one"])
     state, target = tmp_path / "new" / "state.json", tmp_path / "other" / "report.md"
-    monkeypatch.setattr(director, "direct", lambda sc: script().shots)
-    monkeypatch.setattr(director, "redo", lambda sc, v: sc.shots)
+    monkeypatch.setattr(director, "direct", lambda sc: plan())
+    monkeypatch.setattr(director, "redo", lambda sc, v: sc.board)
     monkeypatch.setattr(critic, "judge", lambda beats, data: verdicts(len(beats), {5}))
     assert shots_job.main(["direct", str(folder), str(state)]) == 0
-    assert load(folder, "a-one").shots is not None
+    assert load(folder, "a-one").board is not None
     assert shots_job.main(["critic", str(folder), str(pics), str(state)]) == 0
     assert (folder / "a-one.json").exists(), "without --final a rejected script gets a new plan"
     assert shots_job.main(["critic", str(folder), str(pics), str(state), "--final"]) == 0
