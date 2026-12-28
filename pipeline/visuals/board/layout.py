@@ -27,8 +27,9 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
 
     Things: a date, place or count is cued on the start time of the word it is spoken on
     (validate.spoken_at; a place on its `said` when set); other things in order through the beat. A
-    thing equal to one already drawn (same kind and fields) is not drawn again when the camera can go
-    back to it within the step limits before its cue; otherwise it is drawn again. Two dates in one beat
+    date, place, count or object equal to one already drawn (same kind and fields) is not drawn again
+    when the camera can go back to it within the step limits before its cue; otherwise it is drawn
+    again. A figure is always drawn in its own beat's set, never revisited. Two dates in one beat
     share a calendar, earlier year first. Objects and copies are ink.draw_object of the traced drawing in
     the plan's tint. A count with a subject is props.copies of its traced drawing, all copies inside the
     station, `count` from the plan's number; when the copies would hold over BOARD_POINTS_MAX points the

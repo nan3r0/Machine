@@ -143,8 +143,8 @@ committed. Not done: the starred constants, the test_shots_job rewrite, steps 4 
    that the fixture minus `board` equals the queue file, and drop `plans.write` if unused.
    **Fix (before test_layout.py):** layout's revisit rule ("equal kind and fields") would send beat 12's
    figure (plain/look, land) back to beat 6 in the room, and beat 13's doctor/point back to beat 8.
-   Exclude figures from revisits (a figure is drawn in its own beat's set) in the layout docstring, and
-   test it.
+   Done in the layout docstring (session 3: "A figure is always drawn in its own beat's set, never
+   revisited"); test it in test_layout.py.
 4. **Locked tests**: `tests/visuals/board/test_layout.py` (never calls checks), `test_checks.py` (hand-built
    Scenes, never calls layout; one broken scene a rule, one clean; a count whose right column is off the
    frame at its cue), `test_render.py` (at most one heavy test; only drawn images are loaded; render_one
@@ -202,8 +202,8 @@ committed. Not done: the starred constants, the test_shots_job rewrite, steps 4 
 - Camera step constants are estimates, not measured on a render; G2 may move them.
 
 ## Next step
-A fresh session continues from "Remaining work": the two fixes of step 3 (full-Script antikythera
-fixture, figures never revisited), then the test_shots_job rewrite (step 2), then step 4.
+A fresh session continues from "Remaining work": the fix of step 3 (full-Script antikythera
+fixture), then the test_shots_job rewrite (step 2), then step 4.
 
 ## Docs
 Owed (not yet edited): spec.md (data model: Script.board, BoardPlan; no ToonScene; new constants),
