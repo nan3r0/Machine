@@ -1,0 +1,31 @@
+id: p3i-voice-measure
+title: Measure the Gemini voice on approved scripts, so the length model can be re-set (spike, any time)
+depends_on: [p3i-voice-plan]
+role: architect
+notes: |
+  Plan: .harness/handoffs/p3i-voice-plan.md, "Length model". Runs on branch spike/gemini-voice, never merged and
+  never opened as a PR. Starts only after the owner has read the TTS model's free daily limit (plan, "Owner").
+  - Reuse spike/gemini_voice/sample.py and post.py. Voice up to 5 approved scripts plus demo-data, one TTS
+    call each (at most 6 requests), exactly as the plan's voice step will: thinking pause tags after the hook,
+    after each question and before the reveal sentence, the decided style, Iapetus, then atempo 1.25 on the
+    whole track and pauses cut back to GAP_CAP_S in measured silence only (lessons 2026-12-27).
+  - Never push on Wednesday or Saturday before 12:00 UTC (weekly-scripts uses the same key), and at most one
+    push a UTC day. Stop on the first daily-quota 429; what was measured by then is the result.
+  - Record per script: words, syllables (validate.syllables), seconds, each pause at a tag, the longest other
+    pause, and any word the transcription heard differently. Then give: seconds per syllable and words per
+    minute with their spread, the pause a tag gives, and the 62 to 90 s word and syllable bounds that follow.
+  - List every file in queue/approved/ whose predicted length under the new numbers falls outside 62 to 90 s.
+  - Results go in the handoff only. Constants are set by p3i-voice-contracts. The spike branch is never
+    merged, so the handoff reaches main on its own `plan/p3i-voice-measure` branch and PR.
+paths_allowed:
+  - .harness/handoffs/p3i-voice-measure.md
+  - spike/gemini_voice/**
+  - .github/workflows/spike_gemini_voice.yml
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3i-voice-plan.md
+  - pipeline/script/validate.py
+  - pipeline/constants.py
+  - lessons.md
+max_turns: 40
