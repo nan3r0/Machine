@@ -22,7 +22,7 @@ TEXT = (
     "And there was something odd. Every single peryton came with radio emission at two point five gigahertz. And it arrived from outside the spot the dish was watching. <long pause> "
     "So what were they? Alien beacons, or exotic stellar collisions? <long pause> "
     "In twenty fifteen, tests found the answer. Staff were opening a microwave oven door before the timer had finished. About half the times the door was opened early, a peryton appeared. Stray microwaves were leaking out, and the telescope was listening to lunch. <long pause> "
-    "That same year, Petroff and colleagues published the finding. So if a strange signal ever seems to come from deep space, check the kitchen first."
+    "That same year, Petroff and colleagues published the finding. And it all began like this."
 )
 
 
