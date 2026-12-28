@@ -1,4 +1,4 @@
-"""Spike: the whole Clever Hans narration in one Gemini TTS call (voice Gacrux)."""
+"""Spike: the whole narration of one video in one Gemini TTS call (voice Gacrux)."""
 
 import base64
 import json
@@ -15,21 +15,18 @@ STYLE = (
     "quiet and deliberate at the reveals"
 )
 TEXT = (
-    "A horse solved sums. Experts found no tricks. <long pause> "
-    "A mathematics teacher stepped forward. Wilhelm von Osten believed his horse could think. "
-    "Beside him stood a horse called Clever Hans. "
-    "Ask him to add numbers, and he answered. He tapped his hoof against the stones. Eleven taps for eleven. "
-    "In September nineteen-o-four, a formal commission investigated. Their final verdict shocked the world. "
-    "No tricks were found. "
-    "So was this animal truly thinking? <long pause> Or was something hidden in plain sight? <long pause> "
-    "A researcher named Oskar Pfungst devised a test. He fitted Hans with blinders. "
-    "He asked questions nobody in the yard knew the answers to. <long pause> "
-    "The horse failed. He only gave the correct answer when he could see a person who already knew it. "
-    "<long pause> Hans could not do arithmetic. He was reading involuntary body language. "
-    "A slight shift in posture told him when to stop tapping. "
-    "Today, science calls this the Clever Hans effect. "
-    "It proves our quiet expectations can shape the results of an entire room. "
-    "Yet it all began when people believed that"
+    "A glacier in Antarctica is bleeding. <long pause> "
+    "In the arid Taylor Valley, silence rules the dry valleys of East Antarctica. Nothing should flow here. "
+    "Yet something does. <long pause> "
+    "A stark red plume creeps down the tongue of Taylor Glacier, staining the frozen crust of West Lake Bonney. "
+    "In nineteen eleven, explorers stumbled upon this scarlet cascade. At first, they blamed red algae. <long pause> "
+    "They were wrong. What could survive under miles of crushing ice to turn water red? <long pause> "
+    "The secret lay locked beneath. Trapped deep under the glacier rests ancient seawater, "
+    "isolated for millennia into a dense, salty brine. "
+    "Rich in dissolved iron, this buried brine slowly forces its way upward through fissures in the ice. "
+    "<long pause> The moment the clear liquid touches open air, oxygen triggers a sudden reaction. "
+    "The iron rusts on contact, painting the glacier in crimson iron oxides. "
+    "And that's why, deep in the frozen desert, to this day"
 )
 
 
