@@ -851,3 +851,10 @@ The session was started by hand, so the context guard did not watch it, and it b
 renders) without ever measuring itself. The owner saw 76%. Rule: rotate at 50%: measure from the transcript
 after every delivery and before launching anything, keep hand-made video work out of the orchestrator
 session, and start the orchestrator with `open_task_window.ps1 -Task orchestrator` so the guard watches it.
+
+## 2026-12-28: a State block replace deleted most of the orchestrator handoff
+
+The State block was replaced by matching the text `## State`, which first occurs inside backticks in the
+intro sentence, not at the real heading. Role, How to run a task and Token rules were deleted (PR #481,
+caught before merge; CI was not the check that would catch it). Rule: match headings at line start
+(`^## State`), and read the diff stat before committing: a State update that removes dozens of lines is wrong.
