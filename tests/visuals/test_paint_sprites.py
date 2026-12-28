@@ -134,6 +134,14 @@ def test_quota_stops_the_batch_and_flags_every_sprite_left(monkeypatch: pytest.M
     assert "whale" in flags[0].reason and "squid" in flags[1].reason and "rock" in flags[2].reason
 
 
+def test_image_bytes_never_reach_flags_or_output(monkeypatch: pytest.MonkeyPatch, tmp_path: Path,
+                                                 capsys: pytest.CaptureFixture[str]) -> None:
+    fake_with(monkeypatch, {"whale art": flux_cf.FluxError("refused")})
+    flags = paint.paint_batch([toon("a", ["ship", "whale"])], tmp_path)
+    out = capsys.readouterr()
+    assert flags and "fake sprite" not in out.out + out.err + "".join(f.reason for f in flags)
+
+
 def test_main_paints_a_toon_folder_and_reports_flags(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     fake_with(monkeypatch, {"whale art": flux_cf.FluxError("bad answer")})
     scripts_dir = tmp_path / "scripts"
