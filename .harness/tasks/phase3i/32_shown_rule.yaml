@@ -1,0 +1,26 @@
+id: p3i-shown-rule
+title: A spoken place, date or count that the board plan leaves out rejects the plan
+depends_on: [p3i-scene-contracts]
+role: architect
+notes: |
+  Owner, 2026-12-28: a video shipped without the globe for East Antarctica although the look requires it, and
+  the owner will not review videos to catch this. The rule must be enforced by code, in both directions.
+  Today plan validation checks that a thing the plan states is in the beat's words. Add the reverse: every
+  place (a world.json name or its adjective), every year and every stated count in a beat's words needs the
+  matching thing (globe, calendar, count) in that beat or an earlier one; otherwise the plan is rejected with
+  the missing words named, and the director must redo it. Never skip silently and never publish.
+  Contract and locked tests here, with the real case: blood-falls names East Antarctica and a plan without
+  the globe fails. Implement in the same task if it is small. Must be done before p3i-director and gate G2.
+paths_allowed:
+  - pipeline/script/**
+  - tests/script/**
+  - .harness/handoffs/p3i-shown-rule.md
+  - .harness/locks.yaml
+tests: []
+acceptance: null
+context_files:
+  - docs/DESIGN.md
+  - .harness/handoffs/p3i-plan.md
+  - pipeline/schema.py
+  - pipeline/script/validate.py
+max_turns: 60
