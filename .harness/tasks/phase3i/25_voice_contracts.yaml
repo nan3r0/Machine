@@ -10,14 +10,24 @@ notes: |
   - constants.py: TTS model, voice, style, tempo 1.25, the tag a thinking pause uses, the cap on a pause
     (GAP_CAP_S), the heard-words tolerance, the tune's mix numbers from docs/DESIGN.md "Music" (gain -8.5 dB,
     sidechain threshold 0.03, ratio 2.5, attack 20 ms, release 500 ms, limiter 0.89), the tune's cue offsets,
-    QA loudness. Re-set SPEECH_*, TARGET_* and the word and syllable bounds from p3i-voice-measure. Kokoro's
-    constants stay until p3i-retire-kokoro.
-  - Stubs: pipeline/voice/gemini_tts.py, pipeline/voice/__main__.py, pipeline/render/music.py, the public
-    audio function in script/gemini.py, align.heard_problems.
+    QA loudness. The new speech-rate numbers from p3i-voice-measure go in as new constants beside the Kokoro
+    ones, never in place of them: validate.py and the live weekly writer keep the old ones until
+    p3i-voice-writer switches, and p3i-retire-kokoro deletes the old ones. Clear the Kokoro length tests
+    that would block that switch.
+  - Stubs: pipeline/voice/gemini_tts.py (with its own VoiceError and check_wav, since kokoro.py goes later),
+    pipeline/voice/__main__.py, pipeline/render/music.py, the public audio function in script/gemini.py,
+    align.heard_problems.
   - Locked tests for p3i-voice, p3i-music, p3i-voice-writer and p3i-voice-wire. Skip each until its task.
     p3i-voice-wire's tests include `render_one --voice` and the workflow rules: a `voice` job in render.yml and
     daily_publish.yml is the only new job with GEMINI_API_KEY (tests/workflow_rules.py SECRET_JOBS), render
     stays keyless. That widens a secret allowlist: get the owner's yes first (plan, "Owner").
+  - Existing locked tests that pin today's behaviour and must change with their task: test_render_one_board.py
+    and test_render_one_e2e.py (voice comes in by `--voice`; gate the new versions on p3i-voice-wire, since
+    p3i-render uses the e2e test meanwhile), the test_daily_publish_* files, test_workflow_safety.py and
+    test_workflows.py (voice job, pick moved), the qa tests (silence on voice.wav, loudness). Read the suite
+    for others.
+  - Ellipses in queue/approved/sample-65s.json, if any: it is a locked fixture (lessons 2026-12-08), so its
+    punctuation is fixed here, words unchanged.
   - Golden tune: before p3i-music deletes assets/music/signature.py, store a fixture of its samples for fixed
     cues, so the port is shown to sound the same.
   - A committed short voice wav for heavy tests, so no test needs the key.
@@ -33,6 +43,7 @@ paths_allowed:
   - pipeline/render/qa.py
   - pipeline/script/gemini.py
   - tests/**
+  - queue/approved/sample-65s.json
   - .harness/**
 tests: []
 acceptance: null

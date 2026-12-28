@@ -15,7 +15,8 @@ notes: |
     pause, and any word the transcription heard differently. Then give: seconds per syllable and words per
     minute with their spread, the pause a tag gives, and the 62 to 90 s word and syllable bounds that follow.
   - List every file in queue/approved/ whose predicted length under the new numbers falls outside 62 to 90 s.
-  - Results go in the handoff only. Constants are set by p3i-voice-contracts.
+  - Results go in the handoff only. Constants are set by p3i-voice-contracts. The spike branch is never
+    merged, so the handoff reaches main on its own `plan/p3i-voice-measure` branch and PR.
 paths_allowed:
   - .harness/handoffs/p3i-voice-measure.md
   - spike/gemini_voice/**

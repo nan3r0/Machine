@@ -7,9 +7,11 @@ notes: |
   voiced by Gemini. The old voice stays in git.
   - Delete pipeline/voice/kokoro.py, its tests and its constants (VOICE_REPO_*, VOICE_FILE_SHA256,
     VOICE_LANG_CODE, VOICE_NAME, VOICE_SPEED, SPEECH_SENTENCE_PAUSE_S, SPEECH_QUESTION_PAUSE_S, VOICE_CUT_SNAP_S
-    and any other that nothing reads).
+    and any other that nothing reads), including the Kokoro speech-rate numbers that p3i-voice-writer stopped
+    using.
   - kokoro and misaki out of requirements-render.txt and requirements-heavy.txt, regenerated with hashes for
-    Linux CPython 3.12 and checked by the CI lock job; espeak-ng out of both workflows; the licence row; the
+    Linux CPython 3.12 and checked by the CI lock job; espeak-ng out of render.yml, daily_publish.yml and
+    ci.yml (two install lines); the licence row; the
     Makefile if it names Kokoro. torch stays for stable-ts.
   - validate.py's comments say "as Kokoro reads it"; leave them to p3i-director, which owns validate.py then.
   Runs beside p3i-director; share no path with it.
@@ -21,6 +23,7 @@ paths_allowed:
   - requirements-heavy.txt
   - .github/workflows/render.yml
   - .github/workflows/daily_publish.yml
+  - .github/workflows/ci.yml
   - assets/LICENSES.md
   - Makefile
   - .harness/**

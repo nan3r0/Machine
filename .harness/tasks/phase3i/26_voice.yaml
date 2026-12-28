@@ -1,5 +1,5 @@
 id: p3i-voice
-title: Gemini voice module and the heard-words check (wave 8)
+title: Gemini voice module and the heard-words check (wave 7b)
 depends_on: [p3i-voice-contracts]
 role: implementer
 notes: |

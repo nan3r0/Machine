@@ -1,5 +1,5 @@
 id: p3i-music
-title: The signature tune in the pipeline, the voice and tune mix, and audio QA (wave 8)
+title: The signature tune in the pipeline, the voice and tune mix, and audio QA (wave 7b)
 depends_on: [p3i-voice-contracts]
 role: implementer
 notes: |
@@ -11,7 +11,8 @@ notes: |
     vibraphone chord as the voice resumes. No reveal mark means the plain tune with no build-up or cut,
     never a guess from pauses. Delete assets/music/signature.py.
   - music.mix(voice, tune, out): one FFmpeg call with argument lists, gain, sidechain keyed by the voice,
-    amix without normalising, limiter, all numbers from constants. compose stays unchanged: its two-pass
+    amix without normalising, limiter, all numbers from constants. The mix is exactly as long as voice.wav,
+    since compose takes its frame count from the wav it is given. compose stays unchanged: its two-pass
     loudnorm measures the mix it is given.
   - qa.py: silence measured on voice.wav (the tune would hide a dead voice in the video); loudness of
     final.mp4 within LOUDNESS_TOLERANCE_LU of LOUDNESS_LUFS.

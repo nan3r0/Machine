@@ -1,18 +1,22 @@
 id: p3i-voice-writer
-title: The writer marks the reveal; validation for the new voice; reveal marks on approved scripts (wave 9)
+title: The writer marks the reveal; validation for the new voice; reveal marks on approved scripts (wave 7c)
 depends_on: [p3i-voice-contracts]
 role: implementer
 notes: |
   The test file below does not exist until p3i-voice-contracts writes it; do not start before that merges.
   Plan: .harness/handoffs/p3i-voice-plan.md, "Reveal mark".
   - generate.py: the writer sets `reveal` on the scene whose first sentence answers the last question (one a
-    script), and writes no ellipses. Send the rule with the other rules in one prompt (lessons 2026-12-26).
+    script), writes no ellipses, and avoids runs of long words (docs/DESIGN.md, slow motion; prompt guidance,
+    not a check). Send the rules with the other rules in one prompt (lessons 2026-12-26).
   - validate.py: at most one reveal, never on the first scene, and a question before it; no `<`, `>` or
     ellipsis in spoken text (the TTS reads tags, and an ellipsis gives a long mid-sentence pause). A new
     script without a reveal is flagged, not dropped; a script already in queue/approved/ without one passes.
-    The length model uses the re-set constants.
+    The length model switches to the new speech-rate constants p3i-voice-contracts added.
   - queue/approved/: set `reveal` on every approved script by reading it, antikythera-mechanism first (gate
-    G2 renders it). Change no spoken word. If a script has no clear reveal, leave it unmarked and say which in
+    G2 renders it). Change no spoken word. In the same PR as the ellipsis rule, replace each ellipsis with a
+    comma or full stop, words unchanged: antikythera-mechanism ("reconstruction... of", "puzzle...
+    finally") and linear-b ("grids... grouped"); render_one validates first, so G2 would be refused otherwise.
+    sample-65s is locked and handled by p3i-voice-contracts. If a script has no clear reveal, leave it unmarked and say which in
     the handoff. A script the new length model refuses is listed for the owner, never rewritten here.
   Security review (writer prompt).
 paths_allowed:

@@ -384,7 +384,8 @@ Planned 2026-12-26 by the Architect (p3i-plan), task YAMLs in `.harness/tasks/ph
 | any time | p3i-voice-measure (spike on `spike/gemini-voice`, after the owner reads the TTS free limit) | R26.8 |
 | 7 | p3i-render; no video can be rendered from p3i-retire-flat until here. Beside it p3i-voice-contracts (after p3i-scene-contracts and p3i-voice-measure) | R25.4 |
 | 7b | p3i-voice, p3i-music | R26.1, R26.2, R26.4, R26.6, R26.7 |
-| 7c | p3i-voice-writer, p3i-voice-wire; then p3i-voice-cso | R26.3, R26.5, R26.8 |
+| 7c | p3i-voice-writer | R26.5, R26.8 |
+| 7d | p3i-voice-wire (after p3i-render and 7b, 7c); then p3i-voice-cso | R26.3 |
 | gate G2 | Owner watches antikythera-mechanism, voiced by Gemini with the tune (plan `.harness/handoffs/p3i-voice-plan.md`) | R25.4, R26 |
 | 8 | p3i-director; beside it p3i-retire-kokoro | R25.5, R26.9 |
 | 9 | p3i-workflow-tests | |

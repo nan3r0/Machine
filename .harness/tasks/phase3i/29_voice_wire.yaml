@@ -1,5 +1,5 @@
 id: p3i-voice-wire
-title: Voice job with the key, keyless render with the tune, in render.yml and daily-publish (wave 9)
+title: Voice job with the key, keyless render with the tune, in render.yml and daily-publish (wave 7d)
 depends_on: [p3i-render, p3i-voice, p3i-music, p3i-voice-writer]
 role: implementer
 notes: |
@@ -8,7 +8,8 @@ notes: |
   - render_one takes `--voice PATH` (required) in place of calling kokoro: validate, heard-words check,
     align, tune, mix, board.render with the mix, QA on voice.wav and final.mp4. It never holds the key.
   - render.yml and daily_publish.yml: a `voice` job with GEMINI_API_KEY on the voice step only, installing
-    FFmpeg and the voice's few packages, never torch; it uploads voice.wav. render needs it, downloads the wav
+    FFmpeg and the hashed requirements-generate.txt (numpy, pydantic, pyyaml; the generate job's lock), never
+    torch, and with no pip cache in that job (backlog: a cache beside the key); it uploads voice.wav. render needs it, downloads the wav
     and stays keyless. In daily-publish the pick moves into the voice job and render checks the script blob
     it was given, so the voiced script is the rendered one.
   - The voice step is the last step that can fail before the TTS call is spent: install and validate first.

@@ -31,7 +31,8 @@ At most two tasks in parallel, and no two parallel tasks share a path.
 | any time | p3i-voice-measure (spike branch, never merged) | owner reads the TTS free limit |
 | 7 | p3i-render; p3i-voice-contracts beside it | contracts: p3i-scene-contracts, p3i-voice-measure |
 | 7b | p3i-voice, p3i-music | p3i-voice-contracts |
-| 7c | p3i-voice-writer, p3i-voice-wire; then p3i-voice-cso | wire: p3i-render, p3i-voice, p3i-music, p3i-voice-writer |
+| 7c | p3i-voice-writer (can start beside 7b once a lane is free) | p3i-voice-contracts |
+| 7d | p3i-voice-wire; then p3i-voice-cso | wire: p3i-render, p3i-voice, p3i-music, p3i-voice-writer |
 | G2 | antikythera voiced by Gemini, with the tune | wire |
 | 8 | p3i-director; p3i-retire-kokoro beside it | G2 |
 
@@ -54,6 +55,20 @@ At most two tasks in parallel, and no two parallel tasks share a path.
   that is the rule `signature.py` used, and it missed (lessons 2026-12-27).
 - p3i-voice-writer adds the marks to the approved scripts, antikythera first because G2 renders it, and
   changes no spoken word.
+- Checked against four approved scripts: in each one the answer starts a scene, after a question in an
+  earlier scene.
+  - antikythera: question in scene 3, answer in scene 4 or 5.
+  - clever-hans: questions in scene 3, answer in scene 5 or 6.
+  - blood-falls: question in scene 3, answer in scene 4.
+  - linear-b: no question at all, so it is the case with no mark.
+  So a mark per scene fits, and a mark per sentence is not needed.
+- Ellipses already in `queue/approved/`:
+  - antikythera-mechanism: "reconstruction... of" and "puzzle... finally". This is the slow-motion line the
+    owner heard.
+  - linear-b: "grids... grouped".
+  Because `render_one` validates first, the new rule would refuse G2's own script. p3i-voice-writer therefore
+  replaces those ellipses with a comma or full stop in the same PR, words unchanged. sample-65s is locked; if
+  it has any, p3i-voice-contracts fixes them.
 
 ### Voice step
 Order: TTS, then atempo 1.25 on the whole track, then pauses cut back to `GAP_CAP_S`, then align the final
@@ -86,7 +101,10 @@ wav. This is the order the spike used (`spike/gemini_voice/post.py` on `spike/ge
   the voice step will run.
 - It reports seconds per syllable with the spread, the pause a tag gives, transcription misses, and the
   approved scripts the new bounds would refuse.
-- p3i-voice-contracts sets the numbers from that report.
+- p3i-voice-contracts adds the new numbers as new constants beside Kokoro's. It does not overwrite them,
+  because validate.py and the live weekly writer read the old ones until p3i-voice-writer switches.
+  p3i-retire-kokoro then deletes the old ones. p3i-voice-contracts also clears the Kokoro length tests that
+  would block the switch.
 - `render_one` validates before voicing, so a refused approved script would make daily-publish fail. Those
   scripts go to the owner, who decides what happens to them.
 - The writer's `SCENE_WORDS` follows from the new target. Weekly-scripts keeps writing to the Kokoro numbers
@@ -114,7 +132,8 @@ wav. This is the order the spike used (`spike/gemini_voice/post.py` on `spike/ge
 - "The key in that step only" is met with a separate job. `render_one` runs as one process, so a key on the
   render step would also reach torch, FFmpeg and the decoding of untrusted images.
 - New `voice` job in `render.yml` and `daily_publish.yml`.
-  - It installs FFmpeg and the few packages the voice needs, never torch.
+  - It installs FFmpeg and the hashed `requirements-generate.txt` (numpy, pydantic, pyyaml), the lock the
+    generate job already uses. No torch, and no pip cache in a job that holds the key.
   - Everything that can fail runs before the TTS call: install and validate.
   - `GEMINI_API_KEY` sits on the voice step only. The job uploads `voice.wav`.
 - The `render` job needs `voice`, downloads the wav, runs `render_one --voice` and holds no secret.
@@ -165,8 +184,19 @@ Only the owner can answer:
 - The tune is mixed into the voice before compose.
 - The length model is re-measured before contracts lock any numbers.
 - Kokoro is retired after G2. CSO delta right after wire, not deferred to p3i-cso.
-- The slow-motion rule against runs of long words (DESIGN.md) is not enforced here. It was raised for Kokoro
-  at 0.75, and ellipses were its main cause. Revisit it if the new voice still drags.
+- New speech-rate constants sit beside the old ones until the writer switches, so the live weekly run never
+  mixes the two.
+- `VoiceError` and `check_wav` get their own copies in `gemini_tts.py`, because `kokoro.py` is deleted later.
+- The DESIGN.md rule against runs of long words becomes a writer prompt line, not a code check. A word-length
+  check would need a threshold nobody has measured.
+- p3i-voice-contracts names the existing locked tests that must change with each task:
+  - `test_render_one_board.py` and `test_render_one_e2e.py`;
+  - the `test_daily_publish_*` files;
+  - `test_workflow_safety.py` and `test_workflows.py`;
+  - the qa tests.
+  Implementers cannot edit them.
+- p3i-voice-measure's handoff reaches main on its own `plan/` branch, because the spike branch is never
+  merged.
 
 ## Tried and abandoned
 - Calling the TTS inside `render_one` with the key on the render step: it puts the secret beside torch and
@@ -227,7 +257,9 @@ Owed, outside my paths:
 - **.harness/backlog.md**: at close-out, mark the rows on the Gemini voice (2026-12-27), voice task details,
   and wiring the signature tune as planned by p3i-voice-plan, and the narration slow-motion row as partly
   covered (ellipses, p3i-voice-writer).
-- **.harness/handoffs/p3i-plan.md:118** still says R25.7 needs rewording. It is done now.
+- **.harness/handoffs/p3i-plan.md**:
+  - Line 118 still says R25.7 needs rewording. It is done now.
+  - Its task graph puts gate G2 straight after p3i-render. G2 now follows p3i-voice-wire.
 - **.harness/status.yaml and the workflow.md status table**: add p3i-voice-plan at close-out.
 - **assets/LICENSES.md**: the tune is synthesized in code, so it needs no row. Check this at p3i-music.
 
@@ -237,4 +269,7 @@ Owed, outside my paths:
   constants, both workflows, `tests/workflow_rules.py` SECRET_JOBS, and the spike branch's `sample.py`,
   `post.py` and workflow.
 - `python tests/docs_check.py`: passed.
+- Checked against real files: the narration of antikythera, clever-hans, blood-falls and linear-b for where
+  the reveal falls; ellipses in every file in `queue/approved/` (two files have them); the packages in
+  `requirements-generate.txt`; espeak-ng in `ci.yml` (two lines).
 - `pytest .harness/tests -q`: 90 passed. No code changed, so the main suite was not run.
