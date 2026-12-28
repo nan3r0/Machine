@@ -172,6 +172,9 @@ channel's name" last bullet: BOARD_NAME_EVERY_S is now gone), PRD.md R25.7 and t
 (close-out), workflow.md (close-out): criterion map R20.6 (`test_paint.py` now holds the sprite-only
 regression), R23.1 (`test_schema_toon.py` now holds cast cases only), R23.2 (the accent rule is gone),
 R20.4 (row goes with `test_sets_art.py`), plus rows for the new tests. docs/threat-model.md line 235 cites `art.py:120` (CSO at close-out).
+lessons.md (close-out, outside this task's paths): "2026-12-28: a backlog item asked for a test that
+already existed (`test_queue_scripts.py`); a duplicate was written. Rule: grep the tests for the
+behaviour before writing a test a backlog line asks for."
 Files to delete at close-out: `pipeline/visuals/art.py` (and its `.harness/locks.yaml` line),
 `tests/visuals/test_sets_art.py`, `tests/test_approved_queue.py` (empty).
 
