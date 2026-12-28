@@ -872,3 +872,15 @@ The Blood Falls globe showed East Antarctica on the left, with a ruled straight 
 turned to put the place in the middle. The owner read it as the wrong half. Rule: a map keeps its usual
 orientation (south polar maps have 0 degrees at the top, so East is on the right), and a region's border follows
 its real line, never a ruler.
+
+## 2026-12-28: a character with no glyph vanished from hand lettering
+
+The board letters only what its glyph table holds, so the "=" in the Face on Mars video was dropped without any error and the video was uploaded that way. Rule: lettering fails on a character with no glyph instead of skipping it, and the port of the renderer keeps that check.
+
+## 2026-12-28: a video was uploaded before the owner saw it
+
+Face on Mars went to YouTube (Private) and TikTok (draft) straight after the automated checks. Rule: the owner watches every video and says yes before any upload.
+
+## 2026-12-28: a narration was voiced without checking its length
+
+The Mechanical Turk script has about 128 words, and Gemini at 1.25x speaks close to 2.7 words a second, so the first take ran 50 s against a 62 s floor and cost a second voice call. Rule: check the word count against about 170 words before asking for a voice.
