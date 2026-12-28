@@ -7,7 +7,7 @@ channel's name.
 
 ## Status
 done. `tests/visuals/board/test_scenery.py`: 81 passed. All seven sets are built, none is partial. No frame was
-rendered.
+rendered by the implementer; the orchestrator later rendered all 7 sets at 1 and 3 stations, at the reveal and finished, and judged them fine.
 
 ## What changed
 Only files under `pipeline/visuals/board/scenery/` (plus this handoff):
@@ -56,7 +56,7 @@ Layout, the same for every set and scaled from the box (for a 1080 x 1500 statio
 - Fish that swim off in one direction, as in the spike: they must stay in a lane at every `t`.
 
 ## Known risks
-- Nothing was rendered. How the sets look, and whether the margins read as scenery rather than as props
+- (Update: rendered and judged fine at Gate 2.) Nothing was rendered by the task. How the sets look, and whether the margins read as scenery rather than as props
   stood in a row, is judged by the tests and reading only. A visual QA sheet of each set over one and three
   stations, at the reveal and finished, is advised. The parts I am least sure of: the sea's hull and mast, the
   ice cliff's snow caps, the street skyline's windows.

@@ -529,3 +529,5 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3i-library-contracts | done (PR #468) | stubs, constants and locked tests of figure, props, globe and scenery |
 | p3i-figure | done (PR #470) | `board/figure.py`: figure, five outfits, eight actions; Gate 2 and visual QA |
 | p3i-props | done (PR #472) | `board/props.py`: calendar, counted copies, lettered numbers; Gate 2 and visual QA |
+| p3i-globe | done (PR #474) | `board/globe.py`: the globe with named places; Gate 2 |
+| p3i-scenery | done (PR #477) | `board/scenery/`: sea, seabed, land, ice, street, room and sky sets with a name slab; Gate 2, frames rendered by the orchestrator |
