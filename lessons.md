@@ -892,3 +892,7 @@ The Perytons video opened on a microwave with "Deep space signals were coming fr
 ## 2026-12-28: a source fact was wrong and the Wikipedia check was circular
 
 `sources/perytons.yaml` dates the first peryton to 2001, but the paper counts 46 since 1998, 16 of them on 23 June 1998. Wikipedia repeats the 2001 line, so matching it proved nothing. Rule: check a date or count against the primary paper, not the page the source file was taken from.
+
+## 2026-12-28: a complete last sentence still did not loop
+
+The fix for the cut-off ending was a closing statement, with a 2 s music fade-out and 0.7 s of silence, so the Perytons video stopped instead of looping. Rule: the last line is a complete sentence that runs into the hook ("And it all began like this."), with no fade or dead air at the join, and the join is checked by playing the video twice in a row.
