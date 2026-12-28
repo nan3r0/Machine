@@ -17,11 +17,11 @@ STYLE = (
 TEXT = (
     "A wooden cabinet plays master chess. <long pause> "
     "In seventeen seventy, Wolfgang von Kempelen built a wooden figure that played chess, to impress the Empress Maria Theresa. <long pause> "
-    "It won most of its games. It even beat Napoleon Bonaparte and Benjamin Franklin, without saying a word. "
-    "For eighty-four years it toured, and crowds came to see the machine that could think. <long pause> "
+    "It won most of its games. It even beat Napoleon Bonaparte and Benjamin Franklin, without saying a word. A wooden opponent, sitting perfectly still, and somehow it kept on winning. <long pause> "
+    "For eighty-four years it toured, and crowds came to see the machine that could think. Year after year, the puzzle travelled on, and the same question followed it everywhere. <long pause> "
     "Yet how could clockwork outsmart great players, unless something breathing sat inside the wood? <long pause> "
     "At one show, the hidden operator slipped out of the cabinet, and two teens watching from a rooftop saw him. "
-    "The secret was a chess master, hidden in the lower cabinet. Each piece had a small, strong magnet on its base, and levers let the hidden player make each move. <long pause> "
+    "The secret was a chess master, hidden in the lower cabinet. Each piece had a small, strong magnet on its base, and levers let the hidden player make each move. From the outside, it looked like pure invention. Inside, it was a very patient human being. <long pause> "
     "In eighteen fifty-seven, an article by the owner's son explained it all, ending the belief that,"
 )
 
