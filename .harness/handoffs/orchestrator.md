@@ -2,6 +2,21 @@
 
 Read this first in any session started without `LOOM_TASK`. Then read only the HARNESS.md sections named below, when needed. Keep this file current before you stop: **REPLACE the one State block, never append a new one** (a check in `.harness/tests/test_orchestrator_handoff.py` fails on a second `## State` heading or a file over 12 KB), and edit Open items. Old state goes to `orchestrator-history.md` (append-only, never read at session start) only if it is worth keeping.
 
+## State at rotation (2026-12-27, 23:35; read this first, it replaces older "Next" lines)
+
+- **In flight:** (1) PR #475 (voice, signature tune, clever-hans note): merge when CI is green. (2) p3i-scenery
+  window in `.claude/worktrees/p3i-scenery` (launched 23:30): when done and committed, run checks, render every
+  set, Gate 2 and visual QA, PR (check `gh pr list` first: windows have pushed against their brief), merge.
+- **Owed close-out of p3i-globe (#474, merged):** status.yaml, workflow row, CLAUDE.md, after #475 merges so
+  backlog.md does not conflict. Backlog: p3i-layout must zoom a city to at least 40 px (about 20x for Delhi);
+  world.json's Gulf of Mexico lacks the Bay of Campeche; notes in `p3i-globe/.harness/reviews/g2.json`.
+- **Next:** p3i-scene-contracts, layout, checks, render, gate G2, director, workflow, cso, G3. Voice task
+  (Gemini Iapetus) and signature tune wiring must land before G2.
+- **Owner:** Clever Hans version 13 is uploaded (YouTube private, TikTok draft) for the owner to publish.
+  Antikythera and clever-hans are still in `queue/approved/`: mark published before go-live.
+- **Context:** the guard only watches sessions with LOOM_ROLE or LOOM_TASK. A session started by hand is not
+  watched: measure it from the transcript at every close-out. Keep tool output small (head, tail, grep).
+
 ## Role
 You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet. You launch task sessions, verify their work, run reviews, push, open and merge PRs and log outcomes. Never edit `.claude/` admin files (owner only, `LOOM_ADMIN=1`).
 

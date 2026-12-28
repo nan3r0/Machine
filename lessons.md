@@ -799,3 +799,37 @@ Both task sessions ran a Bash command outside the launch allowlist and waited wi
 
 The Architect's contract fix was on a `task/<id>` branch whose YAML existed only on that branch, and the scope check reads task files from the base. Rule: a task created in its own branch uses a `plan/` branch name.
 An Architect window pushed its branch and opened the PR although its brief said not to push (2026-12-27, p3i-library-contracts). Rule: a brief is not a control; check `gh pr list` and the branch head after every task window.
+
+## 2026-12-27: a chat orchestrator ran to 85% context
+
+The rotation guard ignores sessions without LOOM_ROLE or LOOM_TASK, so a background chat session was never
+rotated, and whole review files and diffs were printed into it. Rule: such a session measures its own
+context from the transcript at each close-out, rotates at 50%, and caps command output.
+
+## 2026-12-27: a question from the owner was left unanswered
+
+"Do we need background music?" arrived in the middle of other work and no reply ever answered it; the owner
+later thought it had been agreed. Rule: a message that arrives mid-task is answered by name in the next reply.
+
+## 2026-12-27: a rule tuned on one example failed on the next
+
+The music's reveal cue was guessed from pause lengths, matched one voice track and picked wrong lines on the
+next two tries. Rule: check a new rule against a second input before calling it dynamic, and prefer a mark
+written by whoever knows the answer (here the script writer) over a guess from timing.
+
+## 2026-12-27: review scripts were run without checking their output
+
+A frame script with a wrong call made no images, and the visual review was sent anyway. Rule: chain the
+review to the render with `&&` and look for the files before paying for a review.
+
+## 2026-12-27: a decision was written into some docs and reported as done
+
+The voice and music decisions went into three docs. The design guide still called the old voice unchanged,
+and the requirements, architecture and status said nothing until the owner asked. Rule: in the turn an owner
+decides something, grep every source-of-truth doc (PLAN, PRD, spec, architecture, docs/DESIGN, CLAUDE) for the
+old value and the topic, update each one that is now wrong or silent, and report the list without being asked.
+
+## 2026-12-27: the owner was sent to the wrong window
+
+A window was named from a list of titles without checking which process it was, and the name given was the
+old chat itself. Rule: identify a window by its process and transcript before telling the owner to use or close it.
