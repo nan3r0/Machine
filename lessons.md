@@ -833,3 +833,11 @@ old value and the topic, update each one that is now wrong or silent, and report
 
 A window was named from a list of titles without checking which process it was, and the name given was the
 old chat itself. Rule: identify a window by its process and transcript before telling the owner to use or close it.
+
+## 2026-12-28: a hand-made video shipped without the globe
+
+The Blood Falls preview named East Antarctica and showed no globe, although "a place is a globe that turns and
+zooms" is a rule in docs/DESIGN.md. The frames were checked for the faults seen in earlier rounds, not against
+the rule list. Rule: before showing a video, go through every section of docs/DESIGN.md (globe for each place,
+calendar for each date, counts, channel name, nothing over the caption, loop) and mark each one against the
+narration.
