@@ -15,14 +15,14 @@ STYLE = (
     "quiet and deliberate at the reveals"
 )
 TEXT = (
-    "A wooden cabinet plays master chess. <long pause> "
-    "In seventeen seventy, Wolfgang von Kempelen built a wooden figure that played chess, to impress the Empress Maria Theresa. <long pause> "
-    "It won most of its games. It even beat Napoleon Bonaparte and Benjamin Franklin, without saying a word. A wooden opponent, sitting perfectly still, and somehow it kept on winning. <long pause> "
-    "For eighty-four years it toured, and crowds came to see the machine that could think. Year after year, the puzzle travelled on, and the same question followed it everywhere. <long pause> "
-    "Yet how could clockwork outsmart great players, unless something breathing sat inside the wood? <long pause> "
-    "At one show, the hidden operator slipped out of the cabinet, and two teens watching from a rooftop saw him. "
-    "The secret was a chess master, hidden in the lower cabinet. Each piece had a small, strong magnet on its base, and levers let the hidden player make each move. From the outside, it looked like pure invention. Inside, it was a very patient human being. <long pause> "
-    "In eighteen fifty-seven, an article by the owner's son explained it all, ending the belief that,"
+    "Deep space signals were coming from lunch. <long pause> "
+    "At Parkes Observatory in Australia, astronomers were catching strange radio pulses with their telescope. They seemed to come from far away, and the source was baffling. <long pause> "
+    "The first one happened in two thousand and one. But nobody noticed it. It sat quietly in the recorded data for six long years, until two thousand and seven. <long pause> "
+    "Researchers searched the old records, from nineteen ninety-eight to twenty fifteen. They found forty-six of these flashes, and gave them a name: perytons. <long pause> "
+    "And there was something odd. Every single peryton came with radio emission at two point five gigahertz. And it arrived from outside the spot the dish was watching. <long pause> "
+    "So what were they? Alien beacons, or exotic stellar collisions? <long pause> "
+    "In twenty fifteen, tests found the answer. Staff were opening a microwave oven door before the timer had finished. About half the times the door was opened early, a peryton appeared. Stray microwaves were leaking out, and the telescope was listening to lunch. <long pause> "
+    "That same year, Petroff and colleagues published the finding, explaining at last why,"
 )
 
 
