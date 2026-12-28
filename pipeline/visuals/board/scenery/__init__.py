@@ -4,15 +4,21 @@ spike's seabed (docs/DESIGN.md). A set may be split into more files under this p
 signatures and docstrings are the Architect's.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from typing import Literal
 
-from pipeline.visuals.board.types import Box, Lettering, Mark
+from pipeline.visuals.board.scenery import air, ice, kit, land, room, sea, seabed, street
+from pipeline.visuals.board.types import Box, Lettering, Mark, done_at
+from pipeline.visuals.toon.types import ToonError
 
 SetName = Literal["sea", "seabed", "land", "ice", "street", "room", "sky"]
 SETS: tuple[SetName, ...] = ("sea", "seabed", "land", "ice", "street", "room", "sky")
 PRINTABLE: frozenset[SetName] = frozenset({"sea", "seabed", "land", "ice", "street", "room"})
 """Sets with a large surface (a hull, a big rock, a wall) that can carry CHANNEL_PRINT."""
+BUILDERS: dict[str, Callable[[kit.Sketch, kit.Plan], None]] = {
+    "seabed": seabed.seabed, "sea": sea.sea, "sky": air.sky, "land": land.land, "ice": ice.ice,
+    "street": street.street, "room": room.room}
 
 
 @dataclass(frozen=True, eq=False)
@@ -46,4 +52,17 @@ def scenery(name: SetName, box: Box, stations: int, t: float, length: float, see
     to carry the name.
     Raises ToonError for an unknown set, `stations` under 1, or `print_name` for a set not in
     PRINTABLE."""
-    raise NotImplementedError
+    if name not in SETS:
+        raise ToonError(f"unknown scenery set {name!r}")
+    if stations < 1:
+        raise ToonError(f"a set needs at least one station, got {stations}")
+    if print_name and name not in PRINTABLE:
+        raise ToonError(f"the {name} set has no surface for the channel's name")
+    done = done_at(length)
+    p = kit.plan(box, stations)
+    ground = box[3] if name == "sky" else p.ground
+    if t <= 0:
+        return Scenery(tuple(() for _ in range(kit.DEPTHS)), p.free, ground, box, done)
+    sk = kit.Sketch(seed, t, print_name)
+    BUILDERS[name](sk, p)
+    return Scenery(sk.depths(kit.share_at(t, length)), p.free, ground, box, done, tuple(sk.letterings))
