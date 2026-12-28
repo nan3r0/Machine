@@ -8,12 +8,18 @@ notes: |
   (invented print on an object, an object cut off, the wrong thing). Send every closed list and every problem
   at once (lessons 2026-12-26). An object whose painting, key check or trace failed is taken off the list of
   the redo, so the director shows the beat with the library instead. Security review.
+  shots_job.py calls direct and redo, so it writes `board` in place of `shots` here (its tests,
+  rewritten for board plans by p3i-scene-contracts, skip until this task is done). The shot plan director's
+  tests are gone; their rules (closed lists in the response schema, every problem in one retry, the
+  feedback cap, the latest reason in a later retry and the flag) are in test_director_board.py.
 paths_allowed:
   - pipeline/script/director.py
   - pipeline/script/validate.py
+  - pipeline/script/shots_job.py
   - pipeline/visuals/critic.py
 tests:
   - tests/script/test_director_board.py
+  - tests/script/test_shots_job.py
 acceptance: tests/script/test_director_board.py::test_acceptance
 context_files:
   - .harness/handoffs/p3i-plan.md
