@@ -840,3 +840,14 @@ The orchestrator wrote that two published scripts "must be marked published" and
 "unplanned", without saying that the owner had already posted both videos and chosen the voice and speed. The
 owner read it as a session with no context. Rule: in every report, name what is already decided or done first,
 then say exactly which piece of code or record is still missing.
+
+## 2026-12-28: a hand-made video shipped without the globe
+
+The Blood Falls preview named East Antarctica and showed no globe, although "a place is a globe that turns and
+zooms" is a rule in docs/DESIGN.md. The frames were checked for the faults seen in earlier rounds, not against
+the rule list. Rule: before showing a video, go through every section of docs/DESIGN.md (globe for each place,
+calendar for each date, counts, channel name, nothing over the caption, loop) and mark each one against the
+narration.
+The wider rule (owner, same day): a look rule that only lives in a document or a note gets missed. Every rule
+that can be checked from data must fail the run in code (task p3i-shown-rule covers places, dates and counts),
+because the owner does not review each video to find these.
