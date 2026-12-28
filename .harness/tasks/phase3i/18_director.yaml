@@ -1,6 +1,6 @@
 id: p3i-director
 title: The director picks from the library per beat (wave 8, after gate G2)
-depends_on: [p3i-render]
+depends_on: [p3i-render, p3i-voice-wire]
 role: implementer
 notes: |
   The test file named below does not exist until p3i-scene-contracts writes it; do not start before that merges.
