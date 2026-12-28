@@ -1,0 +1,42 @@
+{
+  "beats": [
+    {"scenery": "seabed", "things": [{"kind": "count", "number": "Thirty-five", "subject": "bronze-gear"}]},
+    {"scenery": "seabed", "things": [{"kind": "object", "subject": "rock-lump"}]},
+    {"scenery": "sea", "things": [
+      {"kind": "date", "start": "1901"},
+      {"kind": "figure", "outfit": "diver", "action": "swim"},
+      {"kind": "place", "place": "Greece", "said": "Greek island of Antikythera"}
+    ]},
+    {"scenery": "seabed", "things": [
+      {"kind": "object", "subject": "shipwreck"},
+      {"kind": "date", "start": "sixty BC"}
+    ]},
+    {"scenery": "seabed", "things": [{"kind": "object", "subject": "rock-lump"}]},
+    {"scenery": "room", "things": [{"kind": "date", "start": "two hundred five", "end": "eighty seven BC"}]},
+    {"scenery": "room", "things": [
+      {"kind": "date", "start": "1951"},
+      {"kind": "figure", "outfit": "plain", "action": "look"}
+    ]},
+    {"scenery": "room", "things": [{"kind": "object", "subject": "rock-lump"}]},
+    {"scenery": "room", "things": [
+      {"kind": "figure", "outfit": "doctor", "action": "point"},
+      {"kind": "object", "subject": "rock-lump"}
+    ]},
+    {"scenery": "room", "things": [{"kind": "count", "number": "thirty", "subject": "bronze-gear"}]},
+    {"scenery": "room", "things": [{"kind": "count", "number": "thirty five", "subject": "bronze-gear"}]},
+    {"scenery": "room", "things": [
+      {"kind": "object", "subject": "bronze-gear"},
+      {"kind": "figure", "outfit": "plain", "action": "react", "face": "shock"}
+    ]},
+    {"scenery": "land", "things": [{"kind": "figure", "outfit": "plain", "action": "look"}]},
+    {"scenery": "room", "things": [
+      {"kind": "date", "start": "2021"},
+      {"kind": "figure", "outfit": "doctor", "action": "point"}
+    ]},
+    {"scenery": "room", "things": [
+      {"kind": "object", "subject": "bronze-gear"},
+      {"kind": "figure", "outfit": "plain", "action": "react", "face": "smile"}
+    ]}
+  ],
+  "tints": {"bronze-gear": "bronze", "rock-lump": "crust", "shipwreck": "wood"}
+}

@@ -13,6 +13,7 @@ from pipeline import schema
 from pipeline.script import validate
 from pipeline.visuals.board import figure, scenery
 from pipeline.visuals.board.types import Drawn, Mark, Scene, Thing, View, done_at, judged_at, screen, seen
+from tests.visuals.board import plans
 
 ROOT = Path(__file__).resolve().parent.parent
 ANTIKYTHERA = ROOT / "queue" / "approved" / "antikythera-mechanism.json"
@@ -139,3 +140,32 @@ def test_the_critic_frame_waits_for_a_thing_cued_late_and_stays_in_the_beat() ->
     late = Scene((_thing(0, 9.0, 1.0),), (), ((0.0, 10.0), (10.0, 12.0)), ((0, 0, 1, 1),), 12.0)
     at = judged_at(late, 0)
     assert 9.0 + done_at(1.0) == pytest.approx(at) and at <= 10.0
+
+
+@pytest.mark.parametrize("make", [plans.antikythera, plans.tiny])
+def test_the_fixture_plans_fit_their_scripts(make: Any) -> None:
+    """A beat a plan beat, at most BOARD_THINGS_MAX things, palette tints, and every date, place and
+    count spoken in its beat, so layout can cue it."""
+    sc = make()
+    assert sc.board is not None
+    bs = validate.beats(sc)
+    assert len(sc.board.beats) == len(bs)
+    assert set(sc.board.tints.values()) <= set(c.BOARD_PALETTE)
+    for beat, planned in zip(bs, sc.board.beats, strict=True):
+        assert len(planned.things) <= c.BOARD_THINGS_MAX
+        for thing in planned.things:
+            if isinstance(thing, schema.BoardDate):
+                validate.spoken_at(sc, beat, thing.start, date=True)
+            elif isinstance(thing, schema.BoardPlace):
+                assert thing.place.lower() in validate._place_names()
+                validate.spoken_at(sc, beat, thing.said or thing.place)
+            elif isinstance(thing, schema.BoardCount):
+                validate.spoken_at(sc, beat, thing.number)
+
+
+def test_the_antikythera_plan_draws_only_painted_objects() -> None:
+    """Two of its cast members have no image; the plan never draws them, so render loads only the rest."""
+    drawn = set(schema.board_cast_ids(plans.antikythera().board))  # type: ignore[arg-type]
+    assert drawn == {"bronze-gear", "rock-lump", "shipwreck"}
+    assert all((ROOT / c.IMAGES_DIR / "antikythera-mechanism" / f"{cid}.jpg").exists() for cid in drawn)
+    assert not (ROOT / c.IMAGES_DIR / "antikythera-mechanism" / "mechanism-dial.jpg").exists()
