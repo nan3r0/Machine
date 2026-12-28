@@ -31,7 +31,7 @@ TEXT = (
     "The script was not an alien tongue at all. "
     "It was an archaic dialect of early Greek, whispering across thirty-four centuries. <long pause> "
     "And the tablets held no epic poems. Just lists of sheep, chariots and offerings. "
-    "Before Ventris"
+    "Yet before Ventris,"
 )
 
 
