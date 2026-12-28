@@ -135,9 +135,9 @@ def _thing(beat: int, cue: float, length: float) -> Thing:
 
 
 def test_the_critic_frame_waits_for_a_thing_cued_late_and_stays_in_the_beat() -> None:
-    early = Scene((_thing(0, 0.2, 9.8),), (), ((0.0, 10.0), (10.0, 12.0)), ((0, 0, 1, 1),), 12.0)
+    early = Scene((_thing(0, 0.2, 9.8),), (), ((0.0, 10.0), (10.0, 12.0)), ((0, 0, 1, 1),), 12.0, ((0,),))
     assert judged_at(early, 0) == pytest.approx(c.CRITIC_FRAME_AT * 10.0)
-    late = Scene((_thing(0, 9.0, 1.0),), (), ((0.0, 10.0), (10.0, 12.0)), ((0, 0, 1, 1),), 12.0)
+    late = Scene((_thing(0, 9.0, 1.0),), (), ((0.0, 10.0), (10.0, 12.0)), ((0, 0, 1, 1),), 12.0, ((0,),))
     at = judged_at(late, 0)
     assert 9.0 + done_at(1.0) == pytest.approx(at) and at <= 10.0
 

@@ -159,14 +159,17 @@ class Scene:
     order), the camera `keys`, `beats` as (start, end) video seconds of each plan beat, then one more
     for the loop line, and `stations` one box a plan beat, each WIDTH x HEIGHT world px (the whole frame
     at zoom 1).
-    `duration` is the video's length. Built once in each render worker from the script, its timings and
-    the traced drawings (closures do not pickle)."""
+    `duration` is the video's length. `shows` holds, a plan beat, the indices into `things` of every
+    thing that beat names, scenery left out: its own things and those it revisits (a revisited thing
+    keeps the `beat` that first drew it). Built once in each render worker from the script, its timings
+    and the traced drawings (closures do not pickle)."""
 
     things: tuple[Thing, ...]
     keys: tuple[Key, ...]
     beats: tuple[tuple[float, float], ...]
     stations: tuple[Box, ...]
     duration: float
+    shows: tuple[tuple[int, ...], ...]
 
 
 def seen(view: View) -> Box:

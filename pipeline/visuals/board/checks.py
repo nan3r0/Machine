@@ -26,7 +26,8 @@ RULES = ("camera", "paper", "stays", "stray", "date", "count", "figure", "name",
   things; each appears for at least BOARD_NAME_HOLD_S inside seen(view) with its letters at least
   BOARD_NAME_MIN_PX high on screen (size x zoom), and no mark of a later thing covers its box.
 - reveal: every thing but scenery has its `focus` when set, else its box, inside seen(view) at its cue +
-  done, and types.judged_at(scene, beat) lies inside the beat."""
+  done; types.judged_at(scene, beat) lies inside the beat, and at that time every thing of
+  Scene.shows[beat] (focus when set, else box) is inside seen(view)."""
 
 
 def problems(scene: Scene) -> list[str]:

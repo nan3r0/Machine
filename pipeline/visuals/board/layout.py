@@ -19,17 +19,21 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     beat runs from there to `duration`.
 
     Stations: one box a plan beat, WIDTH x HEIGHT world px, with no gaps, laid out in two rows: the first
-    half of the beats left to right, the rest right to left in the row below, so the last station sits
-    under station 0 and the loop's return is one short move. Neighbouring beats in a row with the same
-    set share one scenery Thing over their stations (at most BOARD_SET_STATIONS_MAX a set; a longer run
-    starts a new set), its `free` box i holding beat i's things. The camera's zoom is never under 1, so
-    screen(view) always lies inside the sets' boxes: no bare paper at any edge.
+    ceil(n / 2) beats left to right, the rest right to left in the row below, ending under station 0, so
+    the loop's return is one short move. With an odd count the cell under the last upper station holds
+    no beat; the set of the first lower beat also covers it (one more column, its free box empty, counted
+    as a station of that set), so the diagonal move there shows no bare paper. Neighbouring beats in a
+    row with the same set share one scenery Thing over their stations (at most BOARD_SET_STATIONS_MAX a
+    set; a longer run starts a new set), its `free` box i holding beat i's things. The camera's zoom is
+    never under 1, so screen(view) always lies inside the sets' boxes: no bare paper at any edge.
 
     Things: a date, place or count is cued on the start time of the word it is spoken on
-    (validate.spoken_at; a place on its `said` when set); other things in order through the beat. A
-    date, place, count or object equal to one already drawn (same kind and fields) is not drawn again
-    when the camera can go back to it within the step limits before its cue; otherwise it is drawn
-    again. A figure is always drawn in its own beat's set, never revisited. Two dates in one beat
+    (validate.spoken_at; a place on its `said` when set); other things in order through the beat, the
+    first when the camera has arrived at the beat's station (not before the beat starts). A beat is
+    revisited, not drawn again, only when every thing it names equals one already drawn (same kind and
+    fields; a figure never does), all in one earlier station, and the camera can get there within the
+    step limits; then Scene.shows lists those things for it and the beat adds no Thing. Otherwise all its
+    things are drawn in its own station. Two dates in one beat
     share a calendar, earlier year first. Objects and copies are ink.draw_object of the traced drawing in
     the plan's tint. A count with a subject is props.copies of its traced drawing, all copies inside the
     station, `count` from the plan's number; when the copies would hold over BOARD_POINTS_MAX points the
@@ -43,7 +47,9 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
 
     Camera: a key at every cue, arriving at the cue, so that the thing's `focus` when set, else its box,
     lies inside seen(view) from its cue to its cue + done (when the next cue comes sooner, the view
-    frames both). Travel between stations takes the end of the beat before; between keys the camera
+    frames both). At types.judged_at(scene, i) every thing of Scene.shows[i] (its focus when set, else
+    its box) lies inside seen(view), so the critic's frame of a beat shows what it names. Travel between
+    stations takes the end of the beat before; between keys the camera
     drifts, so no two consecutive keys are the same view. From frame to frame the centre moves at most
     BOARD_STEP_MAX of seen(view)'s width and the zoom changes by at most a factor BOARD_ZOOM_STEP_MAX.
     The loop beat goes back to beat 0's first view and ends on exactly the view of the first frame.
