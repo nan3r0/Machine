@@ -1,0 +1,19 @@
+id: p3i-tiktok-cso
+title: Threat model for the TikTok publisher (TikTok track 4)
+depends_on: [p3i-tiktok-workflow, p3i-cso]
+role: cso
+notes: |
+  New integration: the tiktok environment, three TikTok secrets and a fine-grained PAT that can write repo
+  secrets (it could overwrite, not read, the YouTube and Gemini secrets), a rotated refresh token saved by the
+  job through gh, the open-upload host, and ledger records under data/tiktok/. Replace the Phase 4b TikTok row.
+  Waits for p3i-cso so the two refreshes do not edit the file at once. Owner signs off.
+paths_allowed:
+  - docs/threat-model.md
+tests: []
+acceptance: null
+context_files:
+  - docs/threat-model.md
+  - .harness/handoffs/p3i-tiktok-plan.md
+  - .github/workflows/daily_publish.yml
+  - pipeline/publish/tiktok_inbox.py
+max_turns: 40

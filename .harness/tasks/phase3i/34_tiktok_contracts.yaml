@@ -1,0 +1,47 @@
+id: p3i-tiktok-contracts
+title: TikTok inbox draft contracts, module and workflow (TikTok track 1)
+depends_on: [p3i-tiktok-plan]
+role: architect
+notes: |
+  Plan in .harness/handoffs/p3i-tiktok-plan.md (Design, Contract outline). Start only after the owner has
+  answered O-TT1 (pending cap) and O-TT2 (app route) in that handoff.
+  Step 0: the plan was written without web access. Check every row of the handoff's "Not checked" table on
+  developers.tiktok.com first, write the source URL and date of each into this task's handoff (PRD section 7
+  at close-out), and change the contract where a fact differs. If inbox upload needs an app review the owner
+  cannot pass at $0, stop and tell the orchestrator.
+  Deliver: the TikTok block in pipeline/constants.py, placed right after the YOUTUBE_ block (never at the end
+  of the file: p3i-scene-contracts and p3i-workflow-tests also edit constants.py); a stub
+  pipeline/publish/tiktok_inbox.py whose docstrings are the contract; locked tests for the module and for the
+  three new daily_publish.yml jobs; and new entries in .harness/locks.yaml next to the youtube entries.
+  Run every older daily_publish test against a scratch workflow that has the new jobs and widen the ones that
+  pin the job set (lesson 2026-12-26). Add the tiktok-upload row to the secret allowlist in
+  tests/workflow_rules.py (beside line 44 only; p3i-workflow-tests prunes other rows of that file).
+  Refusal tests required: an existing TikTok claim, the pending-cap answer, a rotated refresh token that
+  fails to save (no init request is sent), any redirect, an upload URL off TIKTOK_UPLOAD_HOST, an error in a
+  200 body, a file over TIKTOK_MAX_CHUNK_BYTES, a TikTok failure leaving the YouTube record untouched, and
+  the jobs skipped when vars.TIKTOK_ENABLED is not 'true'. Shell tests stay Linux only.
+paths_allowed:
+  - pipeline/constants.py
+  - pipeline/publish/tiktok_inbox.py
+  - tests/publish/test_tiktok_inbox.py
+  - tests/test_daily_publish_tiktok.py
+  - tests/test_daily_publish_workflow.py
+  - tests/test_daily_publish_ledger.py
+  - tests/test_workflow_safety.py
+  - tests/workflow_rules.py
+  - .harness/locks.yaml
+  - .harness/tasks/phase3i/35_tiktok_inbox.yaml
+  - .harness/tasks/phase3i/36_tiktok_workflow.yaml
+  - .harness/handoffs/p3i-tiktok-contracts.md
+  - docs/runbook.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3i-tiktok-plan.md
+  - pipeline/publish/youtube.py
+  - .github/workflows/daily_publish.yml
+  - tests/publish/test_youtube.py
+  - tests/test_daily_publish_workflow.py
+  - tests/workflow_rules.py
+  - docs/threat-model.md
+max_turns: 60
