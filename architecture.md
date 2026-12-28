@@ -2,6 +2,9 @@
 
 The full system diagram (Workflows A, B, C) is in PLAN.md section 2. This file covers how the code is put together, starting with Phase 1. The build harness is described in HARNESS.md.
 
+Planned, not built (owner, 2026-12-27): voice from Gemini TTS in place of Kokoro, and the signature tune
+(`assets/music/signature.py`, cued from the word timings) mixed under it at render time.
+
 ## 1. Shape of the system (Phase 1)
 
 ```mermaid

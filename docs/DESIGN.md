@@ -98,9 +98,28 @@ A change to the look changes this file first, with the owner's yes.
 
 ## Voice and pacing
 
-Decided and unchanged by the look: `VOICE_NAME` at `VOICE_SPEED`, with the pauses `SPEECH_SENTENCE_PAUSE_S` and `SPEECH_QUESTION_PAUSE_S`, capped at `GAP_CAP_S`. The tone is in PLAN.md section 4. The hook's picture is on the paper from the first second.
+Voice (owner, 2026-12-27): Gemini `Iapetus` sped up 1.25x, male, curious and suspenseful, rising on
+questions, with thinking pauses of about 1.2 s after the hook, after questions and before the reveal. Not
+wired in yet: the pipeline still voices with `VOICE_NAME` at `VOICE_SPEED`, and its pauses
+`SPEECH_SENTENCE_PAUSE_S` and `SPEECH_QUESTION_PAUSE_S`; `GAP_CAP_S` caps every gap. The tone is in PLAN.md section 4. The hook's picture is on the paper from the first second.
 
 No stretch may sound like slow motion (owner, 2026-12-27): no ellipses in the narration, no long mid-sentence pause, no run of long words. Not enforced by code yet; the writer and voice change is in `.harness/backlog.md`.
+
+## Music
+
+The channel's signature tune, on every video (owner, 2026-12-27, on Clever Hans version 12).
+
+- Pizzicato strings and a light marimba, 100 BPM, A minor: playful and curious, never heavy. The same
+  tune every time.
+- It sits under the voice and dips while the voice speaks: the tune at -8.5 dB, then sidechain
+  compression keyed by the voice (threshold 0.03, ratio 2.5, attack 20 ms, release 500 ms), mix
+  without normalising, limiter at 0.89. The finished video stays at -14 LUFS.
+- From the last question to the first reveal a shaker and woodblock build up. On the reveal (one a
+  video, the first answer to the last question) the music cuts and a bright vibraphone chord rings as the
+  voice resumes.
+- Made by `assets/music/signature.py`. Cue points come from the story, never from fixed times. It
+  guesses reveals from pause length, which can miss one: until the writer marks reveals, check the
+  printed cue points against the script on every video.
 
 ## Different from the reference
 

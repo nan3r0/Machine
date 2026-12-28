@@ -9,6 +9,8 @@
 > - **Vacation mode:** approve weeks of scripts in advance; YouTube and Instagram publish on their own.
 > - **Platform facts re-checked against official docs** (2026-11-15): no YouTube audit needed, uploads have their own quota, Gemini free tier is tight, Instagram uses direct upload, analytics has no swipe-away metric. Everything stays $0: free tiers only and no payment method on any account.
 > - **Kokoro is the only voice** (2026-11-15). edge-tts was dropped: it is an unofficial endpoint and may be blocked from cloud IPs.
+> - **Voice change (owner, 2026-12-27, not built yet):** future videos use the Gemini TTS voice `Iapetus`, sped up 1.25x, with thinking pauses of about 1.2 s after the hook, after questions and before reveals. It replaces Kokoro once the voice task lands; until then the pipeline still voices with Kokoro, and videos made by hand already use the new voice.
+> - **Signature tune (owner, 2026-12-27, not wired in yet):** every video carries the channel's own music under the voice: pizzicato strings and a light marimba, a build-up after the last question, and a music cut with a vibraphone chord on the one main reveal. `assets/music/signature.py` makes it from the narration's word timings. The writer is to mark the reveals.
 
 ---
 
