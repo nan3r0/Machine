@@ -120,6 +120,8 @@ The channel's signature tune, on every video (owner, 2026-12-27, on Clever Hans 
 - Made by `assets/music/signature.py`. Cue points come from the story, never from fixed times. It
   guesses reveals from pause length, which can miss one: until the writer marks reveals, check the
   printed cue points against the script on every video.
+- The reveal is the words that give the answer, not the next line after the question ("The iron
+  rusts", not "The secret lay locked beneath"). Owner, 2026-12-29.
 
 ## Different from the reference
 
