@@ -161,9 +161,14 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
   - Loop: `checks.RULES` "camera" said "the last frame's view is the first frame's", but a voice rarely
     ends on a frame, so a layout that meets its own contract (view at `duration` is the first) failed.
     Now checks sample every frame up to `duration`, then `duration`, and compare the view at `duration`.
-    New test `test_checks.py::test_the_loop_is_judged_at_the_duration_not_the_last_frame` (fails for a
-    checks that stops at the last whole frame). `checks_impl.py` updated to match; 4 related checks
-    tests re-run green.
+    New test `test_checks.py::test_the_loop_is_judged_at_the_duration_not_the_last_frame` (still gliding
+    at the last whole frame; proven to fail against the old `round(duration x FPS)` sampling and pass
+    with the new). `checks_impl.py` updated to match.
+  - Thinning, after an advisor review: the layout docstring now says rings left with under 3 points are
+    dropped and a tolerance past width / 20 raises ToonError, and names `validate.number_words` (renamed
+    from the private `_number_words`) for reading a count's number. `test_layout.py`'s bronze-gear is now
+    a 4-point square with a dense ring and 40 small rings; the copies test asserts the first copy's
+    silhouette is still a square (proven to fail when the throwaway uses `trace.simplify`).
   - Geometry, corrected: an upper-row view may hang into the row below (every upper column has a set
     under it, the odd corner too, so the sets always form one full rectangle). So upper-row figure
     beats work at zoom 1; only lower-row figure beats need about 1.47 (soles at 1498 under a frame that
@@ -194,9 +199,11 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
 - `BoardPlan.tints` (palette names, checked by board_problems) colours every traced object, as
   `ShotPlan.tints` did. `BoardPlace.said` is the beat's own words for a place ("Greek island of
   Antikythera" for Greece), the cue word.
-- Copies over BOARD_POINTS_MAX: layout thins the cell with `trace.simplify` (35 gears allow about 342
-  points a gear; traces run 300 to 6,600). Measure `bronze-gear.jpg` and add a layout test with a cell of
-  about 1,000 points.
+- Copies over BOARD_POINTS_MAX: layout thins the rings with `trace.thin` at a rising tolerance, drops
+  rings left with under 3 points, and refuses past a tolerance of width / 20 (session 7). Measured: the
+  traced bronze-gear is 730 x 724 px, 1 + 47 rings, 2,408 points; its cell fits 35 copies (342 points)
+  at a tolerance of about 24 px (278 points, 1 + 17 rings). rock-lump and shipwreck hold 3,407 and 4,435
+  points (`.harness/reviews/measure_gear.py`).
 - `stays` covers dates, counts and objects only (a globe turns, a figure blinks, scenery moves), over
   screen(view). `reveal` checks each thing is in view at cue + done and judged_at lies in the beat.
 
@@ -207,6 +214,12 @@ work, in order" below). Also open:
   `test_layout.py::test_a_count_over_the_copies_limit_is_lettered` ("fifty") tests that path. Both can
   stand (layout must not crash on a plan board_problems never saw, since the visual QA render does not
   run it), but settle it in 4d and say which one wins in the layout docstring.
+- 4d's director tests also owe: `board_problems` refuses two dates in one beat.
+- Unconfirmed at rotation (re-run first): the whole `test_checks.py` with patch_checks (log
+  `out/logs/checks_all.log`, 23 dots passed, none failed so far) and `.harness/reviews/layout_checks.py`
+  on all five scenes (tiny, sky, lone_place, fifty, antikythera; log `out/logs/layout_checks.log`).
+  `tests/script tests/factcheck tests/test_docs_check.py tests/test_schema_board.py`: 1199 passed after
+  the number_words rename; ruff and mypy clean.
 - The throwaway files stay in `.harness/reviews/` for p3i-render's proof (4c): `layout_impl.layout`
   gives real scenes for a throwaway `build`.
 

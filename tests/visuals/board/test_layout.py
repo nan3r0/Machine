@@ -38,9 +38,21 @@ def _traced(w: float, h: float, points: int) -> Traced:
     return Traced(w, h, (sil,), (sil * 0.6 + (0.0, -0.2 * h),), 1.0)
 
 
-# bronze-gear is a cell of about 1,200 points: 35 copies hold about 42,000, over BOARD_POINTS_MAX, so layout
-# must thin the rings (trace.thin) to draw them.
-DRAWINGS = {"bronze-gear": _traced(300.0, 300.0, 800), "rock-lump": _traced(420.0, 260.0, 60),
+def _gear() -> Traced:
+    """A square with a dense ring and 40 small ones inside, a cell of about 1,000 points: 35 copies hold
+    about 35,000, over BOARD_POINTS_MAX, so layout must thin the rings (trace.thin, which keeps the
+    square's corners) and drop the small rings that thin to under 3 points, as the real gear's teeth."""
+    square = np.array([(-150, 0), (150, 0), (150, -300), (-150, -300)], np.float64)
+    teeth = tuple(_ring(5, 6.0) + (x, -280.0) for x in np.linspace(-130, 130, 40))
+    return Traced(300.0, 300.0, (square,), (_ring(800, 120.0) + (0.0, -20.0), *teeth), 1.0)
+
+
+def _area(ring: np.ndarray) -> float:
+    x, y = ring.T
+    return abs(float((x * np.roll(y, -1) - y * np.roll(x, -1)).sum())) / 2
+
+
+DRAWINGS = {"bronze-gear": _gear(), "rock-lump": _traced(420.0, 260.0, 60),
             "shipwreck": _traced(600.0, 300.0, 80), "coin": _traced(200.0, 200.0, 40)}
 
 
@@ -246,6 +258,10 @@ def test_counted_copies_are_all_drawn_within_the_point_budget() -> None:
         marks = count.draw(_done_frame(count)).marks
         assert len(marks) == want * count.cell
         assert sum(len(p) for m in marks for p in m.paths) <= c.BOARD_POINTS_MAX
+        # the first copy's first mark is its silhouette fill, still a square (simplify makes a diamond)
+        (ring,) = marks[0].paths
+        x0, y0, x1, y1 = ring[:, 0].min(), ring[:, 1].min(), ring[:, 0].max(), ring[:, 1].max()
+        assert _area(ring) == pytest.approx((x1 - x0) * (y1 - y0), rel=1e-6)
 
 
 def test_a_count_with_no_subject_is_lettered() -> None:

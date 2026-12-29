@@ -40,8 +40,12 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     validate.timeline_years(start, end), start above end. Objects and copies are ink.draw_object of the
     traced drawing in the plan's tint. A count with a subject is props.copies of its traced drawing, all
     copies inside the station, `count` from the plan's number; when the copies would hold over
-    BOARD_POINTS_MAX points the drawing's rings are thinned with trace.thin until they fit (not
-    trace.simplify, which cuts the corners of a traced ring). A count over SHOT_MANY_MAX or with no subject is
+    BOARD_POINTS_MAX points the drawing's rings are thinned with trace.thin at a rising tolerance, rings
+    left with under 3 points dropped, until they fit (not trace.simplify, which cuts the corners of a
+    traced ring). The traced bronze-gear (730 px wide, 2,408 points) fits 35 copies at a tolerance of
+    about 24 px; raises ToonError when a tolerance of the drawing's width / 20 still does not fit. The
+    count's number is the n whose validate.number_words(str(n)) equals number_words of the plan's
+    number. A count over SHOT_MANY_MAX or with no subject is
     props.numeral. A figure is figure.figure with its x inside the free box, standing on the set's
     ground (sky: on the free box's bottom, since the sky's ground is its box's bottom edge, which the
     picture area never shows without bare paper). When a place is its beat's only thing, its focus is at

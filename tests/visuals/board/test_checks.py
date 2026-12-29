@@ -172,7 +172,7 @@ def test_the_last_view_must_be_the_first() -> None:
 def test_the_loop_is_judged_at_the_duration_not_the_last_frame() -> None:
     """A voice rarely ends on a frame: the view at scene.duration is the first, the last frame's not."""
     scene, end = clean(), DURATION + 0.01
-    keys = (*scene.keys[:-1], Key(end, V0))
+    keys = (*scene.keys[:-2], Key(end, V0))  # still gliding at the last whole frame
     longer = dataclasses.replace(scene, keys=keys, beats=(*BEATS[:-1], (BEATS[-1][0], end)), duration=end)
     assert "camera" not in rules(longer)
 

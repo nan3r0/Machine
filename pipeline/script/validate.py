@@ -108,8 +108,9 @@ _ERAS = {"bc": "BC", "bce": "BC", "ad": "AD", "ce": "AD"}
 _MONTHS = set("january february march april may june july august september october november december".split())
 
 
-def _number_words(text: str) -> tuple[str, ...]:
-    """The words of `text` with its numbers spelled, without "and"; "o" is the "oh" of a year."""
+def number_words(text: str) -> tuple[str, ...]:
+    """The words of `text` with its numbers spelled, without "and"; "o" is the "oh" of a year. Layout
+    reads a count's number with it."""
     words = re.findall(r"\w+", spell_numbers(text).lower())
     return tuple("oh" if w == "o" else w for w in words if w != "and")
 
@@ -118,12 +119,12 @@ def _number_words(text: str) -> tuple[str, ...]:
 def _spoken_years() -> dict[tuple[str, ...], int]:
     """Every year's spoken forms, in pairs ("nineteen eleven") and in full, to the year."""
     top = max(abs(year) for year in SHOT_YEAR_RANGE)
-    return {_number_words(form): n for n in range(1, top + 1) for form in (str(n), f"{n:,}")}
+    return {number_words(form): n for n in range(1, top + 1) for form in (str(n), f"{n:,}")}
 
 
 def _parse_year(text: str) -> tuple[int, str]:
     """(year, era), the era "BC", "AD" or "" when `text` does not say."""
-    words = _number_words(text)
+    words = number_words(text)
     era = ""
     if words and words[-1] in _ERAS:
         era, words = _ERAS[words[-1]], words[:-1]
@@ -248,7 +249,7 @@ def spoken_at(script: Script, beat: Beat, said: str, date: bool = False) -> int:
     a BC or AD of `said` left out. A number stands whole: no number word right before or after it in
     the same run of words ("thirty" is not in "thirty five"). Layout cues a thing on that word's start.
     Raises ValueError, naming `said`, when it is not in the beat."""
-    want = _number_words(said)
+    want = number_words(said)
     if date and want and want[-1] in _ERAS:
         want = want[:-1]
     elif date and want and want[0] in _ERAS:
@@ -389,16 +390,16 @@ def _many_problem(shot: Any, beat_text: str) -> str | None:
         return None
     if message := _clean_problem("number", shot.number):
         return message
-    words = _number_words(shot.number)
+    words = number_words(shot.number)
     if next(_whole_matches(words, beat_text), None) is None:
         return f"number: {shot.number!r} is not the whole number in the beat"
-    if words != _number_words(str(shot.count)):
+    if words != number_words(str(shot.count)):
         return f"number: {shot.number!r} is not the count {shot.count}"
     return None
 
 
 def _year_problem(field: str, value: str, year: Year, beat_text: str) -> str | None:
-    words = _number_words(value)
+    words = number_words(value)
     if words and words[-1] in _ERAS:
         words = words[:-1]
     elif words and words[0] in _ERAS:
