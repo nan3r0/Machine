@@ -18,14 +18,16 @@ notes: |
     pipeline/voice/__main__.py, pipeline/render/music.py, the public audio function in script/gemini.py,
     align.heard_problems.
   - Locked tests for p3i-voice, p3i-music, p3i-voice-writer and p3i-voice-wire. Skip each until its task.
-    p3i-voice-wire's tests include `render_one --voice` and the workflow rules: a `voice` job in render.yml and
-    daily_publish.yml is the only new job with GEMINI_API_KEY (tests/workflow_rules.py SECRET_JOBS), render
-    stays keyless. That widens a secret allowlist: get the owner's yes first (plan, "Owner").
+    p3i-voice-wire's tests include `render_one --voice` and the workflow rules: a `voice` job in render.yml is
+    the only new job with GEMINI_API_KEY (tests/workflow_rules.py SECRET_JOBS), render stays keyless. That
+    widens a secret allowlist: get the owner's yes first (plan, "Owner"). daily_publish.yml is not touched:
+    the review flow (p3i-review-flow-plan) deletes it, and the batch's voice job comes with p3i-batch.
+  - The voice module waits TTS_REQUEST_GAP_S (21 s) before its one retry, so the free limit of 3 requests a
+    minute holds (review flow plan, "Free limits"); put the constant here.
   - Existing locked tests that pin today's behaviour and must change with their task: test_render_one_board.py
     and test_render_one_e2e.py (voice comes in by `--voice`; gate the new versions on p3i-voice-wire, since
-    p3i-render uses the e2e test meanwhile), the test_daily_publish_* files, test_workflow_safety.py and
-    test_workflows.py (voice job, pick moved), the qa tests (silence on voice.wav, loudness). Read the suite
-    for others.
+    p3i-render uses the e2e test meanwhile), test_workflow_safety.py and test_workflows.py (voice job in
+    render.yml), the qa tests (silence on voice.wav, loudness). Read the suite for others.
   - Ellipses in queue/approved/sample-65s.json, if any: it is a locked fixture (lessons 2026-12-08), so its
     punctuation is fixed here, words unchanged.
   - Golden tune: before p3i-music deletes assets/music/signature.py, store a fixture of its samples for fixed
@@ -34,6 +36,9 @@ notes: |
   - Gemini's TTS answer shape (spike: interactions endpoint, base64 audio part): read it from the spike, do
     not guess; one fixture from a real answer with the audio cut short.
   - QA: silence on voice.wav, loudness of final.mp4 inside LOUDNESS_TOLERANCE_LU.
+  - Loop line (owner, 2026-12-28, lessons): the last line is a complete sentence that runs into the hook ("And it
+    all began like this."). The writer prompt and validate.loop_line_problem still require an unfinished sentence:
+    change their locked tests here. The hook never names or shows the answer.
   If p3i-scene-contracts took task number 25 or later, renumber these files, not its.
 paths_allowed:
   - pipeline/schema.py

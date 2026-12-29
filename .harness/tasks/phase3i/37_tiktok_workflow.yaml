@@ -1,0 +1,22 @@
+id: p3i-tiktok-workflow
+title: The weekly batch sends each new video as a TikTok inbox draft (TikTok track 3)
+depends_on: [p3i-tiktok-inbox]
+role: implementer
+notes: |
+  Add the TikTok jobs to the weekly batch (weekly_scripts.yml or its called workflow) as the contracts handoff
+  says. The YouTube jobs and their record stay byte for byte as they are. The jobs run only when the repo
+  variable TIKTOK_ENABLED is 'true', so YouTube can go live first. TIKTOK_SECRETS_PAT reaches only the refresh
+  step. Security review (workflow, secrets).
+paths_allowed:
+  - .github/workflows/weekly_scripts.yml
+  - .github/workflows/batch_video.yml
+tests:
+  - tests/test_weekly_tiktok.py
+acceptance: tests/test_weekly_tiktok.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-tiktok-plan.md
+  - .harness/handoffs/p3i-tiktok-contracts.md
+  - .github/workflows/weekly_scripts.yml
+  - .github/workflows/batch_video.yml
+  - tests/workflow_rules.py
+max_turns: 40

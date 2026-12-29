@@ -129,6 +129,10 @@ wav. This is the order the spike used (`spike/gemini_voice/post.py` on `spike/ge
   constants.py covers mix and timing numbers.
 
 ### Workflows
+
+> Review flow (2026-12-29): the workflow parts below that name `daily_publish.yml` are superseded by
+> `.harness/handoffs/p3i-review-flow-plan.md`: the voice job goes in `render.yml` (p3i-voice-wire) and in the
+> weekly batch (p3i-batch); `daily_publish.yml` is deleted.
 - "The key in that step only" is met with a separate job. `render_one` runs as one process, so a key on the
   render step would also reach torch, FFmpeg and the decoding of untrusted images.
 - New `voice` job in `render.yml` and `daily_publish.yml`.

@@ -1,0 +1,46 @@
+id: p3i-tiktok-contracts
+title: TikTok inbox draft contracts, module and batch jobs (TikTok track 1)
+depends_on: [p3i-tiktok-facts, p3i-batch]
+role: architect
+notes: |
+  Plan in .harness/handoffs/p3i-tiktok-plan.md (Design), facts in .harness/handoffs/p3i-tiktok-facts.md.
+  Start only after the owner has sent one sandbox test draft (O-TT2); O-TT1 is settled by the review flow
+  (.harness/handoffs/p3i-review-flow-plan.md, "Decisions made"): a refused draft is skipped, never kept.
+  Retargeted 2026-12-29: there is no daily-publish. The TikTok jobs go in the weekly batch built by p3i-batch,
+  after all of the run's YouTube records, and never block or change them: one claim job, then one job that
+  refreshes the token and sends every draft in sequence (refresh and upload stay two steps of that job sharing
+  a RUNNER_TEMP file, as the TikTok plan says; never pass a token between jobs, the repo is public), then one
+  record job. The access token lasts 2 h, so refresh at the end, not at the start of the run.
+  At most SCRIPTS_PER_BATCH (4) drafts a run against TikTok's 5 pending in 24 h; at the cap the run's
+  remaining drafts are skipped with "clear your TikTok drafts". Drop the plan's "same script picked again
+  tomorrow" case: a batch only sends its own new scripts. Claims stay in data/tiktok/ on the ledger.
+  Deliver: the TikTok block in pipeline/constants.py, right after the YOUTUBE_ block (never at the end of the
+  file); a stub pipeline/publish/tiktok_inbox.py whose docstrings are the contract, with two CLI steps
+  (refresh, which alone holds the PAT, and upload, which does not); locked tests for the module and for the
+  new batch jobs. Run every older batch workflow test against a scratch workflow with the new jobs and widen
+  the ones that pin the job set (lesson 2026-12-26). Add the TikTok rows to the secret allowlist in
+  tests/workflow_rules.py, with TIKTOK_SECRETS_PAT allowed in the refresh step alone.
+  Refusal tests required: an existing TikTok claim with a null publish_id (fails) and a completed one (skips
+  cleanly), the pending-cap answer, the PAT failing to save the current refresh token (no token request is
+  sent), a rotated token that fails to save (no init request), any redirect, an upload URL off
+  TIKTOK_UPLOAD_HOST, an error in a 200 body, a file over TIKTOK_MAX_CHUNK_BYTES, a TikTok failure leaving the
+  YouTube record untouched, and the jobs skipped when vars.TIKTOK_ENABLED is not 'true'. Shell tests stay
+  Linux only.
+paths_allowed:
+  - pipeline/constants.py
+  - pipeline/publish/tiktok_inbox.py
+  - tests/**
+  - .harness/**
+  - docs/runbook.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3i-tiktok-plan.md
+  - .harness/handoffs/p3i-tiktok-facts.md
+  - .harness/handoffs/p3i-review-flow-plan.md
+  - .harness/handoffs/p3i-batch-contracts.md
+  - pipeline/publish/youtube.py
+  - .github/workflows/weekly_scripts.yml
+  - tests/workflow_rules.py
+  - docs/threat-model.md
+max_turns: 60
