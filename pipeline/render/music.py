@@ -44,7 +44,8 @@ def write(samples: np.ndarray, out: Path) -> None:
 
 
 def mix(voice: Path, tune_wav: Path, out: Path) -> None:
-    """One FFmpeg call (argument list, -hide_banner -loglevel error): the tune at MUSIC_GAIN_DB,
+    """One FFmpeg call (argument list, -hide_banner -loglevel error, "-f" "wav" right before the voice's
+    "-i", so the demuxer never comes from the file's content): the tune at MUSIC_GAIN_DB,
     sidechain-compressed keyed by the voice (MUSIC_DUCK_*), mixed with the voice without normalising,
     limited at MUSIC_LIMIT with alimiter's auto level off (`level=0`: on, its default, it raises the
     whole mix toward the limit). The mono 24 kHz voice is converted inside the filter graph, before

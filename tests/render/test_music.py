@@ -160,6 +160,8 @@ def test_mix_is_one_ffmpeg_call_with_the_design_numbers(monkeypatch: pytest.Monk
     assert args[0] == "ffmpeg" and args[-1] == str(paths.out)
     assert "-hide_banner" in args and args[args.index("-loglevel") + 1] == "error"
     assert str(paths.voice) in args and str(paths.tune) in args
+    voice_at = args.index(str(paths.voice))
+    assert args[voice_at - 3 : voice_at] == ["-f", "wav", "-i"]
     graph = " ".join(args)
     for needed in (f"{constants.MUSIC_GAIN_DB}dB", "sidechaincompress",
                    f"threshold={constants.MUSIC_DUCK_THRESHOLD}", f"ratio={constants.MUSIC_DUCK_RATIO}",

@@ -37,10 +37,14 @@ def estimated_seconds(voice_s: float, tags: int) -> float:
 def synthesize(script: Script, out_wav: Path) -> float:
     """Voice `script` into `out_wav` (mono 16-bit PCM wav) and return its length in seconds.
 
-    One take: gemini.speak(tts_text(script)) (one request, one retry), the answer written to a temporary
-    wav, atempo TTS_TEMPO on the whole track with one subprocess.run of FFmpeg (argument list with
-    -hide_banner -loglevel error, the temporary wav after -i, "-af" f"atempo={TTS_TEMPO:g}", the output
-    wav last, a timeout), then cut_quiet. The output keeps the answer's sample rate.
+    One take: gemini.speak(tts_text(script)) (one request, one retry). The answer is untrusted: it is
+    parsed with stdlib `wave` first and must be a non-empty RIFF/WAVE PCM file, mono, 16-bit; anything
+    else raises VoiceError before any subprocess call, so FFmpeg never sees a playlist or other format it
+    would follow to local files or URLs. The checked answer is written to a temporary wav, then atempo
+    TTS_TEMPO on the whole track with one subprocess.run of FFmpeg (argument list with -hide_banner
+    -loglevel error, "-f" "wav" right before "-i", the temporary wav after -i, "-af"
+    f"atempo={TTS_TEMPO:g}", the output wav last, a timeout), then cut_quiet. The temporary wav is
+    deleted whether the take succeeds or fails. The output keeps the answer's sample rate.
 
     If estimated_seconds(length, len(script.pause_points())) is outside TIKTOK_SECONDS the script is
     voiced once more, TTS_REQUEST_GAP_S after the last request (time.sleep); at most TTS_MAX_TAKES

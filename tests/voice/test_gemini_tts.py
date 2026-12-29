@@ -2,6 +2,7 @@
 2026-12-29: a take outside 62 to 90 s is voiced once more, then the run fails, and each tag's quiet is
 lengthened to 1.2 s). gemini.speak and FFmpeg are faked except in the heavy acceptance test."""
 
+import io
 import json
 import shutil
 import subprocess
@@ -165,6 +166,20 @@ def test_the_ffmpeg_call_is_one_atempo_on_the_whole_track(install: Any, tmp_path
     [args] = fake.ffmpeg
     assert args[args.index("-af") + 1] == f"atempo={constants.TTS_TEMPO:g}"
     assert "-hide_banner" in args and args[args.index("-loglevel") + 1] == "error"
+    assert args[args.index("-i") - 2 : args.index("-i")] == ["-f", "wav"]
+
+
+@pytest.mark.parametrize("ffmpeg_fails", [False, True], ids=["kept", "ffmpeg failed"])
+def test_the_temporary_answer_wav_is_deleted(install: Any, tmp_path: Path, ffmpeg_fails: bool) -> None:
+    fake = install(answer(70.0))
+    fake.ffmpeg_fails = ffmpeg_fails
+    if ffmpeg_fails:
+        with pytest.raises(VoiceError):
+            gemini_tts.synthesize(THREE_TAGS, tmp_path / "voice.wav")
+    else:
+        gemini_tts.synthesize(THREE_TAGS, tmp_path / "voice.wav")
+    [args] = fake.ffmpeg
+    assert not Path(args[args.index("-i") + 1]).exists()
 
 
 def test_the_retake_is_decided_on_the_estimate_not_the_raw_length(install: Any, tmp_path: Path) -> None:
@@ -213,12 +228,36 @@ def test_a_gemini_failure_is_voice_error_with_no_retake(
     assert len(fake.texts) == 1 and not out.exists()
 
 
-@pytest.mark.parametrize("body", [b"", b"<html>not audio</html>", b"RIFF\x00\x00\x00\x00WAVEjunk"])
-def test_an_answer_that_is_not_a_wav_is_voice_error(install: Any, tmp_path: Path, body: bytes) -> None:
-    install(body)
+def _wav_with(channels: int, width: int) -> bytes:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as out:
+        out.setnchannels(channels)
+        out.setsampwidth(width)
+        out.setframerate(RATE)
+        out.writeframes(b"\x40" * channels * width * RATE * 80)
+    return buffer.getvalue()
+
+
+NOT_A_MONO_16_BIT_WAV = {
+    "empty": b"",
+    "html": b"<html>not audio</html>",
+    "broken riff": b"RIFF\x00\x00\x00\x00WAVEjunk",
+    "hls playlist": b"#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nfile:///proc/self/environ\n#EXT-X-ENDLIST\n",
+    "concat list": b"ffconcat version 1.0\nfile '/proc/self/environ'\n",
+    "stereo": _wav_with(2, 2),
+    "8-bit": _wav_with(1, 1),
+}
+
+
+@pytest.mark.parametrize("body", NOT_A_MONO_16_BIT_WAV.values(), ids=NOT_A_MONO_16_BIT_WAV.keys())
+def test_an_answer_that_is_not_a_mono_16_bit_wav_never_reaches_ffmpeg(
+    install: Any, tmp_path: Path, body: bytes
+) -> None:
+    fake = install(body)
     out = tmp_path / "voice.wav"
     with pytest.raises(VoiceError):
         gemini_tts.synthesize(THREE_TAGS, out)
+    assert fake.ffmpeg == []
     assert not out.exists()
 
 

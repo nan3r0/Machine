@@ -487,3 +487,24 @@ Owed, outside my paths (apply at close-out):
 - `tests/test_schema_reveal.py`: 8 passed.
 - ruff on the changed files: clean. `mypy --strict` on the six changed modules: clean.
   `python tests/docs_check.py`: passed.
+
+## Review fix round 1 (security review, .harness/reviews/p3i-voice-contracts-round1.md)
+
+- Blocking finding, Gemini's answer reaching FFmpeg unchecked: the `synthesize` contract now says the
+  answer is parsed with stdlib `wave` first (non-empty RIFF/WAVE PCM, mono, 16-bit) and anything else
+  raises VoiceError before any subprocess call. The atempo call puts `-f wav` right before `-i`, so the
+  demuxer never comes from the file's content. The temporary answer wav is deleted on success and failure.
+- Locked tests in `tests/voice/test_gemini_tts.py`: the not-a-wav test is now
+  `test_an_answer_that_is_not_a_mono_16_bit_wav_never_reaches_ffmpeg`, asserting `fake.ffmpeg == []` for
+  empty, html, broken RIFF, an HLS playlist, a concat list, a stereo wav and an 8-bit wav.
+  `test_the_ffmpeg_call_is_one_atempo_on_the_whole_track` asserts `-f wav` before `-i`. New
+  `test_the_temporary_answer_wav_is_deleted` covers a kept take and a failed FFmpeg.
+- `music.mix`: contract and `test_mix_is_one_ffmpeg_call_with_the_design_numbers` pin `-f wav -i` before
+  the voice input.
+- `26_voice.yaml` notes: `_send_with_one_retry` also gets a timeout parameter (TTS_TIMEOUT_S for speak,
+  GEMINI_TIMEOUT_S for generate_json); GAP_CAP_S corrected to TTS_CUT_S; the wave check and `-f wav` named.
+- Evidence: `ruff check` on the four changed files: clean. With the `tests` shim and LOOM_TASK=p3i-voice,
+  `tests/voice/test_gemini_tts.py` collects and fails only on the stubs' NotImplementedError, as expected
+  before p3i-voice. Without LOOM_TASK, `tests/voice/test_gemini_tts.py` and `tests/render/test_music.py`
+  skip (49). `.harness/tests` and `tests/docs_check.py`: 72 passed, 18 skipped.
+- Docs: none beyond the above.

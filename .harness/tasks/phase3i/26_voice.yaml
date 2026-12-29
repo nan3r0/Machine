@@ -5,15 +5,15 @@ role: implementer
 notes: |
   The test files below come from p3i-voice-contracts, and p3i-voice-wire-tests adds the `python -m pipeline.voice`
   cases to test_gemini_tts.py and proves them; do not start before both merge.
-  - `_send_with_one_retry` gets a wait parameter: `speak` waits TTS_REQUEST_GAP_S (21 s), `generate_json` keeps
-    GEMINI_RETRY_WAIT_S. `lengthen_tags` and `estimated_seconds` are in scope (contracts in gemini_tts.py).
+  - `_send_with_one_retry` gets a wait parameter and a timeout parameter: `speak` waits TTS_REQUEST_GAP_S
+    (21 s) with TTS_TIMEOUT_S, `generate_json` keeps GEMINI_RETRY_WAIT_S and GEMINI_TIMEOUT_S. `lengthen_tags` and `estimated_seconds` are in scope (contracts in gemini_tts.py).
   Plan: .harness/handoffs/p3i-voice-plan.md, "Voice step".
   - script/gemini.py gains a public audio call that reuses its retry, attempt log, no-redirect opener, key
     redaction and quota detection. One request a video, one retry on a 5xx or timeout, none on a daily-quota
     429.
   - voice/gemini_tts.py: script to TTS text with thinking pause tags (after the hook, after each question,
-    before the reveal scene), one call, atempo 1.25 on the whole track, then every pause over GAP_CAP_S cut
-    back inside measured silence, never at a time inside a word (lessons 2026-12-27). check_wav as for Kokoro.
+    before the reveal scene), one call, the answer checked with stdlib `wave` before FFmpeg sees it, atempo
+    1.25 with `-f wav` on the whole track, then every pause over TTS_CUT_S cut back inside measured silence, never at a time inside a word (lessons 2026-12-27). check_wav as for Kokoro.
     Any failure raises VoiceError and leaves no file. No fallback to Kokoro.
   - voice/__main__.py: `python -m pipeline.voice SCRIPT_JSON OUT_WAV`; validates the script first. Imports
     no torch, whisper or kokoro: it runs in a job with the key and a small install.
