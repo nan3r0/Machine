@@ -40,9 +40,11 @@ def synthesize(script: Script, out_wav: Path) -> float:
     One take: gemini.speak(tts_text(script)) (one request, one retry), the answer written to a temporary
     wav, atempo TTS_TEMPO on the whole track with one subprocess.run of FFmpeg (argument list with
     -hide_banner -loglevel error, the temporary wav after -i, "-af" f"atempo={TTS_TEMPO:g}", the output
-    wav last, a timeout), then cut_quiet. The output keeps the answer's sample rate. If estimated_seconds(length, len(script.pause_points())) is outside TIKTOK_SECONDS the
-    script is voiced once more, TTS_REQUEST_GAP_S after the last request (time.sleep); at most TTS_MAX_TAKES takes
-    and TTS_MAX_REQUESTS requests. Still outside: VoiceError naming both estimates, each to 0.1 s.
+    wav last, a timeout), then cut_quiet. The output keeps the answer's sample rate.
+
+    If estimated_seconds(length, len(script.pause_points())) is outside TIKTOK_SECONDS the script is
+    voiced once more, TTS_REQUEST_GAP_S after the last request (time.sleep); at most TTS_MAX_TAKES
+    takes and TTS_MAX_REQUESTS requests. Still outside: VoiceError naming both estimates, each to 0.1 s.
 
     Any failure (GeminiError, GeminiQuotaError, an answer that is not a wav, FFmpeg, check_wav) raises
     VoiceError with the cause chained and leaves no file at `out_wav`. There is no fallback voice."""

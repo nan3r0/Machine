@@ -26,15 +26,19 @@ FIXTURES = Path(__file__).resolve().parent.parent / "fixtures" / "voice"
 HOOK = json.loads((FIXTURES / "hook_words.json").read_text(encoding="utf-8"))
 TAG = constants.TTS_PAUSE_TAG
 # Three pauses: after the hook, after the question, before the reveal scene (index 2).
-THREE_TAGS = script("Thirty-five bronze gears.", ["Who built it?", "Nobody knew for years.", "A Greek workshop did."],
-                    "And it began like this.", reveal=2)
+THREE_TAGS = script(
+    "Thirty-five bronze gears.",
+    ["Who built it?", "Nobody knew for years.", "A Greek workshop did."],
+    "And it began like this.",
+    reveal=2,
+)
 EXTRA_S = 3 * (constants.TTS_TAG_PAUSE_S - constants.TTS_TAG_GIVES_S)
 
 
 def quiet_runs(audio: np.ndarray, rate: int) -> list[tuple[float, float]]:
     """(start, length) of every run of 5 ms blocks under TTS_QUIET_DB of the peak, as the contract says."""
     block = int(rate * constants.TTS_QUIET_BLOCK_S)
-    peaks = np.abs(audio[:len(audio) // block * block].astype(np.float64)).reshape(-1, block).max(axis=1)
+    peaks = np.abs(audio[: len(audio) // block * block].astype(np.float64)).reshape(-1, block).max(axis=1)
     quiet = peaks < np.abs(audio.astype(np.float64)).max() * 10 ** (constants.TTS_QUIET_DB / 20)
     runs, start = [], None
     for i, flag in enumerate([*quiet, False]):
@@ -48,10 +52,12 @@ def quiet_runs(audio: np.ndarray, rate: int) -> list[tuple[float, float]]:
 
 # ---- tts_text, estimated_seconds -------------------------------------------------------------------
 
+
 def test_the_tag_follows_each_pause_point_and_nothing_else_is_added() -> None:
     assert gemini_tts.tts_text(THREE_TAGS) == (
         f"Thirty-five bronze gears. {TAG} Who built it? {TAG} Nobody knew for years. {TAG} "
-        "A Greek workshop did. And it began like this.")
+        "A Greek workshop did. And it began like this."
+    )
 
 
 def test_a_script_without_questions_or_reveal_gets_the_hook_tag_only() -> None:
@@ -65,6 +71,7 @@ def test_the_estimate_counts_each_tag_at_the_lengthened_pause() -> None:
 
 
 # ---- cut_quiet ---------------------------------------------------------------------------------------
+
 
 def test_a_long_quiet_is_cut_to_the_cut_length_in_its_middle_only() -> None:
     audio = speech(6.0, quiet=((2.0, 2.0),))
@@ -85,12 +92,13 @@ def test_a_quiet_no_longer_than_the_cut_is_unchanged() -> None:
 def test_quiet_is_measured_against_the_track_peak() -> None:
     """A soft passage 30 dB down is speech, not quiet, so it is never cut."""
     audio = speech(6.0).astype(np.float64)
-    audio[int(2 * RATE):int(4.5 * RATE)] *= 10 ** (-30 / 20)
+    audio[int(2 * RATE) : int(4.5 * RATE)] *= 10 ** (-30 / 20)
     soft = audio.astype(np.int16)
     assert np.array_equal(gemini_tts.cut_quiet(soft, RATE), soft)
 
 
 # ---- synthesize: retake and failures -------------------------------------------------------------
+
 
 class FakeVoice:
     """gemini.speak gives the next answer (bytes, or an exception); FFmpeg's atempo is imitated by
@@ -131,6 +139,7 @@ def install(monkeypatch: pytest.MonkeyPatch) -> Any:
         monkeypatch.setattr(subprocess, "run", fake.run)
         monkeypatch.setattr(time, "sleep", fake.sleeps.append)
         return fake
+
     return make
 
 
@@ -167,7 +176,9 @@ def test_the_retake_is_decided_on_the_estimate_not_the_raw_length(install: Any, 
 
 
 @pytest.mark.parametrize("first_s", [50.0, 95.0], ids=["too short", "too long"])
-def test_a_take_outside_is_voiced_once_more_after_the_gap(install: Any, tmp_path: Path, first_s: float) -> None:
+def test_a_take_outside_is_voiced_once_more_after_the_gap(
+    install: Any, tmp_path: Path, first_s: float
+) -> None:
     fake = install(answer(first_s), answer(68.0))
     out = tmp_path / "voice.wav"
     assert gemini_tts.synthesize(THREE_TAGS, out) == pytest.approx(68.0, abs=0.01)
@@ -191,7 +202,9 @@ def test_the_request_budget_covers_every_take_with_its_retry() -> None:
 
 
 @pytest.mark.parametrize("error", [GeminiQuotaError("per day"), GeminiError("503 twice")])
-def test_a_gemini_failure_is_voice_error_with_no_retake(install: Any, tmp_path: Path, error: Exception) -> None:
+def test_a_gemini_failure_is_voice_error_with_no_retake(
+    install: Any, tmp_path: Path, error: Exception
+) -> None:
     fake = install(error, answer(70.0))
     out = tmp_path / "voice.wav"
     with pytest.raises(VoiceError) as caught:
@@ -230,11 +243,13 @@ def test_a_long_quiet_in_the_answer_is_cut(install: Any, tmp_path: Path) -> None
     raw = speech(85.0, quiet=((30.0, 4.0),))  # 3.2 s after atempo
     install(wav_bytes(raw))
     seconds = gemini_tts.synthesize(THREE_TAGS, tmp_path / "voice.wav")
-    assert seconds == pytest.approx(85.0 / constants.TTS_TEMPO - (4.0 / constants.TTS_TEMPO - constants.TTS_CUT_S),
-                                    abs=0.02)
+    assert seconds == pytest.approx(
+        85.0 / constants.TTS_TEMPO - (4.0 / constants.TTS_TEMPO - constants.TTS_CUT_S), abs=0.02
+    )
 
 
 # ---- check_wav -----------------------------------------------------------------------------------------
+
 
 def test_check_wav(tmp_path: Path) -> None:
     good = tmp_path / "good.wav"
@@ -251,6 +266,7 @@ def test_check_wav(tmp_path: Path) -> None:
 
 # ---- lengthen_tags -------------------------------------------------------------------------------------
 
+
 def _timings(rows: list[dict[str, Any]]) -> list[WordTiming]:
     return [WordTiming(word=row["word"], start=row["start"], end=row["end"]) for row in rows]
 
@@ -265,8 +281,13 @@ TWO = script("Alpha.", ["Beta"], "gamma")  # one pause point, after "Alpha."
 
 def test_a_short_tag_quiet_is_lengthened_inside_the_gap(tmp_path: Path) -> None:
     audio = speech(10.0, quiet=((4.0, 0.5),))
-    timings = _timings([{"word": "Alpha.", "start": 0.1, "end": 3.9}, {"word": "Beta", "start": 4.6, "end": 7.0},
-                        {"word": "gamma", "start": 7.0, "end": 9.9}])
+    timings = _timings(
+        [
+            {"word": "Alpha.", "start": 0.1, "end": 3.9},
+            {"word": "Beta", "start": 4.6, "end": 7.0},
+            {"word": "gamma", "start": 7.0, "end": 9.9},
+        ]
+    )
     out = tmp_path / "long.wav"
     moved = gemini_tts.lengthen_tags(_write(tmp_path / "v.wav", audio), timings, TWO, out)
     added = constants.TTS_TAG_PAUSE_S - 0.5
@@ -274,18 +295,27 @@ def test_a_short_tag_quiet_is_lengthened_inside_the_gap(tmp_path: Path) -> None:
     assert len(result) / rate == pytest.approx(10.0 + added, abs=0.006)
     assert moved[0] == timings[0]
     for before, after in zip(timings[1:], moved[1:], strict=True):
-        assert (after.start, after.end) == pytest.approx((before.start + added, before.end + added), abs=0.006)
+        assert (after.start, after.end) == pytest.approx(
+            (before.start + added, before.end + added), abs=0.006
+        )
     split = int(4.0 * RATE)
     assert np.array_equal(result[:split], audio[:split])
-    assert np.array_equal(result[-int(5.4 * RATE):], audio[-int(5.4 * RATE):])
-    assert max(length for _, length in quiet_runs(result, RATE)) == pytest.approx(constants.TTS_TAG_PAUSE_S, abs=0.011)
+    assert np.array_equal(result[-int(5.4 * RATE) :], audio[-int(5.4 * RATE) :])
+    assert max(length for _, length in quiet_runs(result, RATE)) == pytest.approx(
+        constants.TTS_TAG_PAUSE_S, abs=0.011
+    )
 
 
 def test_the_whole_run_counts_when_the_words_spill_into_it(tmp_path: Path) -> None:
     """The aligner put the word edges inside the quiet (4.0 to 4.5 s); silence goes in between them."""
     audio = speech(10.0, quiet=((4.0, 0.5),))
-    timings = _timings([{"word": "Alpha.", "start": 0.1, "end": 4.2}, {"word": "Beta", "start": 4.4, "end": 7.0},
-                        {"word": "gamma", "start": 7.0, "end": 9.9}])
+    timings = _timings(
+        [
+            {"word": "Alpha.", "start": 0.1, "end": 4.2},
+            {"word": "Beta", "start": 4.4, "end": 7.0},
+            {"word": "gamma", "start": 7.0, "end": 9.9},
+        ]
+    )
     out = tmp_path / "long.wav"
     gemini_tts.lengthen_tags(_write(tmp_path / "v.wav", audio), timings, TWO, out)
     result, _ = read_wav(out)
@@ -296,16 +326,26 @@ def test_the_whole_run_counts_when_the_words_spill_into_it(tmp_path: Path) -> No
 
 def test_a_tag_quiet_already_long_enough_is_unchanged(tmp_path: Path) -> None:
     audio = speech(10.0, quiet=((3.9, constants.TTS_TAG_PAUSE_S + 0.1),))
-    timings = _timings([{"word": "Alpha.", "start": 0.1, "end": 3.9}, {"word": "Beta", "start": 5.2, "end": 7.0},
-                        {"word": "gamma", "start": 7.0, "end": 9.9}])
+    timings = _timings(
+        [
+            {"word": "Alpha.", "start": 0.1, "end": 3.9},
+            {"word": "Beta", "start": 5.2, "end": 7.0},
+            {"word": "gamma", "start": 7.0, "end": 9.9},
+        ]
+    )
     out = tmp_path / "long.wav"
     assert gemini_tts.lengthen_tags(_write(tmp_path / "v.wav", audio), timings, TWO, out) == timings
     assert np.array_equal(read_wav(out)[0], audio)
 
 
 def test_a_pause_point_with_no_quiet_is_voice_error(tmp_path: Path) -> None:
-    timings = _timings([{"word": "Alpha.", "start": 0.1, "end": 3.9}, {"word": "Beta", "start": 4.0, "end": 7.0},
-                        {"word": "gamma", "start": 7.0, "end": 9.9}])
+    timings = _timings(
+        [
+            {"word": "Alpha.", "start": 0.1, "end": 3.9},
+            {"word": "Beta", "start": 4.0, "end": 7.0},
+            {"word": "gamma", "start": 7.0, "end": 9.9},
+        ]
+    )
     with pytest.raises(VoiceError):
         gemini_tts.lengthen_tags(_write(tmp_path / "v.wav", speech(10.0)), timings, TWO, tmp_path / "out.wav")
 
@@ -326,6 +366,7 @@ def test_the_real_hook_take_gets_a_full_pause(tmp_path: Path) -> None:
 
 
 # ---- acceptance (real FFmpeg) ----------------------------------------------------------------------------
+
 
 @pytest.mark.heavy
 def test_acceptance(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:

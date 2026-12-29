@@ -17,8 +17,9 @@ class AlignError(RuntimeError):
 
 def heard_problems(heard: str, script_words: list[str]) -> list[str]:
     """Compare a transcription of the final wav with the script's words (task p3i-voice). Both sides
-    go through validate.number_words (lower case, numbers spelled, hyphens and punctuation split off,
-    "and" dropped). A run of words whose letters join to the other side's run ("seawater" and "sea
+    have each "%" read as " percent" (the transcriber writes "95%" for "95 percent"), then go through
+    validate.number_words (lower case, numbers spelled, hyphens and punctuation split off, "and"
+    dropped). A run of words whose letters join to the other side's run ("seawater" and "sea
     water") is the same word. Then, by difflib.SequenceMatcher(autojunk=False) on the word lists: every
     word of a pure insert is added and of a pure delete is skipped, and each is a problem; a replace
     block counts the longer side's words as changed (a name heard as two words is changed, not added),

@@ -1,6 +1,6 @@
-"""gemini.speak, the TTS request of the Gemini voice (task p3i-voice; plan .harness/handoffs/p3i-voice-plan.md,
-"Voice step"). The answer is tests/fixtures/voice/tts_answer.json, rebuilt from spike run 52527901068 (its
-README says which fields are real)."""
+"""gemini.speak, the TTS request of the Gemini voice (task p3i-voice; plan
+.harness/handoffs/p3i-voice-plan.md, "Voice step"). The answer is tests/fixtures/voice/tts_answer.json,
+rebuilt from spike run 52527901068 (its README says which fields are real)."""
 
 import base64
 import copy
@@ -21,7 +21,8 @@ from tests.script.gemini_fakes import FakeUrlopen, http_error
 
 KEY = "AIzaFAKE-tts-key-0123456789"
 ANSWER: dict[str, Any] = json.loads(
-    (Path(__file__).resolve().parent.parent / "fixtures/voice/tts_answer.json").read_text(encoding="utf-8"))
+    (Path(__file__).resolve().parent.parent / "fixtures/voice/tts_answer.json").read_text(encoding="utf-8")
+)
 AUDIO = base64.b64decode(ANSWER["steps"][0]["content"][0]["data"])
 TEXT = "Thirty-five bronze gears. <long pause> Inside a lump of rock."
 PER_DAY = '{"error": {"code": 429, "message": "Quota exceeded for metric: requests per day"}}'
@@ -50,10 +51,18 @@ def test_acceptance(monkeypatch: pytest.MonkeyPatch, sleeps: list[float]) -> Non
     assert request.get_method() == "POST"
     assert json.loads(request.data) == {  # type: ignore[arg-type]
         "model": constants.TTS_MODEL,
-        "input": [{"type": "user_input", "content": [{
-            "type": "text", "text": TEXT,
-            "annotations": [{"type": "speech_metadata", "style": constants.TTS_STYLE}],
-        }]}],
+        "input": [
+            {
+                "type": "user_input",
+                "content": [
+                    {
+                        "type": "text",
+                        "text": TEXT,
+                        "annotations": [{"type": "speech_metadata", "style": constants.TTS_STYLE}],
+                    }
+                ],
+            }
+        ],
         "response_format": {"type": "audio"},
         "generation_config": {"speech_config": [{"voice": constants.TTS_VOICE}]},
     }
@@ -85,10 +94,13 @@ def test_a_missing_key_fails_before_any_request(monkeypatch: pytest.MonkeyPatch)
     assert fake.requests == []
 
 
-@pytest.mark.parametrize("first", [http_error(503), http_error(429),
-                                   urllib.error.URLError(TimeoutError("timed out")), socket.timeout()])
-def test_one_retry_after_the_request_gap(monkeypatch: pytest.MonkeyPatch, sleeps: list[float],
-                                         first: BaseException) -> None:
+@pytest.mark.parametrize(
+    "first",
+    [http_error(503), http_error(429), urllib.error.URLError(TimeoutError("timed out")), socket.timeout()],
+)
+def test_one_retry_after_the_request_gap(
+    monkeypatch: pytest.MonkeyPatch, sleeps: list[float], first: BaseException
+) -> None:
     fake = install(monkeypatch, first, ANSWER)
     assert gemini.speak(TEXT) == AUDIO
     assert len(fake.requests) == 2
@@ -135,9 +147,14 @@ def _bad_base64() -> dict[str, Any]:
     return answer
 
 
-@pytest.mark.parametrize("answer", [_without_audio(), _bad_base64(), {"steps": []}, {"usage": {}}, [1, 2]],
-                         ids=["text only", "bad base64", "no steps", "no steps key", "a list"])
-def test_an_answer_without_audio_is_the_unexpected_shape(monkeypatch: pytest.MonkeyPatch, answer: Any) -> None:
+@pytest.mark.parametrize(
+    "answer",
+    [_without_audio(), _bad_base64(), {"steps": []}, {"usage": {}}, [1, 2]],
+    ids=["text only", "bad base64", "no steps", "no steps key", "a list"],
+)
+def test_an_answer_without_audio_is_the_unexpected_shape(
+    monkeypatch: pytest.MonkeyPatch, answer: Any
+) -> None:
     install(monkeypatch, answer)
     with pytest.raises(GeminiError, match="unexpected shape"):
         gemini.speak(TEXT)
@@ -164,8 +181,9 @@ def test_a_redirect_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
     assert len(fake.requests) == 1
 
 
-def test_one_log_line_per_attempt_with_token_counts(monkeypatch: pytest.MonkeyPatch,
-                                                     caplog: pytest.LogCaptureFixture) -> None:
+def test_one_log_line_per_attempt_with_token_counts(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
     install(monkeypatch, http_error(503), ANSWER)
     with caplog.at_level("INFO", logger=gemini.log.name):
         gemini.speak(TEXT)
@@ -178,6 +196,7 @@ def test_one_log_line_per_attempt_with_token_counts(monkeypatch: pytest.MonkeyPa
 def test_generate_json_keeps_its_own_retry_wait(monkeypatch: pytest.MonkeyPatch, sleeps: list[float]) -> None:
     """speak's longer wait must not leak into the writer's calls through the shared retry helper."""
     from tests.script.gemini_fakes import interaction
+
     install(monkeypatch, http_error(503), interaction('{"narration": "x"}'))
     schema = {"type": "object", "properties": {"narration": {"type": "string"}}, "required": ["narration"]}
     gemini.generate_json(constants.WRITER_MODEL, "Write one line.", schema)

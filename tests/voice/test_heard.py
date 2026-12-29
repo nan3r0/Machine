@@ -34,10 +34,23 @@ def test_the_antikythera_take_fails_on_the_word_it_added_after_the_last_line() -
 
 
 def test_spelled_numbers_and_split_compounds_are_the_same_words() -> None:
-    script = "In 1901, divers found thirty-five gears in seawater near the island.".split()
-    assert align.heard_problems("In 1901 divers found 35 gears in sea water near the island.", script) == []
-    assert align.heard_problems("In nineteen oh one, divers found 35 gears in seawater near the island.",
-                                script) == []
+    script = (
+        "In 1901, divers found thirty-five gears in seawater near the island, 95 percent of them.".split()
+    )
+    assert (
+        align.heard_problems(
+            "In 1901 divers found 35 gears in sea water near the island, 95% of them.", script
+        )
+        == []
+    )
+    assert (
+        align.heard_problems(
+            "In nineteen oh one, divers found 35 gears in seawater near the island, "
+            "ninety-five percent of them.",
+            script,
+        )
+        == []
+    )
 
 
 def test_a_skipped_word_is_a_problem_naming_it() -> None:
@@ -53,7 +66,9 @@ def test_an_added_word_is_a_problem_naming_it() -> None:
 
 
 def test_a_name_heard_as_two_words_is_changed_not_added() -> None:
-    script = ("Oscar Pfungst watched the horse for weeks and noted every small move the crowd made " * 6).split()
+    script = (
+        "Oscar Pfungst watched the horse for weeks and noted every small move the crowd made " * 6
+    ).split()
     heard = " ".join(script).replace("Pfungst", "Fun Gust", 1)
     assert align.heard_problems(heard, script) == []
 
@@ -64,6 +79,7 @@ def test_changed_words_fail_only_past_the_share() -> None:
 
     def heard_with(changed: int) -> str:
         return " ".join(f"x{w}" if i < changed else w for i, w in enumerate(script))
+
     assert align.heard_problems(heard_with(allowed), script) == []
     assert align.heard_problems(heard_with(allowed + 1), script) != []
 
