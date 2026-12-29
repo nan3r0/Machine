@@ -16,6 +16,8 @@ notes: |
   keep those names or move them to tests/weekly_kit.py. Prune or reconfirm the GEMINI_API_KEY allowlist
   entries for direct, critic and critic-final in tests/workflow_rules.py, so a later job reusing one of those
   names does not get the key unreviewed.
+  Before go-live: queue/approved/sample-65s.json is dated 2026-11-23 and nothing in pipeline/publish excludes it,
+  so daily-publish could post the sample. Exclude it (check what its locked tests pin first).
 paths_allowed:
   - pipeline/script/shots_job.py
   - pipeline/script/generate.py
