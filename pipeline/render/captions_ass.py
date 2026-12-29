@@ -133,3 +133,13 @@ def build_toon_ass(timings: list[WordTiming], words_per_line: int = CAPTION_MAX_
     `build_ass` does."""
     header = _header(_ass_colour(TOON_RGB["text"]), _ass_colour(TOON_RGB["bg"]), TOON_CAP_BORD)
     return _build(timings, words_per_line, header, TOON_CAPTION_Y, _ass_colour(TOON_RGB["accent"]))
+
+
+def build_board_ass(timings: list[WordTiming], words_per_line: int = CAPTION_MAX_WORDS_PER_LINE) -> str:
+    """The whiteboard caption (docs/DESIGN.md, "Caption"; p3i-render): `build_ass`'s file, events, times and
+    wrapping rules, with three changes. The one style uses CAPTION_FONT_NAME at BOARD_CAPTION_SIZE, primary
+    and secondary colour BOARD_CAPTION_RGB, outline colour BOARD_CAPTION_OUTLINE_RGB, Outline
+    BOARD_CAPTION_OUTLINE_PX, Shadow 0 and no box (BorderStyle 1). No word is marked: a Dialogue's text has
+    no colour override. Each `\\pos` y is (BOARD_CAPTION_TOP + SAFE_BOTTOM_PX) / 2, so the centred line lies
+    between BOARD_CAPTION_TOP and SAFE_BOTTOM_PX. Raises ValueError as `build_ass` does."""
+    raise NotImplementedError("p3i-render")

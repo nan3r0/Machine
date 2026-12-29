@@ -83,6 +83,19 @@ def test_a_slope_is_not_a_staircase() -> None:
     assert len(small) <= 8
 
 
+def test_thin_keeps_the_corners_of_a_traced_ring() -> None:
+    """Layout thins traced rings to fit copies in the point budget (p3i-scene-contracts). simplify would
+    move a sparse ring's points to its edge middles and cut every corner; thin keeps them."""
+    square = np.array([(0, 0), (100, 0), (100, 100), (0, 100)], np.float64)
+    assert np.array_equal(trace.thin(square, 2.0), square)
+    a = np.linspace(0, 2 * np.pi, 400, endpoint=False)
+    circle = np.column_stack([100 * np.cos(a), 100 * np.sin(a)])
+    small = trace.thin(circle, 2.0)
+    assert 8 <= len(small) < 40
+    assert np.abs(np.hypot(*small.T) - 100).max() < 1e-9
+    assert area(small) == pytest.approx(area(circle), rel=0.04)
+
+
 def test_a_trace_stands_on_its_bottom_centre_with_the_largest_ring_first() -> None:
     alpha, line = pot()
     got = trace.trace(sprite(alpha, line))

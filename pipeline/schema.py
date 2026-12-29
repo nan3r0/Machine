@@ -32,84 +32,14 @@ CastId = Annotated[str, Field(pattern=r"^[a-z][a-z0-9]*(-[a-z0-9]+)*$")]
 
 
 class CastMember(_Strict):
-    """One subject of a toon script: Flux draws `prompt` once as a line-art sprite (Phase 3g).
-    `kind` says whether it is an object or a character (a person or an animal); only an object may
-    be a scene's accent. None, the default, keeps older files parsing; validate rejects it."""
+    """One subject of a script: Flux draws `prompt` once as a line-art sprite. `kind` is "object",
+    "animal" or "person" (Phase 3i): a person is always the code-drawn figure and is never painted or
+    traced; an object or an animal is painted and traced. "character" (a person or an animal, Phase 3g)
+    and None, the default, keep older files parsing; a board plan may not draw either as an object."""
 
     id: CastId
     prompt: NonBlank
-    kind: Literal["object", "character"] | None = None
-
-
-class ToonMember(_Strict):
-    """A cast member in a toon scene: where it stands, how many copies, and whether it is the accent."""
-
-    id: CastId
-    place: Literal["sky", "horizon", "ground", "in_water", "on_water"]
-    count: int
-    accent: bool
-
-
-class ToonBeat(_Strict):
-    """A shot change on the narration word `cue`: camera, the member it frames, its motion, and
-    whether it shows a fact or a theory the narration names."""
-
-    cue: NonBlank
-    camera: Literal["wide", "detail", "pull_out", "follow"]
-    subject: CastId
-    motion: Literal["still", "appear", "slide", "drift", "bob", "fall", "rise", "pulse", "shake", "sway",
-                    "spread", "crack", "shove", "tap", "spin", "colour"]
-    frame: Literal["fact", "theory"]
-
-
-class ToonLocate(_Strict):
-    """The globe spins to `place` (a name in assets/geo/world.json) and lights it on the word `cue`."""
-
-    place: NonBlank
-    cue: NonBlank
-
-
-class ToonScene(_Strict):
-    """A toon scene, as held in `visual.data` of a script with a cast. Parse with
-    `ToonScene.model_validate(scene.visual.data)`. The headline is the scene's on_screen_text and the
-    palette is fixed, so neither is a field. Caps (members, beats, count, grid size, string lengths)
-    are validate.py's, from constants.py; this model checks shape and what one scene alone decides:
-    member ids are unique, every beat's subject is a member, the counter fields are set exactly when
-    `counter_kind` is not "none", and the grid fields are all set or all absent with `grid_fill` at
-    most rows times columns."""
-
-    ground: Literal["flat", "water", "ice", "cracked", "sky", "none"]
-    particles: Literal["none", "wind", "snow", "dust", "bubbles", "splash", "ripples"]
-    members: Annotated[list[ToonMember], Field(min_length=1)]
-    beats: Annotated[list[ToonBeat], Field(min_length=1)]
-    locate: ToonLocate | None = None
-    counter_kind: Literal["counter", "percent", "none"]
-    counter_value: str = ""
-    counter_label: str = ""
-    counter_cue: str = ""
-    grid_rows: Annotated[int, Field(ge=1)] | None = None
-    grid_cols: Annotated[int, Field(ge=1)] | None = None
-    grid_fill: Annotated[int, Field(ge=0)] | None = None
-
-    @model_validator(mode="after")
-    def _consistent(self) -> "ToonScene":
-        ids = [member.id for member in self.members]
-        if len(ids) != len(set(ids)):
-            raise ValueError(f"member ids repeat: {ids}")
-        strays = sorted({beat.subject for beat in self.beats} - set(ids))
-        if strays:
-            raise ValueError(f"beat subjects that are not members of the scene: {strays}")
-        counter = (self.counter_value, self.counter_label, self.counter_cue)
-        if self.counter_kind == "none" and any(counter):
-            raise ValueError("counter_value, counter_label and counter_cue need a counter_kind")
-        if self.counter_kind != "none" and not all(text.strip() for text in counter):
-            raise ValueError(f"a {self.counter_kind} needs counter_value, counter_label and counter_cue")
-        grid = (self.grid_rows, self.grid_cols, self.grid_fill)
-        if any(n is not None for n in grid) and any(n is None for n in grid):
-            raise ValueError("grid_rows, grid_cols and grid_fill are set together or not at all")
-        if self.grid_rows and self.grid_cols and (self.grid_fill or 0) > self.grid_rows * self.grid_cols:
-            raise ValueError(f"grid_fill {self.grid_fill} is over {self.grid_rows} x {self.grid_cols} cells")
-        return self
+    kind: Literal["object", "animal", "person", "character"] | None = None
 
 
 ShotText = Annotated[str, Field(pattern=r"\S")]
@@ -261,6 +191,85 @@ class ShotPlan(_Strict):
         return self
 
 
+BoardSet = Literal["sea", "seabed", "land", "ice", "street", "room", "sky"]
+"""A scenery set of the whiteboard library (equal to board.scenery.SetName)."""
+FigureOutfit = Literal["detective", "sailor", "diver", "doctor", "plain"]
+FigureAction = Literal["walk", "point", "react", "carry", "sit", "wave", "swim", "look"]
+FigureFace = Literal["calm", "smile", "shock"]
+"""The figure's closed lists (equal to board.figure.Outfit, Action and Face)."""
+
+
+class BoardDate(_Strict):
+    """A wall calendar with one year, or two when `end` is set: each as written in its beat
+    ("eighty seven BC", "1901"); validate.timeline_years turns them into the labels drawn."""
+
+    kind: Literal["date"]
+    start: ShotText
+    end: str = ""
+
+
+class BoardPlace(_Strict):
+    """The globe turns to `place`, a name in assets/geo/world.json, and colours it, on the beat's words
+    `said` that name it ("Greek island of Antikythera" for Greece), or on `place` itself when empty."""
+
+    kind: Literal["place"]
+    place: ShotText
+    said: str = ""
+
+
+class BoardCount(_Strict):
+    """A stated number, `number` as written in its beat ("thirty five"). With `subject`, that many
+    copies of the cast member are drawn; without, the number is lettered."""
+
+    kind: Literal["count"]
+    number: ShotText
+    subject: CastId | None = None
+
+
+class BoardObject(_Strict):
+    """A cast member that is not a person, painted once and traced into pen strokes."""
+
+    kind: Literal["object"]
+    subject: CastId
+
+
+class BoardFigure(_Strict):
+    """The code-drawn figure: every person in the story is this figure."""
+
+    kind: Literal["figure"]
+    outfit: FigureOutfit
+    action: FigureAction
+    face: FigureFace = "calm"
+
+
+BoardThing = Annotated[BoardDate | BoardPlace | BoardCount | BoardObject | BoardFigure,
+                       Field(discriminator="kind")]
+
+
+class BoardBeat(_Strict):
+    """One beat of a board plan: its scenery set and the things it shows, in the order they are named.
+    Nothing about position, size or time: the director names, code places (p3i-layout)."""
+
+    scenery: BoardSet
+    things: Annotated[list[BoardThing], Field(min_length=1)]
+
+
+class BoardPlan(_Strict):
+    """The whiteboard plan of a script (Phase 3i): one BoardBeat per beat (validate.beats), in order.
+    The loop line is not a beat: it returns to beat 0. `tints` gives every drawn cast member its one flat
+    colour for the whole video, a BOARD_PALETTE name. The cap on things a beat (BOARD_THINGS_MAX), the
+    palette names and the checks against the beat's words are validate.board_problems'."""
+
+    beats: Annotated[list[BoardBeat], Field(min_length=1)]
+    tints: dict[CastId, NonBlank]
+
+
+def board_cast_ids(plan: BoardPlan) -> list[str]:
+    """The cast ids a board plan draws as objects or copies, in plan order (repeats kept)."""
+    return [thing.subject for beat in plan.beats for thing in beat.things
+            if isinstance(thing, BoardObject | BoardCount) and thing.subject is not None]
+
+
 class Scene(_Strict):
     """One narration line with its on-screen text, visual and the facts it rests on."""
 
@@ -271,11 +280,12 @@ class Scene(_Strict):
 
 
 class Script(_Strict):
-    """One video script, as written to queue/approved/<id>.json. A script with a non-empty `cast` is
-    a toon script (Phase 3g): each scene's visual.data is a ToonScene. Cast ids are unique; an empty
-    cast (the default, so older files still parse) is a painted or diagram script. A script with
-    `shots` (Phase 3h, the director's plan) renders through the shot library and its visual.data is
-    ignored; every cast id the plan draws or tints is in the cast, and every drawn one has a tint."""
+    """One video script, as written to queue/approved/<id>.json. Cast ids are unique; the cast may be
+    empty (the default, so older files still parse). Scenes' visual.data is not read by any renderer
+    (old toon, image and diagram data). A script with `shots` (Phase 3h, the director's plan): every
+    cast id the plan draws or tints is in the cast, and every drawn one has a tint.
+    A script with `board` (Phase 3i) renders in the whiteboard look: every cast id it draws is in the
+    cast with kind "object" or "animal" and has a tint."""
 
     schema_version: Literal[1] = 1
     id: ScriptId
@@ -291,12 +301,25 @@ class Script(_Strict):
     publish_after: date
     cast: list[CastMember] = []
     shots: ShotPlan | None = None
+    board: BoardPlan | None = None
 
     @model_validator(mode="after")
     def _unique_cast_ids(self) -> "Script":
         ids = [member.id for member in self.cast]
         if len(ids) != len(set(ids)):
             raise ValueError(f"cast ids repeat: {ids}")
+        if self.board is not None:
+            kinds = {member.id: member.kind for member in self.cast}
+            objects = board_cast_ids(self.board)
+            strays = sorted(set(objects) - set(ids))
+            if strays:
+                raise ValueError(f"board cast ids that are not in the cast: {strays}")
+            people = sorted({cid for cid in objects if kinds[cid] not in ("object", "animal")})
+            if people:
+                raise ValueError(f"board objects must be an object or an animal, not: {people}")
+            untinted = sorted(set(objects) - set(self.board.tints))
+            if untinted:
+                raise ValueError(f"board cast ids with no tint: {untinted}")
         if self.shots is not None:
             drawn = {cid for shot in self.shots.beats for cid in shot_cast_ids(shot)}
             strays = sorted((drawn | set(self.shots.tints)) - set(ids))

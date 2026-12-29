@@ -3,6 +3,25 @@ one Gemini request on DIRECTOR_MODEL (never the writer model). The answer is unt
 ShotPlan only through `parse`, and only a plan that passes validate.shot_problems is returned. Gemini
 is called through the module (`gemini.generate_json`), so tests can replace it. Logs counts and
 script ids only, never prompts or answers. Contract: signatures and docstrings are the Architect's.
+
+Board plan (task p3i-director replaces the shot plan code above; locked tests
+tests/script/test_director_board.py). The same flow, with a schema.BoardPlan in place of a ShotPlan:
+- `schema(cast_ids=())`: an object with `beats` (an array of {beat, scenery, things}: scenery an enum
+  of schema.BoardSet; things an array of flat objects with `kind`, an enum of the five BoardThing
+  kinds, and every field of every kind, each optional: enums for outfit, action and face, `subject` an
+  enum of `cast_ids` when given, `place` with no enum) and `tints` (an array of {id, tint}: id the same
+  enum, tint an enum of the BOARD_PALETTE names).
+- The prompt holds the beats, the cast, every closed list, the known places (assets/geo/world.json) and
+  the loop line. A cast id in `unusable`, or whose kind is not "object" or "animal", is never offered
+  as a subject (neither in the prompt's subject list nor in the enum).
+- `parse(answer, script, unusable=()) -> BoardPlan`: beats sorted by `beat`, exactly 0 to n - 1; each
+  thing built from its own kind's fields only (other kinds' fields, null and "" dropped). Raises
+  DirectorError with every beat or thing that does not build, else the Script error, else every
+  validate.board_problems entry and every beat drawing a subject in `unusable`.
+- `direct(script, *, unusable=()) -> BoardPlan` and `redo(script, verdicts, *, unusable=()) ->
+  BoardPlan`: attempts, retry text, model and errors as for the shot plan below. redo's prompt adds
+  json.dumps(script.board.model_dump(mode="json")) (board must be set, else DirectorError before any
+  call) and each failed verdict's beat and reason, never a passed one's.
 """
 
 import json

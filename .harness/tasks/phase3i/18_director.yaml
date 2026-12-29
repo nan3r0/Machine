@@ -6,14 +6,23 @@ notes: |
   The test file named below does not exist until p3i-scene-contracts writes it; do not start before that merges.
   script/director.py asks for a BoardPlan in place of a ShotPlan (its old code goes), validate.py checks it, the critic's questions follow docs/DESIGN.md
   (invented print on an object, an object cut off, the wrong thing). Send every closed list and every problem
-  at once (lessons 2026-12-26). An object whose painting, key check or trace failed is taken off the list of
-  the redo, so the director shows the beat with the library instead. Security review.
+  at once (lessons 2026-12-26). direct and redo take a keyword `unusable` (cast ids, default empty) that is
+  left out of the cast ids offered, so a beat whose painting, key check or trace failed is shown with the
+  library instead; p3i-workflow-tests decides how shots_job learns those ids. Security review.
+  shots_job.py calls direct and redo, so it writes `board` in place of `shots` here (its tests,
+  rewritten for board plans by p3i-scene-contracts, skip until this task is done). The shot plan director's
+  tests are gone; their rules (closed lists in the response schema, every problem in one retry, the
+  feedback cap, the latest reason in a later retry and the flag) are in test_director_board.py.
+  validate.shot_problems and its always-run tests (test_beats.py, test_director_fixes.py) stay until
+  p3i-workflow-tests deletes the Shot schema. Wire board_problems into validate.problems.
 paths_allowed:
   - pipeline/script/director.py
   - pipeline/script/validate.py
+  - pipeline/script/shots_job.py
   - pipeline/visuals/critic.py
 tests:
   - tests/script/test_director_board.py
+  - tests/script/test_shots_job.py
 acceptance: tests/script/test_director_board.py::test_acceptance
 context_files:
   - .harness/handoffs/p3i-plan.md

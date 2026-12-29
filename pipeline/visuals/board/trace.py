@@ -92,12 +92,19 @@ def simplify(ring: Points, tolerance: float) -> Points:
         return ring
     # the middle of each unit edge, not each corner: a stair of corners is off the line by up to a
     # pixel, the middles by under half. It needs the unit steps `rings` gives.
-    middles = (ring + np.roll(ring, -1, axis=0)) / 2
+    return thin((ring + np.roll(ring, -1, axis=0)) / 2, tolerance)
+
+
+def thin(ring: Points, tolerance: float) -> Points:
+    """The closed ring with the points dropped that the rest describe within `tolerance` px; the points
+    kept are the ring's own, so a traced ring keeps its corners (layout thins copies with it)."""
+    if len(ring) < 4:
+        return ring
     # one Douglas-Peucker pass over a closed ring has no ends to anchor on, so cut it in two at the
     # point farthest from the first
-    far = int(np.hypot(*(middles - middles[0]).T).argmax())
-    one = _douglas_peucker(middles[: far + 1], tolerance)
-    two = _douglas_peucker(np.vstack([middles[far:], middles[:1]]), tolerance)
+    far = int(np.hypot(*(ring - ring[0]).T).argmax())
+    one = _douglas_peucker(ring[: far + 1], tolerance)
+    two = _douglas_peucker(np.vstack([ring[far:], ring[:1]]), tolerance)
     return np.vstack([one[:-1], two[:-1]])
 
 

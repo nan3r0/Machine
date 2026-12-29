@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "board-tiny",
+  "topic": "A synthetic whiteboard script for the scene and render tests",
+  "template": "story",
+  "hook": "In 1901 a diver looked down.",
+  "scenes": [
+    {
+      "narration": "Twelve old coins lay off Greece.",
+      "on_screen_text": "",
+      "visual": {"type": "story", "data": {}},
+      "source_fact_ids": []
+    }
+  ],
+  "loop_line": "And then",
+  "title": "Board tiny",
+  "description": "",
+  "tags": [],
+  "platforms": ["youtube"],
+  "publish_after": "2026-12-28",
+  "cast": [],
+  "board": {
+    "beats": [
+      {"scenery": "sea", "things": [
+        {"kind": "date", "start": "1901"},
+        {"kind": "figure", "outfit": "diver", "action": "look"}
+      ]},
+      {"scenery": "seabed", "things": [
+        {"kind": "count", "number": "Twelve"},
+        {"kind": "place", "place": "Greece"}
+      ]}
+    ],
+    "tints": {}
+  }
+}

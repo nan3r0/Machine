@@ -35,8 +35,9 @@ def render(script_path: Path, out_dir: Path, cache_dir: Path) -> QAReport:
     Writes voice.wav, final.mp4 and qa.json to `out_dir` (created if missing), the renderer's own files
     beside them, and FFmpeg's log to `out_dir/logs/compose.log`.
     qa.json is written whether QA passes or fails. Raises pydantic.ValidationError for an invalid
-    script before any step runs, and lets step errors (VoiceError, AlignError, ToonError,
-    ComposeError) propagate.
+    script and ScriptRejected for validate.problems, then ScriptRejected("no whiteboard plan (board)")
+    for a script with no `board` (p3i-render), all before any step runs; lets step errors (VoiceError,
+    AlignError, ToonError, ComposeError) propagate.
     """
     script = Script.model_validate_json(script_path.read_text(encoding="utf-8"))
     found = validate.problems(script)

@@ -16,6 +16,14 @@ notes: |
   keep those names or move them to tests/weekly_kit.py. Prune or reconfirm the GEMINI_API_KEY allowlist
   entries for direct, critic and critic-final in tests/workflow_rules.py, so a later job reusing one of those
   names does not get the key unreviewed.
+  Also (from p3i-scene-contracts): shots_job passes director.direct and redo the `unusable` cast ids (paint,
+  key check or trace failed; decide where it reads them). paint skips `kind == "person"` (a person is the
+  figure, never painted); check the key check and the images PR expect no jpg for one. Relabel
+  clever-hans's horse, and any other animal in queue/approved/, from "character" to "animal" (G3 needs it;
+  widen the queue/approved rule above for it). Delete the starred retired-look constants that
+  .harness/reviews/scan_unused_constants.py lists (VISUAL_*, OVERLAY_*, DIAGRAM_*, IRIS_*, FOG_*, RIPPLE_*,
+  PARTICLE_*, LOOK_*, ACT_SPEED, SHOT_MIN_S, GLOBE_S and the rest in p3i-scene-contracts' handoff) with
+  their test lines, workflow.md rows checked first.
   Before go-live: queue/approved/sample-65s.json is dated 2026-11-23 and nothing in pipeline/publish excludes it,
   so daily-publish could post the sample. Exclude it (check what its locked tests pin first).
   Review flow (p3i-review-flow-plan, 2026-12-29): the sample-65s note above is void, because p3i-batch removes
