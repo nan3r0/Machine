@@ -1,6 +1,6 @@
 id: p3i-look-layout
-title: The camera holds for a late word, rests inside one set and zooms in on every place (wave 7)
-depends_on: [p3i-look-contracts]
+title: The camera holds for a late word, rests inside one set and gives every place time to grow (wave 8)
+depends_on: [p3i-look-contracts, p3i-look-art]
 role: implementer
 notes: |
   The first antikythera render failed visual QA (.harness/handoffs/p3i-render-visual-qa.md); causes and fixes
@@ -10,8 +10,13 @@ notes: |
     the station before until it can arrive by that word, so no run over BOARD_EMPTY_MAX_S shows only scenery.
   - test_a_resting_view_shows_one_set: at every judged_at, screen(view) lies inside one set's box; only a
     glide may show two sets.
-  - test_every_place_is_zoomed_to_size_before_the_next_cue: every place is zoomed after its reveal to at
-    least BOARD_PLACE_MIN_PX before the next thing's cue, staying on it into the next beat if needed.
+  - test_every_place_is_zoomed_to_size_before_the_next_cue: every place is at least BOARD_PLACE_MIN_PX
+    across on screen before the next thing's cue. Ruling (a), session 4: the globe zooms its own map in on
+    the place over BOARD_PLACE_ZOOM_S from done (p3i-look-art, merged first), not the camera. Layout gives a
+    place's globe a radius of at least 1.1 x BOARD_PLACE_MIN_PX, ends its reveal so that done +
+    BOARD_PLACE_ZOOM_S comes before the next cue, and keeps the whole globe in view at zoom 1 or more until
+    then. The lone-place camera zoom (PLACE_BACKOFF, _place_zoom and the zoom after a lone place's reveal)
+    is no longer needed: delete it unless a locked test still needs it.
   Keep every other locked test green, including the round 1 regression (camera late) and spoken things cued
   on their word (the late cue ruling: never cue later than the word to fix an empty run).
 paths_allowed:
@@ -24,6 +29,7 @@ context_files:
   - .harness/handoffs/p3i-layout.md
   - pipeline/visuals/board/layout.py
   - pipeline/visuals/board/types.py
+  - pipeline/visuals/board/globe.py
   - pipeline/visuals/board/camera.py
   - lessons.md
 max_turns: 40

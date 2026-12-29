@@ -105,13 +105,13 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     picture area never shows without bare paper). A swimming figure (action swim, seabed only:
     board_problems refuses it elsewhere, since the sea set's free box is above its water line and the
     diver swam in the air) swims inside the free box, its feet above the sand. Every
-    place, alone in its beat or not, is zoomed in on after its reveal (the focus exists only from `done`,
-    so the whole globe is framed until then): before the cue of the next thing drawn after it, the camera
-    frames its focus at least BOARD_PLACE_MIN_PX across on screen (checks.py, rule place). To make the
-    time, the camera may stay on it into the next beat, as for a late word below, and the next beat's
-    unspoken first thing waits for the camera. The critic's frame of a beat whose place is not alone
-    may come before the zoom; the place rule covers the zoom (p3i-look-contracts: Greece was a 190 px
-    globe with a black smudge, since only a lone place was zoomed).
+    place, alone in its beat or not, is shown at least BOARD_PLACE_MIN_PX across on screen before the
+    cue of the next thing drawn after it (checks.py, rule place). The globe does the zoom (globe.globe:
+    its map zooms in on the place over BOARD_PLACE_ZOOM_S from `done`), not the camera: a place's globe
+    has a radius of at least 1.1 x BOARD_PLACE_MIN_PX, its reveal ends early enough that done +
+    BOARD_PLACE_ZOOM_S comes before that next cue, and the camera keeps the whole globe in view at a
+    zoom of at least 1 until then (p3i-look-contracts, ruling (a): Greece was a 190 px globe with a
+    black smudge; a camera zoom to 160 px needed 15x, about 70 frames in and out, where the beat had 15).
 
     Channel name: on at most BOARD_NAME_MAX_SURFACES sets of the video, each in PRINTABLE, lettered by
     the set (print_name), and the camera frames it for at least BOARD_NAME_HOLD_S at a zoom where its

@@ -6,9 +6,19 @@ Turn the six blocking findings of the first whiteboard render (`.harness/handoff
 
 ## Status
 
-partial. Contracts, locked tests and four implementer tasks (44 to 47) are written and committed, but **do not launch p3i-look-layout or p3i-look-checks yet**: the place rule as written cannot be met on the fixtures (below). p3i-look-art and p3i-look-captions can run.
+done. Contracts, locked tests and four implementer tasks (44 to 47) are written and committed, and the place rule is settled (session 4, below). Order: p3i-look-art (45) first, then p3i-look-layout (44), then p3i-look-checks (46) and p3i-look-captions (47) in parallel.
 
-**Blocking: the place rule does not fit the timing.** Probe `.harness/reviews/probe_place.py` (`.harness/reviews` is git-ignored: the probe and `run_all_owners.py` exist only in this worktree; the probe prints, per place, its done frame, the next later cue and its focus size from `tests/visuals/board/test_layout.py` helpers) (run with `.venv/Scripts/python.exe -m pytest -q -s .harness/reviews/probe_place.py`):
+Session 4, owner ruling on the place rule: option (a). The globe's own map zooms in on the place after its reveal, so BOARD_PLACE_MIN_PX is met at camera zoom 1. Changed:
+- `pipeline/constants.py`: new `BOARD_PLACE_ZOOM_S` 0.4 (proposal until G2; antikythera has 0.5 s from Greece's done to the next cue, tiny 1.45 s).
+- `globe.globe` docstring: from done over BOARD_PLACE_ZOOM_S, eased, the map is the projection at radius k x r about the disc's centre, clipped to the disc, k rising to the factor that makes the focus's larger side min(1.1 x BOARD_PLACE_MIN_PX, r), never under 1. Coasts keep r / 110 px spacing on screen.
+- `layout.layout` docstring: the globe does the zoom, not the camera. A place's globe has r of at least 1.1 x BOARD_PLACE_MIN_PX, its reveal ends so that done + BOARD_PLACE_ZOOM_S comes before the next cue, and the camera keeps the whole globe in view until then.
+- `test_globe.py`: new `test_the_map_zooms_in_on_the_place_after_its_reveal` (Greece, Delhi, Texas, Gulf of Mexico: at done + BOARD_PLACE_ZOOM_S and later the focus is at least BOARD_PLACE_MIN_PX, never smaller than at done, inside the disc, within the point budget). The marks-on-rings test now judges only at done, since the zoomed map is a scaled projection; the colours-and-disc test still covers the zoomed frames.
+- `test_layout.py`: the place test's docstring (the test itself, focus size x view zoom, is unchanged).
+- `test_checks.py`: the clean scene's Greece is held at its done frame (`_greece` wraps `_real_greece`), so the camera-zoom place tests keep their meaning after the globe grows; new `test_a_globe_that_zooms_in_on_its_place_needs_no_camera_zoom` (the real globe, no camera zoom, no problems).
+- Tasks: 44 now depends on 45 (its place test needs the growing globe) and drops the lone-place camera zoom; 45 builds the map zoom; 46 notes the seventh test; 46 and 47 move to wave 9. 47 is otherwise unchanged.
+- Also owed and done: the `scenery()` docstring says the ground samples run every 20 px from EDGE inside each side; ENV_ISSUE.md now says the venv resolves it.
+
+Superseded (session 3's blocker, kept for the record): **the place rule did not fit the timing.** Probe `.harness/reviews/probe_place.py` (`.harness/reviews` is git-ignored: the probe and `run_all_owners.py` exist only in this worktree; the probe prints, per place, its done frame, the next later cue and its focus size from `tests/visuals/board/test_layout.py` helpers) (run with `.venv/Scripts/python.exe -m pytest -q -s .harness/reviews/probe_place.py`):
 
 | fixture | cue | done | next cue | focus at zoom 1 | zoom needed for 160 px | min frames one way (BOARD_ZOOM_STEP_MAX 1.08) |
 |---|---|---|---|---|---|---|
@@ -31,7 +41,7 @@ Judged from the 8 golden frames in `.harness/reviews/frames/` and the fixture pl
 
 1. Empty room (20, 40, 50 s). Cause: layout. The camera arrives at a station at the beat start, then waits for a spoken thing cued on a late word (beat 5 has only a date, said at the end of its sentence). Fix: when a beat's first thing is spoken, the camera stays on the station before until it can arrive by that word (layout.py docstring, Camera). Check: new rule `empty`, no run longer than `BOARD_EMPTY_MAX_S` (1.2 s, new) with no started non-scenery thing meeting seen(view).
 2. Neighbouring sets, a room under the ground, a gap in the floor line. Cause: layout. The view's range is clamped to the whole paper, not to the beat's set, so a resting view at zoom near 1 shows the next station or the row below. Fix: while the camera rests in a beat, screen(view) lies inside that beat's set box; only a glide may show two sets. Check: new rule `set`, at judged_at screen(view) is inside one scenery box.
-3. Greece a black smudge, no red. Two causes. Globe: the accent fill of a country is painted before the coasts, so Greece's island coasts cover it (globe.py docstring changed: a country or state over the coasts). Layout: only a lone place was zoomed, and `BOARD_PLACE_MIN_PX` was 40. A "place alone" director rule was tried and dropped: beat 2 says both 1901 and the place in one sentence, and a stated year must show a date, so the plan cannot split them. Fix: every place is zoomed after its reveal to at least `BOARD_PLACE_MIN_PX` (now 160) before the next thing's cue; the camera may stay on it into the next beat. Check: new rule `place`.
+3. Greece a black smudge, no red. Two causes. Globe: the accent fill of a country is painted before the coasts, so Greece's island coasts cover it (globe.py docstring changed: a country or state over the coasts). Layout: only a lone place was zoomed, and `BOARD_PLACE_MIN_PX` was 40. A "place alone" director rule was tried and dropped: beat 2 says both 1901 and the place in one sentence, and a stated year must show a date, so the plan cannot split them. Fix: every place is at least `BOARD_PLACE_MIN_PX` (now 160) across on screen before the next thing's cue; the globe's map zooms in on it over `BOARD_PLACE_ZOOM_S` after its reveal (ruling (a), session 4). Check: new rule `place`.
 4. Flat green at 60 s, sliver under the feet. Cause: scenery/land.py. The far ridges fill from their crest high in the band down behind the free boxes, so a close view sees only ridge; the ridge fill stops above the earth's rolling top, so sky shows under the ground line. Fix: scenery contract (scenery/__init__.py): in outdoor sets the topmost fill over each free box's top middle is the sky; in every set but sky no sky fill is topmost just under the ground line.
 5. Diver above the water. Cause: fixture plan plus a missing rule. The sea set's subject floats above its water line by design. Fix: `validate.board_problems` refuses a swim action or diver outfit outside seabed; fixture beat 2 is now seabed.
 6. Captions across sentence ends. Cause: `build_board_ass` used `build_ass` grouping. Fix: lines are cut after a word ending in ".", "?" or "!" (closing quotes dropped) and after `words_per_line` words since the last cut. The existing locked comparison with build_ass still holds for its words (none end a sentence).
@@ -50,24 +60,29 @@ Late cue ruling (backlog 2026-12-29): the contract stays "cued on the word's sta
 
 ## Next step
 
-Architect (session 4): settle the place rule (Status, options a and b), update the layout or globe docstring, test_layout.py or test_globe.py, and task 44 or 45, then rerun the probe and mark this handoff done. Also still owed: the `scenery()` docstring says "every 20 px across the box" but the test samples from EDGE inside each side, so make the docstring say that; and correct ENV_ISSUE.md (running through `.venv/Scripts/python.exe` resolves it).
-
-Then the orchestrator: run p3i-look-layout and p3i-look-art in parallel, then p3i-look-checks and p3i-look-captions, then re-render antikythera and send `out/render/critic/` with the golden frames to visual QA. At close-out add to `.harness/backlog.md` the visual QA notes not fixed here: weak hook (gears packed left), ship and name rock read badly, caption touches the cat, the 60 s plan shows nothing of the heavens, `qa.json` longest_silence_s is 0.0. Update `.harness/status.yaml` and CLAUDE.md Status.
+The orchestrator: run p3i-look-art, then p3i-look-layout, then p3i-look-checks and p3i-look-captions in parallel, then re-render antikythera and send `out/render/critic/` with the golden frames to visual QA. At close-out add to `.harness/backlog.md` the visual QA notes not fixed here: weak hook (gears packed left), ship and name rock read badly, caption touches the cat, the 60 s plan shows nothing of the heavens, `qa.json` longest_silence_s is 0.0. Update `.harness/status.yaml` and CLAUDE.md Status.
 
 ## Decisions made
 
 - Place zoom for every place, not "a place alone" (see 3).
 - Swim only on the seabed rather than drawing a figure under the sea set's water line (the sea free box is above it).
-- `BOARD_PLACE_MIN_PX` 160 and `BOARD_EMPTY_MAX_S` 1.2 are proposals until gate G2.
+- `BOARD_PLACE_MIN_PX` 160, `BOARD_EMPTY_MAX_S` 1.2 and `BOARD_PLACE_ZOOM_S` 0.4 are proposals until gate G2.
+- Place size by the globe's map zoom, not the camera (owner ruling (a), session 4). The map zoom starts at done, so done keeps meaning "turned and coloured" and every existing globe test at done still holds.
 
 ## Tried and abandoned
 
 - A board_problems rule "a place is its beat's only thing": impossible for a sentence that states a year and a place.
 - Sampling the ground rule from the box's very edge: the point on the box border is ambiguous for even-odd, so samples run from EDGE inside each side.
 - Critic frames written from render_one or the board CLI: board.render already holds the scene and the captions, so it writes them.
+- A camera zoom on every place (session 3): 15x on Greece needed about 70 frames in and out where the beat had 15 (probe table above).
+- Zooming the map during the reveal so done is already large: it would change what done means for every globe test; after done fits the fixtures' gaps.
+- Checking the zoomed marks against rings scaled back by k: k is not exposed and a ratio of thinned focus boxes is a flaky stand-in, so the ring test judges at done only.
 
 ## Known risks
 
+- BOARD_PLACE_ZOOM_S is 0.4 s against antikythera's 0.5 s gap: a plan with a shorter gap from a place's done to the next cue fails the place check unless layout shortens the reveal.
+- Delhi needs a map zoom in the hundreds; world.json rings are coarse at that scale, so a tiny place may look blocky. The test only pins size, disc and budget.
+- In the checks clean scene the real growing globe could trip another rule (cover, stray) once p3i-look-art lands; the new test would show it, and p3i-look-checks should raise CONTRACT_CHANGE.md rather than bend it.
 - A place said at the very end of a short beat followed by a spoken first word may not leave time for the zoom; the check then stops the render, which is the intent, but the director has no rule to prevent it yet.
 - The sea set's horizon sits about 34 px above its free box's top, so the sky rule asks p3i-look-art to lower it; if the sea then looks wrong, drop "sea" from the sky-behind rule by contract change.
 - The layout and checks tests draw every started thing each frame for the empty rule; test_layout.py takes about 2 minutes locally.
@@ -82,6 +97,7 @@ Then the orchestrator: run p3i-look-layout and p3i-look-art in parallel, then p3
 
 ## Evidence
 
+- Session 4, with `.venv/Scripts/python.exe -m pytest -o pythonpath=.harness/reviews -p run_all_owners`: `tests/visuals/board/test_globe.py tests/visuals/board/test_checks.py` give 59 passed, 12 failed, all unbuilt work: test_globe's two coast tests and four map-zoom tests (Greece 40 px, Delhi 2 px, Texas 65 px, Gulf of Mexico 94 px at done + 0.4 s), and test_checks' six empty, set and place tests (checks.py has no such rules yet; one of them now reports only `reveal`, as before). The new checks test passes now only because the place rule is not built. The probe was not rerun: it measures camera zoom on the current globe, which ruling (a) no longer relies on. `.harness/tests`: 90 passed. `ruff check tests pipeline`, `mypy --strict pipeline/` and `tests/docs_check.py`: clean.
 - Session 3, all with `.venv/Scripts/python.exe -m pytest` (the venv has no stray `tests` package, so the ENV issue below does not apply there):
   - `tests/visuals/board/test_layout.py`: 34 passed, 3 failed, the three new rules against the current layout (Greece 11 px in antikythera beat 2, a 2.73 s empty run, beat 0's resting view across two sets).
   - `tests/visuals/board/test_scenery.py -k "sky_behind or under_the_ground"`: sky-behind passes for sky only (sea, land, ice and street fail); the ground rule passes for sea and room (seabed, land, ice and street fail: kit.earth's top rolls ±10 px around ground).

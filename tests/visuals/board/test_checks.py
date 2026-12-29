@@ -80,8 +80,14 @@ def _object(x: float, y: float, cue: float, length: float, gone: tuple[float, fl
 PLACE_CUE = 7.2  # just after ARRIVE, so station 1 is never empty for long
 
 
-def _greece(t: float) -> Drawn:
+def _real_greece(t: float) -> Drawn:
     return globe.globe("Greece", 1500, 700, 300, t - PLACE_CUE, BEATS[1][1] - PLACE_CUE)
+
+
+def _greece(t: float) -> Drawn:
+    """Greece held as it is at its done frame, before the globe's map zooms in on it, so the place rule
+    here is met only by the camera (test_a_globe_that_zooms_in_on_its_place_needs_no_camera_zoom)."""
+    return _real_greece(min(t, PLACE_CUE + done_at(BEATS[1][1] - PLACE_CUE)))
 
 
 def _name_view() -> View:
@@ -375,6 +381,12 @@ def test_a_place_zoom_after_the_next_cue_does_not_count() -> None:
     scene = swap(clean(), NUMBER, cue=9.0, length=3.0,
                  draw=lambda t: props.numeral("1,200", 1750, 1100, 90, t - 9.0, 3.0))
     assert "place" in rules(scene)
+
+
+def test_a_globe_that_zooms_in_on_its_place_needs_no_camera_zoom() -> None:
+    """p3i-look-contracts, ruling (a): the real globe enlarges Greece itself after its reveal, so the
+    camera resting at zoom near 1 meets the place rule."""
+    assert rules(swap(clean(zoom=False), PLACE, draw=_real_greece)) == set()
 
 
 def test_problems_name_the_beat() -> None:

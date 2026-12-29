@@ -38,7 +38,8 @@ def test_every_mark_is_the_sea_the_land_the_place_or_the_rim(place: str) -> None
     """Once turned, the globe faces the place's target, so every drawn point, along its segments too,
     lies on the rim or on a world.json ring seen from there: no cross, pin, circle or arrow can hide.
     Coasts and fills are never wobbled, so they keep to their rings within the thinning step and 1 px
-    (the rings are sampled every 2 px)."""
+    (the rings are sampled every 2 px). Judged at `done`, before the map zooms in on the place; the
+    zoomed map keeps to the same colours and disc (test_nothing_but_sea_land_place_and_rim)."""
     p = toon_globe.find(place)
     coast_tol, place_tol = R / 110 + 1.0, R / 330 + 1.0
 
@@ -47,16 +48,15 @@ def test_every_mark_is_the_sea_the_land_the_place_or_the_rim(place: str) -> None
 
     own = seen(toon_globe._rings(p.kind, p.name, p.country))
     land = np.concatenate([seen(toon_globe._land()), own])
-    for t in (done_at(3.0), 9.0):
-        for m in globe.globe(place, X, Y, R, t, 3.0).marks:
-            pts = np.concatenate([dense(path) for path in m.paths])
-            rim = np.abs(np.hypot(pts[:, 0] - X, pts[:, 1] - Y) - R) <= SHAKE
-            if m.rgb == c.BOARD_PALETTE["globe_sea"]:
-                assert rim.all(), (place, t)
-            elif m.rgb == c.BOARD_ACCENT:
-                assert near(pts, own, place_tol), (place, t)
-            else:
-                assert near(pts[~rim], land, coast_tol), (place, t, m.kind, m.rgb)
+    for m in globe.globe(place, X, Y, R, done_at(3.0), 3.0).marks:
+        pts = np.concatenate([dense(path) for path in m.paths])
+        rim = np.abs(np.hypot(pts[:, 0] - X, pts[:, 1] - Y) - R) <= SHAKE
+        if m.rgb == c.BOARD_PALETTE["globe_sea"]:
+            assert rim.all(), place
+        elif m.rgb == c.BOARD_ACCENT:
+            assert near(pts, own, place_tol), place
+        else:
+            assert near(pts[~rim], land, coast_tol), (place, m.kind, m.rgb)
 
 
 @pytest.mark.parametrize("place", ["Greece", "Texas"])
@@ -88,6 +88,26 @@ def test_it_turns_to_the_place_and_colours_it_by_done(place: str, length: float)
         assert (x0, y0) == pytest.approx(tuple(red.min(axis=0)))
         assert (x1, y1) == pytest.approx(tuple(red.max(axis=0)))
         assert x0 <= X <= x1 and y0 <= Y <= y1  # the place faces the camera
+
+
+@pytest.mark.parametrize("place", ["Greece", "Delhi", "Texas", "Gulf of Mexico"])
+def test_the_map_zooms_in_on_the_place_after_its_reveal(place: str) -> None:
+    """p3i-look-contracts, ruling (a): Greece read as a black smudge and the camera had no time to zoom
+    15x, so the globe's own map zooms in on the place from `done` over BOARD_PLACE_ZOOM_S, until the
+    place is BOARD_PLACE_MIN_PX across at camera zoom 1. It never shrinks a place, and it stays inside
+    the disc."""
+    def side(f: tuple[float, float, float, float]) -> float:
+        return max(f[2] - f[0], f[3] - f[1])
+
+    done = done_at(3.0)
+    first = globe.globe(place, X, Y, R, done, 3.0).focus
+    assert first is not None
+    for t in (done + c.BOARD_PLACE_ZOOM_S, 30.0):
+        now = globe.globe(place, X, Y, R, t, 3.0)
+        assert now.focus is not None
+        assert side(now.focus) >= max(c.BOARD_PLACE_MIN_PX, side(first) - 1.0), (place, t)
+        assert box_in(now.focus, (X - R, Y - R, X + R, Y + R)), (place, t)
+        assert len(points(now.marks)) <= c.BOARD_POINTS_MAX
 
 
 def test_the_radius_never_changes() -> None:

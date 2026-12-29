@@ -46,7 +46,8 @@ def scenery(name: SetName, box: Box, stations: int, t: float, length: float, see
     the box's height; no rope or line crosses it. In an outdoor set (sea, sky, land, ice, street) the
     topmost fill over the middle of each free box's top edge, EDGE px inside it, is the set's sky (the
     first fill of depth 0), so a close view of the subject shows sky behind it; and in every set but sky
-    the topmost fill at each point of the ground line, every 20 px across the box and 3 px under
+    the topmost fill at each point of the ground line, every 20 px from EDGE px inside the box's left
+    side to EDGE px inside its right side, and 3 px under
     `ground`, is not that sky, so no sky shows under the ground (p3i-look-contracts: the land set's
     far ridge filled the whole view and a sliver of sky showed under the figure's feet). Every point
     inside `box`, at most BOARD_POINTS_MAX

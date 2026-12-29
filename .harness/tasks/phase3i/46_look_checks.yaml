@@ -1,10 +1,12 @@
 id: p3i-look-checks
-title: The empty, set and place checks (wave 8)
+title: The empty, set and place checks (wave 9)
 depends_on: [p3i-look-layout, p3i-look-art]
 role: implementer
 notes: |
   checks.RULES documents the three new rules (empty, set, place); checks.problems must report them in the
-  existing "beat N: rule: what" form. Six tests in test_checks.py are red until this lands. After it, a real
+  existing "beat N: rule: what" form. Six tests in test_checks.py are red until this lands; a seventh,
+  test_a_globe_that_zooms_in_on_its_place_needs_no_camera_zoom, needs p3i-look-art's growing globe (ruling
+  (a)) and must pass with the same place rule (focus size times view zoom). After it, a real
   layout must still pass (test_render.py::test_build_of_tiny_passes_the_real_layout_and_checks), which is
   why this task waits for p3i-look-layout. Keep problems fast: the empty rule draws every started thing each
   frame, so skip things whose station is far from the view before drawing.

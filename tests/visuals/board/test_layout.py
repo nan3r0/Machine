@@ -293,8 +293,9 @@ def _place_px(name: str, place: Thing) -> float:
 
 
 def test_every_place_is_zoomed_to_size_before_the_next_cue() -> None:
-    """Greece at 40 px with the whole globe in view read as a black smudge in the first render; the
-    camera now zooms in on every place after its reveal, staying on it into the next beat if needed."""
+    """Greece at 40 px with the whole globe in view read as a black smudge in the first render; every
+    place's globe now zooms its own map in on the place after its reveal (globe.globe), so a large
+    enough globe kept in view until the next cue meets the size at camera zoom 1."""
     for name in ("antikythera", "tiny", "lone_place"):
         places = [t for t in scene(name).things if t.kind == "place"]
         assert places, name

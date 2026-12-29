@@ -1,5 +1,5 @@
 id: p3i-look-captions
-title: Captions break at sentence ends and the render saves one critic frame a beat (wave 8, with p3i-look-checks)
+title: Captions break at sentence ends and the render saves one critic frame a beat (wave 9, with p3i-look-checks)
 depends_on: [p3i-look-layout, p3i-look-art]
 role: implementer
 notes: |
