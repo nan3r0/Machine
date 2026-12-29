@@ -1,11 +1,17 @@
 """Word-by-word .ass captions for a 1080x1920 frame (task p1-captions-ass). Pure functions, no IO."""
 
 from pipeline.constants import (
+    BOARD_CAPTION_OUTLINE_PX,
+    BOARD_CAPTION_OUTLINE_RGB,
+    BOARD_CAPTION_RGB,
+    BOARD_CAPTION_SIZE,
+    BOARD_CAPTION_TOP,
     CAPTION_FONT_NAME,
     CAPTION_FONT_SIZE,
     CAPTION_MAX_WORDS_PER_LINE,
     CAPTION_POS_Y,
     HEIGHT,
+    SAFE_BOTTOM_PX,
     SAFE_LEFT_PX,
     SAFE_RIGHT_PX,
     TOON_CAP_BORD,
@@ -45,14 +51,15 @@ def _ass_time(seconds: float) -> str:
     return f"{hours}:{minutes:02d}:{rest // 100:02d}.{rest % 100:02d}"
 
 
-def _header(text: str = WHITE, outline: str = BLACK, border: int = 6) -> list[str]:
+def _header(text: str = WHITE, outline: str = BLACK, border: float = 6,
+            size: int = CAPTION_FONT_SIZE) -> list[str]:
     style_format = (
         "Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, "
         "Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding"
     )
     style = (
-        f"{STYLE_NAME},{CAPTION_FONT_NAME},{CAPTION_FONT_SIZE},{text},{text},{outline},{BLACK},"
+        f"{STYLE_NAME},{CAPTION_FONT_NAME},{size},{text},{text},{outline},{BLACK},"
         f"1,0,0,0,100,100,0,0,1,{border},0,5,{SAFE_LEFT_PX},{WIDTH - SAFE_RIGHT_PX},0,1"
     )
     return [
@@ -70,9 +77,9 @@ def _header(text: str = WHITE, outline: str = BLACK, border: int = 6) -> list[st
     ]
 
 
-def _line_text(words: list[str], current: int, pos_y: float, highlight: str) -> str:
+def _line_text(words: list[str], current: int, pos_y: float, highlight: str | None) -> str:
     shown = [
-        f"{{\\1c{highlight}&}}{word}{{\\r}}" if i == current else word
+        f"{{\\1c{highlight}&}}{word}{{\\r}}" if i == current and highlight else word
         for i, word in enumerate(map(escape_ass_text, words))
     ]
     return f"{{\\pos({POS_X:g},{pos_y:g})}}" + " ".join(shown)
@@ -105,7 +112,7 @@ def build_ass(timings: list[WordTiming], words_per_line: int = CAPTION_MAX_WORDS
 
 
 def _build(timings: list[WordTiming], words_per_line: int, lines: list[str], pos_y: float,
-           highlight: str) -> str:
+           highlight: str | None) -> str:
     if not timings:
         raise ValueError("timings must not be empty")
     if words_per_line < 1:
@@ -122,6 +129,10 @@ def _build(timings: list[WordTiming], words_per_line: int, lines: list[str], pos
 
 def _ass_colour(hex6: str) -> str:
     return f"&H00{hex6[4:6]}{hex6[2:4]}{hex6[0:2]}"
+
+
+def _rgb_colour(rgb: tuple[int, int, int]) -> str:
+    return _ass_colour("".join(f"{v:02X}" for v in rgb))
 
 
 def build_toon_ass(timings: list[WordTiming], words_per_line: int = CAPTION_MAX_WORDS_PER_LINE) -> str:
@@ -142,4 +153,6 @@ def build_board_ass(timings: list[WordTiming], words_per_line: int = CAPTION_MAX
     BOARD_CAPTION_OUTLINE_PX, Shadow 0 and no box (BorderStyle 1). No word is marked: a Dialogue's text has
     no colour override. Each `\\pos` y is (BOARD_CAPTION_TOP + SAFE_BOTTOM_PX) / 2, so the centred line lies
     between BOARD_CAPTION_TOP and SAFE_BOTTOM_PX. Raises ValueError as `build_ass` does."""
-    raise NotImplementedError("p3i-render")
+    header = _header(_rgb_colour(BOARD_CAPTION_RGB), _rgb_colour(BOARD_CAPTION_OUTLINE_RGB),
+                     BOARD_CAPTION_OUTLINE_PX, BOARD_CAPTION_SIZE)
+    return _build(timings, words_per_line, header, (BOARD_CAPTION_TOP + SAFE_BOTTOM_PX) / 2, None)
