@@ -10,7 +10,7 @@ permissions:
 jobs:
   sample:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -20,7 +20,7 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements*.txt
-      # everything that can fail runs before the one TTS call, so no quota is spent on a broken job
+      # everything that can fail runs before the TTS calls, so no quota is spent on a broken job
       - name: Install FFmpeg and the aligner
         run: |
           sudo apt-get update -q
@@ -31,11 +31,13 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       - run: python spike/gemini_voice/post.py
+        if: ${{ !cancelled() }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: gemini-voice
           path: |
-            out/*.wav
-            out/words.json
+            out/*/raw.wav
+            out/*/voice.wav
+            out/*/result.json
           retention-days: 7
