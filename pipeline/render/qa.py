@@ -17,12 +17,22 @@ from pipeline.schema import QAFailure, QAReport, WordTiming
 _SILENCE_START = re.compile(r"silence_start: (-?[\d.]+)")
 _SILENCE_DURATION = re.compile(r"silence_duration: ([\d.]+)")
 
-Check = Literal["duration", "silence", "alignment", "resolution", "fps", "file_size"]
+Check = Literal["duration", "silence", "alignment", "resolution", "fps", "file_size", "loudness"]
 
 
 @dataclass(frozen=True)
 class VideoStats:
-    """What `measure` reads from a rendered video and its voice track."""
+    """What `measure` reads from a rendered video and its voice track.
+
+    Task p3i-music (plan .harness/handoffs/p3i-voice-plan.md, "Tune and mix") changes two things, and
+    the Architect's contract is: `longest_silence_s` is measured on the voice wav, not the video, since
+    the tune would hide a dead voice; `measure` sets `loudness_lufs` to the integrated loudness of the
+    video's audio: one FFmpeg loudnorm pass, compose.build_measure_args(video) with "-vn" before "-af",
+    read with compose.parse_loudnorm_json (its "measured_I"), a ComposeError counting as unreadable
+    (RuntimeError, like every measure failure). `evaluate` fails a "loudness" check when
+    it is None or more than LOUDNESS_TOLERANCE_LU from LOUDNESS_LUFS. Until then it stays None and
+    unchecked. render_one passes the voice after the tags are lengthened (p3i-voice-wire), so QA hears
+    the pauses the viewer hears."""
 
     duration_s: float
     voice_duration_s: float
@@ -31,6 +41,7 @@ class VideoStats:
     fps: float
     file_bytes: int
     longest_silence_s: float
+    loudness_lufs: float | None = None
 
 
 def _duration_failure(stats: VideoStats) -> str | None:
@@ -70,7 +81,7 @@ def evaluate(stats: VideoStats, timings: list[WordTiming], script_words: list[st
     - fps: FPS
     - file_size: between MIN_FILE_BYTES and MAX_FILE_BYTES
 
-    `measured` holds every VideoStats field by name.
+    `measured` holds every VideoStats field by name, except a loudness that was not measured (None).
     """
     reasons: list[tuple[Check, str | None]] = [
         ("duration", _duration_failure(stats)),
@@ -85,7 +96,8 @@ def evaluate(stats: VideoStats, timings: list[WordTiming], script_words: list[st
          f"{stats.file_bytes} bytes, expected {constants.MIN_FILE_BYTES}-{constants.MAX_FILE_BYTES}"),
     ]
     failures = [QAFailure(check=check, reason=reason) for check, reason in reasons if reason]
-    return QAReport(passed=not failures, failures=failures, measured=dataclasses.asdict(stats))
+    measured = {name: value for name, value in dataclasses.asdict(stats).items() if value is not None}
+    return QAReport(passed=not failures, failures=failures, measured=measured)
 
 
 def _run(args: list[str]) -> subprocess.CompletedProcess[str]:

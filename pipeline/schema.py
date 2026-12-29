@@ -381,7 +381,7 @@ class WordTiming(_Strict):
 class QAFailure(_Strict):
     """One failed QA check: `check` is its name, `reason` says what was measured and expected."""
 
-    check: Literal["duration", "silence", "alignment", "resolution", "fps", "file_size"]
+    check: Literal["duration", "silence", "alignment", "resolution", "fps", "file_size", "loudness"]
     reason: NonBlank
 
 

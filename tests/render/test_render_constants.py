@@ -145,7 +145,7 @@ class FakeTools:
         if args[0] == "ffprobe":
             stdout = PROBE_VIDEO if args[-1] == str(self.video) else PROBE_VOICE
             return SimpleNamespace(args=args, returncode=0, stdout=stdout, stderr="")
-        return SimpleNamespace(args=args, returncode=0, stdout="", stderr=SILENCE_LOG)
+        return SimpleNamespace(args=args, returncode=0, stdout="", stderr=SILENCE_LOG + PASS1_LOG)
 
 
 @pytest.fixture

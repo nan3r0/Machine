@@ -25,7 +25,9 @@ def cue(script: Script, timings: list[WordTiming]) -> Cue | None:
     Otherwise, with r the start of the reveal scene's first word: resume = r - MUSIC_RESUME_LEAD_S,
     cut = r - MUSIC_CUT_LEAD_S, and build = the start of the first word after the last word that ends
     a question before the reveal scene (as Script.pause_points finds questions), or
-    max(r - MUSIC_BUILD_S, 0) when no question comes before it. `timings` are one per narration word, in order."""
+    max(r - MUSIC_BUILD_S, 0) when no question comes before it or that start is not before cut (the
+    question ends right before the reveal, which would leave no build-up). `timings` are one per
+    narration word, in order."""
     raise NotImplementedError("p3i-music")
 
 

@@ -50,11 +50,15 @@ def synthesize(script: Script, out_wav: Path) -> float:
 
 def lengthen_tags(voice_wav: Path, timings: list[WordTiming], script: Script,
                   out_wav: Path) -> list[WordTiming]:
-    """Runs in the keyless render, after alignment. For each of script.pause_points, the quiet between
-    that word's end and the next word's start (measured as cut_quiet measures it, inside that gap only)
-    is made TTS_TAG_PAUSE_S long by inserting digital silence in its middle; a gap already that long is
-    unchanged. Writes `out_wav` and returns the timings with every later word moved by the silence
-    inserted before it. Never inserts inside a word. Raises VoiceError when a pause point has no quiet."""
+    """Runs in the keyless render, after alignment. For each of script.pause_points, take the quiet run
+    (measured as cut_quiet measures them, over the whole track) that overlaps most with the gap between
+    that word's end and the next word's start. The aligner often stretches word edges into the quiet
+    (run 52527901068: the linear-b hook's run is 1.02 s, 0.75 s of it inside the gap), so the whole
+    run counts. When the run is shorter than TTS_TAG_PAUSE_S, digital silence is inserted at the middle
+    of the part of the run inside the gap until the run is that long; a longer run is unchanged. Writes
+    `out_wav` and returns the timings with every word after an insertion moved by the silence inserted
+    before it. Never inserts outside the gap, so never inside a word. Raises VoiceError when no quiet
+    run overlaps a pause point's gap."""
     raise NotImplementedError("p3i-voice")
 
 
