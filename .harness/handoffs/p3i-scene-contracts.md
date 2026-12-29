@@ -6,7 +6,9 @@ p3i-layout, p3i-checks, p3i-render and p3i-director, fixture plans, and the dele
 locked files (task YAML `.harness/tasks/phase3i/14_scene_contracts.yaml`).
 
 ## Status
-partial (session 7 of probably 9: step 4b proven and committed; rotated before 4c). Session 7: a
+partial (session 8 of probably 9: step 4c written, proven and committed; 4d, step 6 and Docs left).
+Session 8: `tests/visuals/board/test_render.py` (17 tests, one heavy), render contracts tightened, the
+ungated render_one tests re-pointed at the antikythera board fixture, the e2e made in-process. Session 7: a
 naive throwaway layout passes all 29 layout tests and the throwaway checks find nothing in its scenes;
 three contract fixes found on the way (below). Session 6: the layout contract fixes the session 5 notes asked for and `test_layout.py`
 (29 tests, skip until p3i-layout), committed. Session 5: main merged (voice plan,
@@ -207,7 +209,41 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
 - `stays` covers dates, counts and objects only (a globe turns, a figure blinks, scenery moves), over
   screen(view). `reveal` checks each thing is in view at cue + done and judged_at lies in the beat.
 
-## Remaining work, session 7 notes (read first)
+## Remaining work, session 8 notes (read first)
+4c is done. Next session: 4d (`tests/script/test_director_board.py`: step 2's rule list under
+"Remaining work, in order", `unusable` left out of the cast enum, `board_problems` refusing two dates in a
+beat, and settle the count-over-SHOT_MANY_MAX question below), then step 6 and Docs. Session 8 did:
+- `pipeline/visuals/board/__init__.py`: every step is called through its module (sprites.load,
+  trace.trace, layout.layout, checks.problems, ink.frame, frames.frames, frames.jpeg,
+  captions_ass.build_board_ass, compose.compose_toon, compose._wav_seconds), so tests can fake them;
+  `build` loads each drawn id once; `render`'s video length is compose._wav_seconds(voice) (the length
+  compose_toon counts frames from), `build` runs before anything is written, under.ass and over.ass
+  have no events, the frame function is a partial of a module-level function (pickled into workers).
+  The stale "G2 run" wording is now "the visual QA render of p3i-render".
+- New stub `pipeline/visuals/board/__main__.py` (`main(argv) -> int`; exit 0 or 2 with one stderr
+  line; --dry writes a silent voice.wav of the dry length and loads no model).
+- `render_one.py` docstring: after validate.problems, ScriptRejected("no whiteboard plan (board)") for a
+  script with no board, before any step (p3i-render). Not in validate.py: weekly scripts have no board.
+- Ungated tests re-pointed so they pass now and after the refusal: `tests/test_render_one.py` SAMPLE is
+  `plans.ANTIKYTHERA` (test_render_one_board imports it; its parametrize over plain, cast and shots is
+  now the one board script, name kept); `test_render_one_validate.py`'s good script is the antikythera
+  fixture, and the URL-title test asserts its message (it would pass on the missing board otherwise).
+- `tests/test_render_one_e2e.py::test_acceptance` runs in-process with the Fakes (subprocess ignored
+  monkeypatches); the full-length proof is p3i-render's visual QA render, the caption checks moved to
+  test_render.py's build_board_ass tests.
+- Proof: throwaway `.harness/reviews/render_impl.py` with plugin `patch_render.py` (gitignored), run
+  with `PYTHONPATH=".harness/reviews;." LOOM_TASK=p3i-render .venv/Scripts/python.exe -m pytest -p
+  patch_layout -p patch_checks -p patch_render -p no:cacheprovider -q tests/visuals/board/test_render.py
+  tests/test_render_one*.py`: 38 passed, 1 skipped (the heavy test). Against the stubs every test_render
+  test fails on NotImplementedError except the render_one refusal (AssertionError, render_one unchanged).
+  Found on the way: ASS colours compared without case.
+- **Unproven:** `test_render.py::test_acceptance` (heavy, CI only; the frame workers would not load the
+  plugins anyway). Its assertions are only what the contract states (size, duration, files, one JPEG a
+  plan beat); p3i-render's CI run is its proof.
+- Session 7's unconfirmed runs are confirmed: `test_checks.py` with patch_checks 28 passed;
+  `layout_checks.py` 0 problems on tiny, sky, lone_place, fifty and antikythera.
+
+## Remaining work, session 7 notes
 4b is proven and committed. Next session: 4c, then 4d, step 6 and Docs (session 5 notes and "Remaining
 work, in order" below). Also open:
 - `board_problems` refuses a count over SHOT_MANY_MAX with a subject, while layout letters it and
@@ -404,9 +440,8 @@ enum of direct and redo).
 - Camera step constants are estimates, not measured on a render; G2 may move them.
 
 ## Next step
-A fresh session reads "Remaining work, session 7 notes", then does 4c (`test_render.py` and the
-render_one re-pointing; read `25_voice_contracts.yaml` and `29_voice_wire.yaml` first), 4d
-(`test_director_board.py`), step 6 and the docs below.
+A fresh session reads "Remaining work, session 8 notes", then does 4d (`test_director_board.py`), step 6
+and the docs below.
 
 ## Docs
 Owed (not yet edited): spec.md (data model: Script.board, BoardPlan; no ToonScene; new constants),
@@ -421,6 +456,11 @@ behaviour before writing a test a backlog line asks for."
 spec.md section 4 (constants) also loses the deleted TOON_*, SHOT_*, LOOK_*, ACT_*, DIAGRAM_*, overlay,
 counter and set names if it lists them (grep it). workflow.md status rows for p3h-director and
 p3h-director-counts may note that their tests were replaced (close-out).
+Session 8 adds: workflow.md R6.2 row (close-out): the e2e is no longer a heavy golden render; it is the
+in-process wiring test, and the short heavy render is `tests/visuals/board/test_render.py::test_acceptance`
+(add a row for it). spec.md and architecture.md: the board command line `__main__.main`, render_one's
+refusal of a script with no board, render's length from the voice wav. test_render_one_board's test
+`test_every_script_renders_through_the_board` now covers the one board fixture (name kept for the map).
 Session 7 adds: spec.md and architecture.md: `trace.thin` (layout thins copies with it), one calendar
 a date and board_problems refusing two dates in a beat, checks judging the loop at `scene.duration`.
 architecture.md section 7: replace the session 5 note below with "lower-row figure beats need a zoom
@@ -440,6 +480,10 @@ Files to delete at close-out: `pipeline/visuals/art.py` (and its `.harness/locks
 `tests/script/test_director_counts.py` (all emptied to a docstring).
 
 ## Evidence
+- Session 8: proof run above (38 passed, 1 skipped). Without LOOM_TASK: `tests/test_docs_check.py
+  .harness/tests tests/visuals/board tests/test_render_one*.py tests/test_schema_board.py` 482 passed,
+  95 skipped. `mypy --strict pipeline/` clean (63 files), `ruff check tests pipeline` clean. No full
+  suite run (step 6).
 - First commit: the group `tests/test_schema.py tests/test_schema_toon.py tests/test_schema_shots.py
   tests/visuals/board tests/script/test_validate.py tests/script/test_spec_rules.py` gave 1 failed, 606
   passed, 2 skipped; the failure was the cast kinds test, which was then updated, and only

@@ -16,10 +16,11 @@ from pipeline.schema import QAFailure, QAReport, Script, WordTiming
 from pipeline.visuals import board
 from pipeline.voice import align, kokoro
 from pipeline.voice.kokoro import VoiceError
+from tests.visuals.board import plans
 from tests.wavs import write_wav
 
 ROOT = Path(__file__).resolve().parent.parent
-SAMPLE = ROOT / "queue" / "approved" / "sample-65s.json"
+SAMPLE = plans.ANTIKYTHERA  # has a board, so render_one's refusal of a script with none never stops it
 SCRIPT = Script.model_validate_json(SAMPLE.read_text(encoding="utf-8"))
 PASS = QAReport(passed=True, failures=[], measured={"duration_s": 40.0})
 FAIL = QAReport(passed=False, failures=[QAFailure(check="silence", reason="2.4 s silence > 1.5 s")],
