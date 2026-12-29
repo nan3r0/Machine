@@ -26,22 +26,24 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-28, 68th session; read this first, it replaces all earlier State blocks)
-- Phases 1 and 2 closed. Phase 3i open (whiteboard look B9, `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md`). `daily-publish` stays disabled until R17. Go-live waits for gate G3. Roadmap: https://claude.ai/artifact/NsQ87HCeD2skcvR7zbXxfp
-- Done in p3i: plan, weekly-text, trace, ink, retire-tests, retire-flat, retire-painted, library-contracts, figure (#470), props (#472), globe (#474), scenery (#477). Voice, signature tune and clever-hans notes merged in #475. The close-out of globe and scenery is docs PR #478 (merge when green; a CronCreate check-in may already do it, session-only). Then ask the owner whether to start p3i-scene-contracts.
-- **Next:** p3i-scene-contracts, then layout, checks, render, gate G2, director, workflow, cso, G3. The Gemini voice task (Iapetus, atempo 1.25) and the signature tune wiring must land before G2. Layout backlog: name needs camera zoom >= 0.8, a city needs >= 40 px.
-- **Owner:** Clever Hans version 13 is uploaded (YouTube private, TikTok draft) for the owner to publish. Antikythera and clever-hans are still in `queue/approved/`: mark published before go-live.
-- **Context:** the guard only watches sessions with LOOM_ROLE or LOOM_TASK. A session started by hand is not watched: measure it from the transcript at every close-out. Keep tool output small.
-- **Window quirks:** windows stall on non-allowlisted Bash (kill, resume with -SessionId); they cannot delete files. Task sessions stall on any Bash command outside the launch allowlist: say so in the brief, and check transcript age under `~/.claude/projects/*worktrees-<name>` (idle 15+ minutes means a prompt).
-- **Hand-made videos:** the owner asks for one by hand until the renderer works. Clever Hans versions are in `.claude/worktrees/p3h-b9/out/clever-hans-post/` (keep that worktree). Branch `spike/gemini-voice` must never merge.
-- **No `repaint` dispatch before gate G2.** Do not merge #434. #431 (p3h-cso) is held for p3i-cso. Scripts PRs #391 and #401 await the owner.
+## State (2026-12-28, 70th session; read this first, it replaces all earlier State blocks)
+- Phases 1 and 2 closed. Phase 3i open (whiteboard look B9, `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md`). `daily-publish` stays disabled until R17. Go-live waits for gate G3. Estimate given to the owner: daily YouTube upload early January, TikTok as a draft.
+- **Decided, do not ask again:** Gemini Iapetus at 1.25x with thinking pauses; signature tune; TikTok draft is fine; run independent work in parallel.
+- **Running:** p3i-scene-contracts, session 4 (`.claude/worktrees/p3i-sc`, Opus, launched 2026-12-28 about 16:55, window PID 31016).
+- **Merged:** #479 (task 32 p3i-shown-rule), #480 (voice and tune plan, tasks 23 to 31). p3i-tiktok-plan and p3i-tiktok-facts are done (PR #482, merge when green).
+- **Next:** Verify, review and PR scene contracts; then p3i-shown-rule (before director and G2), layout and checks in parallel, render with p3i-voice-contracts beside it, G2, director, workflow, cso, G3. Voice and tune must land before G2. Layout backlog: name needs camera zoom >= 0.8, a city needs >= 40 px.
+- **Owner owes:** the daily free limit of `gemini-3.8-flash-tts` from the AI Studio rate limit page (blocks p3i-voice-measure); TikTok: one test draft from a sandbox app, or drop TikTok automation (app review forbids personal apps). No p3i-tiktok-contracts before that.
+- **Published by hand:** antikythera, clever-hans (posted 2026-12-28). Blood Falls is for 2026-12-29: `out/blood-falls/blood-falls-east.mp4` (owner approved). All three stay in `queue/approved/`: mark published before go-live. perytons narration looks cut off mid-sentence: check before it is used.
+- **Hand-made videos:** builder `.claude/worktrees/p3h-b9/out/blood-falls-post/falls.py` (keep that worktree); voice via a push to `spike/gemini-voice` (never merge). Check every `docs/DESIGN.md` rule (globe, calendar, name, loop, map orientation) and run the visual-qa agent before showing the owner.
+- **Context:** a session started by hand is not guarded; measure from the transcript at every close-out. Keep tool output small.
+- **Window quirks:** task windows stall on any Bash command outside the launch allowlist (say so in the brief) and cannot delete files. Check transcript age under `~/.claude/projects/*worktrees-<name>` (idle 15+ minutes means a prompt); kill and resume with -SessionId.
 - **Owner rules:** hands-off; notify only when a video is ready or only the owner can clear a blocker. Merge green, reviewed PRs yourself (`gh pr merge N --merge`), never to main directly, never force-push. `git push origin main|ledger` and `gh workflow run daily-publish|weekly-scripts` are denied (the owner types the dispatch with `!`).
-- CI takes 8 to 45 minutes. The PC is often low on memory and the reaper kills background watchers; use a CronCreate check-in. The main checkout is far behind `origin/main`: work from fresh worktrees and never touch its `.claude/settings.json`.
-- Visual QA of a library task: render each set or prop with a throwaway script (`ink.frame(marks, View)`, no PIL in the venv, write PNGs with zlib) and read the frames; library tasks do not render their own.
-- Kept worktrees hold unmerged or spike output (`docs-look-decided/out/puppet-spike` is code not in git). `gen-check` may go: M3 is replaced by G3.
+- **Do not:** merge #434; merge #431 (held for p3i-cso); dispatch `repaint` before G2; revoke shorts-uploader. Scripts PRs #391 and #401 await the owner.
+- CI takes 8 to 55 minutes. The PC is often low on memory and the reaper kills background watchers; use a CronCreate check-in. The main checkout is far behind `origin/main`: work from fresh worktrees and never touch its `.claude/settings.json`.
+- Visual QA of a library task: render each set or prop with a throwaway script (`ink.frame(marks, View)`, no PIL in the venv, write PNGs with zlib) and read the frames.
 - **Owed:** `docs/threat-model.md` notes (p3i-cso); stale comments and `is_respecced` in `weekly_scripts.yml` (p3i-workflow).
-- **Harness facts:** in Git Bash `git show ref:path` needs `MSYS_NO_PATHCONV=1`. Reviews: `.harness/scripts/run_review.sh <prompt> <out.json>`. Artifacts from an image-decoding job are hostile. Do NOT revoke shorts-uploader. The CVE ignore (PR #406) drops at the next transformers bump.
-- **Owner open:** Gemini per-model limits; TikTok Creator Rewards for 60 s videos; confirm `main` and `ledger` rulesets (CSO P1-2).
+- **Harness facts:** in Git Bash `git show ref:path` needs `MSYS_NO_PATHCONV=1`. Reviews: `.harness/scripts/run_review.sh <prompt> <out.json>`. Artifacts from an image-decoding job are hostile. The CVE ignore (PR #406) drops at the next transformers bump. Kept worktrees hold unmerged or spike output (`docs-look-decided/out/puppet-spike` is code not in git).
+- **Owner open:** TikTok Creator Rewards for 60 s videos; confirm `main` and `ledger` rulesets (CSO P1-2).
 
 ## Open items
 Owner:
