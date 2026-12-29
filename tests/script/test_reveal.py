@@ -1,0 +1,296 @@
+"""The reveal mark, the rules for the Gemini voice, and the new loop line (task p3i-voice-writer; plan
+.harness/handoffs/p3i-voice-plan.md, "Reveal mark" and "Length model"; owner 2026-12-28 and 2026-12-29).
+
+Contract, by the Architect (p3i-voice-contracts):
+- `validate.predicted_seconds(script: Script) -> float` replaces the Kokoro model and takes the script:
+  TTS_SECONDS_PER_SYLLABLE * syllables(script.narration_text()) + TTS_TAG_PAUSE_S *
+  len(script.pause_points()). A tag pause counts at the 1.2 s the render lengthens it to. `problems`
+  keeps its "narration: predicted ... seconds" line for a script outside TIKTOK_SECONDS.
+- `validate.problems` also refuses:
+  - an ellipsis ("..", or "…") in spoken text (hook, every scene's narration, loop_line):
+    "<label>: contains an ellipsis", labels as `_fields` gives them. The TTS pauses long there.
+  - a reveal with no question before it: no word before the reveal scene's first word (the hook
+    included) ends a question as Script.pause_points finds them. "scene <n> reveal: no question before it".
+  The schema already refuses more than one reveal and a reveal on the first scene.
+- New scripts only (`problems` does not call these, so approved scripts still render):
+  - `validate.reveal_problem(script) -> str | None`: "reveal: no scene is marked" when no scene has
+    `reveal`, else None.
+  - `validate.loop_line_problem(script) -> str | None`, the new rule: the loop line is a complete
+    sentence that runs into the hook. A problem, starting "loop_line:", when after trailing whitespace,
+    closing quotes and brackets it does not end in ".", "!" or "?", or ends in an ellipsis.
+- The writer (`generate.write_script`) gives each answer scene a `reveal` boolean (a scene without
+  one is not the reveal) and carries it into the Script. It no longer refuses a loop line: the batch
+  flags both new-script rules with scene None, as it flags the hook cap, so a miss costs no writer
+  request. The prompt asks for the reveal mark, a complete loop line sentence, no ellipses, and a hook
+  that never names the answer.
+- queue/approved/: every script keeps its spoken words (WORDS below, hashed with ellipses taken out).
+  Their ellipses become a comma or a full stop. antikythera-mechanism, which gate G2 renders, gets its
+  reveal. blood-falls predicts about 59 s under the new model: it is the owner's to decide, and the
+  only approved script allowed to fail, and only on length.
+"""
+
+import hashlib
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from pipeline import constants
+from pipeline.schema import Script
+from pipeline.script import generate, validate
+from tests.script.scripts import FILLER, make_script, scene
+from tests.script.test_batch import run, setup, slug, writer_answer
+from tests.script.test_generate import PUBLISH, SOURCE, answer, install, outside_block
+
+ROOT = Path(__file__).resolve().parents[2]
+APPROVED = sorted((ROOT / "queue" / "approved").glob("*.json"))
+LOW_S, HIGH_S = constants.TIKTOK_SECONDS
+PER_SYLLABLE_S = constants.TTS_SECONDS_PER_SYLLABLE
+TAG_S = constants.TTS_TAG_PAUSE_S
+# Spoken words of every approved script on 2026-12-29: (count, sha256 prefix).
+WORDS = {
+    "antikythera-mechanism": (161, "12196a782bae3db2"),
+    "blood-falls": (149, "642300f174de1946"),
+    "clever-hans": (170, "28d50d7b7193cbdf"),
+    "face-on-mars": (138, "04be117e7b3d5802"),
+    "linear-b": (145, "34f6d6b3e0f61fd1"),
+    "mechanical-turk": (137, "39d29804efe7fa0e"),
+    "perytons": (144, "bf831ecd005684de"),
+    "sample-65s": (167, "5aa1354fe40d164e"),
+}
+SHORT_ON_LENGTH = {"blood-falls"}
+QUESTION = "Who made the sound?"
+
+
+def load(path: Path) -> Script:
+    return Script.model_validate_json(path.read_text(encoding="utf-8"))
+
+
+def spoken(script: Script) -> tuple[int, str]:
+    text = script.narration_text().replace("…", " ").replace("...", " ")
+    words = [w for w in (re.sub(r"[^\w'-]", "", x.lower()) for x in text.split()) if w]
+    return len(words), hashlib.sha256(" ".join(words).encode()).hexdigest()[:16]
+
+
+def marked(reveal: int, first: str = FILLER) -> Script:
+    """make_script with a question ending scene 2 (index 1) and scene `reveal` (0-based) marked."""
+    texts = [first, f"{FILLER} {QUESTION}", *[FILLER] * 5]
+    scenes = [{**scene(text, [101 + i]), "reveal": i == reveal} for i, text in enumerate(texts)]
+    return make_script(scenes=scenes)
+
+
+# ---- acceptance -----------------------------------------------------------------------------------
+
+
+def test_acceptance() -> None:
+    """G2's script carries its reveal and passes, no approved script lost a word, and the writer marks."""
+    g2 = load(ROOT / "queue" / "approved" / "antikythera-mechanism.json")
+    assert [s.reveal for s in g2.scenes].count(True) == 1
+    assert validate.problems(g2) == [] and validate.reveal_problem(g2) is None
+    assert spoken(g2) == WORDS[g2.id]
+    good = marked(2)
+    assert validate.problems(good) == [] and validate.reveal_problem(good) is None
+    assert validate.loop_line_problem(make_script(loop_line="And it all began like this.")) is None
+
+
+# ---- the length model -----------------------------------------------------------------------------
+
+
+def test_predicted_seconds_count_syllables_and_lengthened_tags() -> None:
+    script = marked(2)
+    want = PER_SYLLABLE_S * validate.syllables(script.narration_text()) + TAG_S * len(script.pause_points())
+    assert len(script.pause_points()) == 2  # the hook, and the question right before the reveal
+    assert validate.predicted_seconds(script) == pytest.approx(want)
+
+
+def body_for(syllables: int) -> list[dict[str, Any]]:
+    """Seven scenes of 150 words: "over" (2 syllables) with "word" (1) or "memory" (3) to make up
+    `syllables`, short enough to stay under NARRATION_MAX_CHARS."""
+    odd, other = (syllables - 300, "memory") if syllables >= 300 else (300 - syllables, "word")
+    assert 0 <= odd <= 150, syllables
+    pool = [other] * odd + ["over"] * (150 - odd)
+    return [scene(" ".join(pool[i::7]), [101]) for i in range(7)]
+
+
+def predicted_for(seconds: float) -> Script:
+    """Hook "Listen." and loop line "Gone." (2 syllables each), one tag after the hook."""
+    syllables = round((seconds - TAG_S) / PER_SYLLABLE_S) - 4
+    return make_script(hook="Listen.", loop_line="Gone.", scenes=body_for(syllables))
+
+
+def length_problems(script: Script) -> list[str]:
+    return [m for m in validate.problems(script) if m.startswith("narration") and "seconds" in m]
+
+
+@pytest.mark.parametrize("seconds", [LOW_S + 0.5, HIGH_S - 0.5])
+def test_inside_the_new_bounds_passes(seconds: float) -> None:
+    script = predicted_for(seconds)
+    assert LOW_S < validate.predicted_seconds(script) < HIGH_S
+    assert length_problems(script) == []
+
+
+@pytest.mark.parametrize("seconds", [LOW_S - 0.5, HIGH_S + 0.5])
+def test_outside_the_new_bounds_fails(seconds: float) -> None:
+    assert length_problems(predicted_for(seconds))
+
+
+def test_each_tag_adds_its_lengthened_pause() -> None:
+    plain = make_script(scenes=[scene(FILLER, [101 + i]) for i in range(7)])
+    asking = make_script(scenes=[scene(f"{FILLER}?", [101 + i]) for i in range(7)])
+    assert len(asking.pause_points()) == len(plain.pause_points()) + 7
+    gained = validate.predicted_seconds(asking) - validate.predicted_seconds(plain)
+    assert gained == pytest.approx(7 * TAG_S)
+
+
+# ---- ellipses and the reveal in problems ----------------------------------------------------------
+
+
+@pytest.mark.parametrize(("field", "text", "label"), [
+    ("hook", "It came back... again.", "hook"),
+    ("hook", "It came back… again.", "hook"),
+    ("loop_line", "And it all began.. like this.", "loop_line"),
+])
+def test_an_ellipsis_in_spoken_text_is_refused(field: str, text: str, label: str) -> None:
+    found = validate.problems(make_script(**{field: text}))
+    assert f"{label}: contains an ellipsis" in found, found
+
+
+def test_an_ellipsis_in_a_narration_names_the_scene() -> None:
+    scenes = [scene(FILLER, [101 + i]) for i in range(7)]
+    scenes[3] = scene(f"{FILLER}... and then", [104])
+    assert "scene 4 narration: contains an ellipsis" in validate.problems(make_script(scenes=scenes))
+
+
+def test_a_decimal_or_a_single_full_stop_is_not_an_ellipsis() -> None:
+    script = make_script(hook="It was 3.5 metres. Then quiet.")
+    assert not any("ellipsis" in m for m in validate.problems(script))
+
+
+def test_a_reveal_after_a_question_passes() -> None:
+    assert validate.problems(marked(2)) == []
+    assert validate.problems(marked(4)) == []
+
+
+def test_a_reveal_with_no_question_before_it_is_refused() -> None:
+    """The question sits in scene 2, so a reveal on scene 2 has none before it."""
+    assert "scene 2 reveal: no question before it" in validate.problems(marked(1))
+
+
+def test_a_question_in_the_hook_counts() -> None:
+    scenes = [{**scene(FILLER, [101 + i]), "reveal": i == 1} for i in range(7)]
+    assert validate.problems(make_script(hook="What made the sound?", scenes=scenes)) == []
+
+
+# ---- new-script rules -----------------------------------------------------------------------------
+
+
+def test_a_new_script_without_a_reveal_is_a_problem_only_for_new_scripts() -> None:
+    plain = make_script()
+    found = validate.reveal_problem(plain)
+    assert found is not None and found.startswith("reveal:"), found
+    assert validate.problems(plain) == []
+    assert validate.reveal_problem(marked(2)) is None
+
+
+@pytest.mark.parametrize("loop_line", [
+    "And it all began like this.", "And it all began like this!", "Or did it?",
+    'They called it "the Bloop."', "It all began here.)", "It ended in the U.S.",
+])
+def test_a_complete_loop_line_passes(loop_line: str) -> None:
+    assert validate.loop_line_problem(make_script(loop_line=loop_line)) is None
+
+
+@pytest.mark.parametrize("loop_line", [
+    "Yet it all began when people believed that", "Which is why, even now,", "And it all began with:",
+    "And it all began like this...", "And it all began like this…", "And then…)",
+])
+def test_an_unfinished_loop_line_is_a_problem(loop_line: str) -> None:
+    found = validate.loop_line_problem(make_script(loop_line=loop_line))
+    assert found is not None and found.startswith("loop_line:"), found
+
+
+def test_problems_does_not_apply_the_loop_or_reveal_rules() -> None:
+    assert validate.problems(make_script(loop_line="Yet it all began when people believed that")) == []
+
+
+# ---- the writer -----------------------------------------------------------------------------------
+
+
+def with_question(**overrides: Any) -> dict[str, Any]:
+    """The writer answer of test_generate with scene 2 ending on a question."""
+    data = answer(**overrides)
+    data["scenes"][1] = {**data["scenes"][1], "narration": f"{FILLER} {QUESTION}"}
+    return data
+
+
+def test_the_prompt_asks_for_the_reveal_loop_and_pacing_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = install(monkeypatch, answer())
+    generate.write_script(SOURCE, "the-bloop", PUBLISH)
+    rules = outside_block(fake.calls[0][1]).lower()
+    for phrase in ("reveal", "complete sentence", "ellips", "never name the answer"):
+        assert phrase in rules, phrase
+    assert "mid-sentence" not in rules, "the old loop rule is gone"
+
+
+def test_the_writer_carries_the_reveal(monkeypatch: pytest.MonkeyPatch) -> None:
+    data = with_question()
+    data["scenes"] = [{**s, "reveal": i == 3} for i, s in enumerate(data["scenes"])]
+    install(monkeypatch, data)
+    script = generate.write_script(SOURCE, "the-bloop", PUBLISH)
+    assert [s.reveal for s in script.scenes] == [i == 3 for i in range(len(script.scenes))]
+
+
+def test_a_scene_without_the_key_is_not_the_reveal(monkeypatch: pytest.MonkeyPatch) -> None:
+    install(monkeypatch, answer())
+    assert not any(s.reveal for s in generate.write_script(SOURCE, "the-bloop", PUBLISH).scenes)
+
+
+def test_the_writer_keeps_an_unfinished_loop_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = install(monkeypatch, answer(loop_line="Yet it all began when people believed that"))
+    assert generate.write_script(SOURCE, "the-bloop", PUBLISH).loop_line.endswith("that")
+    assert len(fake.calls) == 1
+
+
+# ---- the batch ------------------------------------------------------------------------------------
+
+
+def flag_lines(body: str, script_id: str) -> list[str]:
+    return [line for line in body.splitlines() if line.startswith(f"- {script_id}")]
+
+
+def test_the_batch_flags_a_missing_reveal_and_an_unfinished_loop_line(tmp_path: Path,
+                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+    dirs, fake = setup(tmp_path, monkeypatch, count=1)
+    fake.write = lambda name, n: {**writer_answer(fake.sources[name]), "loop_line": "Still listening,"}
+    assert run(dirs) == 0
+    assert list(dirs.written()) == [slug(1)]
+    lines = flag_lines(dirs.body(), slug(1))
+    assert any("reveal" in line for line in lines), lines
+    assert any("loop_line" in line for line in lines), lines
+    assert sum(1 for _, name, kind in fake.calls if name == slug(1) and kind == "write") == 1
+
+
+# ---- queue/approved -------------------------------------------------------------------------------
+
+
+def test_the_approved_list_is_the_one_pinned_here() -> None:
+    assert {load(p).id for p in APPROVED} == set(WORDS)
+
+
+@pytest.mark.parametrize("path", APPROVED, ids=lambda p: p.stem)
+def test_no_approved_script_changed_a_spoken_word(path: Path) -> None:
+    script = load(path)
+    assert spoken(script) == WORDS[script.id]
+
+
+@pytest.mark.parametrize("path", APPROVED, ids=lambda p: p.stem)
+def test_approved_scripts_pass_the_new_rules(path: Path) -> None:
+    script = load(path)
+    found = validate.problems(script)
+    if script.id in SHORT_ON_LENGTH:
+        assert found == length_problems(script) and found, found
+    else:
+        assert found == [], found
+    assert not any("..." in t or "…" in t for t in (script.hook, script.loop_line,
+                                                     *(s.narration for s in script.scenes)))
