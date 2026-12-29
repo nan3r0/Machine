@@ -248,6 +248,27 @@ def test_render_builds_once_then_composes_with_board_captions(tmp_path: Path,
     assert len(built) == builds  # the scene is built once in each worker, not once a frame
 
 
+def test_render_writes_one_critic_frame_a_beat_for_visual_qa(tmp_path: Path,
+                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    script, timings, voice, _ = _tiny_render(tmp_path)
+    scene = _scene()
+    monkeypatch.setattr(board, "build", lambda *_: scene)
+    asked: list[tuple[Scene, Path]] = []
+
+    def critic_frames(got: Scene, captions: Path) -> list[bytes]:
+        asked.append((got, captions))
+        return [b"first", b"second"]
+
+    monkeypatch.setattr(board, "critic_frames", critic_frames)
+    Compose(monkeypatch)
+    out = tmp_path / "out"
+    out.mkdir()
+    board.render(script, timings, voice, tmp_path / "images", out, tmp_path / "fonts")
+    assert asked == [(scene, out / "captions.ass")]
+    assert sorted(p.name for p in (out / "critic").iterdir()) == ["beat-00.jpg", "beat-01.jpg"]
+    assert (out / "critic" / "beat-01.jpg").read_bytes() == b"second"
+
+
 def test_render_never_composes_a_scene_with_problems(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     script, timings, voice, _ = _tiny_render(tmp_path)
 
