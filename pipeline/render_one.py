@@ -43,6 +43,8 @@ def render(script_path: Path, out_dir: Path, cache_dir: Path) -> QAReport:
     found = validate.problems(script)
     if found:
         raise ScriptRejected(found)
+    if script.board is None:
+        raise ScriptRejected(["no whiteboard plan (board)"])
     out_dir.mkdir(parents=True, exist_ok=True)
     voice_path = out_dir / "voice.wav"
     images = Path(IMAGES_DIR) / script.id
