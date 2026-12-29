@@ -1,0 +1,51 @@
+id: p3i-batch-contracts
+title: Contracts for the twice-weekly batch that uploads private videos (review flow 1)
+depends_on: [p3i-workflow, p3i-voice-wire]
+role: architect
+notes: |
+  Plan: .harness/handoffs/p3i-review-flow-plan.md ("The flow", "Never uploaded twice", "Free limits"). Owner,
+  2026-12-29: one review only, of the finished video. Settle here, with locked tests for p3i-batch:
+  - weekly_scripts.yml stays the entry point (same name and schedule, the deny rule covers it). After
+    validate, director and critic: keep (write token, ledger only: commit every validated script to
+    `data/scripts/<id>.json`), then per script, one at a time: voice, render, claim, upload, record. Prefer a
+    reusable workflow called per script with fail-fast false and max-parallel 1; check that environment
+    secrets and job permissions work in a called workflow before choosing it. Job outputs of matrix legs
+    overwrite each other, so do not pass ids that way.
+  - The blob anchor: claim and upload compare the script against the hash validate gave (an output or a
+    hashed artifact), not against main, because new scripts never reach main.
+  - open-pr goes for new scripts. The run summary lists each script made, each left out and why.
+  - Fact flags fail closed: a line that still fails after its one rewrite leaves its script out (kept on the
+    ledger, so the source counts as used, no video). Style flags (hook length, no reveal) do not.
+  - sources.py counts a source as used when a script on main's queue/ or on the ledger's data/scripts/ cites
+    it. Validate refuses a script id already on the ledger.
+  - YOUTUBE_PRIVACY = "private". The credit and hashtag lines stay.
+  - TTS spacing: at least TTS_REQUEST_GAP_S (21) between any two TTS requests of a run, retries included,
+    so 3 a minute holds by construction. At most SCRIPTS_PER_BATCH (4) voiced a run: 8 requests worst case
+    of the 10 a day.
+  - A run with no unused source fails red ("sources exhausted"). A run that makes fewer videos than it
+    wrote stays green unless a job failed.
+  - Delete daily_publish.yml's tests, pick.py with its tests, and the publish_after rules that only pick
+    read (check validate and the writer first). PublishRecord stays. The owner said yes to removing the
+    daily job (2026-12-29); confirm the locked test deletions with the orchestrator before starting.
+  - SECRET_JOBS: the voice job (GEMINI_API_KEY) and the upload job (youtube environment) of the batch.
+    Widening the allowlist needs the owner's yes.
+  - Shell tests stay Linux only.
+paths_allowed:
+  - pipeline/constants.py
+  - pipeline/schema.py
+  - pipeline/script/sources.py
+  - pipeline/script/batch.py
+  - pipeline/publish/pick.py
+  - tests/**
+  - .harness/**
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3i-review-flow-plan.md
+  - .github/workflows/weekly_scripts.yml
+  - .github/workflows/daily_publish.yml
+  - pipeline/script/sources.py
+  - pipeline/publish/youtube.py
+  - tests/workflow_rules.py
+  - docs/runbook.md
+max_turns: 60

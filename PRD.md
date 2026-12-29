@@ -4,18 +4,19 @@ Checkable requirements, decisions and open questions for the pipeline described 
 
 ## 1. Summary
 
-A $0, cloud-only pipeline that scripts, voices, renders and publishes faceless short-form videos to YouTube Shorts, Instagram Reels and TikTok, for one owner running a faceless channel. It runs on GitHub Actions with free APIs and open-source CPU tools. The owner's only regular job is reviewing and merging a weekly pull request of scripts (about 15 minutes). See PLAN.md sections 1 and 2.
+A $0, cloud-only pipeline that scripts, voices, renders and publishes faceless short-form videos to YouTube Shorts, Instagram Reels and TikTok, for one owner running a faceless channel. It runs on GitHub Actions with free APIs and open-source CPU tools. The owner's only regular job is reviewing and merging a weekly pull request of scripts (about 15 minutes). From the review flow (owner, 2026-12-29, R27) it is watching the private videos each batch uploads and publishing, scheduling or deleting them in YouTube Studio, plus refilling the sources. See PLAN.md sections 1 and 2.
 
 ## 2. Goals and non-goals
 
 Goals:
 - Publish daily with the owner's PC off, at $0 running cost.
-- Every published fact traceable to a source and approved by the owner (PLAN.md section 5).
+- Every published fact traceable to a source, and every video watched by the owner before it is public (PLAN.md section 5; script approval until 2026-12-29).
 - Videos varied enough to avoid YouTube's inauthentic-content enforcement (PLAN.md section 6).
 
 Non-goals:
 - No local compute (GPU, Raspberry Pi, Task Scheduler).
-- No dashboard or web UI. Approval is a GitHub PR.
+- No dashboard or web UI. The review is YouTube Studio (a GitHub PR of scripts until 2026-12-29).
+- No script approval and no daily upload job (owner, 2026-12-29).
 - No fully automatic TikTok posting. One tap per video is accepted.
 - No paid APIs or paid tiers.
 
@@ -90,6 +91,11 @@ Goal: Workflow A opens a real pull request of 7 fact-checked scripts, with flags
 - R10.6 (new scripts only, p4f-loop-line) The writer rejects a loop line that ends a sentence (".", "!", "?" or an ellipsis, also before closing quotes or brackets), so the batch asks once more and then leaves the script out. The prompt asks for a loop line that stops mid-sentence and that the hook's first words finish.
 - R10.7 (new scripts only, p4f-loop-line) A hook over `HOOK_MAX_WORDS` (8) spoken words, numbers counted as voiced, gets a flag in the approval PR, never a rewrite or a Gemini call. The prompt asks for a hook of at most 8 spoken words with the strange part in the first 4, no date or place opening, one concrete picture and what is wrong with it, no mood adjective, one lever (a contradiction, a question, "you" or one number) and no hedge such as "supposedly". Scripts already in `queue/approved/` are not checked by R10.6 or R10.7.
 
+> Review flow (owner, 2026-12-29, R27): from p3i-batch, R10.3 also counts scripts on the ledger's
+> `data/scripts/`; R10.5's "N of 4" line moves to the run summary and "sources exhausted" fails the run red;
+> R10.7's hook flag goes to the run summary; R11.2's kept-and-flagged script is left out instead (no video, its
+> source used); R12.3 covers `queue/` on `main` only, and the batch validates every script before it is kept.
+
 **R11. Meaning check and flags.**
 - R11.1 One checker call per script, at temperature 0, returns one verdict per line; a missing or malformed verdict counts as UNSUPPORTED, never as a pass. A SUPPORTED or PARTIAL verdict must name a fact id linked to that line; one that names none counts as UNSUPPORTED.
 - R11.2 A line that fails either layer is rewritten once and re-checked; if it still fails, the script stays in the batch with a flag naming the line and the reason. The run never stops on a fact-check result.
@@ -100,7 +106,7 @@ Goal: Workflow A opens a real pull request of 7 fact-checked scripts, with flags
 - R12.2 The render command exits 2 before the voice step for a script outside `TIKTOK_WORDS`.
 - R12.3 Every JSON file under `queue/` passes R12.1 and the word bounds in CI, so a mobile edit of an approval PR is checked.
 
-**R13. Approval pull request (Workflow A).**
+**R13. Approval pull request (Workflow A).** Superseded by R27 when p3i-batch merges: new scripts no longer reach a pull request. R13.2's schedule and job separation, R13.3 and R13.7 carry over to the batch.
 - R13.1 The PR body lists every flag first, then per script the hook, each line's narration with its fact texts and urls, and the title, description and tags verbatim, plus the hashtag line that the upload appends to the description (R15.2). It stays under `PR_BODY_MAX_CHARS`; an over-long body fails the run instead of being cut. Every model-derived string (flag reasons, hook, narration, title, description, tags) sits inside a code block or span that its text cannot close, so no link, image, HTML or @mention from the model renders.
 - R13.2 `weekly_scripts.yml` runs on Wednesday and Saturday 06:00 UTC and by hand (Sunday until 2026-12-04). The Gemini key is only in the job that calls Gemini, which has a read-only token; only the job that opens the PR has write permissions, and it holds no other secret. The Cloudflare secrets are only in the read-only paint job (Phase 3c).
 - R13.3 Every file in `.github/workflows/` passes the safety rules, and any job-level write permission or secret must be on an explicit per-job allowlist (CSO P1-6).
@@ -216,6 +222,20 @@ The look is `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md` (owner, 2026-
 - R26.8 The script length model (predicted seconds, word and syllable bounds) is re-measured on the new voice; approved scripts it refuses are listed for the owner.
 - R26.9 Kokoro is removed after gate G2 (p3i-retire-kokoro).
 
+> Review flow (2026-12-29): in R26.2 "nothing is published that day" reads "that script gets no video"; in
+> R26.3 the voice job is in `render.yml` (p3i-voice-wire) and in the batch (p3i-batch), not `daily_publish.yml`.
+
+**R27. Review flow: twice-weekly batch to private videos** (owner, 2026-12-29; plan `.harness/handoffs/p3i-review-flow-plan.md`, tests from p3i-batch-contracts and p3i-tiktok-contracts). Replaces R13, R14 and R16 when p3i-batch merges.
+- R27.1 One `weekly-scripts` run (Wednesday and Saturday 06:00 UTC, and by hand) writes up to `SCRIPTS_PER_BATCH` (4) scripts, checks and plans them, and for each script that passes makes voice, tune and video and uploads it to YouTube as private. No person approves a script; no scripts pull request is opened for new scripts.
+- R27.2 A script with a fact-check line that still fails after its one rewrite is left out: no voice, no video. The run summary lists every video made and every script left out with its reason.
+- R27.3 Every validated script is committed to `data/scripts/<id>.json` on the `ledger` branch by a job with the write token and no other secret, so its source counts as used. Source choice reads `queue/` on `main` and that folder; validation refuses an id already in either.
+- R27.4 Never uploaded twice: an upload is claimed on the ledger first, bound to the run id and attempt; the upload refuses a claim from another run or attempt; a record with a video id is never changed; an unknown outcome keeps the claim and fails the run. The batch uploads only scripts it wrote in that run. Nothing uploads from `queue/approved/`; `pick.py` and `daily_publish.yml` are gone.
+- R27.5 Scripts are voiced one at a time, at least `TTS_REQUEST_GAP_S` apart, retries included, so a run sends at most 3 TTS requests a minute and 8 a day.
+- R27.6 One failed video (voice, render, QA or upload) does not stop the others of the run; the run goes red and GitHub emails the owner. A run with no unused source fails red with "sources exhausted".
+- R27.7 TikTok (when `TIKTOK_ENABLED` is 'true'): each uploaded video is also sent as an inbox draft, one token refresh a run, at most 4 drafts a run; a draft refused at the pending cap is skipped; a TikTok failure never changes a YouTube record.
+- R27.8 No job holds both a secret and a write token; the voice job alone holds `GEMINI_API_KEY`, the upload job alone the `youtube` environment, and every workflow passes the safety rules (R13.3).
+- R27.9 Manual: the owner watches a batch's videos in YouTube Studio on the phone and publishes, schedules or deletes each with no other step (R17).
+
 ### Phase 3g: toon port (script side)
 
 Rows locked by p3g-contracts-spec (2026-12-09), plan `.harness/handoffs/p3g-toon-port-plan.md` (owner decisions 2026-12-08). Render rows wait for p3g-contracts-render.
@@ -228,6 +248,10 @@ Rows locked by p3g-contracts-spec (2026-12-09), plan `.harness/handoffs/p3g-toon
 - R23.5 A `respec` dispatch of Workflow A gives at most `SCRIPTS_PER_BATCH` approved scripts with no cast a toon spec, in name order (sample-65s is skipped), changing nothing but `cast` and scene `visual.data`, and opens a `respec/<day>-<run id>` PR with their sprites. It is refused on the writer's Pacific quota days (Tuesday, Wednesday, Friday and Saturday; `RESPEC_BLOCKED_WEEKDAYS` on the Pacific date, with `GEMINI_QUOTA_LAG_HOURS`), and a run that respecs nothing fails. (2026-12-12, p3g-respec-guard: the UTC weekday check is replaced by this guard.) A second run on a merged first touches only what it changes. (2026-12-12: "painted" removed; a script with no cast is respecced whatever its template.)
 
 ### Phase 4: publishing (YouTube first)
+
+> Review flow (owner, 2026-12-29): R14 and R16 are superseded by R27 when p3i-batch merges (no pick, no due
+> dates, no daily job). R15 stays except R15.2's privacy, which becomes private. R16.2 to R16.4 carry over to
+> the batch's claim, upload and record per script. R17 and R18 are reworded below.
 
 Goal: Workflow B publishes one approved script a day to YouTube with the owner's PC off, at $0. Planned 2026-11-21 (`.harness/handoffs/p4-plan.md`); Instagram and TikTok are deferred to a Phase 4b if the owner accepts O5. Kept minimal: no in-upload retry, no try-next on QA failure, no alert channel beyond GitHub's failed-run email.
 
@@ -248,9 +272,9 @@ Goal: Workflow B publishes one approved script a day to YouTube with the owner's
 - R16.3 The claim is committed to the bot-only `ledger` branch before the upload and names the run id and attempt; the upload refuses a claim from another run or attempt. After the upload the record holds the video id; the script stays in `queue/approved/` unchanged and is never picked again. A claim whose upload sent nothing is released. A record with a video id is never changed or deleted by the workflow. Nothing in Workflow B pushes to `main`.
 - R16.4 The upload job reads only the mp4 from the render artifact, extracted outside the checkout.
 
-**R17. Manual first live run.** The owner adds the secrets (after O1) and dispatches Workflow B once: the video is public on the channel, carries the expected disclosure, and the record is on the `ledger` branch.
+**R17. Manual first live run.** The owner adds the secrets (after O1) and dispatches Workflow B once: the video is public on the channel, carries the expected disclosure, and the record is on the `ledger` branch. Reworded for the review flow (2026-12-29): the owner dispatches the batch (`weekly-scripts`) once, on a day that is not a batch day in Pacific time; each video it makes is private on the channel with the expected disclosure and a ledger record with its id, and the owner switches one to public or scheduled in YouTube Studio.
 
-**R18. Go-live** (leaving the schedule on unattended): threat model v4.1 signed off (done 2026-12-04); the Phase 4 Auditor report approved; O1 implemented; the `main` and `ledger` rulesets and the agent deny rules in place (P1-2); the hashed render install (P1-4 heavy half), the run binding (P4-1), the paid placement flag (F1) and the weekly audit (F7) merged; artifact and log retention set to 30 days or less (F8); cadence decided (done: 7 a week from two Workflow A runs of 4, refill about 16 sources every two weeks).
+**R18. Go-live** (leaving the schedule on unattended): threat model v4.1 signed off (done 2026-12-04); the Phase 4 Auditor report approved; O1 implemented; the `main` and `ledger` rulesets and the agent deny rules in place (P1-2); the hashed render install (P1-4 heavy half), the run binding (P4-1), the paid placement flag (F1) and the weekly audit (F7) merged; artifact and log retention set to 30 days or less (F8); cadence decided (done: 7 a week from two Workflow A runs of 4, refill about 16 sources every two weeks). From the review flow, "leaving the schedule on" means the batch schedule; the threat model sign-offs of p3i-voice-cso and p3i-cso (which covers the batch) join the list.
 
 ### Later phases
 
@@ -380,6 +404,8 @@ Assumed by Claude (owner can overrule):
 - 2026-12-26: Owner chose the whiteboard style B9 (reference `spike/toon/b9/sample.py` on branch `spike/b9-sample`) for every video, in place of the flat cartoon shot library: one take with zooms and no hard cut, the cartoon figure always moving, a calendar that draws itself, a globe with no added marks, detailed scenery, numbers drawn in full, nothing over the caption, no hand edits. The channel's name, dailymysteriesexplained, is printed on the figure's shirt and on props, inside the scene and not as an overlay. The rules are in `docs/DESIGN.md`. Later the same day: scrap the old look now, do not wait for gate G3. `weekly-scripts` stays on and only writes and checks scripts; the old renderers go before the new one is built, so no video can be rendered in between.
 - 2026-12-27: Owner chose the voice and the music, both on every video: Gemini TTS `Iapetus` sped up 1.25x with thinking pauses of about 1.2 s, and the signature tune made by `assets/music/signature.py` (docs/DESIGN.md "Voice and pacing", "Music"). A voice error fails the run; there is no fallback.
 - 2026-12-28: Plan for that build (p3i-voice-plan): the writer marks only the reveal, and code adds the pauses after the hook and questions and before the reveal; the key sits in a separate `voice` job so the render keeps no secret; the spoken words are checked by transcription, since alignment hides a skipped word; the tune is mixed into the voice before compose, so the existing loudness passes measure the real mix; the length model is re-measured on the new voice; Kokoro goes after gate G2. Tasks p3i-voice-measure to p3i-retire-kokoro, R26.
+- 2026-12-29: Owner: one review only, of the finished video, as hands off as possible. Twice a week the pipeline writes the scripts, runs its checks, makes voice, music and video for each and uploads them to YouTube as private (plus a TikTok inbox draft if TikTok works); the owner watches on the phone and publishes, schedules or deletes in YouTube Studio. No script approval, no daily upload job, no stored video backlog; the spare days are private videos on YouTube. This supersedes D2 (merging a scripts PR is the approval), the daily Workflow B (R14, R16), vacation mode and O-TT1 (a refused TikTok draft is skipped). Plan `.harness/handoffs/p3i-review-flow-plan.md`, tasks p3i-batch-contracts and p3i-batch, R27.
+- 2026-12-29, proposed by p3i-review-flow-plan, owner can overrule: a fact-check line that still fails leaves its script out (it was kept with a flag for the owner); scripts are kept on the `ledger` branch, not `main`, because a bot cannot merge to `main` unattended; Instagram stays deferred, because its API publish is public at once; `SCRIPTS_PER_BATCH` stays 4, the most the free TTS limit (10 a day) and the writer limit (20 a day) allow with retries.
 
 ## 8. Open questions
 
@@ -388,4 +414,6 @@ Assumed by Claude (owner can overrule):
 - To verify in Phase 4: one test upload confirms an unaudited YouTube project's uploads go public. Answered on paper 2026-11-21: the `videos.insert` reference says "Videos uploaded from unverified API projects are not restricted to private viewing mode"; R17 confirms it live. `publishAt` is not used in Phase 4.
 - Decided 2026-11-21 and 2026-11-22: O1 to O8 in `.harness/handoffs/p4-plan.md` (see section 7).
 - To verify in Phase 2: Gemini free-tier limits for the chosen models in the owner's AI Studio dashboard (published figures come from third parties). Each model's free daily limit must cover 28 requests, since a run can make up to 28 HTTP requests per model (CSO P2-6). Still open 2026-12-18: the docs publish no free limit for either model (section 7, "Research for Phase 3h"); Phase 3h adds the critic and a director model to the count.
-- **[Owner]** The free daily limit of the TTS model (`gemini-3.8-flash-tts`) on the project of `GEMINI_API_KEY`, read from the AI Studio rate limit page. The voice spends one request a video plus one retry; p3i-voice-measure waits for this answer.
+- Answered 2026-12-29 (owner's screenshot): the TTS free limit is 3 requests a minute, 10,000 tokens a minute and 10 a day, reset at midnight Pacific.
+- **[Owner]** Pause the `weekly-scripts` schedule until p3i-batch merges? Each run until then opens a scripts PR the new flow will not read (review flow plan, "Owner").
+- **[Owner]** Yield: past runs wrote 3 of 4 and 2 of 4 scripts, before any director, critic or voice failure. At that rate two batches give about 5 videos a week, short of 7. Revisit after the first batches (review flow plan).

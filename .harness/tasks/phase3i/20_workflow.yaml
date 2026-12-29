@@ -6,6 +6,8 @@ notes: |
   The test file named below does not exist until p3i-workflow-tests writes it; do not start before that merges.
   Then the owner dispatches it for clever-hans (all six images pass the key check; people, a horse, rooms and
   streets, no sea) and its render is gate G3. Security review.
+  Review flow (2026-12-29): the scripts PR is kept only until p3i-batch replaces it with private uploads; build
+  nothing new into it.
 paths_allowed:
   - .github/workflows/weekly_scripts.yml
   - pipeline/script/shots_job.py

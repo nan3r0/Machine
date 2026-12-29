@@ -1,12 +1,13 @@
 # $0 Automated Faceless Short-Form Video Pipeline — v3 (Cloud-Only)
 
 > **Changes since v2**
+> - **One review, of the finished video (owner, 2026-12-29; plan `.harness/handoffs/p3i-review-flow-plan.md`, not built yet).** Twice a week one run writes the scripts, runs the automatic checks, and makes voice, music and video for each, then uploads every video to YouTube as **private** (plus a TikTok inbox draft if TikTok works). Nobody approves scripts. You watch the videos on your phone, then publish or schedule them in YouTube Studio and delete what you do not want. There is no daily upload job and no stored backlog of videos: the spare days sit on YouTube as private videos. This replaces the scripts pull request below, the daily Workflow B and vacation mode.
 > - **Runs entirely in the cloud.** No local PC, GPU or Raspberry Pi. Videos are made and published with your computer off.
-> - **Scripts are approved in batches through a GitHub pull request** on your phone, instead of approving every video in a chat bot.
+> - **Scripts are approved in batches through a GitHub pull request** on your phone, instead of approving every video in a chat bot. (Replaced 2026-12-29 by the video review above.)
 > - **Fact-check never stops the run.** Numbers, dates and names are checked exactly in code; the wording is checked for meaning by an LLM. Anything uncertain gets flagged in the PR instead.
 > - **Captions use forced alignment** against the script text, not plain transcription.
-> - **TikTok's 5-pending-drafts limit** is handled by sending one draft a day.
-> - **Vacation mode:** approve weeks of scripts in advance; YouTube and Instagram publish on their own.
+> - **TikTok's 5-pending-drafts limit** is handled by sending one draft a day. (From 2026-12-29: at most 4 drafts a batch, a refused one skipped.)
+> - **Vacation mode:** approve weeks of scripts in advance; YouTube and Instagram publish on their own. (Replaced 2026-12-29: schedule spare private videos in Studio, section 8.)
 > - **Platform facts re-checked against official docs** (2026-11-15): no YouTube audit needed, uploads have their own quota, Gemini free tier is tight, Instagram uses direct upload, analytics has no swipe-away metric. Everything stays $0: free tiers only and no payment method on any account.
 > - **Kokoro is the only voice** (2026-11-15). edge-tts was dropped: it is an unofficial endpoint and may be blocked from cloud IPs.
 > - **Voice change (owner, 2026-12-27, not built yet):** future videos use the Gemini TTS voice `Iapetus`, sped up 1.25x, with thinking pauses of about 1.2 s after the hook, after questions and before reveals. It replaces Kokoro once the voice task lands; until then the pipeline still voices with Kokoro, and videos made by hand already use the new voice. Planned 2026-12-28 (`.harness/handoffs/p3i-voice-plan.md`, tasks p3i-voice-measure to p3i-retire-kokoro, PRD R26): the writer marks the reveal, a `voice` job holds the Gemini key and voices the script, the keyless render checks the spoken words by transcription, and a voice error fails the run with no fallback. Both land before gate G2; Kokoro is removed after it.
@@ -18,103 +19,70 @@
 
 A free pipeline that **researches, scripts, voices, renders and publishes** short-form videos (YouTube Shorts, Instagram Reels, TikTok). Everything runs on **GitHub Actions** (scheduling and compute), **free cloud APIs** (Gemini for scripts, Cloudflare Workers AI for images) and **open-source CPU tools** (Kokoro, stable-ts, FFmpeg).
 
-**Human input:** about 15 minutes a week to review and merge a pull request of scripts on the GitHub mobile app. Before a vacation, merge 2–4 weeks of scripts at once.
+**Human input (from 2026-12-29):** twice a week, watch the new private videos on your phone, then publish or schedule each in YouTube Studio (and post its TikTok draft), or delete it. About 10 minutes a batch. Every second weekend, add new `sources/*.yaml` by pull request; that is now the only human check of the facts before a video exists. Before a vacation, schedule the spare private videos ahead in Studio.
 
 **How automatic each platform is (at $0):**
 
 | Platform | Fully automatic? | Requirement |
 |---|---|---|
-| YouTube Shorts | ✅ Yes | No audit needed: since 2 Nov 2026, uploads from unverified API projects are no longer locked to private. Google OAuth consent screen set to "In production" (personal use, under 100 users, click through the "unverified app" warning once). Confirm with one test upload in Phase 4 |
-| Instagram Reels | ✅ Yes | Instagram Business/Creator account linked to a Facebook Page, app using **Facebook Login for Business**, so videos upload directly (resumable upload) with no public hosting |
-| TikTok | ⚠️ One tap per video | Unaudited apps can only post privately or send drafts to the inbox. Inbox upload needs the `video.upload` scope approved (not the full audit). The pipeline sends one draft a day; you tap **Post** in the app (~10 s), at most 5 drafts pending per 24 h. On vacation, tap from your phone or let TikTok pause. |
+| YouTube Shorts | ✅ Up to the review | The batch uploads every video as private; you publish or schedule it in Studio. Since 2 Nov 2026 uploads from unverified API projects are not locked to private, so the switch to public is yours to make. Google OAuth consent screen set to "In production" (personal use, under 100 users, click through the "unverified app" warning once). The first run (R17) confirms you can switch an API upload to public or scheduled |
+| Instagram Reels | ⏸ Deferred | Its API publish step makes a Reel public at once, which would skip the review. Deferred until there is a way to review first; you can post the YouTube file by hand |
+| TikTok | ⚠️ One tap per video | Unaudited apps can only post privately or send drafts to the inbox, and TikTok's review refuses personal apps, so the sandbox is the only route (not confirmed yet). The batch sends each new video as an inbox draft; you tap **Post** in the app (~10 s) when you publish its YouTube twin. At most 5 drafts pending per 24 h, so a batch sends at most 4. |
 
 ---
 
 ## 2. Architecture
 
+The flow from 2026-12-29 (`.harness/handoffs/p3i-review-flow-plan.md`; until p3i-batch is built, Workflow A still opens a scripts pull request and Workflow B is disabled).
+
 ```mermaid
 flowchart TD
-    subgraph GH[GitHub · private repo]
+    subgraph GH[GitHub · public repo]
         direction TB
 
-        subgraph W1[Workflow A · Script batch · Wed and Sat 06:00 UTC]
-            ING[Ingest sources<br/>sources/*.md + RSS / arXiv / news APIs] --> LED[(queue/ scripts<br/>used-fact ledger)]
-            LED --> GEN[Gemini API · JSON mode<br/>generate N scripts]
+        subgraph W1[Workflow A · Batch · Wed and Sat 06:00 UTC]
+            SRC[sources/*.yaml on main<br/>minus sources already used<br/>on main or the ledger] --> GEN[Gemini writes up to 4 scripts]
             HOOK[(data/hook_stats.json)] --> GEN
             GEN --> FC1[Exact check in code<br/>numbers · dates · names]
-            FC1 --> FC2[Meaning check by LLM<br/>does the source support this?]
-            FC2 --> PR[Open pull request<br/>queue/approved/*.json<br/>⚠️ flags in PR description]
+            FC1 --> FC2[Meaning check by LLM]
+            FC2 -->|a line still fails| OUT[Left out<br/>listed in the run summary]
+            FC2 --> DIR[Director plans the board<br/>paint · key check · trace · critic]
+            DIR --> KEEP[(ledger branch<br/>data/scripts/id.json)]
+            KEEP --> PER[Per script, one at a time]
+            PER --> TTS[Gemini TTS voice job<br/>the only job with the key]
+            TTS --> RND[Keyless render<br/>align · tune · whiteboard · QA]
+            RND --> CLM[(Claim on the ledger<br/>before upload)]
+            CLM --> YT[YouTube upload<br/>PRIVATE]
+            YT --> REC[(Record the video id)]
+            REC --> TT[TikTok inbox draft<br/>if enabled]
         end
-
-        PR --> YOU{{You · GitHub mobile app<br/>edit lines → Merge}}
-        YOU --> Q[(queue/approved/*.json)]
-
-        subgraph W2[Workflow B · Daily render + publish · 14:00 UTC]
-            direction TB
-            PICK[Pick next approved script] --> TTS[Kokoro TTS on CPU]
-            TTS --> ALN[stable-ts forced alignment<br/>against the script text]
-            PICK --> VIS[Visual template router]
-            VIS --> V1[Diagrams · libass<br/>chart and steps scripts]
-            VIS --> V2[Committed paintings · queue/images<br/>story and map scripts, toon cast sprites]
-            ALN --> ASS[.ass word-by-word captions]
-            V1 & V2 --> FF[FFmpeg render<br/>1080×1920 · 30fps · −14 LUFS]
-            ASS --> FF
-            FF --> QA{Automated QA<br/>duration · silence · sync · size}
-            QA -->|pass| PUB
-            QA -->|fail| SKIP[Skip → alert → try next script]
-        end
-
-        Q --> PICK
-
-        subgraph PUB[Publish]
-            YT[YouTube Data API<br/>public or publishAt]
-            IG[Instagram Graph API<br/>Reels · resumable upload]
-            TT[TikTok inbox draft<br/>max 1/day · handles 5-pending cap]
-        end
-
-        PUB --> DONE[Commit: move to queue/published/]
 
         subgraph W3[Workflow C · Daily analytics · 20:00 UTC]
-            AN[YouTube Analytics API<br/>engaged views · retention · avg % viewed] --> HOOK
+            AN[YouTube Analytics API] --> HOOK
         end
     end
 
-    ALERT[Alerts: Telegram / Discord / email<br/>failures · queue running low · TikTok cap] -.-> YOU
-    W2 -.-> ALERT
-    W1 -.-> ALERT
+    YT --> YOU{{You · YouTube Studio on your phone<br/>watch → publish, schedule or delete}}
+    TT --> YOU
+    W1 -.->|red run| MAIL[GitHub failure email]
 ```
 
 ### ASCII version
 
 ```
-┌──────────────────────────── GitHub (private repo) ────────────────────────────┐
+┌──────────────────────────── GitHub (public repo) ─────────────────────────────┐
 │                                                                               │
-│  [A] WED + SAT 06:00                                                          │
-│   sources/ + RSS/APIs ─► fact ledger ─► Gemini writes 4 scripts               │
-│        ─► exact check (numbers/dates/names) ─► meaning check (LLM)            │
-│        ─► opens Pull Request  (⚠️ flags listed in the PR)                     │
-│                                   │                                           │
-│                    YOU: review/edit on GitHub app ─► MERGE                    │
-│                                   │                                           │
-│                                   ▼                                           │
-│                         queue/approved/*.json                                 │
-│                                   │                                           │
-│  [B] DAILY                        ▼                                           │
-│   next script ─► Kokoro TTS ─► stable-ts align ─► .ass captions ──────┐       │
-│              └─► visuals: diagrams / paintings ───────────────────────┤       │
-│                                                                       ▼       │
-│                                              FFmpeg render ─► QA gate         │
-│                                                                   │           │
-│                           ┌───────────────────┬───────────────────┤           │
-│                           ▼                   ▼                   ▼           │
-│                       YouTube            Instagram          TikTok draft      │
-│                       (auto)              (auto)           (tap to post)      │
-│                                                                   │           │
-│                         commit ledger + move to queue/published/  │           │
+│  [A] WED + SAT 06:00 UTC, one run                                             │
+│   unused sources ─► Gemini writes 4 scripts                                   │
+│        ─► exact check ─► meaning check ─► (a line still fails: left out)      │
+│        ─► director plans the board ─► scripts kept on the ledger branch       │
+│        ─► per script: voice ─► render + QA ─► claim ─► YouTube PRIVATE        │
+│                                              ─► record ─► TikTok draft        │
 │                                                                               │
-│  [C] DAILY analytics ─► hook_stats.json ─► feeds next week's scripts          │
+│  [C] DAILY analytics ─► hook_stats.json ─► feeds the next batch               │
 └───────────────────────────────────────────────────────────────────────────────┘
-        Alerts (Telegram/Discord/email) on failures, low queue, TikTok cap
+        YOU: watch in YouTube Studio ─► publish / schedule / delete
+        A red run emails you (GitHub failure email)
 ```
 
 ---
@@ -124,16 +92,16 @@ flowchart TD
 | Stage | Tool | Free limit / notes |
 |---|---|---|
 | Scheduling + compute | **GitHub Actions** (private repo) | Free plan includes $12/month of Actions, about 2,000 Linux minutes; a run is ~5–10 min of CPU (~30 runs/month ≈ 150–300 min). **Never add a payment method:** without one, jobs stop when the allowance runs out instead of billing, which keeps the project at $0. Linux runners only (Windows costs ~1.7x, macOS ~10x). The documented 60-day inactivity shutdown applies to public repos, and the pipeline commits the ledger every run anyway. **Don't use dummy-commit "keepalive" actions**: one popular one was disabled by GitHub for ToS violation. |
-| Approval | GitHub pull requests + mobile app | Merge = approve. No dashboard to build. |
+| Review | YouTube Studio (mobile app) | From 2026-12-29: every video arrives private; publishing or scheduling it is the approval. No dashboard to build. (Before: merging a scripts pull request) |
 | Research | NotebookLM (optional manual weekly distil) + RSS/arXiv/news APIs | Consumer NotebookLM has no API, so it stays optional |
-| Script | Gemini API free tier, structured JSON output | Free tier is tight (about 20 requests/day on the strongest free models, 500/day on Flash-Lite; check the AI Studio dashboard for current numbers). Strongest free model writes scripts; **Flash-Lite** runs the meaning check, one call per script. Large batches (vacation mode) are spread over several days. Free-tier prompts may be used by Google to improve its products, acceptable for public video content. Fallback: a second free provider (e.g. Groq or Cloudflare Workers AI text models) behind one interface |
+| Script | Gemini API free tier, structured JSON output | Free tier is tight (about 20 requests/day on the strongest free models, 500/day on Flash-Lite; check the AI Studio dashboard for current numbers). Strongest free model writes scripts; **Flash-Lite** runs the meaning check, one call per script. A batch of 4 makes at most 8 writer calls, 16 HTTP requests with retries, of the 20 a day. Free-tier prompts may be used by Google to improve its products, acceptable for public video content. Fallback: a second free provider (e.g. Groq or Cloudflare Workers AI text models) behind one interface |
 | Fact-check | Python (exact) + LLM (meaning) | See §5 |
-| Voice | **Kokoro** | Open model, runs on the runner's CPU; weights cached between runs. The only voice: edge-tts was dropped because it is unofficial and may be blocked from cloud IPs. Replaced by Gemini TTS `Iapetus` (owner, 2026-12-27) when p3i-voice-wire merges, on the same free Gemini key |
+| Voice | **Kokoro** | Open model, runs on the runner's CPU; weights cached between runs. The only voice: edge-tts was dropped because it is unofficial and may be blocked from cloud IPs. Replaced by Gemini TTS `Iapetus` (owner, 2026-12-27) when p3i-voice-wire merges, on the same free Gemini key. TTS free limit (owner's dashboard, 2026-12-29): 3 requests a minute, 10,000 tokens a minute, 10 a day, reset at midnight Pacific. A batch voices at most 4 scripts, one request each plus at most one retry, at least 21 s apart: 8 of 10 at worst |
 | Caption timing | **stable-ts `align()`** against the script text | CPU is fine for 30–90 s audio. The words come from the script; only the timings come from the audio. |
 | AI images | **Cloudflare Workers AI** (`flux-1-schnell`) | 10,000 free neurons/day (resets 00:00 UTC), about 170 images/day at default 4 steps; 4–8 per video is plenty. Only "story" and "map" scripts get paintings; a toon script (Phase 3g) gets one line-art sprite per cast member instead. Workflow A's `paint` job makes them and commits them to `queue/images/` in the scripts PR, so the owner sees every painting before merging; the render job calls no API. The model has no aspect-ratio setting, so the square painting is centre-cropped to 9:16 (F1, owner gate G2, 2026-11-28), then moved with Ken Burns and zoom transitions |
 | Charts / diagrams | libass drawings in `scenes.ass`, burned in by FFmpeg | "chart" and "steps" scripts are diagram videos built from the script's own numbers, with no Flux call (owner, 2026-12-01; look D3 at gate G6). No drawing package, so no new dependency (p3-plan D3) |
 | Render | FFmpeg (CPU, libx264) | A 60 s 1080×1920 video renders in a few minutes on a runner |
-| Publish | YouTube Data API v3, Instagram Graph API (Facebook Login for Business, resumable upload), TikTok Content Posting API (inbox) | YouTube uploads use their own quota bucket: 1 unit each, 100 uploads/day by default. Instagram: 100 API posts per 24 h, 300 MB and 3 s to 15 min per Reel |
+| Publish | YouTube Data API v3, Instagram Graph API (Facebook Login for Business, resumable upload), TikTok Content Posting API (inbox) | YouTube uploads use their own quota bucket: 1 unit each, 100 uploads/day by default; the batch uploads as private (from 2026-12-29). Instagram (deferred, its publish is public at once): 100 API posts per 24 h, 300 MB and 3 s to 15 min per Reel. TikTok: 5 pending drafts per 24 h |
 | Analytics | YouTube Analytics API | `engagedViews`, `averageViewPercentage`, `averageViewDuration` and retention (`audienceWatchRatio` by `elapsedVideoTimeRatio`), filtered to `creatorContentType=SHORTS`. There is no "viewed vs swiped away" metric in the API (Studio only). Data lags 48–72 h |
 | Token refresh | Scheduled GitHub Actions workflow | Instagram long-lived tokens last 60 days; a weekly workflow refreshes the token and writes it back to GitHub Secrets using a fine-grained personal access token limited to this repo's secrets |
 | Alerts | Telegram bot / Discord webhook / GitHub email on failure | Free |
@@ -167,7 +135,7 @@ Evergreen, and every "solved" claim can be checked against a source, which suits
 
 - **Finance / health / legal:** YouTube's inauthentic-content enforcement targets mass-produced AI "expert" content here. If you choose one: no advice, stricter fact-checking, and read every script.
 - **Lower risk:** tech/AI explainers, business case studies, science/engineering explainers.
-- **Batching caveat:** scripts are approved up to a week (or a month) ahead, so pick **evergreen** topics. Breaking news goes stale in the queue. If you want news, add a "fast lane" script that skips the batch and needs a same-day merge.
+- **Batching caveat:** videos wait as private on YouTube for days or weeks before you publish them, so pick **evergreen** topics. Breaking news goes stale.
 
 ### Duration targets
 
@@ -198,8 +166,8 @@ Two layers, each with a clear job:
 2. **Meaning layer (LLM):** "Does the source reasonably support this statement? Ignore rewording. Answer SUPPORTED / UNSUPPORTED / PARTIAL with a one-line reason."
 
 **Outcome:**
-- All green → script goes into the PR normally.
-- Any red or partial → regenerate that **line** once. If it still fails, keep the script but **flag the line with ⚠️ and the reason** in the PR description. You decide on merge.
+- All green → the script goes on to the director and becomes a video.
+- Any red or partial → regenerate that **line** once. If it still fails, the script is **left out**: no video is made, the reason goes in the run summary, and its source counts as used. (Until 2026-12-29 the script was kept with a ⚠️ flag in the scripts pull request for you to decide; with no script review a flag would have no reader, so it fails closed. Style flags, such as a long hook, do not leave a script out.)
 - The run never halts on a fact-check failure.
 
 ---
@@ -212,18 +180,18 @@ The channel's look (whiteboard style B9, owner, 2026-12-26) is defined in `docs/
 2. **Custom data visuals** built from the script's own numbers.
 3. **Rotating hook styles**, picked using `hook_stats.json`.
 4. **Distinctive voice** (Kokoro voice and speed chosen per series).
-5. **Human approval of every script** (the PR history is your evidence of oversight).
-6. **Cadence:** one video a day, 7 a week (owner decision 2026-12-04), fed by two Workflow A runs of 4 scripts.
+5. **Human review of every video** before it is public: the batch uploads private, and you publish (from 2026-12-29; before, approval of every script by pull request).
+6. **Cadence:** one video a day, 7 a week (owner decision 2026-12-04), scheduled by you in YouTube Studio from the private videos of two batches of 4.
 7. Set YouTube's **altered/synthetic content** disclosure when AI imagery looks realistic.
 
 ---
 
 ## 7. Workflows
 
-### Workflow A — Script batch (Wednesday and Saturday, 06:00 UTC)
+### Workflow A — Batch: scripts to private videos (Wednesday and Saturday, 06:00 UTC)
 1. Ingest: new RSS/API items + any `sources/*.md` you added.
-2. Choose unused sources: a source is used once any of its fact ids appears in a script under `queue/` (decision D3), steering away from recently covered topics.
-3. Gemini (JSON mode) generates **N scripts** in the 65 s format of section 4 (N = `SCRIPTS_PER_BATCH`, 4 per run; two runs a week give 8 scripts against 7 published, so the queue keeps a small buffer, and each run's scripts are due from 3 days later; two runs fit the writer's free limit of 20 requests a day where one run of 7 did not; up to 28 for "vacation mode" via a `workflow_dispatch` input, deferred by decision D8):
+2. Choose unused sources: a source is used once any of its fact ids appears in a script under `queue/` on `main` (decision D3) or under `data/scripts/` on the `ledger` branch (from p3i-batch), steering away from recently covered topics.
+3. Gemini (JSON mode) generates **N scripts** in the 65 s format of section 4 (N = `SCRIPTS_PER_BATCH`, 4 per run; two runs a week give at most 8 videos against 7 published, so spare private videos build up slowly; 4 is the most that fits the free limits: the writer's 20 requests a day and the TTS limit of 10 a day; `publish_after` is no longer read once p3i-batch removes `pick.py`):
    ```json
    {
      "id": "2026-11-16-ai-chip-war",
@@ -240,27 +208,29 @@ The channel's look (whiteboard style B9, owner, 2026-12-26) is defined in `docs/
      "publish_after": "2026-11-17"
    }
    ```
-4. Run the two-layer fact-check (§5).
-5. Commit to `queue/approved/` on a branch (merging the PR is the approval, decision D2) → **open a PR** with a readable summary: hook, full narration, sources, ⚠️ flags.
+4. Run the two-layer fact-check (§5). A script with a line that still fails is left out.
+5. The director plans each script's whiteboard board; objects are painted, key-checked and traced, and the critic judges frames (Phase 3i, p3i-workflow).
+6. Keep: every validated script is committed to `data/scripts/<id>.json` on the bot-only `ledger` branch, so its source counts as used. Scripts never reach `main`: the `main` ruleset needs a pull request with a passing check, and a bot's pull request waits for a person (PRD section 7). Until p3i-batch, a run still opens a scripts pull request instead.
+7. Then, per script and one at a time (from p3i-batch):
+   1. Voice: a `voice` job, the only one with `GEMINI_API_KEY`, voices the script with Gemini TTS, at least 21 s after any earlier TTS request, and hands `voice.wav` on. A voice failure fails that script's video, never with a silent file.
+   2. Render, keyless: `stable-ts` aligns the **known script text** to the audio, the signature tune is mixed under the voice, the whiteboard is drawn as one take from the plan in `visuals/board/`, with one plain grey caption line (`docs/DESIGN.md`), FFmpeg renders `final.mp4`.
+   3. **QA gate:** duration in range, no silence over 1.5 s on the voice, every script word aligned once, in order, inside the audio, loudness and file size in range. A fail stops that script's video.
+   4. Claim: the claim is committed to the ledger before the upload and names the run and attempt.
+   5. Upload: **YouTube, private**, with title, description (credit line and hashtags) and tags from the script, the synthetic-media flag set.
+   6. Record: the video id completes the ledger record. An upload that sent nothing releases the claim; an unknown outcome keeps it and the run goes red.
+   7. TikTok (when enabled): an inbox draft. At the pending cap (`spam_risk_too_many_pending_share`) the run's remaining drafts are skipped; you download those from YouTube Studio if you want them on TikTok.
+8. `final.mp4` is an Actions artifact kept 1 day for debugging; nothing stores videos. The run summary lists each video made and each script left out with its reason.
 
-### You — Review (~15 min/week)
-- Read the PR on the GitHub mobile app. Edit any line directly in the JSON, delete scripts you don't like, then **Merge**.
-- A merge action moves the scripts to `queue/approved/`.
+**Never uploaded twice.** A batch only uploads scripts it wrote in that run, with ids no earlier script on `main` or the ledger has. Each upload is claimed on the ledger first, bound to the run id and attempt, so a re-run cannot upload again; a record with a video id is never changed. Nothing reads `queue/approved/` for publishing any more, so the hand-posted scripts and `sample-65s` cannot go out. Runs never overlap.
 
-### Workflow B — Daily render + publish
-1. Pick the oldest approved script whose `publish_after` ≤ today. If the queue is empty → alert ("queue empty") and exit cleanly.
-2. Voice: Kokoro → `voice.wav`. A voice failure stops the run with an alert; it never continues with an empty or silent file. From p3i-voice-wire: a separate `voice` job, the only one with `GEMINI_API_KEY`, voices the script with Gemini TTS and hands `voice.wav` to the keyless render job, which checks the spoken words and mixes the signature tune under the voice.
-3. Timing: `stable-ts` aligns the **known script text** to the audio → per-word timings.
-4. Visuals: the template router plans the shots from the paintings already committed in `queue/images/<id>/` and draws the diagrams and overlays as libass events. No API is called at render time. Stock b-roll is retired (owner, 2026-12-05). All of this is being removed (owner, 2026-12-26): Phase 3i draws every script from its whiteboard plan in `visuals/board/` as one continuous take, also with no API call, and until that renderer merges no video can be rendered.
-5. Captions: build `captions.ass` (word pop/highlight, safe zones away from the platform UI). The whiteboard look has one plain grey line instead (`docs/DESIGN.md`).
-6. Render with FFmpeg: visuals + voice + SFX + captions → `final.mp4`.
-7. **QA gate:** duration in range, no silence > 1.5 s, every script word aligned once, in order, with timings inside the audio, file size in range. Fail → skip, alert, try the next script.
-8. Publish:
-   - **YouTube:** upload public, or private with `publishAt` for a scheduled time.
-   - **Instagram:** Reels container with `upload_type=resumable` → upload the bytes → poll until `FINISHED` → publish.
-   - **TikTok:** inbox upload. Catch `spam_risk_too_many_pending_share` → alert "clear your TikTok drafts", keep the video file for the next day.
-9. Commit: move the script to `queue/published/`, update the ledger, save platform video IDs.
-10. Save `final.mp4` as an Actions artifact (short retention) for debugging; no permanent video storage needed.
+### You — Review (twice a week, about 10 minutes)
+- Open YouTube Studio on your phone, Content, filter Private. Watch each new video.
+- Keep it: publish it, or schedule it for a free day (one a day keeps the cadence). Then post its TikTok draft from the inbox, adding the caption and hashtags from the YouTube description.
+- Scrap it: delete it in Studio, and delete its TikTok draft.
+- The private videos you have not scheduled yet are your spare days.
+
+### Workflow B — Daily render + publish (retired 2026-12-29)
+Replaced by step 7 of Workflow A. `daily_publish.yml` stays disabled until p3i-batch deletes it, and `pick.py` with its due dates goes with it. What carries over: the ledger branch, the claim before upload with its run binding, the YouTube upload module and its guards, and the record.
 
 ### Workflow C — Daily analytics
 - Pull engaged views, average percentage viewed and retention for Shorts at 3 and 7 days old (data lags 48–72 h, so day 1 is empty) → update `data/hook_stats.json` → used by the next batch.
@@ -269,12 +239,7 @@ The channel's look (whiteboard style B9, owner, 2026-12-26) is defined in `docs/
 
 ## 8. Vacation Mode
 
-1. Before leaving: trigger Workflow A manually with `count: 21` (3 weeks at 1/day) or a matching number for your cadence.
-2. Review and merge in one sitting.
-3. While away:
-   - YouTube + Instagram publish automatically every day.
-   - TikTok drafts arrive daily; tap **Post** from your phone, or let them expire (the 5-pending cap means the pipeline just keeps the backlog and alerts).
-   - The queue-low alert fires when fewer than 3 approved scripts remain.
+Before leaving, schedule the spare private videos in YouTube Studio for the days you are away. The batch keeps running and uploading private videos; they wait for your return. TikTok drafts wait in the inbox, and at 5 pending TikTok refuses more (those videos get no draft). A larger batch by hand is not possible: the TTS free limit is 10 requests a day.
 
 ---
 
@@ -283,11 +248,11 @@ The channel's look (whiteboard style B9, owner, 2026-12-26) is defined in `docs/
 ```
 shorts-pipeline/                  # private GitHub repo
 ├── .github/workflows/
-│   ├── weekly_scripts.yml        # A — schedule + workflow_dispatch (count input deferred, D8)
-│   ├── daily_publish.yml         # B
+│   ├── weekly_scripts.yml        # A — the batch: scripts to private videos (from p3i-batch)
+│   ├── daily_publish.yml         # B — retired 2026-12-29, disabled until p3i-batch deletes it
 │   ├── daily_analytics.yml       # C
-│   ├── on_merge_approve.yml      # moves pending → approved
-│   └── refresh_ig_token.yml      # weekly Instagram token refresh
+│   ├── render.yml                # one script by hand (gates G2, G3)
+│   └── refresh_ig_token.yml      # weekly Instagram token refresh (deferred)
 ├── pipeline/
 │   ├── schema.py, constants.py   # locked contracts: data shapes and every number
 │   ├── render_one.py             # one script JSON → final.mp4
@@ -297,7 +262,7 @@ shorts-pipeline/                  # private GitHub repo
 │   ├── voice/                    # kokoro.py, align.py (stable-ts)
 │   ├── visuals/                  # router.py, diagram.py, overlays.py, flux_cf.py
 │   ├── render/                   # captions_ass.py, compose.py, qa.py
-│   ├── publish/                  # youtube.py, instagram.py, tiktok_inbox.py
+│   ├── publish/                  # youtube.py, tiktok_inbox.py (pick.py goes with p3i-batch)
 │   ├── analytics/                # youtube_analytics.py
 │   └── alerts.py
 ├── queue/{pending,approved,published}/
@@ -313,20 +278,20 @@ shorts-pipeline/                  # private GitHub repo
 
 | Risk | Mitigation |
 |---|---|
-| YouTube changes its upload rules again | No longer locked private (since 2 Nov 2026). Phase 4 starts with one test upload; if it lands private, fall back to "private + manual flip" and apply for the audit |
-| Gemini free quota too small | Flash-Lite for the meaning check, batches spread over days, fallback provider; never a paid tier |
+| YouTube changes its upload rules again | Videos upload private and you switch them, so a forced-private rule changes nothing. R17 confirms an API upload can be switched to public or scheduled in Studio |
+| Gemini free quota too small | Flash-Lite for the meaning check, batches of 4 (8 of the writer's 20 calls, 8 of the 10 TTS requests at worst), fallback provider; never a paid tier |
 | Instagram token lapses | Weekly scheduled refresh well inside the 60 days; alert on failure (a lapsed token needs a human login) |
-| TikTok private/draft-only | Accept one tap per video; 1 draft/day; handle the pending-cap error |
+| TikTok private/draft-only | Accept one tap per video; at most 4 drafts a batch against the 5-pending cap; a refused draft is skipped |
 | Free tier cut (Gemini, Cloudflare) | Provider interfaces with fallbacks; alerts on repeated failure |
 | Kokoro breaks (only voice) | Pinned package and cached weights; a failure stops the run and alerts |
-| Gemini TTS fails or its free daily limit runs out (voice from p3i-voice-wire) | One request a video plus one retry; the run fails red and that day publishes nothing. The key stays in the voice job only |
+| Gemini TTS fails or its free daily limit runs out (voice from p3i-voice-wire) | One request a video plus one retry, 21 s apart; that video fails and the run goes red; the others of the batch go on. The key stays in the voice job only |
 | GitHub Actions minutes / delays | $12/month allowance, no payment method so it can never bill; Linux only; cache dependencies and models. Scheduled workflows can start late, so nothing is time-critical |
 | OAuth refresh token revoked/expired | Stored in GitHub Secrets; alert on auth failure. Publish your Google OAuth consent screen to "production": tokens in "testing" mode expire after 7 days |
-| Hallucinated facts | Exact layer for numbers/names + meaning layer + your merge review |
-| Stale queued content | Evergreen niche; `publish_after` dates; optional fast lane |
-| Silent failures | Every workflow alerts on failure and on "queue empty"; weekly digest |
+| Hallucinated facts | Exact layer for numbers/names + meaning layer; a script with a line that still fails is left out (no script review since 2026-12-29); your source review; your watch before publishing |
+| Stale content | Evergreen niche; private videos wait for you to schedule them |
+| Silent failures | A failed batch run emails you; "sources exhausted" fails the run red |
 | Copyright | Licensed sources only (YouTube Audio Library); Flux paintings covered by one standing paragraph in `assets/LICENSES.md` (owner, 2026-12-03); per-video asset log |
-| Demonetisation | Template variety, custom visuals, human approval, moderate cadence |
+| Demonetisation | Template variety, custom visuals, your review of every video, moderate cadence |
 
 ---
 
@@ -336,10 +301,10 @@ shorts-pipeline/                  # private GitHub repo
 |---|---|---|
 | 0 · Admin (week 1) | Create the Google Cloud project (OAuth consent screen "In production"), IG Business account linked to a Facebook Page + Meta app with Facebook Login for Business, TikTok dev app with `video.upload` scope requested, Cloudflare account. No payment method anywhere | All keys stored in GitHub Secrets; TikTok scope approved |
 | 1 · Core render | Hand-written script JSON → voice → aligned .ass captions → FFmpeg MP4, **inside GitHub Actions** | A good 65 s video produced as a workflow artifact |
-| 2 · Scripts + fact-check | Workflow A opens a real PR with flagged scripts | A PR with up to 4 scripts, any left out flagged with the reason; flags readable on mobile |
+| 2 · Scripts + fact-check | Workflow A opens a real PR with flagged scripts | A PR with up to 4 scripts (from p3i-batch there is no PR: scripts go straight to private videos), any left out flagged with the reason; flags readable on mobile |
 | 3 · Visual templates | Diagram (chart, steps) + Flux painting (story, map) templates; stock b-roll retired (owner, 2026-12-05) | Two videos on similar topics look clearly different. Evidence (owner, 2026-12-05): the M1 renders of sample-65s (run 47336044746) and paint-demo (run 47336099195) and the M1b render of diagram-demo (run 47346241028) |
 | 3i · Whiteboard look | Old looks removed first, `weekly-scripts` writing and checking scripts only; then one look for every video, drawn by code from the director's plan (`docs/DESIGN.md`) | A second, different script renders well with no hand edits (gate G3) |
-| 4 · Publishing | Workflow B publishes to YouTube, IG, TikTok inbox; weekly Instagram token refresh | Full loop runs with your PC off |
+| 4 · Publishing | The batch uploads every video to YouTube as private and sends TikTok inbox drafts; you publish in Studio (2026-12-29). Instagram deferred: its publish is public at once | Full loop runs with your PC off, up to private videos waiting for your review |
 | 5 · Analytics loop | Workflow C feeds hook stats | Hook choice shifts based on data |
 | 6 · Scale | Raise cadence; standalone long-form YouTube videos (10 min or more, one story each, not compilations) fed by the shorts audience | Retention holds at the higher cadence; a long video renders and publishes at $0 |
 
@@ -347,8 +312,8 @@ shorts-pipeline/                  # private GitHub repo
 
 ## 12. Success Metrics (first 60 days)
 
-- Pipeline: ≥ 90% of daily runs publish without intervention
+- Pipeline: ≥ 90% of written scripts become private videos without intervention
 - Average view duration on 65 s videos: **target to be set by the owner after the first 30 days of data**
 - Zero factual corrections needed after publishing
-- Weekly human time ≤ 20 min (excluding TikTok taps)
+- Weekly human time ≤ 20 min (watching and scheduling, TikTok taps included)
 - At least one template + hook combination clearly outperforming the others
