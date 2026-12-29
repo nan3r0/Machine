@@ -860,9 +860,51 @@ from memory and marked unchecked. Rule: a task that must read external docs is l
 allowed; if it was not, a separate docs task launched with one checks them before any contract is written
 (here p3i-tiktok-facts).
 
+## 2026-12-28: the orchestrator ran to three quarters of its context before rotating
+
+The session was started by hand, so the context guard did not watch it, and it built a video (many images and
+renders) without ever measuring itself. The owner saw 76%. Rule: rotate at 50%: measure from the transcript
+after every delivery and before launching anything, keep hand-made video work out of the orchestrator
+session, and start the orchestrator with `open_task_window.ps1 -Task orchestrator` so the guard watches it.
+
+## 2026-12-28: a State block replace deleted most of the orchestrator handoff
+
+The State block was replaced by matching the text `## State`, which first occurs inside backticks in the
+intro sentence, not at the real heading. Role, How to run a task and Token rules were deleted (PR #481,
+caught before merge; CI was not the check that would catch it). Rule: match headings at line start
+(`^## State`), and read the diff stat before committing: a State update that removes dozens of lines is wrong.
+
 ## 2026-12-28: a map was drawn the unfamiliar way round
 
 The Blood Falls globe showed East Antarctica on the left, with a ruled straight border, because the view was
 turned to put the place in the middle. The owner read it as the wrong half. Rule: a map keeps its usual
 orientation (south polar maps have 0 degrees at the top, so East is on the right), and a region's border follows
 its real line, never a ruler.
+
+## 2026-12-28: a character with no glyph vanished from hand lettering
+
+The board letters only what its glyph table holds, so the "=" in the Face on Mars video was dropped without any error and the video was uploaded that way. Rule: lettering fails on a character with no glyph instead of skipping it, and the port of the renderer keeps that check.
+
+## 2026-12-28: a video was uploaded before the owner saw it
+
+Face on Mars went to YouTube (Private) and TikTok (draft) straight after the automated checks. Rule: the owner watches every video and says yes before any upload.
+
+## 2026-12-28: a narration was voiced without checking its length
+
+The Mechanical Turk script has about 128 words, and Gemini at 1.25x speaks close to 2.7 words a second, so the first take ran 50 s against a 62 s floor and cost a second voice call. Rule: check the word count against about 170 words before asking for a voice.
+
+## 2026-12-28: the first frame gave the mystery away and the last line sounded cut off
+
+The Perytons video opened on a microwave with "Deep space signals were coming from lunch", and ended on the open clause "explaining at last why,". The owner rejected both. Rule: the hook and the first frame never name or show the answer, and the last line is a complete sentence that leads back into the hook.
+
+## 2026-12-28: a source fact was wrong and the Wikipedia check was circular
+
+`sources/perytons.yaml` dates the first peryton to 2001, but the paper counts 46 since 1998, 16 of them on 23 June 1998. Wikipedia repeats the 2001 line, so matching it proved nothing. Rule: check a date or count against the primary paper, not the page the source file was taken from.
+
+## 2026-12-28: a complete last sentence still did not loop
+
+The fix for the cut-off ending was a closing statement, with a 2 s music fade-out and 0.7 s of silence, so the Perytons video stopped instead of looping. Rule: the last line is a complete sentence that runs into the hook ("And it all began like this."), with no fade or dead air at the join, and the join is checked by playing the video twice in a row.
+
+## 2026-12-29: the reveal chord fired on the setup, not on the answer
+
+`signature.py` takes the first long pause after the last question as the reveal, so on four videos the chord rang on a teaser line, up to 19 s before the answer. Rule: the reveal is the phrase that gives the answer. Until the writer marks it, choose it by hand and check it against the script; the port takes the reveal from the script, never from pause length.
