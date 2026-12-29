@@ -188,7 +188,31 @@ partial. Session 3 rotated at about 50% context. On `task/p3i-voice-contracts`, 
   gives that helper a wait parameter.
 
 ## Next step (session 4)
-In order, a commit after each slice:
+Do these first. A review at the end of session 3 raised them:
+- a. Reverse the "flag, don't refuse" decision for the loop line (Decisions, session 3). Nobody may read a
+  flag when the only review is of the finished video. An unfinished loop line is also what made the TTS
+  add "30", so a flagged script can lead to a red voice run that spends TTS quota. Instead:
+  - Make the loop line in the shared fixtures (`test_generate.answer`, `test_batch.writer_answer`) depend
+    on whether p3i-voice-writer is active: a full stop when it is, today's comma otherwise.
+  - In `test_reveal.py`, replace `test_the_writer_keeps_an_unfinished_loop_line` with a refusal case and
+    a retry case.
+  - Drop the loop_line half of the batch flag test, and fix the docstring.
+  - The missing reveal stays a flag.
+- b. Owner question for the handoff: may p3i-voice-writer reword antikythera's loop line before G2? It
+  is unfinished, and the voice added "30" there. Session 3 already took the loop line out of the
+  spoken-words hash so the rewording is possible.
+- c. `test_reveal.py` reads the real `queue/approved/`, so a scratch copy proves nothing. Edit in place
+  and restore, or use a scratch worktree. validate.py, generate.py, batch.py and most queue files are
+  outside this task's `paths_allowed`, so check whether the lock hook blocks a throwaway edit there
+  before planning on one.
+- d. Rerun the music proof. Session 3 refactored `test_music.py` and `test_qa_audio.py` for line length
+  after the 27 passes.
+- e. The real-FFmpeg mix test has never run. FFmpeg's `alimiter` has `level` (auto level) on by
+  default, which can push peaks past `MUSIC_LIMIT`. Compare with the chain in docs/DESIGN.md "Music"
+  and pin `level=0` in the `mix` contract and test if it matters. The `mix` contract also does not
+  state the output's rate or channels (mono 24 kHz voice, stereo 48 kHz tune): decide them and pin.
+
+Then, in order, a commit after each slice:
 1. Prove `tests/script/test_reveal.py` against a throwaway: new validate, generate and batch code,
    the ellipses replaced and a reveal set in a scratch copy of the approved scripts. Run the whole
    suite against that throwaway and mark every old test it breaks `retired_by("p3i-voice-writer")`
@@ -308,6 +332,11 @@ Owed, outside my paths (apply at close-out):
     loudness with the compose helpers): 27 passed, 2 heavy skipped. With the same throwaway,
     `test_qa.py`, `test_qa_exact.py` and `test_render_constants.py` passed, their four retired cases
     skipped. Stubs restored with `git checkout --`.
+  - The music proof ran before a line-length refactor of both files; rerun it (session 4, item d).
+  - Without LOOM_TASK, the three new files plus `test_loop_hook.py` and `test_qa.py`: 43 passed,
+    82 skipped, so they collect and skip cleanly.
+  - `WORDS` hashes the hook and scenes only, and the queue tests pin only the eight ids listed, so a
+    newly approved script is not refused.
   - `test_reveal.py` helpers checked by hand: every approved script matches its pinned hash; the
     `predicted_for` scripts land at 61.52, 62.45, 89.59 and 90.52 s under the new model. Not yet proven
     against an implementation.
