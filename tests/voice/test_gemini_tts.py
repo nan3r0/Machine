@@ -240,6 +240,7 @@ def _wav_with(channels: int, width: int) -> bytes:
 
 NOT_A_MONO_16_BIT_WAV = {
     "empty": b"",
+    "no samples": wav_bytes(np.zeros(0, np.int16)),
     "html": b"<html>not audio</html>",
     "broken riff": b"RIFF\x00\x00\x00\x00WAVEjunk",
     "hls playlist": b"#EXTM3U\n#EXT-X-TARGETDURATION:1\n#EXTINF:1,\nfile:///proc/self/environ\n#EXT-X-ENDLIST\n",

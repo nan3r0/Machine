@@ -496,7 +496,8 @@ Owed, outside my paths (apply at close-out):
   demuxer never comes from the file's content. The temporary answer wav is deleted on success and failure.
 - Locked tests in `tests/voice/test_gemini_tts.py`: the not-a-wav test is now
   `test_an_answer_that_is_not_a_mono_16_bit_wav_never_reaches_ffmpeg`, asserting `fake.ffmpeg == []` for
-  empty, html, broken RIFF, an HLS playlist, a concat list, a stereo wav and an 8-bit wav.
+  empty, a wav with no samples, html, broken RIFF, an HLS playlist, a concat list, a stereo wav and an
+  8-bit wav.
   `test_the_ffmpeg_call_is_one_atempo_on_the_whole_track` asserts `-f wav` before `-i`. New
   `test_the_temporary_answer_wav_is_deleted` covers a kept take and a failed FFmpeg.
 - `music.mix`: contract and `test_mix_is_one_ffmpeg_call_with_the_design_numbers` pin `-f wav -i` before
@@ -504,7 +505,17 @@ Owed, outside my paths (apply at close-out):
 - `26_voice.yaml` notes: `_send_with_one_retry` also gets a timeout parameter (TTS_TIMEOUT_S for speak,
   GEMINI_TIMEOUT_S for generate_json); GAP_CAP_S corrected to TTS_CUT_S; the wave check and `-f wav` named.
 - Evidence: `ruff check` on the four changed files: clean. With the `tests` shim and LOOM_TASK=p3i-voice,
-  `tests/voice/test_gemini_tts.py` collects and fails only on the stubs' NotImplementedError, as expected
-  before p3i-voice. Without LOOM_TASK, `tests/voice/test_gemini_tts.py` and `tests/render/test_music.py`
-  skip (49). `.harness/tests` and `tests/docs_check.py`: 72 passed, 18 skipped.
-- Docs: none beyond the above.
+  `tests/voice/test_gemini_tts.py`: 33 failed, 1 passed (the request-budget constant test), 1 skipped
+  (heavy); every failure is the stubs' NotImplementedError, as expected before p3i-voice. With
+  LOOM_TASK=p3i-music, `tests/render/test_music.py`: 14 failed, 1 skipped (heavy); 11 on
+  NotImplementedError, and the three `test_a_failed_mix_raises_and_leaves_no_output` cases on their
+  `match="mix"` regex, because NotImplementedError is a RuntimeError subclass (not from this round).
+  `FakeFFmpeg` only reads `args[-1]`, so the added `-f wav` shifts nothing it relies on. Without
+  LOOM_TASK both files skip (50). `python -m pytest .harness/tests`: 90 passed. `python
+  tests/docs_check.py`: passed.
+- Not done: a throwaway implementation proving the new tests can pass. The lock hook refuses writes to
+  the scratchpad and this session may not delete files, so there was nowhere to put it; p3i-voice and
+  p3i-music are the first real proof.
+- Docs: lessons.md is outside this task's paths; proposed entry for close-out: "FFmpeg picks the
+  demuxer from a file's content, not its extension. Validate untrusted media bytes (stdlib `wave` for
+  wav) before any subprocess call, and pin `-f <format>` before `-i`."
