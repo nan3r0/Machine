@@ -6,7 +6,9 @@ p3i-layout, p3i-checks, p3i-render and p3i-director, fixture plans, and the dele
 locked files (task YAML `.harness/tasks/phase3i/14_scene_contracts.yaml`).
 
 ## Status
-partial (session 5 of probably 7: step 4a done, rotated before 4b). Session 5: main merged (voice plan,
+partial (session 6 of probably 8: step 4b written but not yet run against a throwaway layout; rotated
+before that). Session 6: the layout contract fixes the session 5 notes asked for and `test_layout.py`
+(29 tests, skip until p3i-layout), committed. Session 5: main merged (voice plan,
 p3i-shown-rule, R25.7 widened, lessons of 2026-12-28/29); the antikythera fixture test now ignores
 `publish_after` (no queue file or fixture carries a `shots` key, so the `shots: null` strip cannot break
 it); `test_checks.py` written and committed with checks contract fixes (below). Session 1: the schema, the shared
@@ -112,6 +114,30 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
     a lettering box or a later fill over a lettering centre; a lettered count compares text without
     commas to `count`.
 
+- Session 6:
+  - `layout.py` docstring: every scenery Thing is cued at 0 with its first beat's end as length (a set
+    is drawn before the camera gets there; `clean()` in test_checks.py already does this); every thing
+    but a figure lies in its station's free box; a figure's x is in the free box and it stands on the
+    set's ground, in a sky set on the free box's bottom (the sky's ground is its box bottom, which the
+    picture area cannot show without bare paper); the place-size rule now holds only when a place is its
+    beat's only thing, at judged_at (the globe has states, countries and seas, no cities, and a 20x zoom
+    cannot fit beside other things); the name goes only where its hold fits the step limits and the other
+    rules (a one-station set at a row's end needs about zoom 3.4), none otherwise; travel may run into
+    the next beat when its first thing is unspoken (antikythera beat 0 is 1.26 s with the count done by
+    about 0.88 s, so 11 frames are left before beat 1 and one station needs about 13).
+  - `constants.py`: the BOARD_PLACE_MIN_PX comment says "a place that is its beat's only thing".
+  - `tests/visuals/board/test_layout.py` (new, 29 tests): five scripts (antikythera, tiny, tiny with a
+    sky beat 0, tiny whose beat 1 is a lone place, tiny with "Fifty" coins), synthetic Traced drawings
+    (bronze-gear about 1,000 points a cell, so 35 copies must be thinned). Covers beats, two-row
+    stations, the odd corner, set sharing (beats 0 and 1 share, 7 and 8 do not), scenery cue, spoken
+    cues (place on `said`, word 16), unspoken cues inside the beat, free boxes, figure on ground and in
+    the sky, a date range on one calendar, copies count and budget, lettered count with no subject and
+    over 40, lone place size, shows, revisits (rock lump of beat 1 in beats 4 and 7, computed reachable),
+    figures never revisited, camera steps and zoom, paper (3 x 3 points of screen(view) on a set), loop
+    end, no repeated key view, in view at done frame and at judged_at, the name on antikythera (1 or 2
+    sets, held), and the three refusals. Imports and the five scripts parse; the tests skip without
+    LOOM_TASK. Not yet run against any layout.
+
 ## Decisions made
 - The director names words only: a count is `number` as written ("thirty five"), the drawn count comes
   from it, never from a separate int. No `who` on a figure (YAGNI).
@@ -139,7 +165,24 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
 - `stays` covers dates, counts and objects only (a globe turns, a figure blinks, scenery moves), over
   screen(view). `reveal` checks each thing is in view at cue + done and judged_at lies in the beat.
 
-## Remaining work, session 5 notes (read first)
+## Remaining work, session 6 notes (read first)
+4b is written, not proven. Next session:
+1. Write a throwaway layout in the gitignored `.harness/reviews/layout_impl.py` with a plugin like
+   `patch_checks.py` (`patch_layout.py`: `layout.layout = layout_impl.layout`). Run
+   `PYTHONPATH=.harness/reviews LOOM_TASK=p3i-layout .venv/Scripts/python.exe -m pytest -p patch_layout
+   -p no:cacheprovider -q --tb=short tests/visuals/board/test_layout.py`. Build each scene once (the tests
+   cache); never draw scenery per frame.
+2. Then run the throwaway checks (`checks_impl.problems`) on the antikythera and tiny scenes outside the
+   locked tests. A problem there is a contract contradiction: fix the contract, not the test.
+3. Likely weak spots to settle while doing it: the figure's feet tolerance (1 px; an action may lift a
+   foot, so measure at the done frame), `free box` for the corner-cell set (counted as a station, so its
+   kit plan has one more column), whether the name fits in antikythera (a candidate: station 3's object
+   and the name between stations 3 and 4 framed together at zoom 1, about 719 px wide of 864), and
+   whether beat 7's revisit (five stations, about 2.1 s of travel) leaves beat 6's critic frame intact.
+   Beat timings at dry speed: `.harness/reviews/layout_beats.py` (pytest -s).
+4. Then 4c, 4d, step 6 and Docs, per the session 5 notes below.
+
+## Remaining work, session 5 notes
 Step 4a is done. Next: 4b, 4c, 4d (order below), then step 6 and Docs. Found in session 5, settle in 4b:
 - **Geometry (measured).** At box (0, 0, 1080, 1920) every PRINTABLE set puts its free box at y 614 to
   1440 and its ground at 1498; with 2 stations the printed name sits on the column seam at about x 814 to
@@ -294,9 +337,8 @@ enum of direct and redo).
 - Camera step constants are estimates, not measured on a render; G2 may move them.
 
 ## Next step
-A fresh session reads "Remaining work, session 5 notes", fixes the sky figure in the layout docstring,
-then writes 4b (`test_layout.py` with a throwaway layout, then runs the throwaway checks on its scenes),
-4c, 4d, step 6 and the docs below.
+A fresh session reads "Remaining work, session 6 notes", proves `test_layout.py` against a throwaway
+layout and runs the throwaway checks on its scenes, then 4c, 4d, step 6 and the docs below.
 
 ## Docs
 Owed (not yet edited): spec.md (data model: Script.board, BoardPlan; no ToonScene; new constants),
@@ -311,6 +353,9 @@ behaviour before writing a test a backlog line asks for."
 spec.md section 4 (constants) also loses the deleted TOON_*, SHOT_*, LOOK_*, ACT_*, DIAGRAM_*, overlay,
 counter and set names if it lists them (grep it). workflow.md status rows for p3h-director and
 p3h-director-counts may note that their tests were replaced (close-out).
+Session 6 adds: docs/DESIGN.md "The channel's name": the name stands only where the camera can hold it
+within the step limits, so a video may carry none; spec.md: the place-size rule (BOARD_PLACE_MIN_PX)
+holds for a lone place in the critic frame, and every set is cued at 0. No doc edited this session.
 Session 5 adds: architecture.md section 7 (weak points): the 1920-high station puts a set's ground
 under the caption, so every figure beat needs a zoom of about 1.44 (scenery kit tuned for 1500-high
 columns); judge at the p3i-render visual QA.
@@ -343,6 +388,9 @@ Files to delete at close-out: `pipeline/visuals/art.py` (and its `.harness/locks
   tests/visuals/test_critic.py .harness/tests tests/test_docs_check.py` 1154 passed, 42 skipped
   (test_shots_job now skips). After the fixtures: `tests/test_docs_check.py tests/test_schema_board.py
   .harness/tests` 128 passed, 18 skipped (test_schema_board 22). ruff on the changed test files clean.
+- Session 6: `test_layout.py` 29 skipped without LOOM_TASK (imports clean); the five scripts it builds
+  all parse; ruff on test_layout.py, layout.py and constants.py clean. Not run against a layout; no full
+  suite run (one docstring, one comment and one new skipped test file changed).
 - Session 5: `tests/test_schema_board.py` 23 passed after the publish_after change. test_checks.py: 27
   passed against the throwaway checks (166 s), 27 skipped without LOOM_TASK; with
   `tests/test_docs_check.py` 34 passed. ruff on test_checks.py and checks.py clean. No full suite run
