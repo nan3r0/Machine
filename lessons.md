@@ -896,3 +896,7 @@ The Perytons video opened on a microwave with "Deep space signals were coming fr
 ## 2026-12-28: a complete last sentence still did not loop
 
 The fix for the cut-off ending was a closing statement, with a 2 s music fade-out and 0.7 s of silence, so the Perytons video stopped instead of looping. Rule: the last line is a complete sentence that runs into the hook ("And it all began like this."), with no fade or dead air at the join, and the join is checked by playing the video twice in a row.
+
+## 2026-12-29: the reveal chord fired on the setup, not on the answer
+
+`signature.py` takes the first long pause after the last question as the reveal, so on four videos the chord rang on a teaser line, up to 19 s before the answer. Rule: the reveal is the phrase that gives the answer. Until the writer marks it, choose it by hand and check it against the script; the port takes the reveal from the script, never from pause length.
