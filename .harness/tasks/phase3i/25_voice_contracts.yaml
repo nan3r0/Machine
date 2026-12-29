@@ -44,6 +44,8 @@ notes: |
     count a tag pause as 1.2 s.
   - Owner (2026-12-29): a take outside 62 to 90 s is voiced once more (one more of the 10 daily requests);
     still outside, the run fails. Lock both cases.
+  - Owner (2026-12-29): yes to the SECRET_JOBS widening: the voice jobs (render.yml now, the batch later) may
+    hold GEMINI_API_KEY; render stays keyless.
   If p3i-scene-contracts took task number 25 or later, renumber these files, not its.
   - tests/visuals/board/test_render.py's render_one and CLI tests call render_one without --voice. They need changing
     with p3i-voice-wire.

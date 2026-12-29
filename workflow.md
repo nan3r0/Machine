@@ -542,4 +542,6 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3i-globe | done (PR #474) | `board/globe.py`: the globe with named places; Gate 2 |
 | p3i-scenery | done (PR #477) | `board/scenery/`: sea, seabed, land, ice, street, room and sky sets with a name slab; Gate 2, frames rendered by the orchestrator |
 | p3i-scene-contracts | done (PR #491) | BoardPlan schema, built-scene types, stubs and locked tests for wave 6 to 8; the emptied files (art.py, test_sets_art.py, test_approved_queue.py, test_director.py, test_director_counts.py) are deleted at the start of p3i-voice-contracts |
+| p3i-layout | done (PR #494) | stations, cues and camera path; visual QA follow-ups in `.harness/handoffs/p3i-render-visual-qa.md` |
+| p3i-checks | done (PR #493) | the owner's look rules as checks on the built scene |
 | p3i-voice-measure | done (PR #490) | six Gemini takes measured (run 52527901068): about 0.78 s a thinking pause, 0.232 s a syllable; results in its handoff, nothing changed in code |
