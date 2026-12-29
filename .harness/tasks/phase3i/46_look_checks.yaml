@@ -1,0 +1,21 @@
+id: p3i-look-checks
+title: The empty, set and place checks (wave 8)
+depends_on: [p3i-look-layout, p3i-look-art]
+role: implementer
+notes: |
+  checks.RULES documents the three new rules (empty, set, place); checks.problems must report them in the
+  existing "beat N: rule: what" form. Six tests in test_checks.py are red until this lands. After it, a real
+  layout must still pass (test_render.py::test_build_of_tiny_passes_the_real_layout_and_checks), which is
+  why this task waits for p3i-look-layout. Keep problems fast: the empty rule draws every started thing each
+  frame, so skip things whose station is far from the view before drawing.
+paths_allowed:
+  - pipeline/visuals/board/checks.py
+tests:
+  - tests/visuals/board/test_checks.py
+acceptance: tests/visuals/board/test_checks.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-look-contracts.md
+  - pipeline/visuals/board/checks.py
+  - pipeline/visuals/board/types.py
+  - lessons.md
+max_turns: 40

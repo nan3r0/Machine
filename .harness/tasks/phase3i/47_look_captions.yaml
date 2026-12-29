@@ -1,0 +1,23 @@
+id: p3i-look-captions
+title: Captions break at sentence ends and the render saves one critic frame a beat (wave 8, with p3i-look-checks)
+depends_on: [p3i-look-layout, p3i-look-art]
+role: implementer
+notes: |
+  Fix 6 in .harness/handoffs/p3i-look-contracts.md: build_board_ass cuts a line after a word ending in ".",
+  "?" or "!" (closing quotes dropped) and after words_per_line words since the last cut, no longer through
+  build_ass's grouping. And board.render writes critic_frames(scene, captions.ass) as
+  out_dir/critic/beat-NN.jpg (its docstring); render.yml already uploads out/render/, so the next visual QA
+  gets one frame a beat at judged_at. Red until this lands: test_board_caption_lines_end_at_sentence_ends and
+  test_render_writes_one_critic_frame_a_beat_for_visual_qa. The heavy test_acceptance runs in CI only.
+paths_allowed:
+  - pipeline/render/captions_ass.py
+  - pipeline/visuals/board/__init__.py
+tests:
+  - tests/visuals/board/test_render.py
+acceptance: tests/visuals/board/test_render.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-look-contracts.md
+  - pipeline/render/captions_ass.py
+  - pipeline/visuals/board/__init__.py
+  - lessons.md
+max_turns: 30

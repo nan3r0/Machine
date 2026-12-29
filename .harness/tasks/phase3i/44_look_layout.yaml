@@ -1,0 +1,29 @@
+id: p3i-look-layout
+title: The camera holds for a late word, rests inside one set and zooms in on every place (wave 7)
+depends_on: [p3i-look-contracts]
+role: implementer
+notes: |
+  The first antikythera render failed visual QA (.harness/handoffs/p3i-render-visual-qa.md); causes and fixes
+  are in .harness/handoffs/p3i-look-contracts.md, "Causes and fixes" 1 to 3. layout.layout's docstring is the
+  contract. Three locked tests are red until this lands:
+  - test_the_camera_never_waits_long_on_an_empty_set: when a beat's first thing is spoken, the camera stays on
+    the station before until it can arrive by that word, so no run over BOARD_EMPTY_MAX_S shows only scenery.
+  - test_a_resting_view_shows_one_set: at every judged_at, screen(view) lies inside one set's box; only a
+    glide may show two sets.
+  - test_every_place_is_zoomed_to_size_before_the_next_cue: every place is zoomed after its reveal to at
+    least BOARD_PLACE_MIN_PX before the next thing's cue, staying on it into the next beat if needed.
+  Keep every other locked test green, including the round 1 regression (camera late) and spoken things cued
+  on their word (the late cue ruling: never cue later than the word to fix an empty run).
+paths_allowed:
+  - pipeline/visuals/board/layout.py
+tests:
+  - tests/visuals/board/test_layout.py
+acceptance: tests/visuals/board/test_layout.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-look-contracts.md
+  - .harness/handoffs/p3i-layout.md
+  - pipeline/visuals/board/layout.py
+  - pipeline/visuals/board/types.py
+  - pipeline/visuals/board/camera.py
+  - lessons.md
+max_turns: 40
