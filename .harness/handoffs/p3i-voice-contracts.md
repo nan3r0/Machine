@@ -6,12 +6,63 @@ Contracts and locked tests for the Gemini voice, the reveal mark and the signatu
 p3i-voice-wire can be built.
 
 ## Status
-partial. Session 2 rotated at about 50% context. On `task/p3i-voice-contracts`, not pushed:
+partial. Session 3 rotated at about 50% context. On `task/p3i-voice-contracts`, not pushed:
 - Session 1: schema, constants, stubs, `tests/test_schema_reveal.py`.
 - Session 2 (three commits): the `retired_by` marker, the QA contract, fixes to the `cue` and
   `lengthen_tags` contracts, every p3i-voice test and fixture, and the golden tune fixture.
-- Still to write: the p3i-music tests, the p3i-voice-writer tests (with sample-65s) and the
-  p3i-voice-wire tests. See "Next step (session 3)".
+- Session 3 (two commits): the p3i-music tests (proven) and the p3i-voice-writer tests (not yet proven).
+- Still to do: see "Next step (session 4)".
+
+## Session 3
+
+### What changed
+- `tests/render/test_music.py` (p3i-music): `test_acceptance` runs the golden fixture through
+  `music.tune` (cued and plain, strided, atol 1e-6), then one `cue`. Cue cases: a question then the
+  reveal; a question after the reveal is ignored; no question gives `r - MUSIC_BUILD_S`; a question
+  right before the reveal falls back the same way; the fallback floors at 0; no reveal mark gives None
+  even with long pauses. Also the 0.5 peak and the length, silence between the cut and the chord,
+  `write` (16-bit stereo, samples * 32767), the `mix` argument list (every `MUSIC_*` number,
+  `normalize=0`, no shell, a finite timeout), a failed mix (exit 1, timeout, missing FFmpeg) raising
+  RuntimeError with no `out` left, and a heavy test that the real mix is as long as the voice.
+- `tests/render/test_qa_audio.py` (p3i-music): the loudness check at its edges, a None loudness fails,
+  the loudness is reported, `measure` runs silencedetect on the voice (never the video) and the
+  loudness pass as `compose.build_measure_args(video)` with `-vn` before `-af`, a silence still open at
+  the end counts to the end of the voice (the fake gives the voice a different length than the video),
+  unreadable loudness fails the report, and a heavy test where the tune fills the video but the voice
+  has a 3 s gap.
+- `tests/script/test_reveal.py` (p3i-voice-writer). The contract is its docstring, because validate.py,
+  generate.py and batch.py are outside this task's paths:
+  - `validate.predicted_seconds(script)` takes the Script: 0.232 x syllables + 1.2 x pause points.
+  - `problems` refuses an ellipsis in the hook, a narration or the loop line, and a reveal with no
+    question before it (the hook counts).
+  - New scripts only: `validate.reveal_problem` ("reveal: no scene is marked") and the new
+    `loop_line_problem` (a complete sentence; an ellipsis end is a problem).
+  - The writer reads an optional `reveal` per answer scene, keeps an unfinished loop line, and its
+    prompt asks for the reveal, a complete loop sentence, no ellipses and a hook that never names the
+    answer. The batch flags both new-script rules with scene None.
+  - queue/approved/: every script's spoken words are pinned by count and a hash (ellipses taken out),
+    antikythera-mechanism must carry one reveal and pass, and blood-falls may fail only on length.
+
+### Decisions made (session 3)
+- The new loop rule flags instead of refusing in the writer. The shared writer fixtures
+  (`test_generate.answer`, `test_batch.writer_answer`) end the loop line with a comma for today's rule,
+  so a refusal under the new rule would break every writer and batch test at once. A flag also costs no
+  writer request, the same reasoning as the hook cap. Tell the owner: with one review on the final
+  video, a flagged loop line reaches the video unless the owner reads the scripts PR.
+- The reveal-without-question rule is a refusal in `problems`, not a flag, so `music.cue`'s no-question
+  branch is reached only by a script that skips validation. It stays, because `cue` is pure.
+- Approved scripts' words are pinned by hash, so the task can swap an ellipsis for a comma or a full
+  stop but not change a word. sample-65s has no ellipsis and already ends its loop line with a full
+  stop, so it needs no change.
+
+### Known risks (session 3)
+- Not yet checked: which old tests break once validate, generate and batch follow the new contract.
+  Likely: `tests/script/test_loop_hook.py` (old loop rule, writer refusal, batch retry), the batch tests
+  that assert exact flag lines (every batch script now gets a reveal and a loop flag), and
+  `tests/script/test_validate_length.py` and the heavy `tests/voice/test_kokoro_pauses.py` case that call
+  `predicted_seconds(text)`.
+- Predicted under the new model (before reveal marks): linear-b 62.4 s and mechanical-turk 62.3 s sit
+  just inside; blood-falls 59.2 s is out.
 
 ## Session 2
 
@@ -136,7 +187,27 @@ partial. Session 2 rotated at about 50% context. On `task/p3i-voice-contracts`, 
 - `GEMINI_RETRY_WAIT_S` (10 s) is hardcoded in `_send_with_one_retry`. `speak` needs 21 s, so p3i-voice
   gives that helper a wait parameter.
 
-## Next step (session 3)
+## Next step (session 4)
+In order, a commit after each slice:
+1. Prove `tests/script/test_reveal.py` against a throwaway: new validate, generate and batch code,
+   the ellipses replaced and a reveal set in a scratch copy of the approved scripts. Run the whole
+   suite against that throwaway and mark every old test it breaks `retired_by("p3i-voice-writer")`
+   (see Known risks, session 3). Restore the stubs with `git checkout --` after `git status`.
+2. p3i-voice-wire tests, item 3 of the session 3 list below. Before adding `(render.yml, voice)`, read
+   how `SECRET_JOBS` is compared. The owner said yes on 2026-12-29: the voice job may hold
+   `GEMINI_API_KEY`, and render stays keyless.
+3. Item 4 below, the `python -m pipeline.voice` tests. sample-65s passes both length models (Kokoro
+   83.2 s, Gemini 74.3 s), so use it.
+4. Item 5 below, the proof of the p3i-voice tests other than heard.
+5. Item 6 below, then finish this handoff. Also delete the untracked `tests/fixtures/ffmpeg/ebur128.log`
+   (sessions may not delete files; ask the owner if still so).
+
+Proof commands, since Bash takes no env prefix:
+`python -c "import os,sys,types,pytest; os.environ['LOOM_TASK']='<task>'; m=types.ModuleType('tests');
+m.__path__=['tests']; sys.modules['tests']=m; sys.exit(pytest.main(['-q','--tb=short','-p','no:randomly',
+'<files>']))"`
+
+## Next step (session 3, items 1 and 2 done in session 3)
 Items 1, 4 (fixtures) and the p3i-voice part of item 3 below are done. The rest of the old list
 still holds. In order, with a commit after each slice and a throwaway proof while it is fresh:
 1. p3i-music:
@@ -223,7 +294,25 @@ Owed, outside my paths (apply at close-out):
     heard-words share was set from one take's count of changed words, and a real take with a
     repeated name broke it."
 
+- Added in session 3:
+  - `28_voice_writer.yaml` notes: `predicted_seconds` takes the Script, `reveal_problem` is new, and
+    the new loop rule is a batch flag, not a writer refusal (the YAML still says to replace the rule
+    in `_LOOP_RULES` and `loop_line_problem`, which holds).
+  - spec.md validation rules: ellipses refused in spoken text, a reveal needs a question before it.
+  - PRD.md R26 or the loop-line criterion: the loop line is a complete sentence, flagged on new scripts.
+
 ## Evidence
+- Session 3:
+  - `tests/render/test_music.py` and `tests/render/test_qa_audio.py` with LOOM_TASK=p3i-music against a
+    throwaway (music.py importing `assets/music/signature.py`, qa.py measuring silence on the voice and
+    loudness with the compose helpers): 27 passed, 2 heavy skipped. With the same throwaway,
+    `test_qa.py`, `test_qa_exact.py` and `test_render_constants.py` passed, their four retired cases
+    skipped. Stubs restored with `git checkout --`.
+  - `test_reveal.py` helpers checked by hand: every approved script matches its pinned hash; the
+    `predicted_for` scripts land at 61.52, 62.45, 89.59 and 90.52 s under the new model. Not yet proven
+    against an implementation.
+  - `ruff check` on the three new files: clean. The full suite, mypy and docs_check were not run this
+    session.
 - Session 2:
   - Full suite without LOOM_TASK, with the `tests` shim: 2746 passed, 546 skipped, 0 failed. The pass
     count is the same as session 1, so the new files skip and nothing old broke.
