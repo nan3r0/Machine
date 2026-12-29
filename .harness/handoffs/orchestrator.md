@@ -29,7 +29,9 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 ## State (2026-12-28, 70th session; read this first, it replaces all earlier State blocks)
 - Phases 1 and 2 closed. Phase 3i open (whiteboard look B9, `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md`). `daily-publish` stays disabled until R17. Go-live waits for gate G3. Estimate given to the owner: daily YouTube upload early January, TikTok as a draft.
 - **Decided, do not ask again:** Gemini Iapetus at 1.25x with thinking pauses; signature tune; TikTok draft is fine; run independent work in parallel.
-- **Running:** p3i-scene-contracts, session 5 (`.claude/worktrees/p3i-sc`, Opus, launched 2026-12-29, window PID 49100; only step 4 locked tests, step 6 and docs left). The owner's weekly limit is tight: one task window at a time.
+- **Running (launched 2026-12-29):** p3i-scene-contracts session 5 (`.claude/worktrees/p3i-sc`, window PID 49100) and p3i-review-flow-plan (task 39, `.claude/worktrees/p3i-flow`, branch `plan/p3i-review-flow`, window PID 45460). Owner now wants independent work run in parallel. Verify, review and PR each.
+- **p3i-voice-measure:** run after 08:00 UK on 2026-12-29 (Gemini day reset) by one subagent in `.claude/worktrees/gemini-voice`; task windows cannot push.
+- **Owner to-do page:** https://claude.ai/artifact/1Wi474TDr8ydTUoVK9uSQX (update it at close-outs).
 - **Owner asked (2026-12-29):** focus on automated daily uploads.
 - **Go-live gaps:** no publishable script is queued (hand-posted ones are parked at 9999-12-31); `sample-65s` (2026-11-23) could be published by accident (note in task 19); no script PR is open.
 - **Merged:** #479 (task 32 p3i-shown-rule), #480 (voice and tune plan, tasks 23 to 31). p3i-tiktok-plan and p3i-tiktok-facts are done (PR #482, merge when green; a later reminder: TikTok sandbox upload commands, memory `remind-tiktok-sandbox`).
