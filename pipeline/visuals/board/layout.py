@@ -336,8 +336,8 @@ class _Layout:
                  duration: float) -> None:
         if script.board is None:
             raise ToonError("a script with no board plan cannot be laid out")
-        if len(timings) != len(script.narration_words()):
-            raise ToonError(f"{len(timings)} timings for {len(script.narration_words())} narration words")
+        if [t.word for t in timings] != script.narration_words():
+            raise ToonError("the timings are not the script's narration words")
         self.script, self.board, self.timings = script, script.board, timings
         missing = sorted({k for k in board_cast_ids(self.board) if k not in drawings})
         if missing:
@@ -510,7 +510,7 @@ class _Layout:
         """The boxes of the channel name on set `s` and the least zoom that makes its letters readable."""
         if s not in self.names:
             st = self.sets[s]
-            lets = scenery(st.name, st.box, st.cols, FULL, 1.0, 0, True).letterings
+            lets = scenery(st.name, st.box, st.cols, FULL, 1.0, s, True).letterings
             self.names[s] = ([lt.box for lt in lets], c.BOARD_NAME_MIN_PX / min(lt.size for lt in lets))
         return self.names[s]
 

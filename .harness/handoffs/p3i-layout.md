@@ -5,7 +5,8 @@
 a built `Scene` (stations, sets, things with cues, camera keys, `shows`).
 
 ## Status
-done, awaiting Gate 2. `tests/visuals/board/test_layout.py`: 29 passed (2.3 s). `checks.problems` is still a
+partial. `tests/visuals/board/test_layout.py`: 29 passed (2.3 s), but an advisor review (below, Open work) found
+contract gaps those tests do not cover; a fresh session should close them before Gate 2. `checks.problems` is still a
 stub (p3i-checks runs beside this task), so no scene was run through the checks.
 
 ## What changed
@@ -51,20 +52,38 @@ that a fixed view per beat leaves tiny's beat 0 to 1 glide about 0.1 s too long 
 - Not run through `checks.problems` (stub) or rendered. The paper, stays, stray, count, figure, name and
   reveal rules are held only as far as `test_layout.py` pins them. Run the checks on antikythera and tiny once
   p3i-checks merges, and on a real-voice timing (Gemini, not the dry 0.42 s a word).
-- A spoken thing whose word comes before the camera can arrive (a glide longer than the time left in the
-  beat before) is cued on its word anyway and drawn partly off screen; the checks would report it. The
-  tightest in antikythera are beats 1 and 3, whose first thing is cued 0.09 and 0.07 s after the camera
-  arrives; tiny has 0.76 s.
-- The zoom-after-reveal of a lone place has no locked test (the test's Greece is the beat's last word, so
-  there is no window). I ran a scratch script with the place spoken first: focus 45 px at judged_at, step
-  0.143 and zoom step 1.026 against the limits 0.15 and 1.08. The Architect may add a test like it.
+- A spoken thing whose word comes before the camera can arrive is cued on its word anyway and drawn partly
+  off screen; the checks would report it. Arrival margins were not measured correctly (see the next item).
+- `_zoom_in` (zoom on a lone place after its reveal) has not been exercised: in my scratch run with the place
+  spoken first, `_place_zoom` already framed Greece at 45 px on arrival, so no zoom key was added. It needs a
+  place too small for that (Delhi) spoken early in a long beat, and a guard for `done <= arrival`.
+- Arrival times: `cue - arrival` was not measured correctly (my script took the last key at or before the cue,
+  which can be the leaving key). Re-measure by recording arrivals inside `_run`. In the lone-place scratch
+  run the place was cued at 2.52 s but the camera arrived at 2.83 s (the pre-zoom lengthens the glide).
 - The figure's reach box was set by eye (1.0 height for walk and carry, 0.9 swim, 0.6 otherwise). The tests
   pass for antikythera and tiny; a sit with a stool or a wide react may need more.
 - Lower-row beats with a figure need zoom about 1.5 because the paper ends under row 1; a beat with a figure
   and two more things in the lower row has little room (slots shrink).
 
+## Open work (advisor review, in order)
+1. Lone place: arrive at the largest zoom up to `_place_zoom` that still arrives by the place's cue, then
+   `_zoom_in`; prove it with a scratch test (Delhi, spoken early, assert the extra key and 40 px at judged_at).
+2. The camera leaves too early: it departs right after the critic's frame, so it can reach the next station
+   over a second before that beat starts. The contract says travel takes the end of the beat before. Fix:
+   leave at `max(leave, next_start - glide)` and arrive at `max(old arrival, next_start)`; `_zoom_in` then needs
+   its own key at the critic time, and the leaving key must differ from it (keep the drifted zoom).
+3. Name: `_run` does not check that no later thing covers the name's lettering boxes (a swimming diver's reach
+   box can pass the free box), nor that the name's zoom still makes a spoken cue. Drop the name from a set
+   where either fails. (Done: `_name` now uses the set's own seed.)
+4. `_counts()` stops at 20,000; a lettered "two million" raises although `board_problems` allows it.
+5. Replace the by-eye figure reach with a sweep over the 8 actions: `figure.figure(...).box` inside the target
+   over the beat and inside the station.
+6. Scratch pytest (scratchpad, not the locked file): in view, critic frame, camera steps and paper on all five
+   `SCRIPTS` of test_layout.py plus the new cases.
+Done in this session from the review: the timings must carry the script's words (ToonError otherwise).
+
 ## Next step
-Gate 2, then p3i-checks (if not merged) and p3i-render, which builds the scene in each worker and draws it.
+A fresh session on Open work, then Gate 2, p3i-checks and p3i-render.
 
 ## Docs
 - spec.md, architecture.md, docs/DESIGN.md, lessons.md: none (nothing in them is made false by this diff).
@@ -73,6 +92,6 @@ Gate 2, then p3i-checks (if not merged) and p3i-render, which builds the scene i
 
 ## Evidence
 - `.venv/Scripts/python.exe -m pytest tests/visuals/board/test_layout.py -q`: 29 passed.
-- `pytest tests/visuals/board -q`: 361 passed, 47 skipped. `pytest -q -m "not heavy"`: 2767 passed, 431
+- `pytest -q -m "not heavy"` (after the last code change): 2767 passed, 431
   skipped, 25 deselected.
 - `ruff check pipeline tests`: clean. `mypy --strict pipeline/`: clean. `python tests/docs_check.py`: passed.
