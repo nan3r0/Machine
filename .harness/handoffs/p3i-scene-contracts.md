@@ -6,7 +6,11 @@ p3i-layout, p3i-checks, p3i-render and p3i-director, fixture plans, and the dele
 locked files (task YAML `.harness/tasks/phase3i/14_scene_contracts.yaml`).
 
 ## Status
-partial (session 8 of probably 9: step 4c written, proven and committed; 4d, step 6 and Docs left).
+done (session 9): every step is written, proven against throwaway implementations and committed; the
+docs inside paths_allowed are edited. Left for close-out (outside this task's paths): the PRD,
+workflow.md, lessons.md and threat-model edits and the file deletions listed under Docs. Gate 1 runs
+on the PR. Session 9: step 4d (`tests/script/test_director_board.py`, 41 tests, and the board
+director contract in director.py's docstring), step 6 (all proofs and the full suite) and the docs.
 Session 8: `tests/visuals/board/test_render.py` (17 tests, one heavy), render contracts tightened, the
 ungated render_one tests re-pointed at the antikythera board fixture, the e2e made in-process. Session 7: a
 naive throwaway layout passes all 29 layout tests and the throwaway checks find nothing in its scenes;
@@ -180,6 +184,31 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
   - Throwaway bug that the contract already covered: the first unspoken thing is cued on arrival even
     when a spoken thing comes before it in plan order.
 
+- Session 9:
+  - `pipeline/script/director.py` module docstring: the board director contract p3i-director builds
+    (schema of beats and things with closed enums and no place enum, prompt contents, `parse(answer,
+    script, unusable=())`, `direct` and `redo` with keyword `unusable`, redo's prompt with the plan as
+    json.dumps and only failed reasons). The shot plan code stays live until p3i-director.
+  - `validate.board_problems` docstring: text rules name the fields (start, end, place, said, number);
+    `said` is exempt from SHOT_TEXT_MAX_CHARS because it is a cue, never drawn (the antikythera
+    fixture's "Greek island of Antikythera" is 27 characters, over 24: found by the proof); a palette
+    name check for tints; a missing tint is the schema's (Script already refuses it).
+  - `layout.py` docstring: board_problems wins for director plans (a subject count over SHOT_MANY_MAX
+    is refused); lettering it is layout's fallback for plans that never went through board_problems.
+  - `tests/script/test_director_board.py` (new, 41 tests, skip until p3i-director): the schema's closed
+    lists (scenery, kinds, outfit, action, face, palette, subject and tint id enums), place with no
+    enum, people and `unusable` ids never offered, the prompt (beats, loop line, every closed list, a
+    sample of the place names), parse (own fields only, beat order, nine breakages, every broken beat at
+    once, the DIRECTOR_PROBLEMS_MAX cap), direct (director model, every problem in the retry, the latest
+    reason on giving up, Gemini errors at once), redo (once, plan and failed reasons only, no retry,
+    needs a plan); board_problems (both fixtures clean, lettered fifty clean, eight beat breakages on
+    antikythera, four number and text breakages on tiny, copies over the limit, wrong length, palette
+    tint) and `validate.problems` including board_problems. Cases where a stated figure is not shown use
+    figures no earlier beat shows, so p3i-shown-rule's "that beat or an earlier one" keeps them valid.
+  - `18_director.yaml` notes: shot_problems and its always-run tests (test_beats.py,
+    test_director_fixes.py) stay until p3i-workflow-tests; wire board_problems into problems. The
+    critic reads no shot plan (grepped), so it needs no contract change here.
+
 ## Decisions made
 - The director names words only: a count is `number` as written ("thirty five"), the drawn count comes
   from it, never from a separate int. No `who` on a figure (YAGNI).
@@ -209,7 +238,7 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
 - `stays` covers dates, counts and objects only (a globe turns, a figure blinks, scenery moves), over
   screen(view). `reveal` checks each thing is in view at cue + done and judged_at lies in the beat.
 
-## Remaining work, session 8 notes (read first)
+## Remaining work, session 8 notes (done in session 9)
 4c is done. Next session: 4d (`tests/script/test_director_board.py`: step 2's rule list under
 "Remaining work, in order", `unusable` left out of the cast enum, `board_problems` refusing two dates in a
 beat, and settle the count-over-SHOT_MANY_MAX question below), then step 6 and Docs. Session 8 did:
@@ -435,6 +464,8 @@ enum of direct and redo).
 ## Tried and abandoned
 - A scan script in the scratchpad: the lock hook refuses writes outside the project, so it lives in the
   gitignored `.harness/reviews/` and runs through pytest.
+- Session 9: a board_problems test for a drawn cast id with no tint. The Script schema already refuses
+  that plan, so the test could not build it; it became a palette name test only.
 
 ## Notes for later steps (session 2, from an advisor review)
 - Person sprites: `schema.py` says a person is never painted, but `paint._images` paints every cast
@@ -456,13 +487,19 @@ enum of direct and redo).
 - Camera step constants are estimates, not measured on a render; G2 may move them.
 
 ## Next step
-A fresh session reads "Remaining work, session 8 notes", then does 4d (`test_director_board.py`), step 6
-and the docs below.
+Gate 2 review of this branch, then close-out: the Docs items marked close-out below and the file
+deletions. Then p3i-layout and p3i-checks (wave 6, in parallel).
 
 ## Docs
-Owed (not yet edited): spec.md (data model: Script.board, BoardPlan; no ToonScene; new constants),
-architecture.md (board layout/checks/types flow; line 90 still lists `art.py`), docs/DESIGN.md ("The
-channel's name" last bullet: BOARD_NAME_EVERY_S is now gone), PRD.md R25.7 and the ToonScene mention
+Done in session 9: spec.md (project layout line, Script cast kinds and no ToonScene, a BoardPlan
+paragraph, the built-scene numbers in the whiteboard row), architecture.md (section 1b: the build,
+layout, checks, render, render_one refusal and command line flow; section 7: station geometry and
+camera step estimates), docs/DESIGN.md ("The channel's name": the name only where the camera can hold
+it, the timing constant gone). Not done in spec.md: the retired-look rows of section 4 (shot look,
+shots, toon script, toon renderer) still name LOOK_*, SHOT_*, ACT_*, TOON_* names that are mostly
+deleted; their constants that are left go with p3i-workflow-tests, so rewrite those rows then.
+architecture.md line 90 still lists `art.py` (it is deleted at close-out with that line).
+Owed at close-out (outside paths_allowed): PRD.md R25.7 and the ToonScene mention
 (close-out), workflow.md (close-out): criterion map R20.6 (`test_paint.py` now holds the sprite-only
 regression), R23.1 (`test_schema_toon.py` now holds cast cases only), R23.2 (the accent rule is gone),
 R20.4 (row goes with `test_sets_art.py`), plus rows for the new tests. docs/threat-model.md line 235 cites `art.py:120` (CSO at close-out).
@@ -496,6 +533,26 @@ Files to delete at close-out: `pipeline/visuals/art.py` (and its `.harness/locks
 `tests/script/test_director_counts.py` (all emptied to a docstring).
 
 ## Evidence
+- Session 9 (throwaways in the gitignored `.harness/reviews/`: `director_impl.py` with plugin
+  `patch_director.py`, `real_build.py`):
+  - `PYTHONPATH=".harness/reviews;." LOOM_TASK=p3i-director .venv/Scripts/python.exe -m pytest -p
+    patch_director -p no:cacheprovider -q tests/script/test_director_board.py`: 41 passed. Against the
+    real code with LOOM_TASK=p3i-director (first 36-test version): 33 failed, 3 passed (place with no
+    enum, Gemini errors at once, redo needs a plan: the old director already does these). The failures
+    are TypeError, KeyError and IndexError as well as NotImplementedError, because the shot plan
+    director stays live: an expected exception to step 6's "stubs fail only on NotImplementedError".
+    `test_shots_job.py` against the board throwaway director and the real shots_job: 12 failed, as in
+    session 4 (it still writes `shots`).
+  - Real build: `render_impl.build` with patch_layout, patch_checks and patch_render on antikythera
+    with dry timings and its real images (`queue/images/antikythera-mechanism`): built, 29 things,
+    68.12 s, so no check problem (build refuses on any); 224 s.
+  - Locked tests against their throwaways: test_layout.py 29 passed (LOOM_TASK=p3i-layout);
+    test_checks.py 28 passed, 173 s (p3i-checks); test_render.py plus tests/test_render_one*.py 38
+    passed, 1 skipped, the heavy test (p3i-render).
+  - Full non-heavy suite plus `.harness/tests`, no LOOM_TASK, no plugins (`-m "not heavy" tests
+    .harness/tests`): 2809 passed, 477 skipped, 25 deselected, 0 failed. `ruff check .` clean,
+    `mypy --strict pipeline/` clean (63 files), `tests/docs_check.py` passed (also after the docs).
+  - Unproven: `tests/visuals/board/test_render.py::test_acceptance` (heavy, CI only, p3i-render's).
 - Session 8: proof run above (38 passed, 1 skipped). Without LOOM_TASK: `tests/test_docs_check.py
   .harness/tests tests/visuals/board tests/test_render_one*.py tests/test_schema_board.py` 482 passed,
   95 skipped. `mypy --strict pipeline/` clean (63 files), `ruff check tests pipeline` clean. No full
