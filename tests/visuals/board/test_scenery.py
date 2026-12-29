@@ -6,6 +6,7 @@ import pytest
 from pipeline import constants as c
 from pipeline.visuals.board import scenery
 from pipeline.visuals.board.scenery import PRINTABLE, SETS, Scenery, SetName
+from pipeline.visuals.board.scenery.kit import EDGE
 from pipeline.visuals.board.types import Box, Mark, done_at
 from pipeline.visuals.toon.types import ToonError
 from tests.visuals.board.kit import COLOURS, LENGTHS, box_in, enters, in_ring, inside, overlap, points, same
@@ -84,6 +85,41 @@ def test_a_set_is_drawn_on_and_then_whole(name: SetName, length: float) -> None:
 def test_the_same_arguments_give_the_same_set(name: SetName) -> None:
     assert same(flat(draw(name)), flat(draw(name)))
     assert not same(flat(draw(name, seed=1)), flat(draw(name, seed=2)))
+
+
+OUTDOOR: tuple[SetName, ...] = ("sea", "sky", "land", "ice", "street")
+
+
+def top_fill(marks: list[Mark], x: float, y: float) -> Mark | None:
+    """The last-drawn fill over the point, the one seen there."""
+    over = [m for m in marks if m.kind == "fill" and in_ring(x, y, m.paths)]
+    return over[-1] if over else None
+
+
+def sky_of(s: Scenery) -> Mark:
+    return next(m for m in s.depths[0] if m.kind == "fill")
+
+
+@pytest.mark.parametrize("name", OUTDOOR)
+@pytest.mark.parametrize("stations", [1, 3])
+@pytest.mark.parametrize("seed", [0, 1])
+def test_an_outdoor_subject_has_sky_behind_its_head(name: SetName, stations: int, seed: int) -> None:
+    """The first render's land set filled a close view with a flat green ridge."""
+    got = draw(name, stations, seed=seed)
+    for free in got.free:
+        seen_there = top_fill(flat(got), (free[0] + free[2]) / 2, free[1] + EDGE)
+        assert seen_there is sky_of(got), (name, free)
+
+
+@pytest.mark.parametrize("name", [n for n in SETS if n != "sky"])
+@pytest.mark.parametrize("stations", [1, 3])
+@pytest.mark.parametrize("seed", [0, 1])
+def test_no_sky_shows_under_the_ground_line(name: SetName, stations: int, seed: int) -> None:
+    """The first render showed a sliver of sky under the figure's feet on the land set."""
+    got = draw(name, stations, seed=seed)
+    marks, sky = flat(got), sky_of(got)
+    for x in np.arange(got.box[0] + EDGE, got.box[2] - EDGE + 1e-6, 20.0):
+        assert top_fill(marks, float(x), got.ground + 3) is not sky, (name, float(x))
 
 
 def covers(m: Mark, corners: list[tuple[float, float]]) -> bool:
