@@ -22,8 +22,8 @@ notes: |
     under `ground`, so the fill behind shows there (land, ice, street, seabed); room and sea already pass.
   - test_scenery.py::test_neighbouring_sets_meet_without_a_seam (review round 1: a glide between sets
     showed a gap in the floor line): every point 0.5 px inside each box edge is under a fill (passes
-    today), and in every set but sky one ground line (contour, floor or water line) has an end within
-    1 px of each side edge, inside the box, within 1 px of `ground`. kit.earth's contour starts EDGE px in
+    today), and in every set but sky, at t 9.0, 9.5 and 20.0, one path of a ground line (contour, floor
+    or water line) runs edge to edge, each end inside the box, within 1 px of its side edge and of `ground`. kit.earth's contour starts EDGE px in
     and rolls ±amp off `ground` at the edges; ink.wobble keeps given points, so ending the contour at
     (x0, ground) and (x1, ground), with the roll easing to 0 there, keeps every point inside the box.
     Room and sea need the same for their floor and water lines.

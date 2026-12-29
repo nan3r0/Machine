@@ -51,10 +51,11 @@ def scenery(name: SetName, box: Box, stations: int, t: float, length: float, see
     `ground`, is not that sky, so no sky shows under the ground (p3i-look-contracts: the land set's
     far ridge filled the whole view and a sliver of sky showed under the figure's feet). Neighbouring
     sets meet without a seam: every point 0.5 px inside each edge of `box` lies under a fill, so two
-    sets side by side or one above the other show no paper between them; and in every set but sky one
-    line of the ground (its contour, the floor line, the water line) has an end within 1 px of each side
-    edge, inside the box, and within 1 px of `ground`, so the ground lines of two neighbours in a row
-    join (p3i-look-contracts round 1: a glide from one set to the next showed a gap in the floor line,
+    sets side by side or one above the other show no paper between them; and in every set but sky, at
+    every moment after `done`, one path of a line of the ground (its contour, the floor line, the water
+    line) runs from one side edge to the other, each end inside the box, within 1 px of its side edge
+    and within 1 px of `ground`, so the ground lines of two neighbours in a row join
+    (p3i-look-contracts round 1: a glide from one set to the next showed a gap in the floor line,
     since kit.earth's contour stopped EDGE px short of each side and rolled off `ground`). Every point
     inside `box`, at most BOARD_POINTS_MAX
     points for up to 3 stations; the same arguments give the same marks, and `seed` varies the details.

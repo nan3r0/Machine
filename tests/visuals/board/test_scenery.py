@@ -136,10 +136,14 @@ def test_neighbouring_sets_meet_without_a_seam(name: SetName, stations: int, see
     assert not bare, (name, bare[:3])
     if name == "sky":
         return
-    ends = [p[k] for m in marks if m.kind == "line" for p in m.paths for k in (0, -1)]
-    ends = [e for e in ends if x0 <= e[0] <= x1 and abs(e[1] - got.ground) <= 1.0]
-    for edge in (x0, x1):
-        assert any(abs(e[0] - edge) <= 1.0 for e in ends), (name, edge)
+
+    def at_ground(e: np.ndarray, edge: float) -> bool:
+        return x0 <= e[0] <= x1 and abs(e[0] - edge) <= 1.0 and abs(e[1] - got.ground) <= 1.0
+
+    for t in (9.0, 9.5, 20.0):
+        paths = [p for m in flat(draw(name, stations, t=t, seed=seed)) if m.kind == "line" for p in m.paths]
+        ends = [(p[0], p[-1]) for p in paths] + [(p[-1], p[0]) for p in paths]
+        assert any(at_ground(a, x0) and at_ground(b, x1) for a, b in ends), (name, t)
 
 
 def covers(m: Mark, corners: list[tuple[float, float]]) -> bool:

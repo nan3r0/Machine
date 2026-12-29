@@ -110,10 +110,12 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     its map zooms in on the place over BOARD_PLACE_ZOOM_S from `done`), not the camera: a place's globe
     has a radius of at least 1.05 x BOARD_PLACE_MIN_PX / 1.4 (120 px; a place's slot is made taller than
     an equal share of the free box when needed: antikythera's beat 2 globe was r 89 under a date and
-    over a figure), its reveal ends early enough that done +
-    BOARD_PLACE_ZOOM_S comes before that next cue, and the camera keeps the whole globe in view at a
-    zoom of at least 1 until then (p3i-look-contracts, ruling (a): Greece was a 190 px globe with a
-    black smudge; a camera zoom to 160 px needed 15x, about 70 frames in and out, where the beat had 15).
+    over a figure), the next thing's cue comes at or after the place's done +
+    BOARD_PLACE_ZOOM_S (an unspoken next thing is cued later when needed; types.Thing pins the
+    globe's length to its beat's end, so its reveal is never shortened), and the camera keeps the
+    whole globe in view at a zoom of at least 1 until then (p3i-look-contracts, ruling (a): Greece
+    was a 190 px globe with a black smudge; a camera zoom to 160 px needed 15x, about 70 frames in
+    and out, where the beat had 15).
 
     Channel name: on at most BOARD_NAME_MAX_SURFACES sets of the video, each in PRINTABLE, lettered by
     the set (print_name), and the camera frames it for at least BOARD_NAME_HOLD_S at a zoom where its
