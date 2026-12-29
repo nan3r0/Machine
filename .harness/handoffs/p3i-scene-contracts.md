@@ -6,7 +6,10 @@ p3i-layout, p3i-checks, p3i-render and p3i-director, fixture plans, and the dele
 locked files (task YAML `.harness/tasks/phase3i/14_scene_contracts.yaml`).
 
 ## Status
-partial (session 4 of probably 6, rotated before writing the locked tests of step 4). Session 1: the schema, the shared
+partial (session 5 of probably 7: step 4a done, rotated before 4b). Session 5: main merged (voice plan,
+p3i-shown-rule, R25.7 widened, lessons of 2026-12-28/29); the antikythera fixture test now ignores
+`publish_after` (no queue file or fixture carries a `shots` key, so the `shots: null` strip cannot break
+it); `test_checks.py` written and committed with checks contract fixes (below). Session 1: the schema, the shared
 built-scene types, the layout and checks stubs, new constants, the cue helper and their test, then a
 commit fixing contract errors an advisor review found. Session 2: most of step 1 (deletions). Session 3:
 step 1's unstarred constants, step 2 except the test_shots_job rewrite, step 3 (fixtures), all
@@ -89,6 +92,26 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
     `19_workflow_tests.yaml` notes: shots_job supplies `unusable`, paint skips persons, the clever-hans
     horse relabel to "animal", the starred retired-look constants.
 
+- Session 5:
+  - `tests/test_schema_board.py`: the fixture-equals-queue-file test drops `publish_after` on both sides
+    (the queue moved antikythera to 9999-12-31 when it was posted by hand).
+  - `tests/visuals/board/test_checks.py` (27 tests, skip until p3i-checks): a clean two-set scene from
+    real library calls (seabed with the printed name, land, calendar, copies of a synthetic Traced, a
+    pointing figure, a vanishing object, globe, lettered "1,200", object), camera gliding to the name at
+    zoom 1.5 and back; one broken scene a rule with the exact rule set expected (the cut-off count
+    expects {count, reveal}, since its box leaves the picture too). Run against the throwaway
+    `.harness/reviews/checks_impl.py` with
+    `PYTHONPATH=.harness/reviews LOOM_TASK=p3i-checks .venv/Scripts/python.exe -m pytest -p patch_checks
+    -p no:cacheprovider tests/visuals/board/test_checks.py`: 27 passed, 166 s (the naive throwaway draws
+    scenery every few frames; a real one should cache, but the CI time is the implementer's to watch).
+  - `checks.RULES` fixes the clean scene exposed: the done frame is the first frame more than 1 ms after
+    cue + done (at float share 0.9999 `draw_object` still shows ink outlines, at 1 one ink fill, which
+    looked like shrinking); figure motion is the largest move from the second's first pose within the
+    second, as test_figure.py measures (endpoint comparison failed a real pointing figure); the name may
+    stand on scenery only (R25.7), all three words in order, "covered" means a later mark's point inside
+    a lettering box or a later fill over a lettering centre; a lettered count compares text without
+    commas to `count`.
+
 ## Decisions made
 - The director names words only: a count is `number` as written ("thirty five"), the drawn count comes
   from it, never from a separate int. No `who` on a figure (YAGNI).
@@ -115,6 +138,32 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
   about 1,000 points.
 - `stays` covers dates, counts and objects only (a globe turns, a figure blinks, scenery moves), over
   screen(view). `reveal` checks each thing is in view at cue + done and judged_at lies in the beat.
+
+## Remaining work, session 5 notes (read first)
+Step 4a is done. Next: 4b, 4c, 4d (order below), then step 6 and Docs. Found in session 5, settle in 4b:
+- **Geometry (measured).** At box (0, 0, 1080, 1920) every PRINTABLE set puts its free box at y 614 to
+  1440 and its ground at 1498; with 2 stations the printed name sits on the column seam at about x 814 to
+  1032, y 1268 to 1385, letters 31 px. To keep screen(view) on a set of bottom Y and see a point at y,
+  zoom >= 608 / (Y - y); sideways zoom >= 162 / (right - x). So a figure's soles at 1498 need zoom about
+  1.44 (seen height then about 711 px, hat and raised arms included), the name about 1.14 held 1 s, and
+  at zoom 1 nothing below y 1312 is in the picture area (the free box's last 128 px sit under the
+  caption). Travel frames scale with zoom: N >= 1.5 x distance x zoom / 130, so 13 and 23 frames at
+  zoom 1 become about 18 and 32 at 1.44. Recompute tiny's loop and antikythera's early beats before
+  pinning anything.
+- **Sky (blocks 4b).** The sky set's ground is its box bottom, so a figure standing there can never pass
+  both reveal and paper. Fix the layout contract (for sky the figure stands on its free box's bottom, or
+  board_problems refuses a figure in a sky beat; the first is simpler) and test it.
+- Layout docstring must also say things go in free box ∩ the picture area of the view that frames them.
+- **4c:** read `25_voice_contracts.yaml` and `29_voice_wire.yaml` for overlap with the render_one tests
+  first. G2 now comes after p3i-voice-wire (17_render.yaml), so "the G2 run" wording in
+  `board/__init__.py` and the e2e note below is stale: the p3i-render run is a visual QA render.
+- **4d:** p3i-shown-rule (lands before p3i-director) will reject a plan that leaves out a spoken place,
+  year or count. Check the antikythera and tiny boards against their narration now and keep the
+  director tests to plans that pass it.
+- Lessons merged 2026-12-28/29 checked against the contracts: missing glyph already raises in
+  `ink.letters`; the globe turns to the place with no roll (no ruled border); no spoiler in the first
+  frame and the loop join without fade are not checkable from data here (the reveal mark arrives with
+  p3i-voice-writer); recorded, no contract change.
 
 ## Remaining work, in order (for the next session)
 Session 4 state: steps 1, 2, 3 and 5 are done or handed to `19_workflow_tests.yaml` (starred constants,
@@ -245,8 +294,9 @@ enum of direct and redo).
 - Camera step constants are estimates, not measured on a render; G2 may move them.
 
 ## Next step
-A fresh session continues from "Remaining work": step 4 in the order (a) to (d) given at its top,
-then step 6 and the docs below.
+A fresh session reads "Remaining work, session 5 notes", fixes the sky figure in the layout docstring,
+then writes 4b (`test_layout.py` with a throwaway layout, then runs the throwaway checks on its scenes),
+4c, 4d, step 6 and the docs below.
 
 ## Docs
 Owed (not yet edited): spec.md (data model: Script.board, BoardPlan; no ToonScene; new constants),
@@ -261,6 +311,9 @@ behaviour before writing a test a backlog line asks for."
 spec.md section 4 (constants) also loses the deleted TOON_*, SHOT_*, LOOK_*, ACT_*, DIAGRAM_*, overlay,
 counter and set names if it lists them (grep it). workflow.md status rows for p3h-director and
 p3h-director-counts may note that their tests were replaced (close-out).
+Session 5 adds: architecture.md section 7 (weak points): the 1920-high station puts a set's ground
+under the caption, so every figure beat needs a zoom of about 1.44 (scenery kit tuned for 1500-high
+columns); judge at the p3i-render visual QA.
 Session 4 adds: spec.md and architecture.md also need `Scene.shows`, `board.build`, `frame_at`,
 `critic_frames`, the `python -m pipeline.visuals.board` command line and `captions_ass.build_board_ass`.
 Files to delete at close-out: `pipeline/visuals/art.py` (and its `.harness/locks.yaml` line),
@@ -290,6 +343,10 @@ Files to delete at close-out: `pipeline/visuals/art.py` (and its `.harness/locks
   tests/visuals/test_critic.py .harness/tests tests/test_docs_check.py` 1154 passed, 42 skipped
   (test_shots_job now skips). After the fixtures: `tests/test_docs_check.py tests/test_schema_board.py
   .harness/tests` 128 passed, 18 skipped (test_schema_board 22). ruff on the changed test files clean.
+- Session 5: `tests/test_schema_board.py` 23 passed after the publish_after change. test_checks.py: 27
+  passed against the throwaway checks (166 s), 27 skipped without LOOM_TASK; with
+  `tests/test_docs_check.py` 34 passed. ruff on test_checks.py and checks.py clean. No full suite run
+  this session (only test files and a docstring changed).
 - Session 4: `tests/test_schema_board.py` 23 passed after the fixture fix. `test_shots_job.py` with
   `LOOM_TASK=p3i-director`: 24 passed against a throwaway board shots_job (restored from a scratchpad
   copy, `git status` clean after), 12 failed against the real shots version. After the contract
