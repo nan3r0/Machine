@@ -6,9 +6,74 @@ Contracts and locked tests for the Gemini voice, the reveal mark and the signatu
 p3i-voice-wire can be built.
 
 ## Status
-partial. Session 1 rotated at about 50% context. Slice 1 is committed on `task/p3i-voice-contracts`
-(not pushed): schema, constants, stubs and one test file. The locked tests for the four later tasks are
-not written yet.
+partial. Session 2 rotated at about 50% context. On `task/p3i-voice-contracts`, not pushed:
+- Session 1: schema, constants, stubs, `tests/test_schema_reveal.py`.
+- Session 2 (three commits): the `retired_by` marker, the QA contract, fixes to the `cue` and
+  `lengthen_tags` contracts, every p3i-voice test and fixture, and the golden tune fixture.
+- Still to write: the p3i-music tests, the p3i-voice-writer tests (with sample-65s) and the
+  p3i-voice-wire tests. See "Next step (session 3)".
+
+## Session 2
+
+### What changed
+- `tests/conftest.py`: a `retired_by("<task>")` marker. It skips a test that pins today's behaviour
+  once that task is done or is LOOM_TASK, and a task id that does not exist fails the run. New test
+  files go under a task's `tests:` as before; this marker is only for cases inside older mixed files.
+- QA contract, for p3i-music (`pipeline/render/qa.py`, `schema.QAFailure`):
+  - `VideoStats.loudness_lufs: float | None = None` and a new check name, `"loudness"`.
+  - Silence moves to the voice wav. Loudness is one loudnorm pass on the video, reusing
+    `compose.build_measure_args` with `-vn` and `compose.parse_loudnorm_json`.
+  - `evaluate` leaves a None out of `measured`, because the report's pydantic model refuses None.
+  - The old QA fakes (`test_qa_exact.py`, `test_render_constants.py`) now print the real
+    `loudnorm_pass1.log` after the silencedetect log, so they still pass after p3i-music.
+  - The `GOOD` stats carry `loudness_lufs=LOUDNESS_LUFS`.
+  - Four tests that pin silence measured on the video are marked `retired_by("p3i-music")`:
+    `test_qa.py::test_acceptance`, `test_measure_reads_the_video`, and in `test_qa_exact.py`,
+    `test_measure_reads_probe_and_silence_output` and `test_silence_still_open_at_the_end_counts_to_the_end`.
+    Their new versions belong in `tests/render/test_qa_audio.py`.
+- `music.cue`: when the question ends right before the reveal, the build-up would start after the cut.
+  The contract now falls back to `max(r - MUSIC_BUILD_S, 0)` in that case. `signature.py` silently drew
+  no build-up there.
+- `gemini_tts.lengthen_tags`: the contract now uses the whole quiet run that overlaps the gap most, and
+  inserts silence at the middle of the part inside the gap. Run 52527901068 shows the aligner stretching
+  words into the quiet: the linear-b hook run is 1.02 s, but only 0.75 s of it lies inside the gap.
+- `gemini_tts.synthesize`: the FFmpeg call shape is pinned (temp wav after `-i`, `-af atempo=1.25`,
+  output last, `subprocess.run` with a timeout). The output keeps the answer's rate. The error names
+  both estimates, each to 0.1 s.
+- `align.heard_problems`: the contract is pinned to `validate.number_words`, `"%"` read as `"percent"`,
+  and difflib opcodes: an insert is added, a delete is skipped, and a replace counts as changed. A
+  throwaway run on the real transcripts made `HEARD_MAX_CHANGED_SHARE` 0.05 (linear-b: 5 of 148,
+  because "Kober" and "Ventris" were each misheard twice). The throwaway is removed.
+- New tests:
+  - `tests/script/test_gemini_audio.py` (p3i-voice): the request body and headers, the last audio part,
+    the retry after `TTS_REQUEST_GAP_S`, no retry on a daily 429 or a 4xx, the bad shapes, the key kept
+    out of messages, one log line per attempt, and `generate_json` keeping its own 10 s wait.
+  - `tests/voice/test_gemini_tts.py` (p3i-voice): `tts_text`, `estimated_seconds` and `cut_quiet`. The
+    retake cases: kept; under 62 s raw but inside on the estimate; outside then inside; outside twice
+    (red, no file). Every failure is VoiceError with no file. Then `check_wav`, `lengthen_tags` (three
+    synthetic cases and the real antikythera hook), and a heavy acceptance with real FFmpeg.
+  - `tests/voice/test_heard.py` (p3i-voice): four real takes pass, the antikythera take fails on "thirty",
+    plus small cases.
+  - `tests/voice_kit.py`: shared builders. `tests/test_schema_reveal.py` now uses it.
+- Fixtures, each with a README saying what is real:
+  - `tests/fixtures/voice/`: `tts_answer.json` (rebuilt shape, real audio and usage), `hook.wav`,
+    `hook_words.json` and `heard.json`.
+  - `tests/fixtures/music/golden.npz`: `signature.py` for cue (12.0, 20.35, 20.95) and with no cue, at
+    30 s, every 97th frame.
+
+### Decisions made (session 2)
+- Old QA tests are kept passing through the change, not retired, wherever a fake can serve both
+  versions. Only the four tests that measure silence on the video are retired.
+- The tags are still lengthened in the render, not the voice job (session 1's reasoning). The owner
+  should know this departs slightly from what they asked for: the retake is decided on an estimate, so a
+  borderline take can pass the voice job and then fail the exact 62 to 90 s check in the render, with no
+  second voicing. A red run there costs no extra request.
+
+### Tried and abandoned (session 2)
+- An ebur128 log fixture for the loudness check. Reusing the compose loudnorm helpers with the real
+  `loudnorm_pass1.log` is less code. `tests/fixtures/ffmpeg/ebur128.log` was written by hand and is
+  left untracked: the session may not delete files. Delete it.
+- `HEARD_MAX_CHANGED_SHARE` at 0.03. The real linear-b take fails at that share.
 
 ## What changed
 - `pipeline/schema.py`: `Scene.reveal: bool = False`, refused when more than one scene has it or when the
@@ -71,7 +136,38 @@ not written yet.
 - `GEMINI_RETRY_WAIT_S` (10 s) is hardcoded in `_send_with_one_retry`. `speak` needs 21 s, so p3i-voice
   gives that helper a wait parameter.
 
-## Next step (session 2, same task)
+## Next step (session 3)
+Items 1, 4 (fixtures) and the p3i-voice part of item 3 below are done. The rest of the old list
+still holds. In order, with a commit after each slice and a throwaway proof while it is fresh:
+1. p3i-music:
+   - `tests/render/test_music.py` with `test_acceptance`: the golden fixture through `music.tune`,
+     then `cue`. Cue cases: a question then the reveal, no question, a question right before the reveal
+     (falls back, like blood-falls), and no reveal (None).
+   - `write`, and `mix`: a heavy test of the real FFmpeg call. Also a fast test of its argument list
+     with the `MUSIC_*` numbers, and a check that `out` is as long as the voice.
+   - `tests/render/test_qa_audio.py`: silence measured on the voice, the loudness check at its edges,
+     and the unreadable-loudness case.
+2. p3i-voice-writer: `tests/script/test_reveal.py`. Check `loop_line_problem` callers first: if any
+   file in `queue/approved/` fails the new loop rule, the rule must flag, not refuse. Mark the Kokoro
+   length and loop-line tests `retired_by("p3i-voice-writer")`. Fix any ellipses in
+   `queue/approved/sample-65s.json`, words unchanged. Do not lock blood-falls as passing: it predicts
+   about 59 s.
+3. p3i-voice-wire:
+   - `tests/test_render_one_voice.py` and `tests/test_voice_workflows.py`. Captions, board and `cue`
+     must all get the lengthened timings, the mix must use the lengthened wav, and QA must get the
+     lengthened voice.
+   - Read how `SECRET_JOBS` is compared (equality or subset) before adding `(render.yml, voice)`.
+   - Mark the `render_one` and CLI cases in `test_render_one_board.py`, `test_render_one_e2e.py` and
+     `tests/visuals/board/test_render.py` as `retired_by("p3i-voice-wire")`.
+   - Leave `daily_publish.yml` alone.
+4. `python -m pipeline.voice` tests (p3i-voice; add them to `test_gemini_tts.py`): validate first, and
+   no torch, whisper or kokoro in `sys.modules`. Use a script that passes both the Kokoro and the
+   Gemini length models. Check whether sample-65s does.
+5. A throwaway proof of the p3i-voice tests other than heard, as p3i-scene-contracts did. Only
+   `test_heard.py` was proven this session.
+6. ruff, mypy, the full suite and docs_check, then finish this handoff.
+
+## Next step (session 2, done in part; kept for reference)
 1. Gating. `tests/conftest.py` maps one test file to one task, and the last listing wins. Add one small
    helper so a test case is skipped once a named task is active. Check `skipif` uses and the
    p3i-scene-contracts handoff first.
@@ -118,9 +214,26 @@ Owed, outside my paths (apply at close-out):
 - `.harness/tasks/phase3i/26_voice.yaml` notes: `lengthen_tags` and `estimated_seconds` are in its scope,
   and `_send_with_one_retry` needs a wait parameter.
 - `29_voice_wire.yaml`: render_one calls `lengthen_tags` after alignment, then checks the exact length.
+- Added in session 2:
+  - spec.md "Target voice" row: the heard-words share is 5% (linear-b, 5 of 148).
+  - `27_music.yaml` notes: QA measures silence on the voice and loudness with the compose loudnorm
+    helpers, and four old QA tests are retired by this task.
+  - HARNESS.md or workflow.md, wherever test gating is described: the `retired_by` marker.
+  - lessons.md, a new entry: "Measure a tolerance on the real outputs before locking it. The
+    heard-words share was set from one take's count of changed words, and a real take with a
+    repeated name broke it."
 
 ## Evidence
-- Local tests ran with the repo's `tests` preloaded (lessons 2026-11-27):
+- Session 2:
+  - Full suite without LOOM_TASK, with the `tests` shim: 2746 passed, 546 skipped, 0 failed. The pass
+    count is the same as session 1, so the new files skip and nothing old broke.
+  - `tests/render`, `tests/test_render_one.py` and `tests/test_schema_reveal.py`: 156 passed, 6 skipped.
+  - `tests/voice/test_heard.py` with LOOM_TASK=p3i-voice against the throwaway: 11 passed.
+  - `ruff check tests pipeline` and `mypy --strict pipeline/` (66 files): clean.
+    `python tests/docs_check.py`: passed. `.harness/tests`: 90 passed.
+  - Tag gaps were checked on all six `result.json` of run 52527901068, downloaded with
+    `gh run download`.
+- Session 1: local tests ran with the repo's `tests` preloaded (lessons 2026-11-27):
   `python -c "import sys,types,pytest; m=types.ModuleType('tests'); m.__path__=['tests'];
   sys.modules['tests']=m; sys.exit(pytest.main(['-q','--tb=line','-p','no:randomly']))"`. Result: 2746
   passed, 485 skipped.
