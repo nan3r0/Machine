@@ -220,7 +220,12 @@ def test_render_builds_once_then_composes_with_board_captions(tmp_path: Path,
                                                               monkeypatch: pytest.MonkeyPatch) -> None:
     script, timings, voice, length = _tiny_render(tmp_path)
     built: list[tuple[Any, ...]] = []
-    monkeypatch.setattr(board, "build", lambda *args: built.append(args) or _scene())
+
+    def build(script: Script, timings: Any, images: Path, duration: float) -> Scene:
+        built.append((script, list(timings), images, duration))
+        return _scene()
+
+    monkeypatch.setattr(board, "build", build)
     fake = Compose(monkeypatch)
     out, fonts, images = tmp_path / "out", tmp_path / "fonts", tmp_path / "images"
     out.mkdir()
@@ -236,13 +241,17 @@ def test_render_builds_once_then_composes_with_board_captions(tmp_path: Path,
     for empty in (under, over):
         assert "Dialogue:" not in empty.read_text(encoding="utf-8")
     assert list(call["frames"](7)) == [] and fake.pooled[0][1] == 7
-    pickle.dumps(fake.pooled[0][0])  # the frame function goes to every worker
+    draw = pickle.loads(pickle.dumps(fake.pooled[0][0]))  # the frame function goes to every worker
+    assert np.array_equal(draw(1.7), board.frame_at(_scene(), 1.7))
+    builds = len(built)
+    assert np.array_equal(draw(0.8), board.frame_at(_scene(), 0.8))
+    assert len(built) == builds  # the scene is built once in each worker, not once a frame
 
 
 def test_render_never_composes_a_scene_with_problems(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     script, timings, voice, _ = _tiny_render(tmp_path)
 
-    def refuse(*args: Any) -> Scene:
+    def refuse(script: Script, timings: Any, images: Path, duration: float) -> Scene:
         raise ToonError("beat 0: paper: bare paper")
 
     monkeypatch.setattr(board, "build", refuse)
@@ -261,7 +270,7 @@ def test_render_one_refuses_a_script_with_no_board_before_voicing(
         tmp_path: Path, fakes: Fakes, capsys: pytest.CaptureFixture[str]) -> None:  # noqa: F811
     assert render_one.main([str(_no_board(tmp_path)), str(tmp_path / "out")]) == 2
     assert fakes.calls == []
-    assert "board" in capsys.readouterr().err
+    assert "no whiteboard plan" in capsys.readouterr().err
 
 
 # the command line
@@ -270,9 +279,10 @@ def test_render_one_refuses_a_script_with_no_board_before_voicing(
 def _cli_fakes(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
     calls: list[tuple[Any, ...]] = []
 
-    def render(*args: Any) -> Path:
-        calls.append(args)
-        return Path(args[4]) / "final.mp4"
+    def render(script: Script, timings: Any, voice: Path, images: Path, out_dir: Path,
+               fonts_dir: Path) -> Path:
+        calls.append((script, timings, voice, images, out_dir, fonts_dir))
+        return out_dir / "final.mp4"
 
     def no_model(*args: Any, **kwargs: Any) -> Any:
         raise AssertionError("--dry loads no model")
@@ -307,14 +317,15 @@ def test_cli_exits_2_with_one_line(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     elif case == "no board":
         path = _no_board(tmp_path)
     else:
-        def fail(*args: Any) -> Path:
+        def fail(script: Script, timings: Any, voice: Path, images: Path, out_dir: Path,
+                 fonts_dir: Path) -> Path:
             raise ToonError("beat 1: reveal: out of view")
         monkeypatch.setattr(board, "render", fail)
     assert cli.main([str(path), str(tmp_path / "out"), "--dry"]) == 2
     err = capsys.readouterr().err.strip()
     assert err and "\n" not in err
     if case == "no board":
-        assert "board" in err
+        assert "no whiteboard plan" in err and not (tmp_path / "out" / "voice.wav").exists()
     if case == "render fails":
         assert "out of view" in err
 
@@ -331,13 +342,23 @@ def _fields(line: str, n: int) -> list[str]:
     return line.split(":", 1)[1].strip().split(",", n - 1)
 
 
+def _style(text: str) -> dict[str, str]:
+    lines = text.splitlines()
+    names = _fields(next(line for line in lines if line.startswith("Format: Name")), 23)
+    values = _fields(next(line for line in lines if line.startswith("Style:")), 23)
+    return dict(zip([n.strip() for n in names], values, strict=True))
+
+
 def test_board_caption_style_and_events() -> None:
+    """build_ass's file with three changes: the style's size, colours and outline, no marked word, and
+    the line's height."""
     timings = _timings(9)
     text = captions_ass.build_board_ass(timings)
     lines = text.splitlines()
-    names = _fields(next(line for line in lines if line.startswith("Format: Name")), 23)
-    style = dict(zip([n.strip() for n in names],
-                     _fields(next(line for line in lines if line.startswith("Style:")), 23), strict=True))
+    style, plain_style = _style(text), _style(captions_ass.build_ass(timings))
+    changed = {"Fontsize", "PrimaryColour", "SecondaryColour", "OutlineColour", "Outline"}
+    assert {k: v for k, v in style.items() if k not in changed} == {
+        k: v for k, v in plain_style.items() if k not in changed}
     assert style["Fontname"] == c.CAPTION_FONT_NAME and int(style["Fontsize"]) == c.BOARD_CAPTION_SIZE
     assert style["PrimaryColour"].upper() == style["SecondaryColour"].upper() == _ass(c.BOARD_CAPTION_RGB)
     assert style["OutlineColour"].upper() == _ass(c.BOARD_CAPTION_OUTLINE_RGB)
@@ -347,14 +368,13 @@ def test_board_caption_style_and_events() -> None:
     dialogues = [line for line in lines if line.startswith("Dialogue:")]
     plain = [line for line in captions_ass.build_ass(timings).splitlines() if line.startswith("Dialogue:")]
     assert len(dialogues) == len(timings)
-    for line, old, timing in zip(dialogues, plain, timings, strict=True):
-        assert _fields(line, 10)[1:3] == _fields(old, 10)[1:3]
+    for line, old in zip(dialogues, plain, strict=True):
+        assert media.ASS_OVERRIDE.sub("", line) == media.ASS_OVERRIDE.sub("", old)
         overrides = "".join(media.ASS_OVERRIDE.findall(line))
         assert not re.search(r"\\[1-4]?c", overrides), line
         [(x, y)] = media.ASS_POS.findall(overrides)
         assert float(y) == pytest.approx((c.BOARD_CAPTION_TOP + c.SAFE_BOTTOM_PX) / 2)
         assert c.SAFE_LEFT_PX <= float(x) <= c.SAFE_RIGHT_PX
-        assert captions_ass.escape_ass_text(timing.word) in media.ASS_OVERRIDE.sub("", line)
 
 
 def test_board_caption_refuses_what_build_ass_refuses() -> None:

@@ -6,7 +6,8 @@ toon.dry_timings and the voice is OUT_DIR/voice.wav, silence of the dry length a
 
 def main(argv: list[str] | None = None) -> int:
     """Exit 0 when rendered. Exit 2 with one line on stderr for a script that does not parse, has no
-    board, or fails to render (ToonError, ComposeError). Without --dry it voices with kokoro and aligns
+    board ("no whiteboard plan (board)", before any voice is made or written), or fails to render
+    (ToonError, ComposeError). Without --dry it voices with kokoro and aligns
     with align, as render_one does, but skips validate and QA."""
     raise NotImplementedError("p3i-render")
 

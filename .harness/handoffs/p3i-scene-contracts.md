@@ -240,6 +240,22 @@ beat, and settle the count-over-SHOT_MANY_MAX question below), then step 6 and D
 - **Unproven:** `test_render.py::test_acceptance` (heavy, CI only; the frame workers would not load the
   plugins anyway). Its assertions are only what the contract states (size, duration, files, one JPEG a
   plan beat); p3i-render's CI run is its proof.
+- After an advisor review: the render test now unpickles the frame function and checks it draws
+  frame_at of the built scene at two times with one build (a blank or per-frame-building draw would
+  have passed); fakes take the real parameter names (a keyword call would have failed); the caption
+  test compares every unchanged style field and the override-stripped Dialogue lines with build_ass;
+  the "no whiteboard plan (board)" text is pinned for render_one and the CLI (the CLI refuses before
+  writing voice.wav). `media.extract_golden_frames` still has a caller (render.yml), nothing orphaned.
+- For 4d (advisor): read `18_director.yaml`, the p3i-shown-rule YAML, `board_problems` in validate.py,
+  director.py and `git show e3ef99e:tests/script/test_director.py`. director.py stays live until
+  p3i-director: do not stub it out; first check the board director's names and signatures are written
+  where p3i-director reads them (write that contract if not), and that `18_director.yaml` lists
+  `test_director_board.py` under `tests:`. Counts over SHOT_MANY_MAX: board_problems wins for director
+  plans, layout's lettering is the fallback for plans that never went through it; say so in one
+  sentence in the layout docstring and keep both tests.
+- For step 6 (advisor): run `render_impl.build` with the layout and checks patches on antikythera with
+  its real images (`queue/images/antikythera-mechanism`); `layout_checks.py` uses synthetic drawings,
+  and p3i-render's first real run is exactly this build. A problem there is a contract contradiction.
 - Session 7's unconfirmed runs are confirmed: `test_checks.py` with patch_checks 28 passed;
   `layout_checks.py` 0 problems on tiny, sky, lone_place, fifty and antikythera.
 
