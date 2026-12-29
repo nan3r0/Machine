@@ -26,7 +26,8 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-29, 71st session; read this first, it replaces all earlier State blocks)
+## State (2026-12-29, 72nd session; read this first, it replaces all earlier State blocks)
+- 72nd session (01:16): check-in cron (:13/:43) and a one-shot voice measure (08:07, 29 Dec) are set. Both are session-only, so recreate them after a rotation if the measure has not run. #488 had a handoff conflict; main merged in and pushed, waiting for CI.
 - Phases 1 and 2 closed. Phase 3i open (whiteboard look B9, `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md`). `daily-publish` stays disabled until R17. Go-live waits for gate G3. Estimate given to the owner: daily YouTube upload early January, TikTok as a draft.
 - **Decided, do not ask again:** Gemini Iapetus at 1.25x with thinking pauses; signature tune; TikTok draft is fine; run independent work in parallel.
 - **Running:** p3i-scene-contracts, session 7 (`.claude/worktrees/p3i-sc`, Opus, window PID 41760). PR #488 (review-flow plan, Gate 2 approved, notes in backlog) is open: merge when CI is green.
