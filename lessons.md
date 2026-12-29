@@ -924,3 +924,7 @@ The shell had been left in `.harness/reviews`, the relative script paths failed,
 ## 2026-12-29: a silent voice track broke the two-pass loudnorm
 
 The heavy render test is the first to feed silence, and pass 2 refuses `measured_I=-inf`. Rule: code that uses a measured value checks it is finite, and contracts that write silent audio get one real FFmpeg run.
+
+## 2026-12-29: the orchestrator ran to 82% of its context
+
+It assumed a 1M window and read 290k tokens as safe; the window was 400k. Rule: rotate the orchestrator at 200k tokens, and never assume a window size that `/context` has not shown.

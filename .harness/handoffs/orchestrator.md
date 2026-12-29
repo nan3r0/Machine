@@ -26,16 +26,17 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-29 evening, 73rd session; read this first, it replaces all earlier State blocks)
-- **Running.** Check-in cron twice an hour. Low memory on this PC: one task window or review at a time, no long background waiters. `weekly-scripts` stays disabled.
-- **Merged today:** scene contracts #491, voice measure #490, checks #493, layout #494, voice contracts #497, render #495 (plus its silent-voice fix).
-- **First whiteboard render failed visual QA** (`p3i-render-visual-qa.md`). `p3i-look-contracts` runs now in `.claude/worktrees/p3i-look` (Opus, session 2, committed c83924a, not pushed). Then its Sonnet fix tasks, a `render.yml` re-render of `tests/fixtures/board/antikythera-mechanism.json` and visual QA, one frame per beat.
-- **Then:** p3i-voice-wire-tests, p3i-voice, p3i-music, p3i-voice-writer, p3i-voice-wire, G2 video for the owner; director, workflow, batch, CSO, TikTok, G3.
+## State (2026-12-29 23:2x, end of 73rd session; read this first, it replaces all earlier State blocks)
+- **Rotated at 82% of a 400k window** (rule was 50%, so rotate at about 200k). Cron stopped: **set a new check-in (:12, :42)**. Low memory on this PC: one task window or review at a time, no long background waiters.
+- **In flight:** `p3i-look-contracts` review fix round 1 in `.claude/worktrees/p3i-look` (Opus window, PID 35588, from b6c75d1, review file `.harness/reviews/p3i-look-contracts-round1.md`, PR #499 open). Done: verify (ruff, mypy, pytest with `LOOM_TASK`, scope check), push, Gate 2 **round 2** on `git diff b6c75d1..HEAD` plus the round 1 file only (no round 3), merge when green.
+- **Next:** tasks 45, then 44, then 46, then 47 (Sonnet windows), re-render `tests/fixtures/board/antikythera-mechanism.json` with `gh workflow run render.yml --ref <branch>`, visual QA on `out/render/critic/` frames. Then p3i-voice-wire-tests, p3i-voice, p3i-music, p3i-voice-writer, p3i-voice-wire, voice CSO, **G2 video for the owner**; then retire-kokoro, director, workflow, batch, CSO, TikTok, G3.
+- **Merged today:** #490 to #498 (scene contracts, voice measure, checks, layout, voice contracts, render with silent-voice fix, close-out docs).
+- **Close-out owed:** backlog gets the visual QA notes not fixed (weak hook, ship and name rock read badly, caption on the cat, 60 s plan shows no heavens, `qa.json` longest_silence_s 0.0) and the render time (about 24 min in CI). `weekly-scripts` stays disabled.
 - **Owner yes (2026-12-29):** tag pauses lengthened to 1.2 s; an out-of-range take voiced once more then fail; the voice jobs may hold `GEMINI_API_KEY`.
-- **Owner not yet told or asked:** blood-falls runs about 59 s under the new length model; render takes about 24 min a video (suggested: accept for now). G2 antikythera may go red until its loop line is a full sentence (p3i-voice-writer).
-- **Owner owes:** one TikTok test draft from a sandbox app, or drop TikTok automation.
-- **Window quirks:** a task window stalls on any command outside its allowlist or outside its worktree; idle 15+ minutes means a prompt: kill the window's powershell and resume with `-SessionId`.
-- **Owner rules:** hands-off; notify only when a video is ready or only the owner can clear a blocker. Merge green, reviewed PRs yourself, never #431, never to main directly. Hand-made videos and their rules: memory and `docs/DESIGN.md`; builder in `.claude/worktrees/p3h-b9`.
+- **Owner told, no answer yet:** render time (suggested: accept for now); TikTok needs one sandbox test draft or drop the automation. **Not yet told:** blood-falls runs about 59 s under the new length model (parked, so it does not publish); G2 antikythera may go red until its loop line is a full sentence (p3i-voice-writer).
+- **Window quirks:** task windows stall on commands outside the allowlist or worktree (`python -c`, `ls` outside), and once on a hung command; idle 15+ minutes: find the unfinished call in the transcript, kill the window's powershell, resume with `-SessionId`. A usage-limit pause is not a rotation.
+- **Orchestrator traps:** start background commands with an absolute `cd`; the scope check reads task YAMLs from `main`; widening paths goes through a docs PR first.
+- **Owner rules:** hands-off; notify only when a video is ready or only the owner can clear a blocker. Merge green, reviewed PRs yourself, never #431, never to main directly. Hand-made videos: memory and `docs/DESIGN.md`; builder in `.claude/worktrees/p3h-b9`.
 - **Do not:** dispatch `repaint` before G2; revoke shorts-uploader. The main checkout is far behind `origin/main`: work from fresh worktrees.
 
 ## Open items
