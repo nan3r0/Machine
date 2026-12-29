@@ -14,7 +14,8 @@ notes: |
     the wav and stays keyless.
   - The voice step is the last step that can fail before the TTS call is spent: install and validate first.
   - Then dispatch render.yml for antikythera-mechanism with its fixture plan: that run is gate G2. Name it.
-    Not on a batch day's Pacific date (Tuesday or Friday), so the 10 TTS requests a day stay free for the batch.
+    Not on a Tuesday, Wednesday, Friday or Saturday: a batch run starts at 06:00 UTC and crosses the 08:00 UTC
+    reset, so its TTS requests can land on either Pacific day, and the 10 a day must stay free for it.
   Security review (workflows, secret placement) and the CSO delta (p3i-voice-cso) follow.
 paths_allowed:
   - pipeline/render_one.py

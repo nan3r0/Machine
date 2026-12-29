@@ -17,6 +17,10 @@ done (plan). Order from here: p3i-tiktok-facts checks the docs, then the owner a
 
 ## Design
 
+> Review flow (2026-12-29): the Design below names `daily_publish.yml` and one draft a day. Superseded by
+> `.harness/handoffs/p3i-review-flow-plan.md` and task 35: the jobs go in the weekly batch, after all of a run's
+> YouTube records, one job refreshes the token and sends up to 4 drafts in turn, and O-TT1 is settled as skip.
+
 **Flow, inside daily_publish.yml.** Three new jobs, all gated on `vars.TIKTOK_ENABLED == 'true'`, so YouTube can go live without TikTok and the jobs do not go red every day before the TikTok secrets exist:
 
 1. `tiktok-claim` (needs `render`; write token, ledger checkout only, runs no repo code). If `data/tiktok/<script_id>.json` exists with a `publish_id`, the draft was already sent: it skips cleanly and the later TikTok jobs are skipped. This is the normal case when YouTube released its claim and the same script is picked again the next day. A record with a null `publish_id` fails the job. Otherwise it checks main still holds the rendered script blob, then commits `{script_id, script_sha, claimed_at, publish_id: null, sent_at: null, run_id, run_attempt}`. The push uses the same rebase retry as `claim`. The two claims touch different files, so a race rebases cleanly.

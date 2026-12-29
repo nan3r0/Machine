@@ -11,6 +11,16 @@ notes: |
     reusable workflow called per script with fail-fast false and max-parallel 1; check that environment
     secrets and job permissions work in a called workflow before choosing it. Job outputs of matrix legs
     overwrite each other, so do not pass ids that way.
+  - Images: new scripts never reach main, so their paintings (queue/images/<id>/*.jpg, today carried by the
+    scripts PR) travel as a run artifact from paint and key check to that script's keyless render, by
+    artifact id, never through a job that holds a secret. Name voice.wav, image and final.mp4 artifacts per
+    script: today's fixed `final-video` name collides when one run makes 4 videos.
+  - Recovery: a voice, render or QA failure happens before any claim, so "Re-run failed jobs" must resume
+    just that script (claim and upload then share the new attempt, so the guards hold). Lock it with a test
+    and keep the artifacts it needs 3 days.
+  - Job time: drawing is budgeted at about 3.7 s a frame on 4 cores (p3i-plan), about 30 to 42 minutes a
+    video plus install, transcription and compose. Set the render timeout from p3i-render's measured time,
+    not from today's 60 minutes.
   - The blob anchor: claim and upload compare the script against the hash validate gave (an output or a
     hashed artifact), not against main, because new scripts never reach main.
   - open-pr goes for new scripts. The run summary lists each script made, each left out and why.

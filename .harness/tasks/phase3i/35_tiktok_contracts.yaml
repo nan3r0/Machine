@@ -5,10 +5,12 @@ role: architect
 notes: |
   Plan in .harness/handoffs/p3i-tiktok-plan.md (Design), facts in .harness/handoffs/p3i-tiktok-facts.md.
   Start only after the owner has sent one sandbox test draft (O-TT2); O-TT1 is settled by the review flow
-  (.harness/handoffs/p3i-review-flow-plan.md, "TikTok"): a refused draft is skipped, never kept.
+  (.harness/handoffs/p3i-review-flow-plan.md, "Decisions made"): a refused draft is skipped, never kept.
   Retargeted 2026-12-29: there is no daily-publish. The TikTok jobs go in the weekly batch built by p3i-batch,
-  after each script's YouTube record, and never block or change it. Refresh the token once a run, in one
-  refresh job, then send that run's drafts one at a time (a refresh per video could lose a rotated token).
+  after all of the run's YouTube records, and never block or change them: one claim job, then one job that
+  refreshes the token and sends every draft in sequence (refresh and upload stay two steps of that job sharing
+  a RUNNER_TEMP file, as the TikTok plan says; never pass a token between jobs, the repo is public), then one
+  record job. The access token lasts 2 h, so refresh at the end, not at the start of the run.
   At most SCRIPTS_PER_BATCH (4) drafts a run against TikTok's 5 pending in 24 h; at the cap the run's
   remaining drafts are skipped with "clear your TikTok drafts". Drop the plan's "same script picked again
   tomorrow" case: a batch only sends its own new scripts. Claims stay in data/tiktok/ on the ledger.

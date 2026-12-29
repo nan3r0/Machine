@@ -1,6 +1,9 @@
 # Handoff: p3i-review-flow-plan (Architect, Phase 3i)
 
 ## For the owner: what changes for you
+- **Before Wed 2026-12-30 06:00 UTC:** `weekly-scripts` will open a scripts PR under the old rules, whose scripts
+  the new flow will not turn into videos. Recommended: disable its schedule until p3i-batch merges (Actions
+  tab, weekly-scripts, Disable workflow). Owner item 1.
 - You no longer approve scripts. There is no scripts pull request to merge and no daily upload job.
 - Twice a week (Wednesday and Saturday runs) the pipeline writes up to 4 scripts, checks them, makes voice,
   music and video, and uploads each video to YouTube as **private**, plus a TikTok inbox draft if TikTok works.
@@ -31,10 +34,18 @@ done (plan and docs). No code changed.
    PR with the `check` status, a bot's PR waits for a person to approve its CI run (PRD section 7), and a bypass
    was rejected (decision 2026-11-22).
 4. Per script, one at a time: voice (the only job with `GEMINI_API_KEY`), keyless render with tune and QA,
-   claim on the ledger, upload to YouTube **private**, record, then a TikTok draft when enabled. A reusable
-   workflow called per script (fail-fast false, max-parallel 1) is suggested: job outputs of matrix legs
-   overwrite each other. p3i-batch-contracts checks that environment secrets work in a called workflow.
-5. The run summary lists each video made and each script left out with the reason. No scripts PR.
+   claim on the ledger, upload to YouTube **private**, record. A reusable workflow called per script
+   (fail-fast false, max-parallel 1) is suggested: job outputs of matrix legs overwrite each other.
+   p3i-batch-contracts checks that environment secrets work in a called workflow. Paintings reach each
+   render as a run artifact (the scripts PR carried them to `main` before); voice, image and video artifacts
+   are named per script, so 4 videos do not collide on today's fixed `final-video` name.
+5. TikTok, when enabled, after every YouTube record of the run: one claim job, one job that refreshes the
+   token and sends each draft in turn (refresh and upload stay two steps sharing a `RUNNER_TEMP` file; a
+   token never passes between jobs in a public repo; the access token lasts 2 h, so refresh at the end), one
+   record job.
+6. The run summary lists each video made and each script left out with the reason. No scripts PR.
+7. Recovery: voice, render and QA fail before any claim, so "Re-run failed jobs" resumes just that script
+   from its artifacts (kept 3 days); claim and upload share the new attempt, so the guards hold.
 
 ## What stays of pick, ledger and daily_publish
 | Part | Fate |
@@ -64,10 +75,11 @@ done (plan and docs). No code changed.
 | TTS 10,000 tokens a minute | one narration of about 200 words a request, one request per 21 s | fits |
 | Writer 20 a day | 8 calls, 16 HTTP requests with retries | fits; 5 a batch would hit 20 |
 | TikTok 5 pending in 24 h | at most 4 drafts a run, runs 3 to 4 days apart | fits if you clear drafts |
-| Render job time | about 10 minutes install plus up to 5 minutes compose (`RENDER_BUDGET_S` 300 s) a video, 60 minutes a job; serial, 4 videos about 1 hour | fits; public repo, minutes not metered |
+| Render job time (a budget, not a measurement) | drawing budgeted at about 3.7 s a frame on 4 cores (p3i-plan): about 30 minutes for 65 s of video, 42 for 90 s, plus install (about 10), transcription and compose (`RENDER_BUDGET_S` 300 s covers compose only). Serial, 4 videos take about 3 hours | fits GitHub's 6 h job limit, but today's 60 minute timeout is tight for a long script: p3i-batch-contracts sets it from p3i-render's measured time. Public repo, minutes not metered |
 | YouTube uploads 100 a day | 4 | fits |
-Batch days in Pacific time are Tuesday and Friday (06:00 UTC is 22:00 the day before). Hand runs that use the
-TTS (G2, p3i-voice-measure, a re-run) go on other days.
+A run starts at 06:00 UTC (22:00 Pacific the day before) and lasts about 3 hours, so it crosses the 08:00 UTC
+reset and its TTS requests can land on either Pacific day; it still sends at most 8. Hand runs that use the TTS
+(G2, p3i-voice-measure) avoid Tuesday, Wednesday, Friday and Saturday, as runbook section 5 says for the writer.
 
 ## Owner
 1. **Time-critical:** `weekly-scripts` fires Wed 2026-12-30 06:00 UTC and opens a scripts PR under the old rules.
@@ -96,7 +108,10 @@ TTS (G2, p3i-voice-measure, a re-run) go on other days.
 - Edited: 19 (appended block: sample note void, no new PR features), 20 (PR kept only until p3i-batch),
   21 (depends on p3i-batch; covers unreviewed model text reaching the upload), 25 (no daily_publish tests;
   `TTS_REQUEST_GAP_S` before the retry), 29 (render.yml only), 30 and 31 (daily_publish.yml dropped),
-  35 to 38 (retargeted to the batch, depend on p3i-batch, one token refresh a run, O-TT1 settled as skip).
+  35, 37 and 38 (retargeted to the batch, 35 depends on p3i-batch, one token refresh a run, O-TT1 settled as
+  skip; 36 needs no change).
+- Superseded notes at the top of the workflow parts of `p3i-voice-plan.md` and `p3i-tiktok-plan.md`, which
+  tasks 25, 29, 30 and 35 to 37 read as context.
 
 ## Decisions made
 - New pair p3i-batch-contracts and p3i-batch instead of growing 19 and 20: those already carry the whiteboard
@@ -108,7 +123,8 @@ TTS (G2, p3i-voice-measure, a re-run) go on other days.
 - Fact flags fail closed; style flags do not.
 - Batch size stays 4: the free limits allow no more with retries.
 - Instagram deferred; TikTok token refreshed once a run.
-- A failed video is lost, not retried: a re-run of a batch would voice again on the same TTS day.
+- A failed voice, render or QA step is resumed by "Re-run failed jobs" for that script only; a failed or
+  unknown upload is not retried (the claim guards it), and a whole batch is never re-run on the same TTS day.
 
 ## Tried and abandoned
 - Folding the batch into task 19: scene-contracts is editing it on its own branch, and the task says keep that
@@ -120,6 +136,8 @@ TTS (G2, p3i-voice-measure, a re-run) go on other days.
 ## Known risks
 - Unreviewed model text (title, description, tags) reaches the upload; it goes out private and the owner's
   watch is the only gate. p3i-cso covers it.
+- 4 serial videos take about 3 hours on the drawing budget; if p3i-render measures slower, the batch may need
+  2 render jobs in parallel (TTS spacing is in the voice step, not the render).
 - A source whose script always fails the fact check is used once and lost; one whose script fails validation
   is retried every run, as today.
 - Yield may fall short of 7 a week (Owner 2).
@@ -148,7 +166,8 @@ Owed, outside my paths (apply at close-out or in p3i-scene-contracts' successor)
 - **CLAUDE.md** Status: review flow planned (tasks 40, 41), daily publish retired, no script approval.
 - **docs/threat-model.md**: p3i-cso (21) now covers the batch.
 - **.harness/status.yaml**: p3i-review-flow-plan done.
-- **orchestrator.md**: State block (owner items, task order).
+- **orchestrator.md**: State block (owner items, task order). Remove "then re-enable `daily-publish`" from
+  Open items: enabled before p3i-batch, it would publish `sample-65s` (due since 2026-11-23) as public.
 
 ## Evidence
 - Read: task YAML, orchestrator handoff, PLAN.md, PRD.md, runbook, p3i-plan, p3i-voice-plan, p3i-tiktok-plan,

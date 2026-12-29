@@ -28,7 +28,7 @@ Short steps for the owner. From the review flow (owner, 2026-12-29; plan `.harne
 
 Open the run, then the first job that failed. Find the job name and the last message it printed.
 
-After p3i-batch: the messages of steps 3 to 5 appear once per script, and step 1 is gone (no pick). One failed video does not stop the others of the run. A failed voice, render or QA step costs only that video: nothing was claimed or sent, and it is not retried, because the next batch writes new scripts. Where a step below says "the next day retries", read "that video is lost".
+After p3i-batch: the messages of steps 3 to 5 appear once per script, and step 1 is gone (no pick). One failed video does not stop the others of the run. A failed voice, render or QA step happens before any claim, so nothing was claimed or sent: use "Re-run failed jobs" within 3 days and only that script resumes. Otherwise that video is lost; the next batch writes new scripts. Where a step below says "the next day retries", read this paragraph.
 
 1. **pick** (inside the render job): the step stops with one of these messages.
    - "pick gave an unexpected script id" or "unexpected script hash": nothing was claimed. Check the script file in `queue/approved/`. The next day retries.
@@ -77,7 +77,7 @@ Each batch run (Wednesday and Saturday at 06:00 UTC) writes up to 4 scripts, so 
 3. Until p3i-batch merges: merge or close each scripts pull request before the next run; a run only sees scripts on `main`, so with the last one open it writes the same sources again. After p3i-batch there is no scripts pull request.
 4. Do not run Workflow A by hand on a Tuesday, Wednesday, Friday or Saturday. The writer's limit of 20 requests a day resets at midnight Pacific time, so the Wednesday 06:00 UTC run counts against Tuesday's Gemini day and the Saturday run against Friday's; the Flux allowance resets at midnight UTC (lessons.md 2026-11-29). A hand run in the same day as a scheduled run goes over the free limits. The exception is re-running a scheduled run that stopped or failed (section 7).
 5. When a batch run goes red with "sources exhausted", refill first. It made no video, so it is safe to leave red until the refill lands.
-6. In the scripts pull request, a chart or steps script shows a "Text:" line under some scenes. That is the statement the video draws on screen for that scene. Read it like the narration: its numbers are checked against the cited facts, its words are not.
+6. Until p3i-batch: in the scripts pull request, a chart or steps script shows a "Text:" line under some scenes. That is the statement the video draws on screen for that scene. Read it like the narration: its numbers are checked against the cited facts, its words are not.
 
 ## 6. `lock-resolve` is red on a pull request
 
@@ -90,13 +90,13 @@ The `lock-resolve` job in CI resolves the hashed render and generate locks. Red 
 
 ## 7. `weekly-scripts` stopped early
 
-The generate job log ends with a warning, and the PR body (if any script was written) has a "Stopped early" line.
+The generate job log ends with a warning, and the PR body (until p3i-batch) or the run summary (after it) has a "Stopped early" line.
 
 1. "Gemini daily quota used up": the free tier's 20 requests a day for the writer model is gone. Do not re-run the same day. Run it again after the next reset (midnight Pacific time, 08:00 UTC).
 2. "N Gemini errors in a row": Google was overloaded (HTTP 503). Wait a few hours and run again.
 
 Before a re-run: until p3i-batch, merge or close any scripts pull request the run opened (section 5, step 3). After p3i-batch, never re-run a whole batch on the same Pacific day: it would voice again, and the TTS limit is 10 requests a day.
-3. Scripts already written are in the PR. The sources that were left out are picked again on the next run, so nothing is lost.
+3. Scripts already written are in the PR (after p3i-batch: they go on to become videos). The sources that were left out are picked again on the next run, so nothing is lost.
 4. The log line "<N> Gemini requests" says how many requests the run really sent, retries included.
 
 ## 8. Cloudflare and the paintings

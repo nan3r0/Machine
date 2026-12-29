@@ -54,7 +54,7 @@ flowchart TD
             RND --> CLM[(Claim on the ledger<br/>before upload)]
             CLM --> YT[YouTube upload<br/>PRIVATE]
             YT --> REC[(Record the video id)]
-            REC --> TT[TikTok inbox draft<br/>if enabled]
+            REC --> TT[After all records: one TikTok job<br/>refresh, then every draft in turn<br/>if enabled]
         end
 
         subgraph W3[Workflow C · Daily analytics · 20:00 UTC]
@@ -77,7 +77,8 @@ flowchart TD
 │        ─► exact check ─► meaning check ─► (a line still fails: left out)      │
 │        ─► director plans the board ─► scripts kept on the ledger branch       │
 │        ─► per script: voice ─► render + QA ─► claim ─► YouTube PRIVATE        │
-│                                              ─► record ─► TikTok draft        │
+│                                              ─► record                        │
+│        ─► after all records: TikTok drafts, one token refresh a run           │
 │                                                                               │
 │  [C] DAILY analytics ─► hook_stats.json ─► feeds the next batch               │
 └───────────────────────────────────────────────────────────────────────────────┘
@@ -188,7 +189,7 @@ The channel's look (whiteboard style B9, owner, 2026-12-26) is defined in `docs/
 
 ## 7. Workflows
 
-### Workflow A — Batch: scripts to private videos (Wednesday and Saturday, 06:00 UTC)
+### Workflow A: batch, scripts to private videos (Wednesday and Saturday, 06:00 UTC)
 1. Ingest: new RSS/API items + any `sources/*.md` you added.
 2. Choose unused sources: a source is used once any of its fact ids appears in a script under `queue/` on `main` (decision D3) or under `data/scripts/` on the `ledger` branch (from p3i-batch), steering away from recently covered topics.
 3. Gemini (JSON mode) generates **N scripts** in the 65 s format of section 4 (N = `SCRIPTS_PER_BATCH`, 4 per run; two runs a week give at most 8 videos against 7 published, so spare private videos build up slowly; 4 is the most that fits the free limits: the writer's 20 requests a day and the TTS limit of 10 a day; `publish_after` is no longer read once p3i-batch removes `pick.py`):
@@ -210,7 +211,7 @@ The channel's look (whiteboard style B9, owner, 2026-12-26) is defined in `docs/
    ```
 4. Run the two-layer fact-check (§5). A script with a line that still fails is left out.
 5. The director plans each script's whiteboard board; objects are painted, key-checked and traced, and the critic judges frames (Phase 3i, p3i-workflow).
-6. Keep: every validated script is committed to `data/scripts/<id>.json` on the bot-only `ledger` branch, so its source counts as used. Scripts never reach `main`: the `main` ruleset needs a pull request with a passing check, and a bot's pull request waits for a person (PRD section 7). Until p3i-batch, a run still opens a scripts pull request instead.
+6. Keep: every validated script is committed to `data/scripts/<id>.json` on the bot-only `ledger` branch, so its source counts as used. Its paintings travel to its render as a run artifact (they reached `main` in the scripts pull request before). Scripts never reach `main`: the `main` ruleset needs a pull request with a passing check, and a bot's pull request waits for a person (PRD section 7). Until p3i-batch, a run still opens a scripts pull request instead.
 7. Then, per script and one at a time (from p3i-batch):
    1. Voice: a `voice` job, the only one with `GEMINI_API_KEY`, voices the script with Gemini TTS, at least 21 s after any earlier TTS request, and hands `voice.wav` on. A voice failure fails that script's video, never with a silent file.
    2. Render, keyless: `stable-ts` aligns the **known script text** to the audio, the signature tune is mixed under the voice, the whiteboard is drawn as one take from the plan in `visuals/board/`, with one plain grey caption line (`docs/DESIGN.md`), FFmpeg renders `final.mp4`.
@@ -218,18 +219,18 @@ The channel's look (whiteboard style B9, owner, 2026-12-26) is defined in `docs/
    4. Claim: the claim is committed to the ledger before the upload and names the run and attempt.
    5. Upload: **YouTube, private**, with title, description (credit line and hashtags) and tags from the script, the synthetic-media flag set.
    6. Record: the video id completes the ledger record. An upload that sent nothing releases the claim; an unknown outcome keeps it and the run goes red.
-   7. TikTok (when enabled): an inbox draft. At the pending cap (`spam_risk_too_many_pending_share`) the run's remaining drafts are skipped; you download those from YouTube Studio if you want them on TikTok.
-8. `final.mp4` is an Actions artifact kept 1 day for debugging; nothing stores videos. The run summary lists each video made and each script left out with its reason.
+8. TikTok (when enabled), after every YouTube record of the run: one claim job, one job that refreshes the token and sends each draft in turn, one record job. At the pending cap (`spam_risk_too_many_pending_share`) the run's remaining drafts are skipped; you download those from YouTube Studio if you want them on TikTok.
+9. Each script's `final.mp4` is an Actions artifact, named per script and kept a few days, so "Re-run failed jobs" can resume a script whose voice, render or QA failed; nothing else stores videos. The run summary lists each video made and each script left out with its reason.
 
 **Never uploaded twice.** A batch only uploads scripts it wrote in that run, with ids no earlier script on `main` or the ledger has. Each upload is claimed on the ledger first, bound to the run id and attempt, so a re-run cannot upload again; a record with a video id is never changed. Nothing reads `queue/approved/` for publishing any more, so the hand-posted scripts and `sample-65s` cannot go out. Runs never overlap.
 
-### You — Review (twice a week, about 10 minutes)
+### You: review (twice a week, about 10 minutes)
 - Open YouTube Studio on your phone, Content, filter Private. Watch each new video.
 - Keep it: publish it, or schedule it for a free day (one a day keeps the cadence). Then post its TikTok draft from the inbox, adding the caption and hashtags from the YouTube description.
 - Scrap it: delete it in Studio, and delete its TikTok draft.
 - The private videos you have not scheduled yet are your spare days.
 
-### Workflow B — Daily render + publish (retired 2026-12-29)
+### Workflow B: daily render and publish (retired 2026-12-29)
 Replaced by step 7 of Workflow A. `daily_publish.yml` stays disabled until p3i-batch deletes it, and `pick.py` with its due dates goes with it. What carries over: the ledger branch, the claim before upload with its run binding, the YouTube upload module and its guards, and the record.
 
 ### Workflow C — Daily analytics
@@ -248,8 +249,8 @@ Before leaving, schedule the spare private videos in YouTube Studio for the days
 ```
 shorts-pipeline/                  # private GitHub repo
 ├── .github/workflows/
-│   ├── weekly_scripts.yml        # A — the batch: scripts to private videos (from p3i-batch)
-│   ├── daily_publish.yml         # B — retired 2026-12-29, disabled until p3i-batch deletes it
+│   ├── weekly_scripts.yml        # A: the batch, scripts to private videos (from p3i-batch)
+│   ├── daily_publish.yml         # B: retired 2026-12-29, disabled until p3i-batch deletes it
 │   ├── daily_analytics.yml       # C
 │   ├── render.yml                # one script by hand (gates G2, G3)
 │   └── refresh_ig_token.yml      # weekly Instagram token refresh (deferred)
