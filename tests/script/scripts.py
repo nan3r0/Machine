@@ -5,6 +5,11 @@ from datetime import date
 from typing import Any
 
 from pipeline.schema import Script, SourceFile
+from tests.conftest import active_tasks
+
+# The writer answers' loop line. p3i-voice-writer turns the rule around (owner, 2026-12-28): the loop line
+# becomes a complete sentence, and the writer refuses an unfinished one as it refuses a closed one today.
+LOOP_LINE = "Still listening." if "p3i-voice-writer" in active_tasks() else "Still listening,"
 
 # 22 plain words: no number, no proper noun, nothing a check could object to. 44 syllables, so
 # script_dict()'s narration predicts about 69 s, inside TIKTOK_SECONDS (validate's length rule).

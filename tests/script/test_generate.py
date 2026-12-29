@@ -16,7 +16,7 @@ from pipeline.schema import Script, SourceFile
 from pipeline.script import gemini, generate, sources
 from pipeline.script.gemini import GeminiError
 from pipeline.script.generate import DATA_END, DATA_START, GenerateError
-from tests.script.scripts import FILLER, make_script, make_source, script_dict, source_dict
+from tests.script.scripts import FILLER, LOOP_LINE, make_script, make_source, script_dict, source_dict
 
 SOURCE = make_source(100, "The Bloop")
 OTHER = make_source(200, "The Wow signal")
@@ -30,7 +30,7 @@ def answer(source: SourceFile = SOURCE, **overrides: Any) -> dict[str, Any]:
         "template": "story", "hook": "Listen closely.",
         "scenes": [{"narration": FILLER, "on_screen_text": "the sound", "source_fact_ids": [fact.id]}
                    for fact in source.facts[:7]],
-        "loop_line": "Still listening,", "title": "The ocean sound, solved",
+        "loop_line": LOOP_LINE, "title": "The ocean sound, solved",
         "description": "Source: NOAA.", "tags": ["ocean"]}
     data.update(overrides)
     return data

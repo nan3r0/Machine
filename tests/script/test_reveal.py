@@ -19,14 +19,19 @@ Contract, by the Architect (p3i-voice-contracts):
     sentence that runs into the hook. A problem, starting "loop_line:", when after trailing whitespace,
     closing quotes and brackets it does not end in ".", "!" or "?", or ends in an ellipsis.
 - The writer (`generate.write_script`) gives each answer scene a `reveal` boolean (a scene without
-  one is not the reveal) and carries it into the Script. It no longer refuses a loop line: the batch
-  flags both new-script rules with scene None, as it flags the hook cap, so a miss costs no writer
-  request. The prompt asks for the reveal mark, a complete loop line sentence, no ellipses, and a hook
-  that never names the answer.
+  one is not the reveal) and carries it into the Script; `rewrite_line` keeps it. The writer refuses
+  a loop line the new rule finds a problem with (GenerateError), as it refuses a closed one today, so
+  the batch asks once more and then leaves the script out. A flag would not do: the owner reviews only
+  the finished video, and an unfinished loop line is what made the voice add "30" to antikythera. A
+  missing reveal is not refused: the batch flags it with scene None, as it flags the hook cap. The
+  prompt asks for the reveal mark, a complete loop line sentence, no ellipses, and a hook that never
+  names the answer.
 - queue/approved/: every script keeps the words of its hook and scenes (WORDS below, hashed with
   ellipses taken out). Their ellipses become a comma or a full stop. antikythera-mechanism, which gate
-  G2 renders, gets its reveal. blood-falls predicts about 59 s under the new model: it is the owner's
-  to decide, and the only approved script allowed to fail, and only on length.
+  G2 renders, gets its reveal, and its loop line becomes a complete sentence that runs into the hook
+  (owner, 2026-12-29); that is the one loop line this task rewords. blood-falls predicts about 59 s
+  under the new model: it is the owner's to decide, and the only approved script allowed to fail, and
+  only on length.
 """
 
 import hashlib
@@ -39,6 +44,7 @@ import pytest
 from pipeline import constants
 from pipeline.schema import Script
 from pipeline.script import generate, validate
+from pipeline.script.generate import GenerateError
 from tests.script.scripts import FILLER, make_script, scene
 from tests.script.test_batch import run, setup, slug, writer_answer
 from tests.script.test_generate import PUBLISH, SOURCE, answer, install, outside_block
@@ -86,10 +92,12 @@ def marked(reveal: int, first: str = FILLER) -> Script:
 
 
 def test_acceptance() -> None:
-    """G2's script carries its reveal and passes, no approved script lost a word, and the writer marks."""
+    """G2's script carries its reveal, passes and ends on a full loop sentence, and no approved script
+    lost a word."""
     g2 = load(ROOT / "queue" / "approved" / "antikythera-mechanism.json")
     assert [s.reveal for s in g2.scenes].count(True) == 1
     assert validate.problems(g2) == [] and validate.reveal_problem(g2) is None
+    assert validate.loop_line_problem(g2) is None
     assert spoken(g2) == WORDS[g2.id]
     good = marked(2)
     assert validate.problems(good) == [] and validate.reveal_problem(good) is None
@@ -248,10 +256,28 @@ def test_a_scene_without_the_key_is_not_the_reveal(monkeypatch: pytest.MonkeyPat
     assert not any(s.reveal for s in generate.write_script(SOURCE, "the-bloop", PUBLISH).scenes)
 
 
-def test_the_writer_keeps_an_unfinished_loop_line(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_the_writer_refuses_an_unfinished_loop_line(monkeypatch: pytest.MonkeyPatch) -> None:
     fake = install(monkeypatch, answer(loop_line="Yet it all began when people believed that"))
-    assert generate.write_script(SOURCE, "the-bloop", PUBLISH).loop_line.endswith("that")
+    with pytest.raises(GenerateError, match="loop_line"):
+        generate.write_script(SOURCE, "the-bloop", PUBLISH)
     assert len(fake.calls) == 1
+
+
+def test_the_writer_accepts_a_complete_loop_line(monkeypatch: pytest.MonkeyPatch) -> None:
+    install(monkeypatch, answer(loop_line="And it all began like this."))
+    assert generate.write_script(SOURCE, "the-bloop", PUBLISH).loop_line == "And it all began like this."
+
+
+def test_a_rewrite_keeps_the_reveal(monkeypatch: pytest.MonkeyPatch) -> None:
+    install(monkeypatch, {"narration": FILLER})
+    script = generate.rewrite_line(marked(3), 3, SOURCE, "not supported")
+    assert [s.reveal for s in script.scenes] == [i == 3 for i in range(7)]
+
+
+def test_a_rewrite_dropping_the_question_is_refused(monkeypatch: pytest.MonkeyPatch) -> None:
+    install(monkeypatch, {"narration": FILLER})
+    with pytest.raises(GenerateError, match="reveal"):
+        generate.rewrite_line(marked(2), 1, SOURCE, "not supported")
 
 
 # ---- the batch ------------------------------------------------------------------------------------
@@ -261,16 +287,42 @@ def flag_lines(body: str, script_id: str) -> list[str]:
     return [line for line in body.splitlines() if line.startswith(f"- {script_id}")]
 
 
-def test_the_batch_flags_a_missing_reveal_and_an_unfinished_loop_line(tmp_path: Path,
-                                                                    monkeypatch: pytest.MonkeyPatch) -> None:
+def writes(fake: Any, name: str) -> int:
+    return sum(1 for _, slug_, kind in fake.calls if slug_ == name and kind == "write")
+
+
+UNFINISHED = "Yet it all began when people believed that"
+
+
+def test_the_batch_flags_a_missing_reveal(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     dirs, fake = setup(tmp_path, monkeypatch, count=1)
-    fake.write = lambda name, n: {**writer_answer(fake.sources[name]), "loop_line": "Still listening,"}
+    fake.write = lambda name, n: {**writer_answer(fake.sources[name]),
+                                  "scenes": [{k: v for k, v in s.items() if k != "reveal"}
+                                             for s in writer_answer(fake.sources[name])["scenes"]]}
     assert run(dirs) == 0
     assert list(dirs.written()) == [slug(1)]
     lines = flag_lines(dirs.body(), slug(1))
     assert any("reveal" in line for line in lines), lines
-    assert any("loop_line" in line for line in lines), lines
-    assert sum(1 for _, name, kind in fake.calls if name == slug(1) and kind == "write") == 1
+    assert writes(fake, slug(1)) == 1
+
+
+def test_an_unfinished_loop_line_is_asked_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    dirs, fake = setup(tmp_path, monkeypatch, count=1)
+    fake.write = lambda name, n: {**writer_answer(fake.sources[name]),
+                                  **({"loop_line": UNFINISHED} if n == 0 else {})}
+    assert run(dirs) == 0
+    assert dirs.written()[slug(1)].loop_line == writer_answer(fake.sources[slug(1)])["loop_line"]
+    assert writes(fake, slug(1)) == 2
+
+
+def test_an_unfinished_loop_line_twice_is_left_out(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    dirs, fake = setup(tmp_path, monkeypatch, count=2)
+    fake.write = lambda name, n: {**writer_answer(fake.sources[name]),
+                                  **({"loop_line": UNFINISHED} if name == slug(1) else {})}
+    assert run(dirs) == 0
+    assert list(dirs.written()) == [slug(2)]
+    assert writes(fake, slug(1)) == constants.SCRIPT_ATTEMPTS
+    assert "loop_line" in dirs.body().split("## Left out", 1)[1]
 
 
 # ---- queue/approved -------------------------------------------------------------------------------

@@ -13,14 +13,20 @@ notes: |
     script without a reveal is flagged, not dropped; a script already in queue/approved/ without one passes.
     The length model switches to the new speech-rate constants p3i-voice-contracts added.
   - queue/approved/: set `reveal` on every approved script by reading it, antikythera-mechanism first (gate
-    G2 renders it). Change no spoken word. In the same PR as the ellipsis rule, replace each ellipsis with a
+    G2 renders it). Change no spoken word of a hook or scene. In the same PR as the ellipsis rule, replace each ellipsis with a
     comma or full stop, words unchanged: antikythera-mechanism ("reconstruction... of", "puzzle...
     finally") and linear-b ("grids... grouped"); render_one validates first, so G2 would be refused otherwise.
     sample-65s is locked and handled by p3i-voice-contracts. If a script has no clear reveal, leave it unmarked and say which in
     the handoff. A script the new length model refuses is listed for the owner, never rewritten here.
   - Replace the loop rule (generate.py _LOOP_RULES, validate.loop_line_problem): the loop line is a complete
     sentence that runs into the hook, never an unfinished one, and the hook never names the answer (owner,
-    2026-12-28, lessons).
+    2026-12-28, lessons). The writer still refuses a loop line the rule finds a problem with, so the batch asks
+    once more; a missing reveal is only flagged. `predicted_seconds` takes the Script, and `reveal_problem` is
+    new (contract: the docstring of tests/script/test_reveal.py).
+  - Owner (2026-12-29): reword antikythera-mechanism's loop line into a complete sentence that runs into its
+    hook. It is unfinished today, and the voice added "30" there. It is the one loop line this task rewords;
+    the hook and scene words stay as they are. Shared writer fixtures switch to a full-stop loop line while
+    this task is active (tests/script/scripts.py LOOP_LINE).
   Security review (writer prompt).
 paths_allowed:
   - pipeline/script/generate.py

@@ -18,7 +18,7 @@ from pipeline import constants
 from pipeline.schema import Flag, Script, SourceFile
 from pipeline.script import batch, gemini
 from pipeline.script.gemini import GeminiError
-from tests.script.scripts import FILLER, make_source, scene
+from tests.script.scripts import FILLER, LOOP_LINE, make_source, scene
 
 RUN_DATE = date(2026, 11, 22)
 MONDAY = date(2026, 11, 23)
@@ -45,7 +45,7 @@ def writer_answer(src: SourceFile, extra: str = "") -> dict[str, Any]:
     scenes = [{"narration": f"{fact.text} {SHORT}.", "on_screen_text": "case", "source_fact_ids": [fact.id]}
               for fact in src.facts[:7]]
     scenes[0]["narration"] += extra
-    return {"template": "steps", "hook": "Listen closely.", "scenes": scenes, "loop_line": "Still listening,",
+    return {"template": "steps", "hook": "Listen closely.", "scenes": scenes, "loop_line": LOOP_LINE,
             "title": f"Mystery {src.facts[0].id // 100} solved", "description": "Source: Harbor Office.",
             "tags": ["mystery"]}
 

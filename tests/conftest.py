@@ -28,7 +28,9 @@ def _tasks() -> list[dict[str, Any]]:
     return [_load_yaml(p) for p in sorted((ROOT / ".harness" / "tasks").glob("**/*.yaml"))]
 
 
-def _active_tasks() -> set[str]:
+def active_tasks() -> set[str]:
+    """Tasks whose tests run: done in .harness/status.yaml, or LOOM_TASK. Shared fixtures that must
+    follow a task's new contract read it too (tests/script/scripts.py LOOP_LINE)."""
     status = ROOT / ".harness" / "status.yaml"
     done = (_load_yaml(status).get("done") or []) if status.exists() else []
     current = os.environ.get("LOOM_TASK", "").strip()
@@ -48,7 +50,7 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
     tasks = _tasks()
     owners = {test: task["id"] for task in tasks for test in task.get("tests") or []}
     ids = {task.get("id") for task in tasks}
-    active = _active_tasks()
+    active = active_tasks()
     run_heavy = os.environ.get("CI") == "true"
     for item in items:
         rel = Path(os.path.relpath(item.path, ROOT)).as_posix()
