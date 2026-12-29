@@ -194,7 +194,8 @@ def test_the_real_mix_is_exactly_as_long_as_the_voice(tmp_path: Path) -> None:
     music.write(music.tune(seconds + 2.0, None), tune_wav)
     music.mix(voice, tune_wav, out)
     with wave.open(str(out)) as wav:
-        assert (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) == (2, 2, constants.MUSIC_SAMPLE_RATE)
+        shape = (wav.getnchannels(), wav.getsampwidth(), wav.getframerate())
+        assert shape == (2, 2, constants.MUSIC_SAMPLE_RATE)
         assert wav.getnframes() / wav.getframerate() == pytest.approx(seconds, abs=0.002)
         mixed = np.frombuffer(wav.readframes(wav.getnframes()), "<i2") / 32768
     assert 0.05 < np.abs(mixed).max() <= constants.MUSIC_LIMIT + 0.01

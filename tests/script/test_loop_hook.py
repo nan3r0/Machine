@@ -26,11 +26,15 @@ from tests.script.test_batch import (
     run,
     setup,
     slug,
+    without_reveal_flag,
     writer_answer,
 )
 from tests.script.test_generate import PUBLISH, SOURCE, answer, install, outside_block
 
 CAP = constants.HOOK_MAX_WORDS
+# p3i-voice-writer turns the loop rule around (owner, 2026-12-28): its tests are in
+# tests/script/test_reveal.py. The hook cap cases here stay.
+OLD_LOOP_RULE = pytest.mark.retired_by("p3i-voice-writer")
 
 
 def words(count: int) -> str:
@@ -46,6 +50,7 @@ def words(count: int) -> str:
     "Which is why, even now,  ",
     "It ended in the U.S",
 ])
+@OLD_LOOP_RULE
 def test_loop_line_that_runs_on_passes(loop_line: str) -> None:
     assert validate.loop_line_problem(make_script(loop_line=loop_line)) is None
 
@@ -55,6 +60,7 @@ def test_loop_line_that_runs_on_passes(loop_line: str) -> None:
     "Still listening…", "Still listening.  ", 'They said "still listening."',
     "They were still listening.)", "They said “still listening?”",
 ])
+@OLD_LOOP_RULE
 def test_loop_line_that_ends_a_sentence_is_a_problem(loop_line: str) -> None:
     found = validate.loop_line_problem(make_script(loop_line=loop_line))
     assert found is not None and found.startswith("loop_line:"), found
@@ -88,16 +94,25 @@ def test_problems_does_not_apply_the_new_rules() -> None:
 
 # --- the writer -------------------------------------------------------------------------------
 
-def test_prompt_carries_the_hook_and_loop_rules(monkeypatch: pytest.MonkeyPatch) -> None:
+def test_prompt_carries_the_hook_rules(monkeypatch: pytest.MonkeyPatch) -> None:
     fake = install(monkeypatch, answer())
     generate.write_script(SOURCE, "the-bloop", PUBLISH)
     rules = outside_block(fake.calls[0][1]).lower()
     for phrase in (f"at most {CAP} spoken words", "first 4 words", "open on a date or a place",
                    "mood adjective", "contradiction", "direct question", "supposedly", "allegedly",
-                   "mid-sentence", "first words finish", "scene 1 must not repeat"):
+                   "scene 1 must not repeat"):
         assert phrase in rules, phrase
 
 
+@OLD_LOOP_RULE
+def test_prompt_carries_the_old_loop_rule(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = install(monkeypatch, answer())
+    generate.write_script(SOURCE, "the-bloop", PUBLISH)
+    rules = outside_block(fake.calls[0][1]).lower()
+    assert "mid-sentence" in rules and "first words finish" in rules
+
+
+@OLD_LOOP_RULE
 def test_writer_rejects_a_closed_loop_line(monkeypatch: pytest.MonkeyPatch) -> None:
     fake = install(monkeypatch, answer(loop_line="Still listening."))
     with pytest.raises(GenerateError, match="loop_line"):
@@ -113,7 +128,7 @@ def test_writer_keeps_a_long_hook(monkeypatch: pytest.MonkeyPatch) -> None:
 # --- the batch --------------------------------------------------------------------------------
 
 def flag_lines(body: str, script_id: str) -> list[str]:
-    return [line for line in body.splitlines() if line.startswith(f"- {script_id}")]
+    return without_reveal_flag([line for line in body.splitlines() if line.startswith(f"- {script_id}")])
 
 
 def writes(fake: FakeGemini, name: str) -> int:
@@ -134,6 +149,7 @@ def test_long_hook_is_flagged_once_and_written(tmp_path: Path, monkeypatch: pyte
     assert writes(fake, slug(1)) == 1 and "rewrite" not in [kind for *_, kind in fake.calls]
 
 
+@OLD_LOOP_RULE
 def test_closed_loop_line_is_asked_again(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     dirs, fake = setup(tmp_path, monkeypatch, count=1)
     fake.write = lambda name, n: answer_with(fake, name, loop_line="Still listening." if n == 0
@@ -143,6 +159,7 @@ def test_closed_loop_line_is_asked_again(tmp_path: Path, monkeypatch: pytest.Mon
     assert writes(fake, slug(1)) == 2
 
 
+@OLD_LOOP_RULE
 def test_closed_loop_line_twice_is_left_out(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     dirs, fake = setup(tmp_path, monkeypatch, count=2)
     fake.write = lambda name, n: answer_with(
@@ -168,6 +185,7 @@ def test_body_with_three_script_flags_still_fits() -> None:
     assert len(batch.pr_body(written, flags, [], exhausted=False)) <= constants.PR_BODY_MAX_CHARS
 
 
+@OLD_LOOP_RULE
 def test_acceptance(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     dirs, fake = setup(tmp_path, monkeypatch, count=2)
 

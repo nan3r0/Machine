@@ -50,6 +50,15 @@ def writer_answer(src: SourceFile, extra: str = "") -> dict[str, Any]:
             "tags": ["mystery"]}
 
 
+# Once p3i-voice-writer is active the batch flags every script without a reveal mark, which is every
+# fixture script here; tests/script/test_reveal.py covers that flag, so the older flag counts skip it.
+REVEAL_FLAG = "reveal: no scene is marked"
+
+
+def without_reveal_flag(lines: list[str]) -> list[str]:
+    return [line for line in lines if REVEAL_FLAG not in line]
+
+
 Policy = Callable[[str, int], Any]
 
 

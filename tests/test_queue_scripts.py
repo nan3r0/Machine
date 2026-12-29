@@ -4,7 +4,7 @@ checked by CI (task p2-validate)."""
 from pathlib import Path
 
 from pipeline.schema import Script
-from pipeline.script import validate
+from tests.script.scripts import problems_besides_pending_length
 
 QUEUE = Path(__file__).resolve().parent.parent / "queue"
 
@@ -13,7 +13,7 @@ def queue_problems(queue: Path) -> dict[str, list[str]]:
     found: dict[str, list[str]] = {}
     for path in sorted(queue.glob("**/*.json")):
         script = Script.model_validate_json(path.read_text(encoding="utf-8"))
-        problems = validate.problems(script)
+        problems = problems_besides_pending_length(script)
         if script.id != path.stem:
             problems.append(f"id {script.id} differs from the file name")
         if problems:

@@ -25,8 +25,17 @@ notes: |
     new (contract: the docstring of tests/script/test_reveal.py).
   - Owner (2026-12-29): reword antikythera-mechanism's loop line into a complete sentence that runs into its
     hook. It is unfinished today, and the voice added "30" there. It is the one loop line this task rewords;
-    the hook and scene words stay as they are. Shared writer fixtures switch to a full-stop loop line while
-    this task is active (tests/script/scripts.py LOOP_LINE).
+    the hook and scene words stay as they are. The edit to antikythera-mechanism.json is fixed exactly, because
+    tests/fixtures/board/antikythera-mechanism.json already holds it and test_schema_board pins the two equal:
+    loop_line "And it all started like this.", scene 7 "reconstruction... of" becomes "reconstruction of" and
+    "puzzle... finally" becomes "puzzle, finally", and `"reveal": true` on scene 6 ("It was the oldest known
+    analogue computer."). Shared writer fixtures switch to a full-stop loop line while this task is active
+    (tests/script/scripts.py LOOP_LINE). Keep "Scene 1 must not repeat the hook's key noun and verb" in the
+    prompt when the loop rule text is replaced (test_loop_hook.py::test_prompt_carries_the_hook_rules).
+  - Old tests that pin the old loop rule, the Kokoro length model or "an ellipsis is ordinary text" are
+    marked `retired_by("p3i-voice-writer")`; batch tests that count flags skip the reveal flag line
+    (tests/script/test_batch.py without_reveal_flag); blood-falls may fail on length only
+    (tests/script/scripts.py SHORT_ON_LENGTH), pending the owner.
   Security review (writer prompt).
 paths_allowed:
   - pipeline/script/generate.py

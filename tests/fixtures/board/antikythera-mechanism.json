@@ -252,6 +252,7 @@
     },
     {
       "narration": "It was the oldest known analogue computer. Built to model the movements of the heavens, a rear dial even tracked the ancient Olympic Games.",
+      "reveal": true,
       "on_screen_text": "The oldest analogue computer",
       "visual": {
         "type": "story",
@@ -298,7 +299,7 @@
       ]
     },
     {
-      "narration": "In 2021, researchers at University College London published a new reconstruction... of the entire mechanism. An ancient puzzle... finally assembled.",
+      "narration": "In 2021, researchers at University College London published a new reconstruction of the entire mechanism. An ancient puzzle, finally assembled.",
       "on_screen_text": "Rebuilt after two millennia",
       "visual": {
         "type": "story",
@@ -344,7 +345,7 @@
       ]
     }
   ],
-  "loop_line": "And it all started with",
+  "loop_line": "And it all started like this.",
   "title": "The Mystery of the Antikythera Mechanism",
   "description": "How a calcified lump from a Roman-era shipwreck turned out to be the world's oldest analogue computer.",
   "tags": [

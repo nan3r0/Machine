@@ -295,10 +295,8 @@ UNFINISHED = "Yet it all began when people believed that"
 
 
 def test_the_batch_flags_a_missing_reveal(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """writer_answer marks no scene."""
     dirs, fake = setup(tmp_path, monkeypatch, count=1)
-    fake.write = lambda name, n: {**writer_answer(fake.sources[name]),
-                                  "scenes": [{k: v for k, v in s.items() if k != "reveal"}
-                                             for s in writer_answer(fake.sources[name])["scenes"]]}
     assert run(dirs) == 0
     assert list(dirs.written()) == [slug(1)]
     lines = flag_lines(dirs.body(), slug(1))

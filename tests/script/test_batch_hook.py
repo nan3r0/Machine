@@ -14,7 +14,7 @@ import yaml
 from pipeline import constants
 from pipeline.schema import Flag
 from pipeline.script import batch, gemini
-from tests.script.scripts import make_source
+from tests.script.scripts import LOOP_LINE, make_source
 from tests.script.test_batch import (
     RUN_DATE,
     Dirs,
@@ -24,14 +24,17 @@ from tests.script.test_batch import (
     run,
     setup,
     slug,
+    without_reveal_flag,
     writer_answer,
 )
+
+END = LOOP_LINE[-1]  # "," today, "." once p3i-voice-writer refuses an unfinished loop line
 
 # Source 1 (make_source(100, ...)) has facts 101 to 107; fact 100 + k ends "closed in {1901 + k}."
 
 
 def flag_lines(body: str, script_id: str) -> list[str]:
-    return [line for line in body.splitlines() if line.startswith(f"- {script_id}")]
+    return without_reveal_flag([line for line in body.splitlines() if line.startswith(f"- {script_id}")])
 
 
 def kinds(fake: FakeGemini, name: str) -> list[str]:
@@ -55,7 +58,7 @@ def test_made_up_number_in_the_hook_is_flagged_not_rewritten(tmp_path: Path,
 
 def test_unknown_name_in_the_loop_line_is_flagged(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     dirs, fake = setup(tmp_path, monkeypatch, count=1)
-    with_answer(fake, loop_line="Still listening for Zanzibar,")
+    with_answer(fake, loop_line=f"Still listening for Zanzibar{END}")
     assert run(dirs) == 0
     [line] = flag_lines(dirs.body(), slug(1))
     assert "loop line" in line and "zanzibar" in line.lower() and "hook" not in line
@@ -65,10 +68,12 @@ def test_unknown_name_in_the_loop_line_is_flagged(tmp_path: Path, monkeypatch: p
 def test_hook_and_loop_line_backed_by_cited_facts_pass(tmp_path: Path,
                                                         monkeypatch: pytest.MonkeyPatch) -> None:
     dirs, fake = setup(tmp_path, monkeypatch, count=1)
-    with_answer(fake, hook="In 1902 the Harbor Office knew.", loop_line="Back to 1908,")
+    with_answer(fake, hook="In 1902 the Harbor Office knew.", loop_line=f"Back to 1908{END}")
     assert run(dirs) == 0
     assert flag_lines(dirs.body(), slug(1)) == []
-    assert "## Flags" not in dirs.body()
+    body = dirs.body()
+    flags = body.split("## Flags", 1)[1].split("\n## ", 1)[0].splitlines() if "## Flags" in body else []
+    assert without_reveal_flag([line for line in flags if line.startswith("- ")]) == []
 
 
 def test_a_fact_no_scene_cites_does_not_back_the_hook(tmp_path: Path,
