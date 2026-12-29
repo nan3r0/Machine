@@ -11,11 +11,14 @@ notes: |
   the later render after p3i-voice-wire, with the Gemini voice and the tune (p3i-voice-plan).
   - The frame function calls board.build in every worker, so each worker does about one build plus checks. Measure
     the render wall time and record it against RENDER_BUDGET_S.
+  - compose.py (added 2026-12-29): a silent voice.wav (--dry, test_acceptance) makes loudnorm pass 1 print -inf,
+    which pass 2 refuses. Skip the measured values when they are not finite.
 paths_allowed:
   - pipeline/visuals/board/__init__.py
   - pipeline/visuals/board/__main__.py
   - pipeline/render/captions_ass.py
   - pipeline/render_one.py
+  - pipeline/render/compose.py
 tests:
   - tests/visuals/board/test_render.py
   - tests/test_render_one_e2e.py
