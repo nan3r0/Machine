@@ -526,7 +526,8 @@ BOARD_FREE_SHARE = 0.4
 BOARD_SET_DEPTHS, BOARD_SET_COLOURS = 3, 4
 # The built scene (board/layout.py, checks.py; p3i-scene-contracts). A beat shows 1 to BOARD_THINGS_MAX
 # things; one set spans at most BOARD_SET_STATIONS_MAX stations (scenery bounds its points up to 3). A
-# named city is at least BOARD_PLACE_MIN_PX across on screen when framed (about 20x for Delhi, p3i-globe).
+# place that is its beat's only thing is at least BOARD_PLACE_MIN_PX across on screen in the critic's frame
+# (about 20x for Delhi, p3i-globe).
 # No hard cut: from one frame to the next the view's centre moves at most BOARD_STEP_MAX of the seen
 # width and the zoom changes by at most a factor BOARD_ZOOM_STEP_MAX. A smoothstep glide over one
 # station (864 world px at zoom 1) in 0.6 s peaks near 0.08 of the width a frame; a 20x zoom at 1.08

@@ -25,9 +25,12 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     as a station of that set), so the diagonal move there shows no bare paper. Neighbouring beats in a
     row with the same set share one scenery Thing over their stations (at most BOARD_SET_STATIONS_MAX a
     set; a longer run starts a new set), its `free` box i holding beat i's things. The camera's zoom is
-    never under 1, so screen(view) always lies inside the sets' boxes: no bare paper at any edge.
+    never under 1, so screen(view) always lies inside the sets' boxes: no bare paper at any edge. Every
+    scenery Thing is cued at 0, its `length` the end of its first beat, so a set is drawn before the
+    camera reaches it.
 
-    Things: a date, place or count is cued on the start time of the word it is spoken on
+    Things: every thing but a figure lies inside its station's free box. A date, place or count is cued
+    on the start time of the word it is spoken on
     (validate.spoken_at; a place on its `said` when set); other things in order through the beat, the
     first when the camera has arrived at the beat's station (not before the beat starts). A beat is
     revisited, not drawn again, only when every thing it names equals one already drawn (same kind and
@@ -38,18 +41,23 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     the plan's tint. A count with a subject is props.copies of its traced drawing, all copies inside the
     station, `count` from the plan's number; when the copies would hold over BOARD_POINTS_MAX points the
     cell is thinned with trace.simplify until they fit. A count over SHOT_MANY_MAX or with no subject is
-    props.numeral. A figure is figure.figure on the set's ground. A city on the globe is drawn at least
-    BOARD_PLACE_MIN_PX across on screen when the camera frames it.
+    props.numeral. A figure is figure.figure with its x inside the free box, standing on the set's
+    ground (sky: on the free box's bottom, since the sky's ground is its box's bottom edge, which the
+    picture area never shows without bare paper). When a place is its beat's only thing, its focus is at
+    least BOARD_PLACE_MIN_PX across on screen at types.judged_at.
 
     Channel name: on at most BOARD_NAME_MAX_SURFACES sets of the video, each in PRINTABLE, lettered by
     the set (print_name), and the camera frames it for at least BOARD_NAME_HOLD_S at a zoom where its
-    letters are at least BOARD_NAME_MIN_PX high on screen; none when no set has a surface.
+    letters are at least BOARD_NAME_MIN_PX high on screen. A set carries it only where that hold fits
+    its beats within the step limits and every other rule here (a one-station set at a row's end needs
+    a zoom of about 3.4 to show its right margin); none when no set allows it.
 
     Camera: a key at every cue, arriving at the cue, so that the thing's `focus` when set, else its box,
     lies inside seen(view) from its cue to its cue + done (when the next cue comes sooner, the view
     frames both). At types.judged_at(scene, i) every thing of Scene.shows[i] (its focus when set, else
     its box) lies inside seen(view), so the critic's frame of a beat shows what it names. Travel between
-    stations takes the end of the beat before; between keys the camera
+    stations takes the end of the beat before and, when the next beat's first thing is not spoken (so it is
+    cued on the camera's arrival), may run into that beat; between keys the camera
     drifts, so no two consecutive keys are the same view. From frame to frame the centre moves at most
     BOARD_STEP_MAX of seen(view)'s width and the zoom changes by at most a factor BOARD_ZOOM_STEP_MAX.
     The loop beat goes back to beat 0's first view and ends on exactly the view of the first frame.
