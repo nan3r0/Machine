@@ -8,7 +8,7 @@ Turn the six blocking findings of the first whiteboard render (`.harness/handoff
 
 partial. Contracts, locked tests and four implementer tasks (44 to 47) are written and committed, but **do not launch p3i-look-layout or p3i-look-checks yet**: the place rule as written cannot be met on the fixtures (below). p3i-look-art and p3i-look-captions can run.
 
-**Blocking: the place rule does not fit the timing.** Probe `.harness/reviews/probe_place.py` (run with `.venv/Scripts/python.exe -m pytest -q -s .harness/reviews/probe_place.py`):
+**Blocking: the place rule does not fit the timing.** Probe `.harness/reviews/probe_place.py` (`.harness/reviews` is git-ignored: the probe and `run_all_owners.py` exist only in this worktree; the probe prints, per place, its done frame, the next later cue and its focus size from `tests/visuals/board/test_layout.py` helpers) (run with `.venv/Scripts/python.exe -m pytest -q -s .harness/reviews/probe_place.py`):
 
 | fixture | cue | done | next cue | focus at zoom 1 | zoom needed for 160 px | min frames one way (BOARD_ZOOM_STEP_MAX 1.08) |
 |---|---|---|---|---|---|---|
