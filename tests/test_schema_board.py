@@ -172,7 +172,11 @@ def test_the_antikythera_plan_draws_only_painted_objects() -> None:
 
 
 def test_the_antikythera_fixture_is_the_queue_file_plus_a_board() -> None:
-    """The fixture copies the approved script so render.yml can render it by path; it must not drift."""
+    """The fixture copies the approved script so render.yml can render it by path; it must not drift.
+    publish_after is left out: the queue moves it when a video is posted by hand, and a render ignores it."""
     data = json.loads(plans.ANTIKYTHERA.read_text(encoding="utf-8"))
+    raw = _raw()
     assert data.pop("board")
-    assert data == _raw()
+    data.pop("publish_after")
+    raw.pop("publish_after")
+    assert data == raw
