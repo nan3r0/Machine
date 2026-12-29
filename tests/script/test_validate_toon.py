@@ -35,10 +35,6 @@ def scene_data(data: dict[str, Any], index: int) -> dict[str, Any]:
     return found
 
 
-def names_scene(found: list[str], number: int) -> bool:
-    return any(f"scene {number}" in message for message in found)
-
-
 def test_acceptance() -> None:
     """Both toon fixtures pass, and so do the plain scripts they were made from."""
     assert problems(raw(SAMPLE)) == []

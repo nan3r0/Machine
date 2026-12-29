@@ -57,8 +57,9 @@ A change to the look changes this file first, with the owner's yes.
 
 - The channel is `CHANNEL_NAME`. Its name is part of the drawing: printed on things in the scene, never laid over the picture as a logo or watermark.
 - It stands only on a large surface in the scene with room for all three words (`CHANNEL_PRINT`): a ship's hull, a big rock, a wall. Never on a figure, never on a signboard added just to carry it, and never on the globe, a traced object or a real thing whose name matters to the story (owner, 2026-12-27).
-- At most two places a video. Legible means whole, uncovered and at least `BOARD_NAME_MIN_PX` high on screen.
-- This replaces the 2026-12-26 rules (chest of every outfit, signs, repeat every `BOARD_NAME_EVERY_S`). `p3i-scene-contracts` removes `BOARD_NAME_EVERY_S` and `p3i-layout` follows this section.
+- At most two places a video (`BOARD_NAME_MAX_SURFACES`). Legible means whole, uncovered and at least `BOARD_NAME_MIN_PX` high on screen.
+- It stands only where the camera can hold it legible within the camera's step limits, so a video may carry none.
+- This replaces the 2026-12-26 rules (chest of every outfit, signs, a repeat every few seconds); that timing constant is gone.
 
 ## Dates
 

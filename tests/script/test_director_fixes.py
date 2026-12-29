@@ -1,5 +1,6 @@
 """Locked tests of task p3h-director-fix: the owner's findings on the first preview and the first real
-director run (51982977914): hook beats, counts, dates, the director's request and feedback, the critic.
+director run (51982977914): hook beats, counts, dates, the critic. The shot plan director's request and
+feedback tests went with p3i-scene-contracts; tests/script/test_director_board.py covers the board director.
 """
 
 import json
@@ -8,17 +9,13 @@ from typing import Any
 import pytest
 
 from pipeline import constants as c
-from pipeline.schema import BeatVerdict, Script
-from pipeline.script import director, validate
+from pipeline.schema import Script
+from pipeline.script import validate
 from pipeline.visuals import critic
 from tests.script.test_beats import edited
-from tests.script.test_director import answer, bare, install
 from tests.visuals.shots.kit import script
 from tests.visuals.test_critic import BEATS, JPEG, row
 from tests.visuals.test_critic import install as install_critic
-
-SUBJECTS = ("subject", "shell", "inner", "left", "right", "cause", "effect")
-
 
 # beats
 
@@ -135,96 +132,6 @@ def test_stated_years_pass(beat: str, start: str, end: str) -> None:
 def test_dates_the_ruler_cannot_state_truly_are_problems(beat: str, start: str, end: str) -> None:
     found = problems(dates(start, end), beat)
     assert found and "beat 1" in found[0]
-
-
-# the director's request
-
-
-def shot_fields(schema: dict[str, Any]) -> dict[str, Any]:
-    fields: dict[str, Any] = schema["properties"]["shots"]["items"]["properties"]
-    return fields
-
-
-def test_the_request_only_allows_cast_ids_and_drawable_counts(monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = install(monkeypatch, answer(), answer())
-    director.direct(bare())
-    director.redo(script(), [BeatVerdict(beat=0, passed=False, reason="no subject")])
-    ids = [m.id for m in bare().cast]
-    for _, _, schema in fake.calls:
-        fields = shot_fields(schema)
-        assert all(fields[name]["enum"] == ids for name in SUBJECTS)
-        assert schema["properties"]["tints"]["items"]["properties"]["id"]["enum"] == ids
-        assert (fields["count"]["minimum"], fields["count"]["maximum"]) == (2, c.SHOT_MANY_MAX)
-        assert "enum" not in fields["place"], "491 names are too many for a response schema"
-
-
-def test_the_prompt_lists_the_known_places_and_the_rules() -> None:
-    prompt = director.build_prompt(bare(), validate.beats(bare())).lower()
-    for place in ("greece", "antarctica", "texas", "indian ocean", "united states of america"):
-        assert place in prompt, place
-    assert "cydonia" not in prompt
-    for word in ("ruler", "bc", str(c.SHOT_MANY_MAX)):
-        assert word in prompt, word
-    assert "calendar" not in prompt
-
-
-def test_a_timeline_subject_reaches_the_plan_and_must_be_in_the_cast() -> None:
-    raw = answer()
-    raw["shots"][4] |= {"subject": "red-algae"}
-    assert getattr(director.parse(raw, bare()).beats[4], "subject") == "red-algae"  # noqa: B009
-    raw["shots"][4] |= {"subject": "unicorn"}
-    with pytest.raises(director.DirectorError, match="unicorn"):
-        director.parse(raw, bare())
-    untinted = answer()
-    untinted["shots"] = [s | {"subject": "red-algae"} if s["beat"] == 4 else s for s in untinted["shots"]]
-    untinted["shots"][11] = {"beat": 11, "kind": "act", "outfit": "doctor", "stage": "lab", "pose": "sit",
-                             "expression": "calm"}
-    untinted["tints"] = [t for t in untinted["tints"] if t["id"] != "red-algae"]
-    with pytest.raises(director.DirectorError, match="no tint"):
-        director.parse(untinted, bare())
-
-
-# the director's feedback
-
-
-def broken(*edits: tuple[int, dict[str, Any]]) -> dict[str, Any]:
-    raw = answer()
-    for i, fields in edits:
-        raw["shots"][i] |= fields
-    return raw
-
-
-@pytest.mark.parametrize("bad", [
-    broken((2, {"count": 1}), (8, {"focus": "edge"})),  # shots that do not build
-    broken((1, {"place": "Cydonia"}), (4, {"start": "long ago"})),  # shots that fail validate
-])
-def test_the_retry_names_every_bad_beat(bad: dict[str, Any], monkeypatch: pytest.MonkeyPatch) -> None:
-    fake = install(monkeypatch, bad, answer())
-    assert director.direct(bare()) == script().shots
-    first, retry = (prompt for _, prompt, _ in fake.calls)
-    extra = retry.removeprefix(first)
-    beats = [2, 8] if bad["shots"][2]["count"] == 1 else [1, 4]
-    assert all(f"beat {i}" in extra for i in beats), extra
-
-
-def test_the_feedback_is_capped(monkeypatch: pytest.MonkeyPatch) -> None:
-    bad = broken(*((i, {"kind": "spin" * 500}) for i in range(12)))
-    fake = install(monkeypatch, bad, answer())
-    director.direct(bare())
-    extra = fake.calls[1][1].removeprefix(fake.calls[0][1])
-    assert extra.count("beat ") <= c.DIRECTOR_PROBLEMS_MAX + 1
-    assert len(extra) <= (c.DIRECTOR_PROBLEMS_MAX + 1) * (c.REASON_MAX_CHARS + 10)
-
-
-def test_a_later_retry_and_the_flag_carry_the_latest_reason(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setattr(c, "DIRECTOR_ATTEMPTS", 3)
-    old, new = broken((1, {"place": "Cydonia"})), broken((1, {"place": "Atlantis"}))
-    fake = install(monkeypatch, old, new, new)
-    with pytest.raises(director.DirectorError, match="Atlantis") as err:
-        director.direct(bare())
-    assert len(str(err.value)) <= c.REASON_MAX_CHARS
-    assert "Cydonia" in fake.calls[1][1]
-    assert "Atlantis" in fake.calls[2][1] and "Cydonia" not in fake.calls[2][1]
 
 
 # the critic

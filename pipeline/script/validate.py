@@ -12,8 +12,6 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any, NamedTuple
 
-from pydantic import ValidationError
-
 from pipeline.constants import (
     BEAT_MIN_S,
     CAST_ID_MAX_CHARS,
@@ -23,8 +21,6 @@ from pipeline.constants import (
     HOOK_MAX_WORDS,
     NARRATION_MAX_CHARS,
     ON_SCREEN_TEXT_MAX_CHARS,
-    OVERLAY_TIMER_MAX_S,
-    OVERLAY_UNIT_MAX_CHARS,
     SCENES_MAX,
     SHOT_MANY_MAX,
     SHOT_TEXT_MAX_CHARS,
@@ -38,20 +34,12 @@ from pipeline.constants import (
     TIKTOK_SECONDS,
     TIKTOK_WORDS,
     TITLE_MAX_CHARS,
-    TOON_BEATS_MAX,
-    TOON_COUNT,
-    TOON_CUE_MAX_CHARS,
     TOON_DRY_WORD_S,
-    TOON_GRID_CELLS_MAX,
-    TOON_MEMBERS_MAX,
     TOON_PLACE_MAX_CHARS,
-    TOON_THEORY_WORDS,
     TOON_YEAR_RANGE,
-    VISUAL_LABEL_MAX_CHARS,
-    VISUAL_VALUE_MAX_CHARS,
 )
 from pipeline.factcheck.normalise import numbers
-from pipeline.schema import Script, ToonScene
+from pipeline.schema import Script
 
 _WORLD = Path(__file__).resolve().parents[2] / "assets" / "geo" / "world.json"
 # Every default-ignorable code point is Cf or Cn (rejected here), Mn (dropped by _normalised) or a
@@ -63,22 +51,12 @@ _NUMBER_CATEGORIES = {"Nd", "Nl", "No"}
 # A TLD needs 2+ letters, so "3.5", "U.S." and "a.m." pass; no letters follow the first dot in "wait...".
 # Unicode letters count too, so an internationalised domain ("пример.рф") is caught.
 _DOMAIN_LIKE = re.compile(r"[\w-]+\.[^\W\d_]{2,}")
-# ASCII digits only, thousands commas and one decimal part, an optional "$" and a short unit.
-_COUNTER = re.compile(rf"\$?[0-9][0-9,]*(\.[0-9]+)? ?([^\W\d_]{{1,{OVERLAY_UNIT_MAX_CHARS}}})?")
-_VALUE_FORMATS = {
-    "counter": _COUNTER,
-    "compare": _COUNTER,
-    "timer": re.compile(r"[0-9]+"),
-    "percent": re.compile(r"[0-9]{1,3}%"),
-}
 _NUMBER = re.compile(r"\d+(?:,\d{3})*(?:\.\d+)?")
 # The lookbehind starts a match only at the head of a punctuation run, so a long run stays linear.
 _SENTENCE_END = re.compile(r"(?<![.!?])[.!?]+[\"')”’]*(?=\s|$)")
 # Looked through at the end of a loop line: whitespace, closing quotes and brackets.
 _LOOP_TAIL = re.compile(r"[\s\"')\]”’]+$")
 _VOWELS = re.compile(r"[aeiouy]+")
-# A counter value that could be a year: no unit, no "$", no decimals.
-_BARE_COUNT = re.compile(r"[0-9][0-9,]*")
 _ONES = ("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen "
          "fifteen sixteen seventeen eighteen nineteen").split()
 _TENS = "_ _ twenty thirty forty fifty sixty seventy eighty ninety".split()
@@ -130,8 +108,9 @@ _ERAS = {"bc": "BC", "bce": "BC", "ad": "AD", "ce": "AD"}
 _MONTHS = set("january february march april may june july august september october november december".split())
 
 
-def _number_words(text: str) -> tuple[str, ...]:
-    """The words of `text` with its numbers spelled, without "and"; "o" is the "oh" of a year."""
+def number_words(text: str) -> tuple[str, ...]:
+    """The words of `text` with its numbers spelled, without "and"; "o" is the "oh" of a year. Layout
+    reads a count's number with it."""
     words = re.findall(r"\w+", spell_numbers(text).lower())
     return tuple("oh" if w == "o" else w for w in words if w != "and")
 
@@ -140,12 +119,12 @@ def _number_words(text: str) -> tuple[str, ...]:
 def _spoken_years() -> dict[tuple[str, ...], int]:
     """Every year's spoken forms, in pairs ("nineteen eleven") and in full, to the year."""
     top = max(abs(year) for year in SHOT_YEAR_RANGE)
-    return {_number_words(form): n for n in range(1, top + 1) for form in (str(n), f"{n:,}")}
+    return {number_words(form): n for n in range(1, top + 1) for form in (str(n), f"{n:,}")}
 
 
 def _parse_year(text: str) -> tuple[int, str]:
     """(year, era), the era "BC", "AD" or "" when `text` does not say."""
-    words = _number_words(text)
+    words = number_words(text)
     era = ""
     if words and words[-1] in _ERAS:
         era, words = _ERAS[words[-1]], words[:-1]
@@ -263,6 +242,58 @@ def beats(script: Script) -> list[Beat]:
     return found
 
 
+def spoken_at(script: Script, beat: Beat, said: str, date: bool = False) -> int:
+    """The index in script.narration_words() of the word on which `said` (a board plan's number, place
+    or, with `date`, a year as written) starts inside `beat`: the first place its words, numbers spelled
+    and lowercased, stand there in a row, the "and" of "two hundred and five" skipped and, for a date,
+    a BC or AD of `said` left out. A number stands whole: no number word right before or after it in
+    the same run of words ("thirty" is not in "thirty five"). Layout cues a thing on that word's start.
+    Raises ValueError, naming `said`, when it is not in the beat."""
+    want = tuple(w.text for w in _without_and(_beat_words(said)))
+    if date and want and want[-1] in _ERAS:
+        want = want[:-1]
+    elif date and want and want[0] in _ERAS:
+        want = want[1:]
+    words: list[_Word] = []
+    where: list[int] = []
+    for i in range(beat.lo, beat.hi):
+        word = script.narration_words()[i]
+        loose = i > beat.lo and not script.narration_words()[i - 1][-1].isalnum()
+        for k, part in enumerate(_beat_words(word)):
+            words.append(_Word(part.text, part.joined if k else not loose))
+            where.append(i)
+    kept = _without_and(words)  # the same _Word objects, so `where` follows by identity
+    where = [where[next(n for n, w in enumerate(words) if w is word)] for word in kept]
+    words = kept
+    for k in range(len(words) - len(want) + 1):
+        j = k + len(want)
+        if not want or tuple(w.text for w in words[k:j]) != want:
+            continue
+        if want[0] in _NUMBER_WORDS and words[k].joined and k and _is_number(words, k - 1):
+            continue
+        if want[-1] in _NUMBER_WORDS and j < len(words) and words[j].joined and _is_number(words, j):
+            continue
+        return where[k]
+    raise ValueError(f"{said!r} is not spoken in the beat")
+
+
+def board_problems(script: Script) -> list[str]:
+    """Problems of a script's `board` that the schema cannot see ([] when board is None; task
+    p3i-director): the plan's beat count is not len(beats(script)); a beat has over BOARD_THINGS_MAX
+    things or two dates (one date's start and end make a range); a date, place or count is not spoken
+    in its beat (spoken_at), has a start, end, place, said or number that fails the text rules of
+    `shot_problems` (control or invisible characters, braces, backslashes; SHOT_TEXT_MAX_CHARS only
+    for start, end and number: a place is bounded by being a known name, `said` by being spoken in
+    the beat) or, for a date, is refused by timeline_years
+    or is a duration; a place is not a
+    name in assets/geo/world.json; a count's number is under 2, or over SHOT_MANY_MAX with a subject;
+    a beat that states a figure from 2 to SHOT_MANY_MAX or a year shows no count or date of it; a tint
+    is not a BOARD_PALETTE name (a drawn cast id with no tint is the schema's). Each beat problem
+    names the beat as "beat <i>", each tint problem the cast id. `problems(script)` includes these
+    once p3i-director wires them in."""
+    raise NotImplementedError("p3i-director")
+
+
 def shot_problems(script: Script) -> list[str]:
     """Problems of a script's `shots` that the schema cannot see ([] when shots is None): the plan's
     beat count is not len(beats(script)); a locate place is not a name in assets/geo/world.json or
@@ -363,16 +394,16 @@ def _many_problem(shot: Any, beat_text: str) -> str | None:
         return None
     if message := _clean_problem("number", shot.number):
         return message
-    words = _number_words(shot.number)
+    words = number_words(shot.number)
     if next(_whole_matches(words, beat_text), None) is None:
         return f"number: {shot.number!r} is not the whole number in the beat"
-    if words != _number_words(str(shot.count)):
+    if words != number_words(str(shot.count)):
         return f"number: {shot.number!r} is not the count {shot.count}"
     return None
 
 
 def _year_problem(field: str, value: str, year: Year, beat_text: str) -> str | None:
-    words = _number_words(value)
+    words = number_words(value)
     if words and words[-1] in _ERAS:
         words = words[:-1]
     elif words and words[0] in _ERAS:
@@ -501,37 +532,10 @@ def _length_problems(script: Script) -> Iterator[str]:
                    f"at most {ON_SCREEN_TEXT_MAX_CHARS}")
 
 
-def _value_problem(label: str, kind: Any, value: str) -> str | None:
-    """Format of one counter value; `kind` is a ToonScene counter kind."""
-    if kind not in _VALUE_FORMATS:
-        return None
-    if not _VALUE_FORMATS[kind].fullmatch(value):
-        return f"{label} value: not a valid {kind} value"
-    if kind == "percent" and int(value.rstrip("%")) > 100:
-        return f"{label} value: a percent is at most 100%"
-    if kind == "timer" and not 1 <= int(value) <= OVERLAY_TIMER_MAX_S:
-        return f"{label} value: a timer is 1 to {OVERLAY_TIMER_MAX_S} seconds"
-    return None
-
-
-def _item_text_problems(label: str, item: dict[str, str]) -> Iterator[str]:
-    if not item["label"].strip():
-        yield f"{label} label: blank"
-    for field, cap in (("label", VISUAL_LABEL_MAX_CHARS), ("value", VISUAL_VALUE_MAX_CHARS)):
-        if len(item[field]) > cap:
-            yield f"{label} {field}: {len(item[field])} characters, at most {cap}"
-        if message := _text_problem(f"{label} {field}", item[field]):
-            yield message
-
-
 @functools.cache
 def _place_names() -> frozenset[str]:
     world = json.loads(_WORLD.read_text(encoding="utf-8"))
     return frozenset(place["name"].lower() for group in world.values() for place in group)
-
-
-def _word_key(word: str) -> str:
-    return "".join(char for char in word.lower() if char.isalnum())
 
 
 def _cast_problems(script: Script) -> Iterator[str]:
@@ -548,112 +552,6 @@ def _cast_problems(script: Script) -> Iterator[str]:
             yield message
         if member.kind is None:
             yield f"{label} kind: missing"
-
-
-def _cue_problems(where: str, scene: ToonScene, spoken: str) -> Iterator[str]:
-    cues = [(f"beat {n} cue", beat.cue) for n, beat in enumerate(scene.beats, 1)]
-    if scene.counter_kind != "none":
-        cues.append(("counter_cue", scene.counter_cue))
-    if scene.locate:
-        cues.append(("locate cue", scene.locate.cue))
-    words = {_word_key(word) for word in spoken.split()} - {""}
-    for name, cue in cues:
-        # _word_key drops punctuation, so the match below cannot catch markup or bidi marks.
-        if message := _text_problem(f"{where} {name}", cue):
-            yield message
-        elif len(cue) > TOON_CUE_MAX_CHARS:
-            yield f"{where} {name}: {len(cue)} characters, at most {TOON_CUE_MAX_CHARS}"
-        elif _word_key(cue) not in words:
-            yield f"{where} {name}: not a word of the scene's narration"
-
-
-def _toon_scene_problems(where: str, scene: ToonScene, cast_ids: set[str]) -> Iterator[str]:
-    if len(scene.members) > TOON_MEMBERS_MAX:
-        yield f"{where} members: {len(scene.members)}, at most {TOON_MEMBERS_MAX}"
-    if len(scene.beats) > TOON_BEATS_MAX:
-        yield f"{where} beats: {len(scene.beats)}, at most {TOON_BEATS_MAX}"
-    low, high = TOON_COUNT
-    for member in scene.members:
-        if member.id not in cast_ids:
-            yield f"{where} member {member.id!r}: not in the cast"
-        if not low <= member.count <= high:
-            yield f"{where} member count: {member.count}, must be {low} to {high}"
-    if (scene.grid_rows or 0) * (scene.grid_cols or 0) > TOON_GRID_CELLS_MAX:
-        yield f"{where} grid: more than {TOON_GRID_CELLS_MAX} cells"
-    if scene.locate:
-        place = scene.locate.place
-        if len(place) > TOON_PLACE_MAX_CHARS or place.lower() not in _place_names():
-            yield f"{where} locate place: not a name in assets/geo/world.json"
-    if scene.counter_kind != "none":
-        label = f"{where} counter"
-        item = {"label": scene.counter_label, "value": scene.counter_value}
-        yield from _item_text_problems(label, item)
-        if message := _value_problem(label, scene.counter_kind, scene.counter_value):
-            yield message
-
-
-def _beat_problems(where: str, scene: ToonScene, words: list[str]) -> Iterator[str]:
-    """Beat order and camera sense; `words` are the scene's word keys in spoken order."""
-    at = 0
-    for number, beat in enumerate(scene.beats, 1):
-        key = _word_key(beat.cue)
-        if key in words[at:]:
-            at = words.index(key, at)
-        elif key in words:  # a word the scene never says is the cue rule's problem
-            yield f"{where} beat {number} cue: out of spoken order"
-        if beat.camera in ("pull_out", "follow") and beat.motion == "still":
-            yield f"{where} beat {number} camera: {beat.camera} needs a moving subject"
-
-
-def _counter_problems(where: str, scene: ToonScene, words: list[str], headline: str) -> Iterator[str]:
-    if scene.counter_kind == "none":
-        return
-    low, high = TOON_YEAR_RANGE
-    value = scene.counter_value
-    if (scene.counter_kind == "counter" and _BARE_COUNT.fullmatch(value)
-            and low <= int(value.replace(",", "")) <= high):
-        yield f"{where} counter value: a year, not a count"
-    label = [key for word in scene.counter_label.split() if (key := _word_key(word))]
-    if set(label) - set(words):
-        yield f"{where} counter label: uses a word the scene does not say"
-    if label and label == [key for word in headline.split() if (key := _word_key(word))]:
-        yield f"{where} counter label: repeats the headline"
-
-
-def _meaning_problems(
-    where: str, scene: ToonScene, spoken: str, headline: str, kinds: dict[str, str | None],
-) -> Iterator[str]:
-    """The T8 rules on one toon scene: what is shown must follow what is said."""
-    words = [key for word in spoken.split() if (key := _word_key(word))]
-    for member in scene.members:
-        if member.accent and kinds.get(member.id) == "character":
-            yield f"{where} member {member.id!r}: a character is never the accent"
-    yield from _beat_problems(where, scene, words)
-    yield from _counter_problems(where, scene, words, headline)
-    theory = any(beat.frame == "theory" for beat in scene.beats)
-    if theory and "?" not in spoken and not set(words) & set(TOON_THEORY_WORDS):
-        yield f"{where} theory beat: the scene names no theory and asks no question"
-
-
-def _toon_problems(script: Script) -> Iterator[str]:
-    if not any(scene.visual.data for scene in script.scenes):
-        return  # no specs at all: the director plans the shots. A mix is a damaged toon script.
-    kinds: dict[str, str | None] = {member.id: member.kind for member in script.cast}
-    for number, scene in enumerate(script.scenes, 1):
-        where = f"scene {number}"
-        try:
-            toon = ToonScene.model_validate(scene.visual.data)
-        except ValidationError as error:
-            first = error.errors()[0]
-            field = ".".join(str(part) for part in first["loc"])
-            yield f"{where}: not a toon scene, {field!r}: {first['msg']}"
-            continue
-        hook = [script.hook] if number == 1 else []
-        loop = [script.loop_line] if number == len(script.scenes) else []
-        spoken = " ".join([*hook, scene.narration, *loop])
-        yield from _cue_problems(where, toon, spoken)
-        yield from _toon_scene_problems(where, toon, set(kinds))
-        yield from _meaning_problems(where, toon, spoken, scene.on_screen_text, kinds)
 
 
 def problems(script: Script) -> list[str]:
@@ -686,19 +584,14 @@ def problems(script: Script) -> list[str]:
       cannot be passed a wrong number it does not read. Checked on the raw text.
     - Cast: at most `CAST_MAX` members, ids at most `CAST_ID_MAX_CHARS`, prompts at most
       `CAST_PROMPT_MAX_CHARS` and through the text checks, and every member has a `kind`.
-    - A script with `shots` also gets `shot_problems` and its scenes' visual.data is ignored.
-    - A script with a cast and no shots whose scenes hold visual.data must hold a `ToonScene` in
-      each (members are cast ids, cues are words of the scene, the T8 rules). Kept only for the
-      scripts approved before p3i; p3i-scene-contracts removes it with `ToonScene`.
-    - Image, overlay and diagram data is not read: such scripts pass, every key is ignored.
+    - A script with `shots` also gets `shot_problems`.
+    - Scenes' visual.data is not read (old image, overlay, diagram and toon data): every key is ignored.
     """
     found = list(_length_problems(script))
     found += [m for label, text in _fields(script) if (m := _text_problem(label, text))]
     found += _cast_problems(script)
     if script.shots is not None:
         found += shot_problems(script)
-    elif script.cast:
-        found += _toon_problems(script)
     return found
 
 

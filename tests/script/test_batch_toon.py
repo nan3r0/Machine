@@ -25,7 +25,7 @@ import pytest
 import yaml
 
 from pipeline import constants as c
-from pipeline.schema import Flag, Script, SourceFile, ToonScene
+from pipeline.schema import Flag, Script, SourceFile
 from pipeline.script import batch, gemini, generate
 from tests.script.scripts import FILLER, make_script
 from tests.script.test_batch import (
@@ -60,10 +60,7 @@ def toon(datas: dict[int, dict[str, Any]], script_id: str = "case-01", headline:
     """7 FILLER scenes, scene i citing fact 101 + i, each with BASE or `datas[i]` as its data."""
     scenes = [{"narration": FILLER, "on_screen_text": headline, "source_fact_ids": [101 + i],
                "visual": {"type": "story", "data": copy.deepcopy(datas.get(i, BASE))}} for i in range(7)]
-    script = make_script(id=script_id, topic=SOURCE.topic, template="story", scenes=scenes, cast=CAST)
-    for item in script.scenes:
-        ToonScene.model_validate(item.visual.data)
-    return script
+    return make_script(id=script_id, topic=SOURCE.topic, template="story", scenes=scenes, cast=CAST)
 
 
 def run_one(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: Script) -> tuple[Dirs, FakeGemini]:

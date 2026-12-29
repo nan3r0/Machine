@@ -127,10 +127,10 @@ def test_a_shot_naming_one_subject_twice_is_a_problem(i: int, shot: dict[str, An
     assert validate.shot_problems(edited({}, [(i, shot)]))
 
 
-def test_a_script_with_shots_ignores_its_old_toon_specs() -> None:
-    """The fixture's scenes still hold pre-T8 ToonScene data that the toon rules reject; with shots set
-    that data is ignored, so the fixture validates clean."""
-    assert validate.problems(edited({"shots": None})), "the old specs alone do not validate"
+def test_old_toon_specs_are_ignored() -> None:
+    """The fixture's scenes still hold pre-T8 toon data; no rule reads visual.data since
+    p3i-scene-contracts, so the fixture validates clean with or without shots."""
+    assert validate.problems(edited({"shots": None})) == []
     assert validate.problems(script()) == []
 
 

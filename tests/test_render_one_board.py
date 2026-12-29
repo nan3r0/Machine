@@ -1,6 +1,8 @@
 """render_one sends every script to board.render between align and QA (task p3i-retire-flat; moved from
 test_render_one.py, test_render_one_files.py and the routing tests of the old looks by p3i-retire-tests).
-R6.3: a QA failure exits 1 and names its checks. Every step and board.render are faked.
+R6.3: a QA failure exits 1 and names its checks. Every step and board.render are faked. SAMPLE is the
+antikythera board fixture (p3i-scene-contracts): render_one refuses a script with no board (p3i-render,
+tests/visuals/board/test_render.py).
 """
 
 from pathlib import Path
@@ -9,23 +11,18 @@ import pytest
 
 from pipeline import constants, render_one
 from pipeline.render.compose import ComposeError
-from pipeline.schema import QAReport, Script
+from pipeline.schema import QAReport
 from pipeline.visuals.toon.types import ToonError
 from tests.test_render_one import FAIL, SAMPLE, SCRIPT, Fakes, fakes  # noqa: F401  (fakes is a fixture)
-from tests.visuals.shots.kit import FIXTURE
-
-CAST = Path(__file__).resolve().parent / "fixtures" / "toon" / "sample-65s.json"
 
 
-@pytest.mark.parametrize("path", [SAMPLE, CAST, FIXTURE], ids=["plain", "cast", "shots"])
-def test_every_script_renders_through_the_board(tmp_path: Path, fakes: Fakes, path: Path) -> None:  # noqa: F811
+def test_every_script_renders_through_the_board(tmp_path: Path, fakes: Fakes) -> None:  # noqa: F811
     out = tmp_path / "out"
-    assert render_one.main([str(path), str(out)]) == 0
+    assert render_one.main([str(SAMPLE), str(out)]) == 0
     assert fakes.steps() == ["voice", "align", "render", "qa"]
-    script = Script.model_validate_json(path.read_text(encoding="utf-8"))
     sc, timings, voice, images, out_dir, fonts = fakes.args("render")
-    assert sc == script and [t.word for t in timings] == script.narration_words()
-    assert (voice, images, out_dir, fonts) == (out / "voice.wav", Path(constants.IMAGES_DIR) / script.id, out,
+    assert sc == SCRIPT and [t.word for t in timings] == SCRIPT.narration_words()
+    assert (voice, images, out_dir, fonts) == (out / "voice.wav", Path(constants.IMAGES_DIR) / SCRIPT.id, out,
                                                Path(constants.FONTS_DIR))
 
 
