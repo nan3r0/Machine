@@ -29,6 +29,10 @@ notes: |
   Review flow (p3i-review-flow-plan, 2026-12-29): the sample-65s note above is void, because p3i-batch removes
   pick and daily-publish, so nothing uploads from queue/approved/. Leave open-pr and daily_publish.yml as they
   are; p3i-batch-contracts replaces them. Do not add features to the scripts PR body.
+  - paint should skip every cast kind but object and animal. Diver and historian are "character" and would still be
+    painted, so a person-only skip is not enough.
+  - tests/test_schema_board.py pins the antikythera fixture to the queue file. Any edit or move of that queue file
+    breaks it, so the queue/approved/ changes here must keep that file's path and contents in step with the fixture.
 paths_allowed:
   - pipeline/script/shots_job.py
   - pipeline/script/generate.py
