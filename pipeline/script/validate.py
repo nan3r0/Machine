@@ -279,7 +279,8 @@ def spoken_at(script: Script, beat: Beat, said: str, date: bool = False) -> int:
 def board_problems(script: Script) -> list[str]:
     """Problems of a script's `board` that the schema cannot see ([] when board is None; task
     p3i-director): the plan's beat count is not len(beats(script)); a beat has over BOARD_THINGS_MAX
-    things; a date, place or count is not spoken in its beat (spoken_at), fails the text rules of
+    things or two dates (one date's start and end make a range); a date, place or count is not spoken
+    in its beat (spoken_at), fails the text rules of
     `shot_problems` or, for a date, is refused by timeline_years or is a duration; a place is not a
     name in assets/geo/world.json; a count's number is under 2, or over SHOT_MANY_MAX with a subject;
     a beat that states a figure from 2 to SHOT_MANY_MAX or a year shows no count or date of it. Each

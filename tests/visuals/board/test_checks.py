@@ -169,6 +169,14 @@ def test_the_last_view_must_be_the_first() -> None:
     assert rules(dataclasses.replace(scene, keys=keys)) == {"camera"}
 
 
+def test_the_loop_is_judged_at_the_duration_not_the_last_frame() -> None:
+    """A voice rarely ends on a frame: the view at scene.duration is the first, the last frame's not."""
+    scene, end = clean(), DURATION + 0.01
+    keys = (*scene.keys[:-1], Key(end, V0))
+    longer = dataclasses.replace(scene, keys=keys, beats=(*BEATS[:-1], (BEATS[-1][0], end)), duration=end)
+    assert "camera" not in rules(longer)
+
+
 # paper
 
 def test_the_frame_never_shows_bare_paper() -> None:

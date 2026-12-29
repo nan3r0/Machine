@@ -12,8 +12,9 @@ multiple of 1 / FPS) more than 1 ms after cue + draw(cue + BOARD_REVEAL_S).done,
 catches a drawing on its last stroke (ink.draw_object swaps its ink outlines for one fill at share 1);
 its box and focus are that frame's Drawn's.
 - camera: from frame to frame (1 / FPS) the view's centre moves at most BOARD_STEP_MAX of seen(view)'s
-  width and the zoom changes by at most a factor BOARD_ZOOM_STEP_MAX; the last frame's view is the
-  first frame's.
+  width and the zoom changes by at most a factor BOARD_ZOOM_STEP_MAX (the frames of `problems`, the
+  last step from the last frame to scene.duration); the view at scene.duration, where the loop starts
+  again, is the first frame's.
 - paper: every frame's screen(view) lies inside the union of the scenery things' boxes.
 - stays: from its done frame on, a date's, count's or object's mark count and each mark's points never
   shrink while any of its box is inside screen(view) (a globe turns, a figure blinks and scenery moves,
@@ -41,6 +42,6 @@ its box and focus are that frame's Drawn's.
 def problems(scene: Scene) -> list[str]:
     """Every broken rule of `scene`, as "beat <i>: <rule>: <what was measured>" (the beat the thing or the
     frame belongs to; a rule about the whole video says "video" for the beat), [] when it keeps them all.
-    Samples the camera every frame from 0 to scene.duration. Never raises for a broken rule; the
-    renderer refuses to draw a scene with problems."""
+    Samples the camera at every frame (k / FPS) from 0 up to scene.duration, then at scene.duration.
+    Never raises for a broken rule; the renderer refuses to draw a scene with problems."""
     raise NotImplementedError("p3i-checks")

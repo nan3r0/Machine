@@ -39,7 +39,7 @@ def _traced(w: float, h: float, points: int) -> Traced:
 
 
 # bronze-gear is a cell of about 1,200 points: 35 copies hold about 42,000, over BOARD_POINTS_MAX, so layout
-# must thin the cell (trace.simplify) to draw them.
+# must thin the rings (trace.thin) to draw them.
 DRAWINGS = {"bronze-gear": _traced(300.0, 300.0, 800), "rock-lump": _traced(420.0, 260.0, 60),
             "shipwreck": _traced(600.0, 300.0, 80), "coin": _traced(200.0, 200.0, 40)}
 
@@ -231,7 +231,7 @@ def test_a_figure_in_the_sky_stands_on_the_free_box_bottom() -> None:
     assert _feet(fig, _done_frame(fig))[2] == pytest.approx(plan.free[col][3], abs=1.0)
 
 
-def test_a_date_range_shares_one_calendar_earlier_year_first() -> None:
+def test_a_date_range_is_one_calendar_start_first() -> None:
     (date,) = _own(scene("antikythera"), 5, "date")
     texts = [lt.text for lt in date.draw(scene("antikythera").duration).letterings]
     assert len(texts) == 2

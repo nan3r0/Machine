@@ -36,11 +36,12 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     revisited, not drawn again, only when every thing it names equals one already drawn (same kind and
     fields; a figure never does), all in one earlier station, and the camera can get there within the
     step limits; then Scene.shows lists those things for it and the beat adds no Thing. Otherwise all its
-    things are drawn in its own station. Two dates in one beat
-    share a calendar, earlier year first. Objects and copies are ink.draw_object of the traced drawing in
-    the plan's tint. A count with a subject is props.copies of its traced drawing, all copies inside the
-    station, `count` from the plan's number; when the copies would hold over BOARD_POINTS_MAX points the
-    cell is thinned with trace.simplify until they fit. A count over SHOT_MANY_MAX or with no subject is
+    things are drawn in its own station. A date is one calendar of
+    validate.timeline_years(start, end), start above end. Objects and copies are ink.draw_object of the
+    traced drawing in the plan's tint. A count with a subject is props.copies of its traced drawing, all
+    copies inside the station, `count` from the plan's number; when the copies would hold over
+    BOARD_POINTS_MAX points the drawing's rings are thinned with trace.thin until they fit (not
+    trace.simplify, which cuts the corners of a traced ring). A count over SHOT_MANY_MAX or with no subject is
     props.numeral. A figure is figure.figure with its x inside the free box, standing on the set's
     ground (sky: on the free box's bottom, since the sky's ground is its box's bottom edge, which the
     picture area never shows without bare paper). When a place is its beat's only thing, its focus is at
