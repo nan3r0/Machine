@@ -26,30 +26,17 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-29, 73rd session; read this first, it replaces all earlier State blocks)
-- **Running since 2026-12-29 13:05 UK.** Scene contracts session 9 (Opus window) launched at 84f312b (main merged, pushed); p3i-voice-measure run by one subagent; check-in cron at :12 and :42. `weekly-scripts` stays disabled (owner yes); p3i-workflow re-enables or deletes it.
-- Phases 1 and 2 closed. Phase 3i open (whiteboard look B9, `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md`). `daily-publish` stays disabled until R17. Go-live waits for gate G3. Estimate given to the owner: daily YouTube upload early January, TikTok as a draft.
-- **Decided, do not ask again:** Gemini Iapetus at 1.25x with thinking pauses; signature tune; TikTok draft is fine; run independent work in parallel.
-- **Scene contracts:** partial after session 8 (`.claude/worktrees/p3i-sc`, clean, commits local, not pushed). Left: 4d `test_director_board.py`, step 6, docs. Next session is 9 (Opus).
-- **First thing in a new session:** check whether the session 9 window and `plan/p3i-voice-measure` PR exist, then set the check-in again (relaunch while partial, merge green reviewed PRs, never #431).
-- **Owner asked (2026-12-29):** focus on automated daily uploads.
-- **Go-live gaps:** no publishable script is queued (hand-posted ones are parked at 9999-12-31); `sample-65s` (2026-11-23) could be published by accident (note in task 19); no script PR is open.
-- **Merged:** #479 (task 32 p3i-shown-rule), #480 (voice and tune plan, tasks 23 to 31). p3i-tiktok-plan and p3i-tiktok-facts are done (PR #482, merged; a later reminder: TikTok sandbox upload commands, memory `remind-tiktok-sandbox`).
-- **Next:** verify, review and PR scene contracts, then merge (task 19 may conflict: keep both notes); layout and checks in parallel, render with p3i-voice-contracts beside it, G2, director, p3i-workflow-tests, p3i-workflow, p3i-batch-contracts, p3i-batch, p3i-cso, TikTok, G3. Voice and tune land before G2. Layout backlog: name needs camera zoom >= 0.8, a city needs >= 40 px.
-- **Gemini TTS free limit (owner's screenshot, 2026-12-29):** 3 a minute, 10,000 tokens a minute, 10 a day, reset at midnight Pacific. p3i-voice-measure is unblocked.
-- **Review flow planned (2026-12-29):** one owner review of the finished video, twice-weekly private uploads (PLAN.md, PRD R27, tasks 40, 41). `daily_publish.yml` stays disabled until p3i-batch deletes it.
-- **Owner owes:** TikTok: one test draft from a sandbox app, or drop TikTok automation (app review forbids personal apps). No p3i-tiktok-contracts before that.
-- **Hand-made videos for 12-29 to 01-02 are all uploaded** (YouTube private, TikTok draft; the owner publishes by hand). Details: `.claude/worktrees/p3h-b9/out/week-progress.md`. Their scripts are kept out of daily publish (PR #485).
-- **Hand-made videos:** builder `.claude/worktrees/p3h-b9/out/blood-falls-post/falls.py` (keep that worktree); voice via a push to `spike/gemini-voice` (never merge). Check every `docs/DESIGN.md` rule (globe, calendar, name, loop, map orientation) and run the visual-qa agent before showing the owner.
-- **Context:** a session started by hand is not guarded; measure from the transcript at every close-out. Keep tool output small.
-- **Window quirks:** task windows stall on any Bash command outside the launch allowlist (say so in the brief) and cannot delete files. Check transcript age under `~/.claude/projects/*worktrees-<name>` (idle 15+ minutes means a prompt); kill and resume with -SessionId.
-- **Owner rules:** hands-off; notify only when a video is ready or only the owner can clear a blocker. Merge green, reviewed PRs yourself (`gh pr merge N --merge`), never to main directly, never force-push. `git push origin main|ledger` and `gh workflow run daily-publish|weekly-scripts` are denied (the owner types the dispatch with `!`).
-- **Do not:** merge #431 (held for p3i-cso); dispatch `repaint` before G2; revoke shorts-uploader.
-- CI takes 8 to 55 minutes. The PC is often low on memory and the reaper kills background watchers; use a CronCreate check-in. The main checkout is far behind `origin/main`: work from fresh worktrees and never touch its `.claude/settings.json`.
-- Visual QA of a library task: render each set or prop with a throwaway script (`ink.frame(marks, View)`, no PIL in the venv, write PNGs with zlib) and read the frames.
-- **Owed:** `docs/threat-model.md` notes (p3i-cso); stale comments and `is_respecced` in `weekly_scripts.yml` (p3i-workflow).
-- **Harness facts:** in Git Bash `git show ref:path` needs `MSYS_NO_PATHCONV=1`. Reviews: `.harness/scripts/run_review.sh <prompt> <out.json>`. Artifacts from an image-decoding job are hostile. The CVE ignore (PR #406) drops at the next transformers bump. Kept worktrees hold unmerged or spike output (`docs-look-decided/out/puppet-spike` is code not in git).
-- **Owner open:** TikTok Creator Rewards for 60 s videos; confirm `main` and `ledger` rulesets (CSO P1-2).
+## State (2026-12-29 evening, 73rd session; read this first, it replaces all earlier State blocks)
+- **Running.** Check-in cron twice an hour. Low memory on this PC: one task window or review at a time, no long background waiters. `weekly-scripts` stays disabled.
+- **Merged today:** scene contracts #491, voice measure #490, checks #493, layout #494, voice contracts #497, render #495 (plus its silent-voice fix).
+- **First whiteboard render failed visual QA** (`p3i-render-visual-qa.md`). `p3i-look-contracts` runs now in `.claude/worktrees/p3i-look` (Opus, session 2, committed c83924a, not pushed). Then its Sonnet fix tasks, a `render.yml` re-render of `tests/fixtures/board/antikythera-mechanism.json` and visual QA, one frame per beat.
+- **Then:** p3i-voice-wire-tests, p3i-voice, p3i-music, p3i-voice-writer, p3i-voice-wire, G2 video for the owner; director, workflow, batch, CSO, TikTok, G3.
+- **Owner yes (2026-12-29):** tag pauses lengthened to 1.2 s; an out-of-range take voiced once more then fail; the voice jobs may hold `GEMINI_API_KEY`.
+- **Owner not yet told or asked:** blood-falls runs about 59 s under the new length model; render takes about 24 min a video (suggested: accept for now). G2 antikythera may go red until its loop line is a full sentence (p3i-voice-writer).
+- **Owner owes:** one TikTok test draft from a sandbox app, or drop TikTok automation.
+- **Window quirks:** a task window stalls on any command outside its allowlist or outside its worktree; idle 15+ minutes means a prompt: kill the window's powershell and resume with `-SessionId`.
+- **Owner rules:** hands-off; notify only when a video is ready or only the owner can clear a blocker. Merge green, reviewed PRs yourself, never #431, never to main directly. Hand-made videos and their rules: memory and `docs/DESIGN.md`; builder in `.claude/worktrees/p3h-b9`.
+- **Do not:** dispatch `repaint` before G2; revoke shorts-uploader. The main checkout is far behind `origin/main`: work from fresh worktrees.
 
 ## Open items
 Owner:
