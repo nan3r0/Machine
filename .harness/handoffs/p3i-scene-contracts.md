@@ -128,7 +128,11 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
   - `constants.py`: the BOARD_PLACE_MIN_PX comment says "a place that is its beat's only thing".
   - `tests/visuals/board/test_layout.py` (new, 29 tests): five scripts (antikythera, tiny, tiny with a
     sky beat 0, tiny whose beat 1 is a lone place, tiny with "Fifty" coins), synthetic Traced drawings
-    (bronze-gear about 1,000 points a cell, so 35 copies must be thinned). Covers beats, two-row
+    (bronze-gear about 1,200 points a cell at done, so 35 copies, about 42,000, must be thinned). After
+    an advisor review: the lone-place rule says "where the step limits allow that zoom after the reveal,
+    else as large as they allow" (a place's focus exists only from `done`, and a place on the beat's
+    last word has judged_at at its done frame, so Delhi's 20x could never fit); the in-view test also
+    checks the first frame after each cue. Covers beats, two-row
     stations, the odd corner, set sharing (beats 0 and 1 share, 7 and 8 do not), scenery cue, spoken
     cues (place on `said`, word 16), unspoken cues inside the beat, free boxes, figure on ground and in
     the sky, a date range on one calendar, copies count and budget, lettered count with no subject and
@@ -180,6 +184,15 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
    and the name between stations 3 and 4 framed together at zoom 1, about 719 px wide of 864), and
    whether beat 7's revisit (five stations, about 2.1 s of travel) leaves beat 6's critic frame intact.
    Beat timings at dry speed: `.harness/reviews/layout_beats.py` (pytest -s).
+   Hand feasibility at zoom 1 (frames needed by a smoothstep glide at BOARD_STEP_MAX, against the time
+   there is): beat 4's revisit about 25 frames, 12.37 to 15.83 s free; beat 7's about 63 frames, 28.73
+   to 33.56 s after beat 6's critic frame; tiny's loop climb about 23 frames of about 43; the name fits
+   in beat 3 (free box plus name about 719 of 864 px). Tightest: tiny beat 0 to 1, about 22 frames from
+   judged_at (1.76 s) to the count's cue (2.52 s) against 22.2 needed for a full row: works only with
+   the figure cued at the beat start and the two views closer than a full row. Prove that one first.
+   Also owed: a reversed date range case for "earlier year first" (the antikythera range is already in
+   order, so that test cannot fail).
+   Against the stub with `LOOM_TASK=p3i-layout`: all 29 fail on NotImplementedError only.
 4. Then 4c, 4d, step 6 and Docs, per the session 5 notes below.
 
 ## Remaining work, session 5 notes
@@ -193,10 +206,10 @@ Step 4a is done. Next: 4b, 4c, 4d (order below), then step 6 and Docs. Found in 
   caption). Travel frames scale with zoom: N >= 1.5 x distance x zoom / 130, so 13 and 23 frames at
   zoom 1 become about 18 and 32 at 1.44. Recompute tiny's loop and antikythera's early beats before
   pinning anything.
-- **Sky (blocks 4b).** The sky set's ground is its box bottom, so a figure standing there can never pass
+- **Sky (done, session 6).** The sky set's ground is its box bottom, so a figure standing there can never pass
   both reveal and paper. Fix the layout contract (for sky the figure stands on its free box's bottom, or
   board_problems refuses a figure in a sky beat; the first is simpler) and test it.
-- Layout docstring must also say things go in free box ∩ the picture area of the view that frames them.
+- (Done, session 6.) Layout docstring must also say things go in free box ∩ the picture area of the view that frames them.
 - **4c:** read `25_voice_contracts.yaml` and `29_voice_wire.yaml` for overlap with the render_one tests
   first. G2 now comes after p3i-voice-wire (17_render.yaml), so "the G2 run" wording in
   `board/__init__.py` and the e2e note below is stale: the p3i-render run is a visual QA render.

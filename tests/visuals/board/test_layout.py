@@ -38,7 +38,7 @@ def _traced(w: float, h: float, points: int) -> Traced:
     return Traced(w, h, (sil,), (sil * 0.6 + (0.0, -0.2 * h),), 1.0)
 
 
-# bronze-gear is a cell of about 1,000 points: 35 copies hold about 38,000, over BOARD_POINTS_MAX, so layout
+# bronze-gear is a cell of about 1,200 points: 35 copies hold about 42,000, over BOARD_POINTS_MAX, so layout
 # must thin the cell (trace.simplify) to draw them.
 DRAWINGS = {"bronze-gear": _traced(300.0, 300.0, 800), "rock-lump": _traced(420.0, 260.0, 60),
             "shipwreck": _traced(600.0, 300.0, 80), "coin": _traced(200.0, 200.0, 40)}
@@ -261,6 +261,8 @@ def test_a_count_over_the_copies_limit_is_lettered() -> None:
 
 
 def test_a_lone_place_is_large_enough_in_the_critic_frame() -> None:
+    """Greece is the beat's last word, so judged_at is its done frame and no zoom follows the reveal;
+    Greece reaches 40 px with the whole globe in view (about zoom 1.5 for a globe filling the free box)."""
     s = scene("lone_place")
     (place,) = _own(s, 1, "place")
     at = judged_at(s, 1)
@@ -343,12 +345,14 @@ def test_no_two_keys_in_a_row_are_the_same_view() -> None:
 
 
 def test_every_thing_is_in_view_when_drawn() -> None:
+    """From the first frame after its cue to its done frame, so no drawing starts off screen."""
     for name in ("antikythera", "tiny"):
         s = scene(name)
         for t in s.things:
             if t.kind != "scenery":
-                at = _done_frame(t)
-                assert _inside(_target(t, at), seen(view_at(s.keys, at))), (name, t.beat, t.kind)
+                first = (math.floor(t.cue * c.FPS) + 1) / c.FPS
+                for at in (first, _done_frame(t)):
+                    assert _inside(_target(t, at), seen(view_at(s.keys, at))), (name, t.beat, t.kind, at)
 
 
 def test_every_beat_shows_what_it_names_in_the_critic_frame() -> None:

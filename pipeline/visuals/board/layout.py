@@ -44,7 +44,9 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     props.numeral. A figure is figure.figure with its x inside the free box, standing on the set's
     ground (sky: on the free box's bottom, since the sky's ground is its box's bottom edge, which the
     picture area never shows without bare paper). When a place is its beat's only thing, its focus is at
-    least BOARD_PLACE_MIN_PX across on screen at types.judged_at.
+    least BOARD_PLACE_MIN_PX across on screen at types.judged_at where the step limits allow that zoom
+    after the reveal (the focus exists only from `done`, so the whole globe is framed until then), else
+    as large as they allow.
 
     Channel name: on at most BOARD_NAME_MAX_SURFACES sets of the video, each in PRINTABLE, lettered by
     the set (print_name), and the camera frames it for at least BOARD_NAME_HOLD_S at a zoom where its
