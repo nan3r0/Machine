@@ -17,11 +17,13 @@ class AlignError(RuntimeError):
 
 def heard_problems(heard: str, script_words: list[str]) -> list[str]:
     """Compare a transcription of the final wav with the script's words (task p3i-voice). Both sides
-    are normalised alike: lower case, punctuation dropped, hyphens split, digits spelled as
-    validate spells numbers; a run of words whose letters join to the other side's run (seawater and
-    "sea water") is the same word. Then, by difflib on the word lists: every word added or skipped is
-    a problem, and changed words are problems only when there are more than HEARD_MAX_CHANGED_SHARE of
-    the script's words. Each problem names the words; [] when the take passes."""
+    go through validate.number_words (lower case, numbers spelled, hyphens and punctuation split off,
+    "and" dropped). A run of words whose letters join to the other side's run ("seawater" and "sea
+    water") is the same word. Then, by difflib.SequenceMatcher(autojunk=False) on the word lists: every
+    word of a pure insert is added and of a pure delete is skipped, and each is a problem; a replace
+    block counts the longer side's words as changed (a name heard as two words is changed, not added),
+    and changed words are problems only when there are more than HEARD_MAX_CHANGED_SHARE of the
+    script's words. Each problem names the words; [] when the take passes."""
     raise NotImplementedError("p3i-voice")
 
 

@@ -2,23 +2,13 @@
 built here, so the voice, the length model and the tune agree on where the pauses are."""
 
 import json
-from pathlib import Path
-from typing import Any
 
 import pytest
 from pydantic import ValidationError
 
 from pipeline.schema import Script
-
-ROOT = Path(__file__).resolve().parent.parent
-
-
-def _script(hook: str, scenes: list[str], loop: str, reveal: int | None = None) -> Script:
-    raw: dict[str, Any] = json.loads((ROOT / "queue/approved/sample-65s.json").read_text(encoding="utf-8"))
-    base = raw["scenes"][0]
-    raw["hook"], raw["loop_line"] = hook, loop
-    raw["scenes"] = [{**base, "narration": text, "reveal": i == reveal} for i, text in enumerate(scenes)]
-    return Script.model_validate_json(json.dumps(raw))
+from tests.voice_kit import ROOT
+from tests.voice_kit import script as _script
 
 
 def test_old_files_parse_with_no_reveal() -> None:
