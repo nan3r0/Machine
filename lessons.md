@@ -920,3 +920,7 @@ blood-falls ran 57.8 s one day and 68.2 s the next, up to 18% apart. Rule: measu
 ## 2026-12-29: two reviews "ran" and wrote nothing
 
 The shell had been left in `.harness/reviews`, the relative script paths failed, and the trailing `wait` still returned 0. Rule: start every background command with an absolute `cd`, and check that its output files exist.
+
+## 2026-12-29: a silent voice track broke the two-pass loudnorm
+
+The heavy render test is the first to feed silence, and pass 2 refuses `measured_I=-inf`. Rule: code that uses a measured value checks it is finite, and contracts that write silent audio get one real FFmpeg run.
