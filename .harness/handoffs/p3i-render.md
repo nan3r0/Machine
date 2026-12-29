@@ -11,6 +11,14 @@ render time (Known risks, first item). Locally: `tests/visuals/board/test_render
 (heavy); ruff clean; `mypy --strict` clean on `pipeline/visuals/board`, `pipeline/render`,
 `pipeline/render_one.py`.
 
+## Session 2: silent voice fix
+CI failed `test_acceptance`: the dry voice wav is silent, loudnorm pass 1 printed `-inf`, and pass 2
+refused `measured_I=-inf`. `compose.parse_loudnorm_json` (its only caller is `compose_toon`) now returns
+an empty dict when any measured value is not finite, so `build_toon_args` runs loudnorm in one pass
+without `measured_*`. Non-JSON output still raises `ComposeError`. No new test: `test_acceptance` (heavy,
+CI only) is the regression test and fails without the fix. Locally: `tests/render` 141 passed, 6 skipped;
+ruff and `mypy --strict` clean on `compose.py`. Docs: none beyond the line above.
+
 ## What changed (and why)
 - `pipeline/visuals/board/__init__.py`: `build` (no board raises ToonError before any load; each drawn id
   loaded and traced once via `dict.fromkeys`; layout; checks; every problem on its own line in the

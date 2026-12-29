@@ -5,6 +5,7 @@ FFmpeg always gets an argument list through subprocess, never a shell string.
 
 import contextlib
 import json
+import math
 import subprocess
 import threading
 import time
@@ -51,11 +52,18 @@ def build_measure_args(voice: Path) -> list[str]:
 
 
 def parse_loudnorm_json(stderr: str) -> dict[str, str]:
-    """Return the measured_* values loudnorm printed as a JSON block at the end of `stderr`."""
+    """Return the measured_* values loudnorm printed as a JSON block at the end of `stderr`.
+
+    A silent voice makes loudnorm print `-inf` and pass 2 refuses it, so any value that is not a
+    finite number gives an empty dict: the caller then runs loudnorm in one pass without measured_*.
+    """
     start, end = stderr.rfind("{"), stderr.rfind("}")
     try:
         data = json.loads(stderr[start:end + 1])
-        return {option: str(data[field]) for option, field in _MEASURED_FIELDS.items()}
+        measured = {option: str(data[field]) for option, field in _MEASURED_FIELDS.items()}
+        if not all(math.isfinite(float(value)) for value in measured.values()):
+            return {}
+        return measured
     except (ValueError, KeyError) as exc:
         raise ComposeError("loudnorm pass 1 printed no measurement") from exc
 
