@@ -1,0 +1,26 @@
+id: p3i-batch
+title: The weekly batch voices, renders and uploads each new script as a private video (review flow 2)
+depends_on: [p3i-batch-contracts]
+role: implementer
+notes: |
+  The test files do not exist until p3i-batch-contracts writes them; do not start before that merges.
+  Plan: .harness/handoffs/p3i-review-flow-plan.md. Build the jobs the contracts handoff names in
+  weekly_scripts.yml (and the called workflow if the contracts chose one), move the claim, upload and record
+  logic over from daily_publish.yml, then delete daily_publish.yml. sources.py reads the ledger too.
+  No job holds both a secret and a write token. Security review (workflows, secrets, publishing).
+paths_allowed:
+  - .github/workflows/weekly_scripts.yml
+  - .github/workflows/batch_video.yml
+  - .github/workflows/daily_publish.yml
+  - pipeline/script/sources.py
+  - pipeline/script/batch.py
+tests:
+  - tests/test_weekly_batch.py
+acceptance: tests/test_weekly_batch.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-review-flow-plan.md
+  - .harness/handoffs/p3i-batch-contracts.md
+  - .github/workflows/weekly_scripts.yml
+  - .github/workflows/daily_publish.yml
+  - tests/workflow_rules.py
+max_turns: 50

@@ -18,6 +18,9 @@ notes: |
   names does not get the key unreviewed.
   Before go-live: queue/approved/sample-65s.json is dated 2026-11-23 and nothing in pipeline/publish excludes it,
   so daily-publish could post the sample. Exclude it (check what its locked tests pin first).
+  Review flow (p3i-review-flow-plan, 2026-12-29): the sample-65s note above is void, because p3i-batch removes
+  pick and daily-publish, so nothing uploads from queue/approved/. Leave open-pr and daily_publish.yml as they
+  are; p3i-batch-contracts replaces them. Do not add features to the scripts PR body.
 paths_allowed:
   - pipeline/script/shots_job.py
   - pipeline/script/generate.py
