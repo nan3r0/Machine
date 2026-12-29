@@ -134,7 +134,8 @@ def test_prompt_has_beats_lists_places_and_the_loop_line(monkeypatch: pytest.Mon
     assert all(b.text in prompt for b in validate.beats(sc))
     assert sc.loop_line in prompt
     assert all(i in prompt for i in PAINTED)
-    closed = [*get_args(BoardSet), *get_args(FigureOutfit), *get_args(FigureAction), *get_args(FigureFace)]
+    closed = [*get_args(BoardSet), *get_args(FigureOutfit), *get_args(FigureAction), *get_args(FigureFace),
+              *c.BOARD_PALETTE]
     assert all(value in prompt for value in closed)
     assert all(name in prompt for name in sorted(validate._place_names())[::25])
 
@@ -359,6 +360,46 @@ def test_board_problems_name_the_broken_beat(name: str) -> None:
     beat, change = BEAT_BREAKAGES[name]
     found = validate.board_problems(_with(planned(), change))
     assert found and all(f"beat {beat}" in p for p in found), found
+
+
+GREECE = {"kind": "place", "place": "Greece"}
+
+
+def _tiny_change(where: str, text: str, beat: int, *things: dict[str, Any]
+                 ) -> Callable[[dict[str, Any]], None]:
+    """Tiny with the hook (`where` "hook") or the scene narration replaced and one beat's things."""
+    def change(d: dict[str, Any]) -> None:
+        if where == "hook":
+            d["hook"] = text
+        else:
+            d["scenes"][0]["narration"] = text
+        d["board"]["beats"][beat]["things"] = list(things)
+    return change
+
+
+COINS = "Twelve old coins lay off Greece."
+TINY_BREAKAGES: dict[str, tuple[int, Callable[[dict[str, Any]], None]]] = {
+    "count_under_two": (1, _tiny_change("scene", "One old coin lay off Greece.", 1,
+                                        {"kind": "count", "number": "One"}, GREECE)),
+    "count_text": (1, _tiny_change("scene", COINS, 1, {"kind": "count", "number": "Twelve{}"}, GREECE)),
+    "said_text": (1, _tiny_change("scene", COINS, 1, {"kind": "count", "number": "Twelve"},
+                                  {**GREECE, "said": "Greece{}"})),
+    "duration": (0, _tiny_change("hook", "For 1901 years a diver looked down.", 0,
+                                 {"kind": "date", "start": "1901"})),
+}
+
+
+@pytest.mark.parametrize("name", TINY_BREAKAGES)
+def test_board_problems_apply_the_number_and_text_rules(name: str) -> None:
+    beat, change = TINY_BREAKAGES[name]
+    found = validate.board_problems(_with(plans.tiny(), change))
+    assert found and all(f"beat {beat}" in p for p in found), found
+
+
+def test_problems_include_board_problems() -> None:
+    broken = _with(planned(), BEAT_BREAKAGES["two_dates"][1])
+    found = validate.board_problems(broken)
+    assert found and set(found) <= set(validate.problems(broken))
 
 
 def test_a_count_with_copies_over_the_limit_is_refused() -> None:

@@ -13,6 +13,8 @@ notes: |
   rewritten for board plans by p3i-scene-contracts, skip until this task is done). The shot plan director's
   tests are gone; their rules (closed lists in the response schema, every problem in one retry, the
   feedback cap, the latest reason in a later retry and the flag) are in test_director_board.py.
+  validate.shot_problems and its always-run tests (test_beats.py, test_director_fixes.py) stay until
+  p3i-workflow-tests deletes the Shot schema. Wire board_problems into validate.problems.
 paths_allowed:
   - pipeline/script/director.py
   - pipeline/script/validate.py
