@@ -39,7 +39,19 @@ Session 2 (the review's Open work, in order):
   (at most 40 steps), grown 3% of the height, replacing the by-eye reach. Measured over the 8 actions the old
   reach was too small for react (top 1.17 height) and walk (right 1.02).
 
+Fix round 1 (Gate 2 finding, `layout.py` `_travel`): a glide longer than the gap let a spoken thing be cued
+before the camera arrived, and nothing checked it. `_cue` now takes the keys built so far; a spoken thing whose
+box is not in `seen(view)` in every frame from the first one after its word to the arrival (`_framed`, with
+`camera.view_at`) is cued on the arrival instead. A thing already in view keeps its word as cue (the locked
+`test_spoken_things_are_cued_on_their_word` needs that: the tiny count arrives 2 frames late but is in view).
+Also removed the unused `PLACE_FILL`.
+
 ## Decisions made
+- A late spoken thing is delayed, not framed with the old beat: no frame holds a station and the one below
+  it (1920 px apart), and the previous beat cannot leave earlier while its own things are shown. The delay is
+  the glide's overrun, 0.4 to 0.6 s for the tiny script at word steps of 0.1 to 0.3 s. Raising was rejected:
+  an even beat count with a date or count opening the first lower beat is common. If the Architect wants the
+  cue on the word always, the contract needs a checks rule and a way to start the move earlier.
 - Drawing numbers are module-level in `layout.py` because `paths_allowed` excludes `constants.py`.
 - A beat no frame can hold is framed on the middle of its boxes and left for the checks to name; a name that
   cannot be framed is dropped instead.
@@ -51,7 +63,11 @@ Session 2 (the review's Open work, in order):
 
 ## Tried and abandoned
 - Writing scratch scripts to `.harness/reviews` and the scratchpad: both blocked by the lock hook for this
-  task, so scratch checks ran as `python -c` one-liners.
+  task (`paths_allowed` is `layout.py` only), so scratch checks ran as `python -c` one-liners. The round 1
+  regression test could not be saved as a file for the same reason; its source is under Evidence, to be
+  placed in a test file by someone with the scope.
+- Cueing every spoken thing at `max(word, arrival)`: broke the locked `test_spoken_things_are_cued_on_their_word`
+  (tiny count 0.077 s late). Replaced by the in-view test (`_framed`).
 
 ## Known risks
 - A lone place that is far smaller than 40 px at a reachable zoom (a small state such as Delhi) reaches less
@@ -72,10 +88,12 @@ Gate 2, then p3i-render.
 
 ## Docs
 - spec.md, architecture.md, docs/DESIGN.md, lessons.md: none (nothing in them is made false by this diff).
-- `layout.py`'s docstring (the contract) is unchanged and still true: travel takes the end of the beat before,
-  the lone place is at least BOARD_PLACE_MIN_PX "where the step limits allow", and the name is on at most two
-  sets.
-- No check contradicts the contract; no CONTRACT_CHANGE.md.
+- `layout.py`'s docstring (the contract) is unchanged. One line of it is now bent in a corner case: "A date,
+  place or count is cued on the start time of the word it is spoken on". When the camera cannot be there
+  yet and the thing would be off screen, it is cued on the arrival (up to about 0.6 s late). The Architect
+  should say whether the contract text and `checks` (a cue-to-done visibility rule, as the reviewer
+  suggested) should state this. No CONTRACT_CHANGE.md written: the locked tests all pass.
+- A test file for the regression is owed (see Evidence), outside this task's `paths_allowed`.
 
 ## Evidence
 - `.venv/Scripts/python.exe -m pytest tests/visuals/board/test_layout.py tests/visuals/board/test_checks.py -q`:
@@ -88,3 +106,23 @@ Gate 2, then p3i-render.
   0 problems. With the dry timings the name is on the sets of beats 2 and 3 of antikythera, as before.
 - `pytest -q -m "not heavy"`: 2767 passed, 431 skipped, 25 deselected. `ruff check pipeline tests`: clean.
   `mypy --strict pipeline/`: clean. `python tests/docs_check.py`: passed.
+- Round 1 fix, rerun after it: `test_layout.py` + `test_checks.py` 29 passed, 28 skipped; full
+  `pytest -q -m "not heavy"` 2767 passed, 431 skipped, 25 deselected; ruff and `mypy --strict pipeline/` clean.
+- Regression (ran as `python -c`; fails before the fix, passes after). `plans.tiny()` with word i from
+  `i * step` to `(i + 1) * step`, `step` in 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, duration `14 * step + 1`: before,
+  the beat 1 count was off screen at its first frame after the cue (BAD at steps 0.1 to 0.3, and the place
+  at 0.1); after, none. `checks.problems` is 0 at steps 0.1, 0.15, 0.2, 0.3, 0.42. Test source to keep:
+
+```python
+@pytest.mark.parametrize("step", [0.1, 0.15, 0.2, 0.25, 0.3, 0.4])
+def test_a_spoken_thing_is_in_view_from_its_first_frame_when_the_camera_is_late(step: float) -> None:
+    script = plans.tiny()
+    words = script.narration_words()
+    timings = [WordTiming(word=w, start=i * step, end=(i + 1) * step) for i, w in enumerate(words)]
+    s = layout.layout(script, timings, DRAWINGS, len(words) * step + 1.0)
+    for t in s.things:
+        if t.kind != "scenery":
+            first = (math.floor(t.cue * c.FPS) + 1) / c.FPS
+            for at in (first, _done_frame(t)):
+                assert _inside(_target(t, at), seen(view_at(s.keys, at))), (step, t.beat, t.kind, at)
+```

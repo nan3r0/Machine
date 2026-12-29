@@ -24,6 +24,7 @@ from pipeline.schema import (
 )
 from pipeline.script import validate
 from pipeline.visuals.board import figure, globe, ink, props, trace
+from pipeline.visuals.board.camera import view_at
 from pipeline.visuals.board.scenery import PRINTABLE, SetName, kit, scenery
 from pipeline.visuals.board.types import (
     Box,
@@ -56,7 +57,6 @@ PAD_X, PAD_Y = 20.0, 12.0
 UNSPOKEN_SPREAD = 0.25  # the share of the rest of the beat between two unspoken cues
 COPIES_TOL_STEP = 1.4
 PLACE_BACKOFF = 1.05  # a lone place's arrival zoom falls by this until the camera arrives by its word
-PLACE_FILL = 0.46 # a lone globe's radius over its free box's width
 NAME_SLACK_S = 0.15  # the name is held this much longer than BOARD_NAME_HOLD_S, for the frame grid
 MIN_GLIDE = 3
 
@@ -628,7 +628,7 @@ class _Layout:
                 depart, a, left, arrive = trip
                 keys.append(Key(depart, left))
             keys.append(Key(a, arrive))
-            leave = self._cue(own, start, end, a, cues)
+            leave = self._cue(own, start, end, a, cues, keys)
             if i in lead and (leave - a < c.BOARD_NAME_HOLD_S + NAME_SLACK_S or self._late(own, a)
                               or self._covers(lead[i])):
                 return None
@@ -682,15 +682,31 @@ class _Layout:
             zoom /= 1.03
         return None
 
+    @staticmethod
+    def _framed(box: Box, cue: float, arrived: float, keys: Sequence[Key]) -> bool:
+        """True when `box` is in seen(view) in every frame from the first one after `cue` to `arrived`."""
+        frame = math.floor(cue * c.FPS) + 1
+        while frame / c.FPS <= arrived:
+            b = seen(view_at(keys, frame / c.FPS))
+            if not (b[0] <= box[0] and box[2] <= b[2] and b[1] <= box[1] and box[3] <= b[3]):
+                return False
+            frame += 1
+        return True
+
     def _cue(self, own: Sequence[_Spec], start: float, end: float, arrived: float,
-             cues: dict[int, float]) -> float:
+             cues: dict[int, float], keys: Sequence[Key]) -> float:
         """Cue beat's things (spoken on their word, the rest in order from the camera's arrival) and give the
-        time the camera may leave: when every reveal is over in a frame and the critic's frame is shown."""
+        time the camera may leave: when every reveal is over in a frame and the critic's frame is shown. A
+        spoken thing whose word comes while the camera is still on its way, and whose box is off screen
+        then (the glide is longer than the gap and no frame holds the old beat and the new thing), is cued
+        on the arrival instead, so nothing is drawn off screen."""
         first = max(start, arrived)
         slow = [s for s in own if s.word is None]
         for s in own:
             cue = self.timings[s.word].start if s.word is not None else first + (
                 slow.index(s) * UNSPOKEN_SPREAD * (end - first))
+            if s.word is not None and not self._framed(s.target, cue, arrived, keys):
+                cue = arrived
             cues[s.id] = min(cue, end - 1 / c.FPS)
         ends = [cues[s.id] + done_at(end - cues[s.id]) for s in own]
         frames = [_done_frame(cues[s.id], end - cues[s.id]) for s in own]
