@@ -15,6 +15,21 @@ class AlignError(RuntimeError):
     """Alignment failed or its output could not be mapped back to the script words."""
 
 
+def heard_problems(heard: str, script_words: list[str]) -> list[str]:
+    """Compare a transcription of the final wav with the script's words (task p3i-voice). Both sides
+    are normalised alike: lower case, punctuation dropped, hyphens split, digits spelled as
+    validate spells numbers; a run of words whose letters join to the other side's run (seawater and
+    "sea water") is the same word. Then, by difflib on the word lists: every word added or skipped is
+    a problem, and changed words are problems only when there are more than HEARD_MAX_CHANGED_SHARE of
+    the script's words. Each problem names the words; [] when the take passes."""
+    raise NotImplementedError("p3i-voice")
+
+
+def transcribe(audio: Path, cache_dir: Path) -> str:
+    """What ALIGN_MODEL_NAME hears in `audio` on CPU (stable-ts, the cached model), as plain text."""
+    raise NotImplementedError("p3i-voice")
+
+
 def align_words(audio: Path, text: str, cache_dir: Path) -> list[WordTiming]:
     """Align `text` to `audio` on CPU and return one WordTiming per word of `text.split()`.
 

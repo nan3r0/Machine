@@ -277,6 +277,9 @@ class Scene(_Strict):
     on_screen_text: str
     visual: Visual
     source_fact_ids: list[int]
+    reveal: bool = False
+    """The scene whose first sentence gives the answer (Phase 3i voice plan). The voice pauses before it
+    and the tune cuts on it; at most one a script, never the first scene."""
 
 
 class Script(_Strict):
@@ -308,6 +311,11 @@ class Script(_Strict):
         ids = [member.id for member in self.cast]
         if len(ids) != len(set(ids)):
             raise ValueError(f"cast ids repeat: {ids}")
+        reveals = [i for i, scene in enumerate(self.scenes) if scene.reveal]
+        if len(reveals) > 1:
+            raise ValueError(f"more than one reveal scene: {reveals}")
+        if reveals == [0]:
+            raise ValueError("the first scene cannot be the reveal")
         if self.board is not None:
             kinds = {member.id: member.kind for member in self.cast}
             objects = board_cast_ids(self.board)
@@ -338,6 +346,22 @@ class Script(_Strict):
     def narration_words(self) -> list[str]:
         """The script's words: narration_text split on whitespace, punctuation kept."""
         return self.narration_text().split()
+
+    def pause_points(self) -> list[int]:
+        """Indices into narration_words after which the voice makes a thinking pause, ascending, each
+        once: the hook's last word, every word ending a question (a "?" before any closing quotes or
+        brackets), and the word before the reveal scene. Never the last word. The voice step, the length
+        model and the pause lengthening all read these, so they agree."""
+        words = self.narration_words()
+        hook_end = len(self.hook.split()) - 1
+        points = {hook_end}
+        points.update(i for i, word in enumerate(words) if word.rstrip("\"')]”’").endswith("?"))
+        start = hook_end + 1
+        for scene in self.scenes:
+            if scene.reveal:
+                points.add(start - 1)
+            start += len(scene.narration.split())
+        return sorted(p for p in points if p < len(words) - 1)
 
 
 class WordTiming(_Strict):

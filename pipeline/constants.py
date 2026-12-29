@@ -63,6 +63,61 @@ SPEECH_SYLLABLES_PER_MIN = 249.6
 # largest error is 4.7 s on sample-65s (5.6 %).
 SPEECH_LENGTH_TOLERANCE = 0.1
 
+# Gemini voice (owner 2026-12-27; plan .harness/handoffs/p3i-voice-plan.md). These sit beside the Kokoro
+# numbers above until p3i-voice-writer switches validate to them; p3i-retire-kokoro deletes the old ones.
+# Request shape as measured in spike run 52527901068 (spike/gemini-voice sample.py).
+TTS_MODEL = "gemini-3.8-flash-tts"
+TTS_VOICE = "Iapetus"
+TTS_STYLE = (
+    "a deep, captivating mystery narrator: curious and suspenseful, rising on questions, "
+    "quiet and deliberate at the reveals"
+)
+TTS_TEMPO = 1.25  # atempo on the whole track, never a stretch of it (lessons 2026-12-27)
+TTS_PAUSE_TAG = "<long pause>"  # put after each of Script.pause_points
+TTS_TIMEOUT_S = 300  # the spike's; answers took 18 to 22 s
+# Free tier: 3 requests a minute, 10 a day (owner's screenshot, 2026-12-28). The single retry after a
+# 5xx or a timeout, and a retake, each wait this long after the request before.
+TTS_REQUEST_GAP_S = 21
+# A take whose length is outside TIKTOK_SECONDS is voiced once more, then the run fails (owner
+# 2026-12-29). With one retry each, at most 4 requests a video.
+TTS_MAX_TAKES = 2
+TTS_MAX_REQUESTS = 4
+# A quiet run is audio under this many dB below the track's peak, in 5 ms blocks (the spike's measure).
+TTS_QUIET_DB = -38.0
+TTS_QUIET_BLOCK_S = 0.005
+# Quiet runs longer than this are cut back to it in their middle. Under GAP_CAP_S because the -38 dB
+# measure ends a run at a breath, and QA's silencedetect at SILENCE_NOISE_DB may join them.
+TTS_CUT_S = 1.15
+# A tag gives 0.78 s of quiet on average (12 tags, 0.59 to 1.06 s, p3i-voice-measure). The render
+# lengthens the measured quiet at each tag to TTS_TAG_PAUSE_S (owner 2026-12-29); the voice job, which
+# has no word timings, estimates the final length with TTS_TAG_GIVES_S.
+TTS_TAG_GIVES_S = 0.78
+TTS_TAG_PAUSE_S = 1.2
+# Length model at 1.25x, without tag pauses: 0.232 s a syllable pooled over six takes (sd 0.022,
+# 0.210 to 0.270). seconds = TTS_SECONDS_PER_SYLLABLE * syllables + TTS_TAG_PAUSE_S * tags. The same text
+# varies up to 18 % between takes (lessons 2026-12-29), so the wav is measured after voicing too.
+TTS_SECONDS_PER_SYLLABLE = 0.232
+# The writer aims here: about 300 syllables (about 172 words) stays inside TIKTOK_SECONDS for a 3-tag
+# script at the slowest and fastest rate of the six takes.
+TTS_AIM_SYLLABLES = 300
+# Heard-words check (align.heard_problems): a transcription of the final wav against the script. Any
+# word added or skipped is a problem (the antikythera take added "30" after its last line); changed
+# words, which include names the transcriber never spells right, are allowed up to this share of the
+# script's words (the worst measured take, clever-hans, had 4 of 170).
+HEARD_MAX_CHANGED_SHARE = 0.03
+
+# Signature tune and mix (docs/DESIGN.md "Music"). The score itself stays in pipeline/render/music.py.
+MUSIC_SAMPLE_RATE = 48_000
+MUSIC_CUT_LEAD_S = 0.65  # the music stops this long before the reveal's first word
+MUSIC_RESUME_LEAD_S = 0.05  # and the vibraphone chord is cued this long before it
+MUSIC_BUILD_S = 8.0  # the build-up's length when no question comes before the reveal
+MUSIC_GAIN_DB = -8.5
+MUSIC_DUCK_THRESHOLD = 0.03
+MUSIC_DUCK_RATIO = 2.5
+MUSIC_DUCK_ATTACK_MS = 20
+MUSIC_DUCK_RELEASE_MS = 500
+MUSIC_LIMIT = 0.89
+
 # Format (PLAN.md section 4): every video is over a minute. (min, max) seconds, words and syllables.
 # TIKTOK_WORDS is TIKTOK_SECONDS at SPEECH_WPM, rounded inwards: 62 s * 132 / 60 = 136.4 -> 137,
 # 90 s * 132 / 60 = 198. It is a size cap; the length decision is the predicted seconds.
