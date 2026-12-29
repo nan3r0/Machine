@@ -542,7 +542,10 @@ Files to delete at close-out: `pipeline/visuals/art.py` (and its `.harness/locks
 - Session 9 (throwaways in the gitignored `.harness/reviews/`: `director_impl.py` with plugin
   `patch_director.py`, `real_build.py`):
   - `PYTHONPATH=".harness/reviews;." LOOM_TASK=p3i-director .venv/Scripts/python.exe -m pytest -p
-    patch_director -p no:cacheprovider -q tests/script/test_director_board.py`: 41 passed. Against the
+    patch_director -p no:cacheprovider -q tests/script/test_director_board.py`: 41 passed, then 42 after the long place name test. With the
+    two-dates rule taken out of the throwaway, both two-dates cases and the problems wiring test fail
+    (the first date is now "two hundred five BC", valid alone); rule restored, 42 passed; without
+    LOOM_TASK, 42 skipped. Against the
     real code with LOOM_TASK=p3i-director (first 36-test version): 33 failed, 3 passed (place with no
     enum, Gemini errors at once, redo needs a plan: the old director already does these). The failures
     are TypeError, KeyError and IndexError as well as NotImplementedError, because the shot plan
