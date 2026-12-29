@@ -36,6 +36,7 @@ from tests.script.test_batch import (
     capped_source,
     outside_code,
     slug,
+    without_reveal_flag,
 )
 
 FACTS = [
@@ -75,7 +76,7 @@ def run_one(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, script: Script) -> 
 
 
 def flag_lines(body: str) -> list[str]:
-    return [line for line in body.splitlines() if line.startswith(f"- {slug(1)}")]
+    return without_reveal_flag([line for line in body.splitlines() if line.startswith(f"- {slug(1)}")])
 
 
 def slim(script: Script) -> Script:

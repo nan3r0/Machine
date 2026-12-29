@@ -13,9 +13,13 @@ notes: |
   - music.mix(voice, tune, out): one FFmpeg call with argument lists, gain, sidechain keyed by the voice,
     amix without normalising, limiter, all numbers from constants. The mix is exactly as long as voice.wav,
     since compose takes its frame count from the wav it is given. compose stays unchanged: its two-pass
-    loudnorm measures the mix it is given.
+    loudnorm measures the mix it is given. alimiter runs with `level=0` (its auto level would raise the whole
+    mix), and the voice becomes stereo at MUSIC_SAMPLE_RATE inside the graph, so the mix is a 16-bit stereo
+    48 kHz wav (contract: the `mix` docstring).
   - qa.py: silence measured on voice.wav (the tune would hide a dead voice in the video); loudness of
-    final.mp4 within LOUDNESS_TOLERANCE_LU of LOUDNESS_LUFS.
+    final.mp4 within LOUDNESS_TOLERANCE_LU of LOUDNESS_LUFS, one loudnorm pass with the compose helpers
+    (contract: the VideoStats docstring). Four old QA tests that measure silence on the video are retired by
+    this task.
   Security review (FFmpeg path). Visual QA does not apply; audio is judged by the owner at gate G2.
 paths_allowed:
   - pipeline/render/music.py

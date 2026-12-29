@@ -359,6 +359,7 @@ def test_real_voice_pauses_after_a_question(tmp_path: Path) -> None:
 
 
 @pytest.mark.heavy
+@pytest.mark.retired_by("p3i-voice-writer")  # predicted_seconds becomes the Gemini model and takes the Script
 @pytest.mark.parametrize("path", MEASURED, ids=lambda path: path.stem)
 def test_real_voice_fits_the_length_model_and_the_silence_limit(tmp_path: Path, path: Path) -> None:
     """Each measured script (sample-65s among them) voiced with the real Kokoro: its length stays

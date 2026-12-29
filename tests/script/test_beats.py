@@ -11,6 +11,7 @@ import pytest
 from pipeline import constants as c
 from pipeline.schema import Script
 from pipeline.script import validate
+from tests.script.scripts import problems_besides_pending_length
 from tests.visuals.shots.kit import script
 
 BEATS = [
@@ -130,8 +131,8 @@ def test_a_shot_naming_one_subject_twice_is_a_problem(i: int, shot: dict[str, An
 def test_old_toon_specs_are_ignored() -> None:
     """The fixture's scenes still hold pre-T8 toon data; no rule reads visual.data since
     p3i-scene-contracts, so the fixture validates clean with or without shots."""
-    assert validate.problems(edited({"shots": None})) == []
-    assert validate.problems(script()) == []
+    assert problems_besides_pending_length(edited({"shots": None})) == []
+    assert problems_besides_pending_length(script()) == []
 
 
 def test_problems_include_shot_problems() -> None:

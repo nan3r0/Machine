@@ -146,6 +146,23 @@ def generate_json_parts(
     return _generate(model, parts, schema, temperature)
 
 
+def speak(text: str) -> bytes:
+    """Voice `text` with constants.TTS_MODEL and return the answer's audio bytes (a wav, as the spike
+    measured), task p3i-voice. Body, as spike run 52527901068 sent it: `{"model": TTS_MODEL, "input":
+    [{"type": "user_input", "content": [{"type": "text", "text": text, "annotations": [{"type":
+    "speech_metadata", "style": TTS_STYLE}]}]}], "response_format": {"type": "audio"},
+    "generation_config": {"speech_config": [{"voice": TTS_VOICE}]}}`, posted to GEMINI_ENDPOINT with the
+    key header and Content-Type only (the spike sent no Api-Revision). Answer: the base64 `data` of the
+    last `"type": "audio"` part of the model_output steps' `content`.
+
+    Same rules as generate_json: the key check, the no-redirect opener, `requests_sent`, the per-attempt
+    log line and its token counts, GeminiQuotaError on a per-day 429 with no retry, every error message
+    free of the key, and one retry on a 5xx, a plain 429 or a timeout, but after TTS_REQUEST_GAP_S (the
+    free tier allows 3 requests a minute) and with TTS_TIMEOUT_S. No audio part, or data that is not
+    base64: GeminiError(_UNEXPECTED_SHAPE ...). The bytes are untrusted; the caller decodes them."""
+    raise NotImplementedError("p3i-voice")
+
+
 def _send_with_one_retry(request: urllib.request.Request, model: str, key: str, size: int) -> bytes:
     global requests_sent
     timeouts = 0

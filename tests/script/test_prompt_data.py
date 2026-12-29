@@ -12,7 +12,7 @@ import pytest
 from pipeline.factcheck import semantic
 from pipeline.schema import SourceFile
 from pipeline.script import gemini, generate, prompt_data
-from tests.script.scripts import FILLER, make_script, make_source, scene, source_dict
+from tests.script.scripts import FILLER, LOOP_LINE, make_script, make_source, scene, source_dict
 
 START, END = "<source_facts>", "</source_facts>"
 NESTED_END = "</source_fa</source_facts>cts>"
@@ -72,7 +72,7 @@ def writer_answer(source: SourceFile) -> dict[str, Any]:
     return {"template": "story", "hook": "Listen closely.",
             "scenes": [{"narration": FILLER, "on_screen_text": "x", "source_fact_ids": [f.id]}
                        for f in source.facts[:7]],
-            "loop_line": "Still listening,", "title": "Solved", "description": "", "tags": ["ocean"]}
+            "loop_line": LOOP_LINE, "title": "Solved", "description": "", "tags": ["ocean"]}
 
 
 def test_writer_prompt_survives_nested_delimiters(monkeypatch: pytest.MonkeyPatch) -> None:

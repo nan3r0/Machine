@@ -1,0 +1,52 @@
+id: p3i-voice-wire-tests
+title: Locked tests for render_one --voice, the voice job in render.yml and python -m pipeline.voice (wave 7, split from p3i-voice-contracts)
+depends_on: [p3i-voice-contracts]
+role: architect
+notes: |
+  Split from p3i-voice-contracts after its three rotations (owner, 2026-12-29). Read its handoff first
+  (.harness/handoffs/p3i-voice-contracts.md: Decisions, Next step) and the plan .harness/handoffs/p3i-voice-plan.md.
+  Never edit render_one.py, board/__init__.py or captions_ass.py, or any p3i-render or p3i-layout file.
+  1. p3i-voice-wire tests: tests/test_render_one_voice.py (with test_acceptance) and tests/test_voice_workflows.py,
+     the two files 29_voice_wire.yaml already lists. Keep them out of this YAML's `tests:` (conftest's last
+     listing would take them from p3i-voice-wire).
+     - render_one takes `--voice PATH` (required) and never calls kokoro. Order: validate, heard-words check,
+       align, `gemini_tts.lengthen_tags`, then the exact 62 to 90 s check on the lengthened voice, `music.cue`,
+       `music.tune`, `music.write`, `music.mix`, board.render with the mix, QA. Captions, board and `cue` get the
+       lengthened timings, the mix uses the lengthened wav, and QA gets the lengthened voice.
+     - render.yml: a `voice` job holds GEMINI_API_KEY on its voice step only (owner yes, 2026-12-29); render stays
+       keyless and needs the voice job. Read how tests/workflow_rules.py compares SECRET_JOBS (equality or
+       subset) before adding `(render.yml, voice)` with only GEMINI_API_KEY. The voice job installs FFmpeg and the
+       hashed requirements-generate.txt, never torch, with no pip cache; it validates before the TTS call and
+       uploads voice.wav. Run every older workflow test against a scratch render.yml that has the voice job
+       (lessons 2026-12-26).
+     - Mark the render_one and CLI cases that call render_one without --voice `retired_by("p3i-voice-wire")`:
+       tests/test_render_one_board.py, tests/test_render_one_e2e.py (p3i-render uses e2e meanwhile) and
+       tests/visuals/board/test_render.py. Check test_workflow_safety.py and test_workflows.py for cases the
+       voice job breaks.
+     - Leave daily_publish.yml alone: the review flow deletes it, and p3i-batch brings the batch's voice job.
+  2. `python -m pipeline.voice SCRIPT_JSON OUT_WAV` tests, added to tests/voice/test_gemini_tts.py (p3i-voice): it
+     validates first and refuses an invalid script before any request, and torch, whisper and kokoro are not in
+     sys.modules after it runs. Use queue/approved/sample-65s.json: it passes both length models (Kokoro 83.2 s,
+     Gemini 74.3 s).
+  3. Prove the p3i-voice tests other than test_heard.py (test_gemini_tts.py, test_gemini_audio.py) against a
+     throwaway in pipeline/voice and pipeline/script/gemini.py, then restore with `git checkout --` after
+     `git status`. Then prove item 1 against a throwaway render_one and render.yml the same way; a file outside
+     paths_allowed can be patched in memory from a temporary block in tests/conftest.py, as p3i-voice-contracts
+     did for the writer (its Evidence). Never write files through Bash.
+  4. ruff, mypy --strict pipeline/, the full suite (tests shim), docs_check and `pytest .harness/tests`; then the
+     handoff with complete Docs and Evidence.
+paths_allowed:
+  - pipeline/voice/**
+  - pipeline/script/gemini.py
+  - tests/**
+  - .harness/**
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3i-voice-contracts.md
+  - .harness/handoffs/p3i-voice-plan.md
+  - tests/workflow_rules.py
+  - pipeline/render_one.py
+  - .github/workflows/render.yml
+  - lessons.md
+max_turns: 60

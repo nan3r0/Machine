@@ -13,6 +13,7 @@ from pipeline import schema
 from pipeline.script import validate
 from pipeline.visuals.board import figure, scenery
 from pipeline.visuals.board.types import Drawn, Mark, Scene, Thing, View, done_at, judged_at, screen, seen
+from tests.conftest import active_tasks
 from tests.visuals.board import plans
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -22,6 +23,19 @@ ANTIKYTHERA = ROOT / "queue" / "approved" / "antikythera-mechanism.json"
 def _raw() -> dict[str, Any]:
     data: dict[str, Any] = json.loads(ANTIKYTHERA.read_text(encoding="utf-8"))
     return data
+
+
+def _as_voice_writer_leaves_it(raw: dict[str, Any]) -> dict[str, Any]:
+    """The queue file after p3i-voice-writer: no ellipsis, the reveal on scene 6, and a complete loop
+    line (owner, 2026-12-29). The fixture already holds that text, since render_one refuses an ellipsis
+    once that task is done and p3i-voice-writer may not edit tests. A full stop after "reconstruction"
+    keeps the beat split the ellipsis gave (validate.beats), so the board plan's beats stay as they are."""
+    old = raw["scenes"][6]["narration"]
+    raw["scenes"][6]["narration"] = old.replace("reconstruction... of", "reconstruction. Of").replace(
+        "puzzle... finally", "puzzle, finally")
+    raw["scenes"][5]["reveal"] = True
+    raw["loop_line"] = "And it all started like this."
+    return raw
 
 
 def _with_board(board: dict[str, Any], cast: list[dict[str, Any]] | None = None) -> schema.Script:
@@ -187,6 +201,8 @@ def test_the_antikythera_fixture_is_the_queue_file_plus_a_board() -> None:
     publish_after is left out: the queue moves it when a video is posted by hand, and a render ignores it."""
     data = json.loads(plans.ANTIKYTHERA.read_text(encoding="utf-8"))
     raw = _raw()
+    if "p3i-voice-writer" not in active_tasks():
+        raw = _as_voice_writer_leaves_it(raw)
     assert data.pop("board")
     data.pop("publish_after")
     raw.pop("publish_after")
