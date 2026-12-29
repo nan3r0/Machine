@@ -6,7 +6,9 @@ Turn the six blocking findings of the first whiteboard render (`.harness/handoff
 
 ## Status
 
-partial. Contracts are written; some locked tests are written; the checks, layout and scenery tests and the task YAMLs are not. Rotated at about 50% context.
+partial. Contracts are written. Session 2 wrote the locked checks tests (committed). The layout and scenery tests and the task YAMLs are not written yet. Session 2 stopped on a usage limit.
+
+Session 2 (checks tests): the clean scene in `tests/visuals/board/test_checks.py` broke all three new rules (an empty run of 1.27 s, drift keys panning 20 px across a set edge, Greece's focus at 24 px). Fixed: the drift is now a zoom to 1.03, the camera arrives at station 1 at 7.1 s, Greece (radius 300) is cued at 7.2 s, the camera zooms in on its focus from 8.4 s to 9.5 s at 1.1 x BOARD_PLACE_MIN_PX, the number is cued at 9.6 s and the object at 9.9 s. The name detour starts at `ARRIVE - 2 glide - hold`. New failing scenes: a late calendar (empty), Greece cued late (empty), a 20 px pan (set), no zoom (place), the number cued before the zoom (place). The bare-paper test now expects `{"paper", "set"}`. The place contract in checks.py now says which cue ends its window.
 
 ## Causes and fixes (decided)
 
@@ -31,7 +33,7 @@ Late cue ruling (backlog 2026-12-29): the contract stays "cued on the word's sta
 
 ## Next step (for the continuing Architect session)
 
-1. Locked tests still to write: `tests/visuals/board/test_checks.py` (one failing scene per new rule, using `clean()`, `swap`, `redraw`; `test_every_rule_is_named` must cover them), `tests/visuals/board/test_layout.py` (antikythera: no empty run over the limit, set rule at every judged_at, Greece's focus at least 160 px before the next cue, the round 1 regression test from `.harness/handoffs/p3i-layout.md`), scenery tests for the sky rules on land and sea.
+1. Locked tests still to write (test_checks.py is done): `tests/visuals/board/test_layout.py`. Compute the rules directly from seen, screen and judged_at, not through checks.problems, because p3i-look-checks lands after layout. Replace `test_a_lone_place_is_large_enough_in_the_critic_frame` (it asserts 160 px at judged_at, which the new contract drops) with the place rule for every place in antikythera, tiny and lone_place. Then `tests/visuals/board/test_layout.py` (antikythera: no empty run over the limit, set rule at every judged_at, Greece's focus at least 160 px before the next cue, the round 1 regression test from `.harness/handoffs/p3i-layout.md`), scenery tests for the sky rules on land and sea.
 2. Check the fixture change against `test_sets_are_shared_by_neighbours_up_to_three_stations_in_one_row` and the name test: beats 0 to 4 are now all seabed (5 stations, split at 3).
 3. Task YAMLs in `.harness/tasks/phase3i/`, no overlapping paths, at most two in parallel:
    - 44 p3i-look-layout: `pipeline/visuals/board/layout.py`, `pipeline/script/validate.py` only if p3i-director has merged (else the two swim rules go into p3i-director's notes).
@@ -64,5 +66,7 @@ Late cue ruling (backlog 2026-12-29): the contract stays "cued on the word's sta
 
 ## Evidence
 
-- Local tests could not run: `tests` resolves to a stray `tests` package in the global site-packages (`ImportError: cannot import name 'media' from 'tests'`); the repo has no `tests/__init__.py`. Three tries, see ENV_ISSUE.md. The new tests are unverified until CI.
+- Session 2: `python -m pytest -q tests/visuals/board/test_checks.py` gives 27 passed and 6 failed, and the 6 failures are exactly the new-rule tests. checks.py does not implement empty, set or place yet, so p3i-look-checks makes them pass. A `python -c` reference measure of the three rules matched each scene as designed: clean has an empty run of 0.5 s, both resting views inside a set and a 176 px place zoom; no zoom gives 37 px; the late calendar gives an empty run of 1.5 s.
+- The ENV issue below hits only files that import from `tests` (test_render, test_layout). Workaround for later sessions: run `python -c "import sys,types; m=types.ModuleType('tests'); m.__path__=['tests']; sys.modules['tests']=m; import pytest; sys.exit(pytest.main([...]))"`. This is untried; ENV_ISSUE.md still needs this correction.
+- Session 1: local tests could not run: `tests` resolves to a stray `tests` package in the global site-packages (`ImportError: cannot import name 'media' from 'tests'`); the repo has no `tests/__init__.py`. Three tries, see ENV_ISSUE.md. The new tests are unverified until CI.
 - Frames read: golden 10, 20 and 60 s.
