@@ -26,16 +26,17 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-28, 70th session; read this first, it replaces all earlier State blocks)
+## State (2026-12-29, 71st session; read this first, it replaces all earlier State blocks)
 - Phases 1 and 2 closed. Phase 3i open (whiteboard look B9, `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md`). `daily-publish` stays disabled until R17. Go-live waits for gate G3. Estimate given to the owner: daily YouTube upload early January, TikTok as a draft.
 - **Decided, do not ask again:** Gemini Iapetus at 1.25x with thinking pauses; signature tune; TikTok draft is fine; run independent work in parallel.
-- **Running:** p3i-scene-contracts, session 5 (`.claude/worktrees/p3i-sc`, Opus, launched 2026-12-29, window PID 49100; only step 4 locked tests, step 6 and docs left). The owner's weekly limit is tight: one task window at a time.
+- **Running:** p3i-scene-contracts, session 7 (`.claude/worktrees/p3i-sc`, Opus, window PID 41760). First thing in a new session: create a check-in (twice an hour) that watches it, merges green PRs, and runs p3i-voice-measure when due.
 - **Owner asked (2026-12-29):** focus on automated daily uploads.
 - **Go-live gaps:** no publishable script is queued (hand-posted ones are parked at 9999-12-31); `sample-65s` (2026-11-23) could be published by accident (note in task 19); no script PR is open.
 - **Merged:** #479 (task 32 p3i-shown-rule), #480 (voice and tune plan, tasks 23 to 31). p3i-tiktok-plan and p3i-tiktok-facts are done (PR #482, merge when green; a later reminder: TikTok sandbox upload commands, memory `remind-tiktok-sandbox`).
-- **Next:** Verify, review and PR scene contracts; then p3i-shown-rule (before director and G2), layout and checks in parallel, render with p3i-voice-contracts beside it, G2, director, workflow, cso, G3. Voice and tune must land before G2. Layout backlog: name needs camera zoom >= 0.8, a city needs >= 40 px.
+- **Next:** verify, review and PR scene contracts, then merge (task 19 may conflict: keep both notes); layout and checks in parallel, render with p3i-voice-contracts beside it, G2, director, p3i-workflow-tests, p3i-workflow, p3i-batch-contracts, p3i-batch, p3i-cso, TikTok, G3. Voice and tune land before G2. Layout backlog: name needs camera zoom >= 0.8, a city needs >= 40 px.
+- **Asked the owner (no answer yet):** disable `weekly-scripts` before Wed 2026-12-30 06:00 UTC, else it opens a scripts PR the new flow will not use. Do not disable without a yes.
 - **Gemini TTS free limit (owner's screenshot, 2026-12-29):** 3 a minute, 10,000 tokens a minute, 10 a day, reset at midnight Pacific. p3i-voice-measure is unblocked.
-- **Owner (2026-12-29): one review only, of the finished video.** Proposed: twice-weekly batch writes, renders and uploads to YouTube as private (plus TikTok draft); the owner watches and publishes or schedules there. Changes PLAN.md, PRD.md and tasks 19, 20, 29; owner agreed 2026-12-29: bulk making is what gives a spare when one is scrapped, so keep a few videos ahead. Next after scene contracts: an Architect planning task that rewrites PLAN.md, PRD.md and tasks 19, 20, 29 for this flow, before any of them starts.
+- **Review flow planned (2026-12-29):** one owner review of the finished video, twice-weekly private uploads (PLAN.md, PRD R27, tasks 40, 41). `daily_publish.yml` stays disabled until p3i-batch deletes it.
 - **Owner owes:** TikTok: one test draft from a sandbox app, or drop TikTok automation (app review forbids personal apps). No p3i-tiktok-contracts before that.
 - **Hand-made videos for 12-29 to 01-02 are all uploaded** (YouTube private, TikTok draft; the owner publishes by hand). Details: `.claude/worktrees/p3h-b9/out/week-progress.md`. Their scripts are kept out of daily publish (PR #485).
 - **Hand-made videos:** builder `.claude/worktrees/p3h-b9/out/blood-falls-post/falls.py` (keep that worktree); voice via a push to `spike/gemini-voice` (never merge). Check every `docs/DESIGN.md` rule (globe, calendar, name, loop, map orientation) and run the visual-qa agent before showing the owner.
@@ -51,7 +52,7 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 
 ## Open items
 Owner:
-- The Cloudflare secrets are already set; check `gh secret list` before asking for any secret. Then R17, then re-enable `daily-publish`.
+- The Cloudflare secrets are already set; check `gh secret list` before asking for any secret. Do not re-enable `daily-publish`: it would post publicly; go-live is the first batch run (R17).
 - Approve the Phase 4 audit. Confirm the credit line text ("Narrated with a synthetic voice." after the sources line).
 - Create the reusable harness skill (expand `graph-engineering` or new via `skill-creator` in an owner admin window; `~/.claude/skills` is protected) baking in the rules in HARNESS.md: caveman chat, ponytail code, model per role, rotation, one watcher, one review pass, round cap, phase-end policy, contracts-first locks, read-only reviewers, handoff Docs, Scribe close-out, $0 rule, limit pause, at most 2 parallel sessions.
 
