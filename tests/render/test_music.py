@@ -164,8 +164,11 @@ def test_mix_is_one_ffmpeg_call_with_the_design_numbers(monkeypatch: pytest.Monk
     for needed in (f"{constants.MUSIC_GAIN_DB}dB", "sidechaincompress",
                    f"threshold={constants.MUSIC_DUCK_THRESHOLD}", f"ratio={constants.MUSIC_DUCK_RATIO}",
                    f"attack={constants.MUSIC_DUCK_ATTACK_MS}", f"release={constants.MUSIC_DUCK_RELEASE_MS}",
-                   "amix", "normalize=0", "alimiter", f"limit={constants.MUSIC_LIMIT}"):
+                   "amix", "normalize=0", "alimiter", f"limit={constants.MUSIC_LIMIT}", "level=0"):
         assert needed in graph, needed
+    voice_format = f"aformat=sample_rates={constants.MUSIC_SAMPLE_RATE}:channel_layouts=stereo"
+    assert voice_format in graph and graph.index(voice_format) < graph.index("sidechaincompress")
+    assert args[args.index("-c:a") + 1] == "pcm_s16le"
     assert not kwargs.get("shell")
     assert 0 < kwargs["timeout"] < float("inf")
 
@@ -191,6 +194,7 @@ def test_the_real_mix_is_exactly_as_long_as_the_voice(tmp_path: Path) -> None:
     music.write(music.tune(seconds + 2.0, None), tune_wav)
     music.mix(voice, tune_wav, out)
     with wave.open(str(out)) as wav:
+        assert (wav.getnchannels(), wav.getsampwidth(), wav.getframerate()) == (2, 2, constants.MUSIC_SAMPLE_RATE)
         assert wav.getnframes() / wav.getframerate() == pytest.approx(seconds, abs=0.002)
         mixed = np.frombuffer(wav.readframes(wav.getnframes()), "<i2") / 32768
     assert 0.05 < np.abs(mixed).max() <= constants.MUSIC_LIMIT + 0.01

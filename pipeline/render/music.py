@@ -46,6 +46,10 @@ def write(samples: np.ndarray, out: Path) -> None:
 def mix(voice: Path, tune_wav: Path, out: Path) -> None:
     """One FFmpeg call (argument list, -hide_banner -loglevel error): the tune at MUSIC_GAIN_DB,
     sidechain-compressed keyed by the voice (MUSIC_DUCK_*), mixed with the voice without normalising,
-    limited at MUSIC_LIMIT. `out` is exactly as long as `voice`, since compose takes its frame count
-    from the wav it is given. A failed call raises RuntimeError naming the step and leaves no `out`."""
+    limited at MUSIC_LIMIT with alimiter's auto level off (`level=0`: on, its default, it raises the
+    whole mix toward the limit). The mono 24 kHz voice is converted inside the filter graph, before
+    the sidechain and amix, with `aformat=sample_rates=MUSIC_SAMPLE_RATE:channel_layouts=stereo`, so
+    `out` is a 16-bit (`-c:a pcm_s16le`) stereo wav at MUSIC_SAMPLE_RATE, the rate the final video
+    uses. `out` is exactly as long as `voice`, since compose takes its frame count from the wav it is
+    given. A failed call raises RuntimeError naming the step and leaves no `out`."""
     raise NotImplementedError("p3i-music")
