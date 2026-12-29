@@ -6,12 +6,69 @@ Contracts and locked tests for the Gemini voice, the reveal mark and the signatu
 p3i-voice-wire can be built.
 
 ## Status
-partial. Session 3 rotated at about 50% context. On `task/p3i-voice-contracts`, not pushed:
+done. The task was split after three rotations (owner, 2026-12-29). The p3i-voice-wire tests, the
+`python -m pipeline.voice` tests and the proof of the p3i-voice tests other than heard moved to a new
+task, p3i-voice-wire-tests (`.harness/tasks/phase3i/42_voice_wire_tests.yaml`). On
+`task/p3i-voice-contracts`, committed, not pushed:
 - Session 1: schema, constants, stubs, `tests/test_schema_reveal.py`.
 - Session 2 (three commits): the `retired_by` marker, the QA contract, fixes to the `cue` and
   `lengthen_tags` contracts, every p3i-voice test and fixture, and the golden tune fixture.
-- Session 3 (two commits): the p3i-music tests (proven) and the p3i-voice-writer tests (not yet proven).
-- Still to do: see "Next step (session 4)".
+- Session 3 (two commits): the p3i-music tests and the p3i-voice-writer tests.
+- Session 4 (four commits): the loop line becomes a writer refusal, the mix format is pinned, the music
+  and writer tests are proven, older tests are kept passing through p3i-voice-writer, and the split.
+
+## Session 4
+
+### What changed
+- Loop line (review item a, owner answer b):
+  - The writer refuses a loop line that `loop_line_problem` finds a problem with, so the batch asks once
+    more and then leaves the script out. This reverses session 3's "flag, don't refuse". Only a missing
+    reveal is a flag.
+  - `tests/script/scripts.py LOOP_LINE`: shared writer answers (`test_generate.answer`,
+    `test_batch.writer_answer`, `test_prompt_data.writer_answer`, `test_generate_toon.toon_answer`,
+    two loop lines in `test_batch_hook.py`) end with a full stop once p3i-voice-writer is active and with
+    today's comma before. It reads `tests/conftest.py active_tasks()` (renamed from `_active_tasks`).
+  - `test_reveal.py`: refusal, acceptance, a batch retry, a batch left-out case, a rewrite that keeps the
+    reveal, and a rewrite that drops the question before the reveal (refused). `test_acceptance` also needs
+    antikythera's loop line to pass the new rule.
+- Antikythera (owner, 2026-12-29: p3i-voice-writer may make its loop line a complete sentence): the exact
+  edit is fixed in `28_voice_writer.yaml`, because `tests/fixtures/board/antikythera-mechanism.json` must
+  stay equal to the queue file and the writer may not edit tests. The fixture now holds the new text: loop
+  line "And it all started like this.", "reconstruction of", "puzzle, finally", and the reveal on scene 6.
+  `test_schema_board.py` applies the same edit to the queue file until p3i-voice-writer is active.
+- Mix contract (item e): `level=0` on alimiter (its default auto level raises the whole mix toward the
+  limit), the voice converted inside the graph with
+  `aformat=sample_rates=MUSIC_SAMPLE_RATE:channel_layouts=stereo` before the sidechain, and the output
+  `-c:a pcm_s16le`, 16-bit stereo at 48 kHz. Both the fast and the heavy test pin this. `latency` is left
+  off: a 5 ms limiter delay is not visible.
+- Older tests that p3i-voice-writer breaks, found by the proof:
+  - Retired with `retired_by("p3i-voice-writer")`, because they pin the old rule and test_reveal.py replaces
+    them: the old loop rule cases in `test_loop_hook.py` (its prompt test split, so the hook phrases and
+    "scene 1 must not repeat" stay live), the Kokoro length tests in `test_validate_length.py` and the heavy
+    `test_kokoro_pauses.py` case, and the "wait… and" ordinary-text cases in `test_validate_urls.py` and
+    `test_validate_urls_cn.py`.
+  - Kept live: batch tests that count flags skip the reveal flag line (`test_batch.without_reveal_flag`,
+    used in test_batch_qa, test_batch_hook, test_batch_toon and test_loop_hook). blood-falls may fail on
+    length only (`scripts.problems_besides_pending_length`, used in test_queue_scripts, test_beats and
+    test_writer_slim; the shots fixture is blood-falls too).
+- Split: `42_voice_wire_tests.yaml` (role architect, `tests: []` so the wire test files stay owned by
+  p3i-voice-wire). p3i-voice and p3i-voice-wire depend on it. Notes added to 26, 27 and 29 (Docs list).
+
+### Decisions made (session 4)
+- The writer refuses an unfinished loop line (session 3's flag decision is reversed). The owner reviews
+  only the finished video, so nobody reads a flag, and an unfinished loop line made the voice add "30".
+- The writer gets antikythera's new text spelled out rather than choosing it, so the board fixture can be
+  updated here.
+- A flag count that a new flag would break is filtered rather than retired, so those tests keep checking
+  their own flags.
+
+### Tried and abandoned (session 4)
+- Giving `writer_answer` a valid reveal when p3i-voice-writer is active, so no reveal flag appears. A
+  question at the end of a scene is lost when the batch rewrites that scene, and the batch_hook tests
+  override the hook, so the reveal would lose its question and the script would be left out.
+- Proving the writer tests with edits to validate.py, generate.py and batch.py. The lock hook blocks paths
+  outside this task. A temporary block in `tests/conftest.py` patched them in memory instead, and
+  `git checkout --` removed it.
 
 ## Session 3
 
@@ -44,7 +101,7 @@ partial. Session 3 rotated at about 50% context. On `task/p3i-voice-contracts`, 
     antikythera-mechanism must carry one reveal and pass, and blood-falls may fail only on length.
 
 ### Decisions made (session 3)
-- The new loop rule flags instead of refusing in the writer. The shared writer fixtures
+- Reversed in session 4 (the writer refuses): the new loop rule flags instead of refusing in the writer. The shared writer fixtures
   (`test_generate.answer`, `test_batch.writer_answer`) end the loop line with a comma for today's rule,
   so a refusal under the new rule would break every writer and batch test at once. A flag also costs no
   writer request, the same reasoning as the hook cap. Tell the owner: with one review on the final
@@ -187,7 +244,32 @@ partial. Session 3 rotated at about 50% context. On `task/p3i-voice-contracts`, 
 - `GEMINI_RETRY_WAIT_S` (10 s) is hardcoded in `_send_with_one_retry`. `speak` needs 21 s, so p3i-voice
   gives that helper a wait parameter.
 
-## Next step (session 4)
+## Known risks (session 4)
+- The heavy tests have not run: the real mix (`test_the_real_mix_is_exactly_as_long_as_the_voice`, which
+  also checks the format and the limit) and the dead-voice QA case. They first run in p3i-music's CI. If
+  alimiter shortens the output, the mix needs a pad or trim to the voice length; the contract already says
+  `out` is exactly as long as the voice.
+- `tests/fixtures/board/antikythera-mechanism.json` changed here while p3i-render may also be editing it.
+  Whichever merges second resolves a conflict in that file; keep this task's loop line, reveal and
+  punctuation.
+- blood-falls is let through on length only, in four places, until the owner decides its fate (about
+  59 s under the new model).
+- `test_pick.py::test_unparseable_script_fails` failed in the writer proof only because the in-memory
+  throwaway parsed every queue file; it is not a real break.
+
+## Next step
+1. Orchestrator: review and merge this branch, then run p3i-voice-wire-tests (Architect,
+   `42_voice_wire_tests.yaml`) next to p3i-music and p3i-voice-writer, which can start now. p3i-voice and
+   p3i-voice-wire wait for p3i-voice-wire-tests.
+2. Owner, at close-out:
+   - Delete the untracked `tests/fixtures/ffmpeg/ebur128.log` (written by hand in session 2, never used;
+     sessions may not delete files).
+   - blood-falls: keep it, lengthen it or drop it. It is the only approved script that fails the new
+     length model.
+   - p3i-voice-writer gives antikythera the loop line "And it all started like this." (fixed in
+     `28_voice_writer.yaml`). Change it there and in the board fixture if you want other words.
+
+## Session 4 plan (done; kept for reference)
 Do these first. A review at the end of session 3 raised them:
 - a. Reverse the "flag, don't refuse" decision for the loop line (Decisions, session 3). Nobody may read a
   flag when the only review is of the finished video. An unfinished loop line is also what made the TTS
@@ -306,9 +388,10 @@ Owed, outside my paths (apply at close-out):
   - Voice failure becomes "one retry, one retake on length, then red".
 - docs/DESIGN.md "Voice and pacing": a tag gives about 0.8 s, and the render lengthens it to 1.2 s.
 - PRD.md R26: the retake rule and the lengthening.
-- `.harness/tasks/phase3i/26_voice.yaml` notes: `lengthen_tags` and `estimated_seconds` are in its scope,
-  and `_send_with_one_retry` needs a wait parameter.
-- `29_voice_wire.yaml`: render_one calls `lengthen_tags` after alignment, then checks the exact length.
+- Applied in session 4 (inside my paths): `26_voice.yaml` (`lengthen_tags`, `estimated_seconds`, the wait
+  parameter), `27_music.yaml` (QA notes, the mix format and `level=0`), `28_voice_writer.yaml` (the
+  refusal, the exact antikythera edit, the retired tests) and `29_voice_wire.yaml` (`lengthen_tags`, then
+  the exact length check). The YAML items below are done.
 - Added in session 2:
   - spec.md "Target voice" row: the heard-words share is 5% (linear-b, 5 of 148).
   - `27_music.yaml` notes: QA measures silence on the voice and loudness with the compose loudnorm
@@ -319,13 +402,40 @@ Owed, outside my paths (apply at close-out):
     repeated name broke it."
 
 - Added in session 3:
-  - `28_voice_writer.yaml` notes: `predicted_seconds` takes the Script, `reveal_problem` is new, and
-    the new loop rule is a batch flag, not a writer refusal (the YAML still says to replace the rule
-    in `_LOOP_RULES` and `loop_line_problem`, which holds).
   - spec.md validation rules: ellipses refused in spoken text, a reveal needs a question before it.
-  - PRD.md R26 or the loop-line criterion: the loop line is a complete sentence, flagged on new scripts.
+  - PRD.md R26 or the loop-line criterion: the loop line is a complete sentence. The writer refuses an
+    unfinished one on new scripts (corrected in session 4; session 3 said flagged).
+- Added in session 4:
+  - workflow.md task graph and status, CLAUDE.md Status: the new task p3i-voice-wire-tests sits before
+    p3i-voice and p3i-voice-wire.
+  - architecture.md, the audio flow: the mix is a 16-bit stereo 48 kHz wav, limited with alimiter's auto
+    level off.
+  - HARNESS.md or workflow.md, beside the `retired_by` marker: a shared fixture that must follow a task's
+    new contract reads `tests/conftest.py active_tasks()` (`LOOP_LINE`, `SHORT_ON_LENGTH`, the board
+    fixture check).
+  - lessons.md, two entries:
+    - "A flag protects nothing when nobody reads it. Once the only review is of the finished video, a
+      rule that keeps a bad script away from the paid TTS call must refuse, not flag."
+    - "A test fixture copied from a queue file changes in the same step as the queue file. The task that
+      edits the queue file cannot edit tests, so the Architect updates the copy and spells out the queue
+      edit."
 
 ## Evidence
+- Session 4 (local, with the `tests` shim; LOOM_TASK was p3i-voice-contracts unless named):
+  - Music proof rerun, with LOOM_TASK=p3i-music, against a throwaway music.py (importing
+    `assets/music/signature.py`, `level=0` and the pinned format) and qa.py: `test_music.py`,
+    `test_qa_audio.py`, `test_qa.py`, `test_qa_exact.py` and `test_render_constants.py` gave 88 passed and
+    7 skipped (3 heavy, 4 retired). Restored with `git checkout --`.
+  - Writer proof, with LOOM_TASK=p3i-voice-writer: a temporary block in `tests/conftest.py` patched
+    validate, generate and batch in memory to the test_reveal.py contract, and wrapped `Path.read_text` so
+    the approved scripts had no ellipsis, and antikythera had its reveal and new loop line.
+    `test_reveal.py` gave 55 passed. The whole suite gave 2750 passed, 626 skipped and 1 failed, the
+    test_pick artefact (Known risks, session 4). Restored with `git checkout -- tests/conftest.py`.
+  - The real FFmpeg was used only for `ffmpeg -h filter=alimiter` (the `level` and `latency` options);
+    no heavy test ran.
+  - Final: full suite 2747 passed, 630 skipped, 0 failed. `ruff check tests pipeline`: clean.
+    `mypy --strict pipeline/`: no issues in 66 files. `python tests/docs_check.py`: passed.
+    `pytest .harness/tests`: 90 passed.
 - Session 3:
   - `tests/render/test_music.py` and `tests/render/test_qa_audio.py` with LOOM_TASK=p3i-music against a
     throwaway (music.py importing `assets/music/signature.py`, qa.py measuring silence on the voice and
