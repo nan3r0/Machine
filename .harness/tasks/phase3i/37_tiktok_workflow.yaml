@@ -1,0 +1,20 @@
+id: p3i-tiktok-workflow
+title: Daily publish sends one TikTok inbox draft (TikTok track 3)
+depends_on: [p3i-tiktok-inbox]
+role: implementer
+notes: |
+  Add the tiktok-claim, tiktok-upload and tiktok-record jobs to daily_publish.yml as the contracts handoff
+  says. The YouTube jobs and their record stay byte for byte as they are. The jobs run only when the repo
+  variable TIKTOK_ENABLED is 'true', so YouTube can go live first. TIKTOK_SECRETS_PAT reaches only the refresh
+  step. Security review (workflow, secrets).
+paths_allowed:
+  - .github/workflows/daily_publish.yml
+tests:
+  - tests/test_daily_publish_tiktok.py
+acceptance: tests/test_daily_publish_tiktok.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-tiktok-plan.md
+  - .harness/handoffs/p3i-tiktok-contracts.md
+  - .github/workflows/daily_publish.yml
+  - tests/workflow_rules.py
+max_turns: 40

@@ -159,3 +159,70 @@ What a run without a PR means:
 - The paint job did not succeed: nothing is committed, so start it again.
 
 "The key check did not finish" in the PR means the new sprites are unchecked: look at each one, or close the PR and run the repaint again.
+
+## 11. TikTok inbox drafts
+
+The daily run sends one video a day to your TikTok inbox as a draft. You add the caption and tap **Post** in the app. Nothing here costs money: add no payment method to the TikTok developer account.
+
+Checked against developers.tiktok.com on 2026-12-28 (findings in `.harness/handoffs/p3i-tiktok-facts.md`). TikTok's review rules say apps must not be for private or personal use, so do not expect a review to pass. The sandbox is the only route, and its docs do not say whether inbox drafts work there: try one draft before anything is built on it.
+
+### Make the app (once)
+
+1. Sign in at developers.tiktok.com with the TikTok account that owns the channel. Accept the developer terms.
+2. Create an app (Manage apps, Connect an app). Use the channel name as the app name. Add an app icon and a one-line description, for example "Sends my own rendered videos to my inbox as drafts".
+3. Add the products **Login Kit** and **Content Posting API**. Under Content Posting API, leave Direct Post off; only the inbox upload is used.
+4. Under scopes, add `video.upload`. Add nothing else. If the portal forces `user.info.basic`, keep it and tell the orchestrator.
+5. Under Login Kit, add one redirect URI: the repo's own page, `https://github.com/<owner>/<repo>`. After you approve the app, TikTok sends your browser there with the code in the address bar. GitHub ignores the code.
+6. Stay in **Sandbox** first (decision O-TT2 in `.harness/handoffs/p3i-tiktok-plan.md`). Add your own TikTok account as a sandbox target user. If sandbox drafts do not reach your inbox, stop and tell the orchestrator: do not submit for review.
+7. Copy the **Client key** and **Client secret** from the app page. Keep them out of chats, issues and commits.
+
+### Get the refresh token (once, and again when it expires)
+
+1. Open this address in the browser where you are signed in to TikTok, with your values filled in. `state` can be any random word:
+   ```
+   https://www.tiktok.com/v2/auth/authorize/?client_key=<client key>&scope=video.upload&response_type=code&redirect_uri=https%3A%2F%2Fgithub.com%2F<owner>%2F<repo>&state=<random word>
+   ```
+2. Approve. The browser lands on the repo page. Copy the `code` value from the address bar, the text between `code=` and the next `&`, as it is. Use it within a few minutes; it works once.
+3. In PowerShell on your PC, exchange it. The script asks for each value, so none is saved in your shell history, and it decodes the code for you:
+   ```
+   $key = Read-Host "client key"
+   $secret = Read-Host "client secret"
+   $code = [uri]::UnescapeDataString((Read-Host "code"))
+   $body = @{ client_key = $key; client_secret = $secret; code = $code; grant_type = "authorization_code"; redirect_uri = "https://github.com/<owner>/<repo>" }
+   $answer = Invoke-RestMethod -Method Post -Uri "https://open.tiktokapis.com/v2/oauth/token/" -ContentType "application/x-www-form-urlencoded" -Body $body
+   $answer.scope; $answer.refresh_expires_in
+   $answer.refresh_token | Set-Clipboard
+   ```
+   `scope` must show `video.upload`. `refresh_expires_in` is in seconds (about 15,552,000 for 180 days). The refresh token is now on your clipboard.
+4. Put a reminder in your calendar 5 months from today to repeat these steps.
+
+### Store the secrets (once)
+
+1. Settings, Environments, New environment: `tiktok`. Deployment branches: "Selected branches", only `main`.
+2. Add three environment secrets: `TIKTOK_CLIENT_KEY`, `TIKTOK_CLIENT_SECRET` and `TIKTOK_REFRESH_TOKEN` (paste from the clipboard).
+3. Make a fine-grained personal access token (GitHub, Settings, Developer settings, Fine-grained tokens): repository access "Only select repositories" with this repo alone, repository permission **Environments: Read and write**, nothing else, expiry 1 year (GitHub's REST page does not name this permission; if the save is refused, tell the orchestrator). The daily job uses it only to save the refresh token. It saves the current token first, so a wrong or expired PAT stops the run before TikTok can hand out a new token.
+4. Add it to the `tiktok` environment as `TIKTOK_SECRETS_PAT`. Put a calendar reminder for its expiry.
+5. Only after you sign off the TikTok threat model (task p3i-tiktok-cso): Settings, Secrets and variables, Actions, Variables, add the repo variable `TIKTOK_ENABLED` with the value `true`. Until this exists the TikTok jobs are skipped and YouTube publishes alone.
+
+### Every day
+
+1. A draft arrives in your TikTok inbox after the daily run (about 14:10 UTC).
+2. Open it, paste the caption and the hashtag line from the scripts PR, turn on the AI-generated content label, and tap **Post**. About 10 seconds.
+3. Do not leave 5 drafts untapped. At 5 pending, TikTok refuses new drafts: that day's TikTok job goes red with "clear your TikTok drafts", and that video gets no draft (decision O-TT1).
+
+### A TikTok job went red
+
+The YouTube upload does not depend on the TikTok jobs, so check the YouTube result first; a red TikTok job never stops it.
+
+1. "clear your TikTok drafts": post or delete the pending drafts. The next day's video is sent as usual.
+2. "the refresh token was revoked or expired" or "TikTok rotated the refresh token and saving it failed": make a new refresh token (above) and replace `TIKTOK_REFRESH_TOKEN`.
+3. A save refused before the refresh (the PAT check): the TikTok token is still good. Make a new PAT and replace `TIKTOK_SECRETS_PAT`.
+4. "outcome is unknown, claim kept": look in your TikTok inbox for that day's draft. If it is there, on the `ledger` branch fill `publish_id` in `data/tiktok/<script_id>.json` (any text, for example `by-hand`) and `sent_at`; if it is not, delete that file. Commit and push to `ledger`. A kept TikTok claim blocks only that script on TikTok.
+5. A warning that the refresh token ends soon: make a new one this week.
+
+### Revoke and rotate
+
+1. If the client secret may have leaked: reset it on the app page, then replace `TIKTOK_CLIENT_SECRET` and make a new refresh token.
+2. If a refresh token may have leaked: in the TikTok app, Settings, Security, Manage app permissions, remove the app. Then make a new refresh token.
+3. If the PAT may have leaked: revoke it in GitHub's token settings, make a new one and replace `TIKTOK_SECRETS_PAT`. Check the repo's secrets were not changed (their "Updated" dates).
+4. To stop TikTok drafts at any time: set `TIKTOK_ENABLED` to `false`.

@@ -1,0 +1,21 @@
+id: p3i-tiktok-inbox
+title: TikTok inbox draft module (TikTok track 2)
+depends_on: [p3i-tiktok-contracts]
+role: implementer
+notes: |
+  Implement pipeline/publish/tiktok_inbox.py to its docstrings, standard library only, as youtube.py does.
+  The redirect-refusing opener, the secret redaction and the JSON object parse are the same as in youtube.py:
+  move them into pipeline/publish/http_util.py and import them from both modules, so youtube's locked tests
+  stay green unchanged. Security review (publishing, auth, subprocess).
+paths_allowed:
+  - pipeline/publish/tiktok_inbox.py
+  - pipeline/publish/http_util.py
+  - pipeline/publish/youtube.py
+tests:
+  - tests/publish/test_tiktok_inbox.py
+acceptance: tests/publish/test_tiktok_inbox.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-tiktok-plan.md
+  - .harness/handoffs/p3i-tiktok-contracts.md
+  - pipeline/publish/youtube.py
+max_turns: 40

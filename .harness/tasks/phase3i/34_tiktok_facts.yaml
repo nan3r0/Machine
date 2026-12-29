@@ -1,0 +1,23 @@
+id: p3i-tiktok-facts
+title: Check the TikTok and GitHub facts the TikTok plan relies on (TikTok track 0)
+depends_on: [p3i-tiktok-plan]
+role: architect
+notes: |
+  Launch this window with a web tool allowed (WebFetch, or the Chrome tools on public doc pages). Without one,
+  stop at once with ENV_ISSUE.md: the plan window had none, and this task exists only to read the docs.
+  Check every row of the "Not checked" table in .harness/handoffs/p3i-tiktok-plan.md on developers.tiktok.com
+  and docs.github.com. Write the URL, the check date and the finding of each into this task's handoff (PRD
+  section 7 at close-out), mark each row checked or changed in the plan handoff, and correct docs/runbook.md
+  section 11 where a step differs. The first row decides whether the track goes on: if inbox upload needs an
+  app review a one-person tool cannot pass at $0, and sandbox drafts do not reach a real account, say so at
+  the top of the handoff and stop. Then the owner answers O-TT1 and O-TT2 and makes the app (runbook 11).
+paths_allowed:
+  - .harness/handoffs/p3i-tiktok-facts.md
+  - .harness/handoffs/p3i-tiktok-plan.md
+  - docs/runbook.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3i-tiktok-plan.md
+  - docs/runbook.md
+max_turns: 30
