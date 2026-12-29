@@ -1,13 +1,15 @@
 id: p3i-voice-wire
 title: Voice job with the key, keyless render with the tune, in render.yml (wave 7d)
-depends_on: [p3i-render, p3i-voice, p3i-music, p3i-voice-writer]
+depends_on: [p3i-render, p3i-voice, p3i-music, p3i-voice-writer, p3i-voice-wire-tests]
 role: implementer
 notes: |
-  The test files below do not exist until p3i-voice-contracts writes them; do not start before that merges.
+  The test files below do not exist until p3i-voice-wire-tests writes them; do not start before that merges.
   Plan: .harness/handoffs/p3i-voice-plan.md, "Workflows". daily_publish.yml is left alone: the review flow
   (.harness/handoffs/p3i-review-flow-plan.md) deletes it, and p3i-batch adds the batch's own voice job.
   - render_one takes `--voice PATH` (required) in place of calling kokoro: validate, heard-words check,
-    align, tune, mix, board.render with the mix, QA on voice.wav and final.mp4. It never holds the key.
+    align, `gemini_tts.lengthen_tags` (each tag's pause to 1.2 s), the exact 62 to 90 s check on the
+    lengthened voice, tune, mix, board.render with the mix, QA on the lengthened voice and final.mp4. It
+    never holds the key.
   - render.yml: a `voice` job with GEMINI_API_KEY on the voice step only, installing FFmpeg and the hashed
     requirements-generate.txt (numpy, pydantic, pyyaml; the generate job's lock), never torch, and with no
     pip cache in that job (backlog: a cache beside the key); it uploads voice.wav. render needs it, downloads

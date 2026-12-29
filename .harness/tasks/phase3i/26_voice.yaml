@@ -1,9 +1,12 @@
 id: p3i-voice
 title: Gemini voice module and the heard-words check (wave 7b)
-depends_on: [p3i-voice-contracts]
+depends_on: [p3i-voice-contracts, p3i-voice-wire-tests]
 role: implementer
 notes: |
-  The test files below do not exist until p3i-voice-contracts writes them; do not start before that merges.
+  The test files below come from p3i-voice-contracts, and p3i-voice-wire-tests adds the `python -m pipeline.voice`
+  cases to test_gemini_tts.py and proves them; do not start before both merge.
+  - `_send_with_one_retry` gets a wait parameter: `speak` waits TTS_REQUEST_GAP_S (21 s), `generate_json` keeps
+    GEMINI_RETRY_WAIT_S. `lengthen_tags` and `estimated_seconds` are in scope (contracts in gemini_tts.py).
   Plan: .harness/handoffs/p3i-voice-plan.md, "Voice step".
   - script/gemini.py gains a public audio call that reuses its retry, attempt log, no-redirect opener, key
     redaction and quota detection. One request a video, one retry on a 5xx or timeout, none on a daily-quota
