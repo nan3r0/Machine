@@ -8,7 +8,8 @@ notes: |
   test_a_globe_that_zooms_in_on_its_place_needs_no_camera_zoom, needs p3i-look-art's growing globe (ruling
   (a)) and must pass with the same place rule (focus size times view zoom). After it, a real
   layout must still pass (test_render.py::test_build_of_tiny_passes_the_real_layout_and_checks), which is
-  why this task waits for p3i-look-layout. Keep problems fast: the empty rule draws every started thing each
+  why this task waits for p3i-look-layout. test_render.py belongs to p3i-look-captions, so it skips in this
+  session; p3i-look-captions runs next and is the first to run it (review round 1). Keep problems fast: the empty rule draws every started thing each
   frame, so skip things whose station is far from the view before drawing.
 paths_allowed:
   - pipeline/visuals/board/checks.py

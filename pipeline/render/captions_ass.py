@@ -151,6 +151,7 @@ def build_board_ass(timings: list[WordTiming], words_per_line: int = CAPTION_MAX
     wrapping rules, with four changes. A line ends at a sentence end: lines are cut after every word
     whose text, closing quotes and brackets dropped, ends in ".", "?" or "!", and after `words_per_line`
     words since the last cut, whichever comes first (p3i-look-contracts: "of Antikythera. The").
+    Known limit: an abbreviation ("Dr.", "B.C.") also ends a line; today's scripts have none mid-sentence.
     The one style uses CAPTION_FONT_NAME at BOARD_CAPTION_SIZE, primary
     and secondary colour BOARD_CAPTION_RGB, outline colour BOARD_CAPTION_OUTLINE_RGB, Outline
     BOARD_CAPTION_OUTLINE_PX, Shadow 0 and no box (BorderStyle 1). No word is marked: a Dialogue's text has

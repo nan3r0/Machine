@@ -122,6 +122,26 @@ def test_no_sky_shows_under_the_ground_line(name: SetName, stations: int, seed: 
         assert top_fill(marks, float(x), got.ground + 3) is not sky, (name, float(x))
 
 
+@pytest.mark.parametrize("name", SETS)
+@pytest.mark.parametrize("stations", [1, 3])
+@pytest.mark.parametrize("seed", [0, 1])
+def test_neighbouring_sets_meet_without_a_seam(name: SetName, stations: int, seed: int) -> None:
+    """The first render's glide from one set to the next showed a gap in the floor line at the seam."""
+    got = draw(name, stations, seed=seed)
+    marks = flat(got)
+    x0, y0, x1, y1 = got.box
+    rim = [(x, y) for x in (x0 + 0.5, x1 - 0.5) for y in np.arange(y0 + 0.5, y1, 20.0)]
+    rim += [(x, y) for y in (y0 + 0.5, y1 - 0.5) for x in np.arange(x0 + 0.5, x1, 20.0)]
+    bare = [(float(x), float(y)) for x, y in rim if top_fill(marks, float(x), float(y)) is None]
+    assert not bare, (name, bare[:3])
+    if name == "sky":
+        return
+    ends = [p[k] for m in marks if m.kind == "line" for p in m.paths for k in (0, -1)]
+    ends = [e for e in ends if x0 <= e[0] <= x1 and abs(e[1] - got.ground) <= 1.0]
+    for edge in (x0, x1):
+        assert any(abs(e[0] - edge) <= 1.0 for e in ends), (name, edge)
+
+
 def covers(m: Mark, corners: list[tuple[float, float]]) -> bool:
     """Whether a fill covers any of the corners."""
     return m.kind == "fill" and any(in_ring(x, y, m.paths) for x, y in corners)

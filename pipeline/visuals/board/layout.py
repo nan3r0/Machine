@@ -131,7 +131,10 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     an empty set for a late word (p3i-look-contracts; checks.py, rule empty). While the camera rests in a
     beat (from its arrival key to its leaving key, so also at types.judged_at), screen(view) lies inside
     that beat's set box: a resting view never shows a neighbouring set, a set's edge, or the row below;
-    only a glide between stations may. Between keys the camera
+    only a glide between stations may, and neighbouring sets meet without a seam (scenery.scenery: fills
+    to every box edge, the ground line reaching each side edge at `ground`), so the glide crosses an
+    unbroken floor line and never bare paper (docs/DESIGN.md: ground and sky run past the screen edge
+    at every zoom). Between keys the camera
     drifts, so no two consecutive keys are the same view. From frame to frame the centre moves at most
     BOARD_STEP_MAX of seen(view)'s width and the zoom changes by at most a factor BOARD_ZOOM_STEP_MAX.
     The loop beat goes back to beat 0's first view and ends on exactly the view of the first frame.

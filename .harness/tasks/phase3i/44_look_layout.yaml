@@ -21,6 +21,16 @@ notes: |
     then. The lone-place camera zoom (PLACE_BACKOFF, _place_zoom and the zoom after a lone place's reveal)
     is no longer needed: delete it unless a locked test still needs it. If a 120 px radius cannot fit
     beside the beat's other things with every other test green, write CONTRACT_CHANGE.md and stop.
+  Timing (review round 1): antikythera's Greece is done at 7.90, its zoom ends at 8.30 and the next cue is
+  at 8.40, too short to glide one station within BOARD_STEP_MAX. It fits because beat 3's first thing (the
+  shipwreck) is unspoken and cued on the camera's arrival, so that cue may move later. types.Thing pins a
+  thing's length to its beat's end, so layout cannot shorten the globe's reveal; it moves the unspoken cue.
+  This is expected, not a reason for CONTRACT_CHANGE.md.
+  Not locked yet, but in the docstring: a swimming figure (seabed only) swims inside its free box with its
+  feet above the sand. figure.py lets a swim sole go below `ground`, so place a swimmer by its own lowest
+  point, not as a standing figure. Check it on tiny's diver in the handoff evidence.
+  Neighbouring sets now meet without a seam (scenery contract, p3i-look-art), so a glide may cross a set
+  edge; a resting view still may not.
   Keep every other locked test green, including the round 1 regression (camera late) and spoken things cued
   on their word (the late cue ruling: never cue later than the word to fix an empty run).
 paths_allowed:

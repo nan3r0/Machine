@@ -6,7 +6,12 @@ Turn the six blocking findings of the first whiteboard render (`.harness/handoff
 
 ## Status
 
-done. Contracts, locked tests and four implementer tasks (44 to 47) are written and committed, and the place rule is settled (session 4, below). Order: p3i-look-art (45) first, then p3i-look-layout (44), then p3i-look-checks (46) and p3i-look-captions (47) in parallel.
+done. Contracts, locked tests and four implementer tasks (44 to 47) are written and committed, and the place rule is settled (session 4, below). Order, in sequence: p3i-look-art (45), p3i-look-layout (44), p3i-look-checks (46), p3i-look-captions (47).
+
+Review fix round 1 (`.harness/reviews/p3i-look-contracts-round1.md`, orchestrator ruling):
+- Blocking 1, seams (option b, DESIGN.md unchanged): new scenery contract, neighbouring sets meet without a seam. Every point 0.5 px inside each edge of a set's box is under a fill (no paper between sets in a row or between rows), and in every set but sky one ground line has an end within 1 px of each side edge, inside the box, within 1 px of `ground`, so two neighbours' floor lines join. `scenery.scenery` docstring, layout docstring (a glide may cross a seamless set edge, a resting view may not), new `test_scenery.py::test_neighbouring_sets_meet_without_a_seam` (28 cases), task 45's notes and title. DESIGN.md:46 holds as written: with fills to every box edge, ground and sky run past the screen edge at every zoom, glides included. A hard colour change where two different sets meet stays; that is a cut between places, not bare paper.
+- Blocking 2: task 47 now depends on p3i-look-checks (wave 10), so the session that owns test_render.py runs `test_build_of_tiny_passes_the_real_layout_and_checks` after the new rules exist; on a rule failure it writes CONTRACT_CHANGE.md. Task 46's notes say the test skips there.
+- Notes: task 44 now explains the Greece timing (the unspoken shipwreck cue moves later; no CONTRACT_CHANGE.md) and names the swim rule (no locked test; place a swimmer by its lowest point; check tiny's diver in evidence). `build_board_ass` docstring names the abbreviation limit. The `empty` sliver, the missing director rule for a late first thing and the visual QA notes are in `.harness/backlog.md` now. The stale "parallel" line under What changed is fixed.
 
 Session 4, owner ruling on the place rule: option (a). The globe's own map zooms in on the place after its reveal, so BOARD_PLACE_MIN_PX is met at camera zoom 1. Changed:
 - `pipeline/constants.py`: new `BOARD_PLACE_ZOOM_S` 0.4 (proposal until G2; antikythera has 0.5 s from Greece's done to the next cue, tiny 1.45 s).
@@ -57,17 +62,19 @@ Late cue ruling (backlog 2026-12-29): the contract stays "cued on the word's sta
 - `pipeline/visuals/board/globe.py`, `pipeline/visuals/board/scenery/__init__.py`, `pipeline/render/captions_ass.py`, `pipeline/script/validate.py`: docstrings as above.
 - `pipeline/visuals/board/__init__.py`: render's docstring writes the critic frames.
 - Tests: `tests/visuals/board/test_render.py` (sentence-end captions, critic frames), `tests/visuals/board/test_globe.py` (accent over coasts), `tests/visuals/board/test_checks.py` (empty, set, place), `tests/visuals/board/test_layout.py` (empty, set, place, round 1 regression), `tests/visuals/board/test_scenery.py` (two sky rules), `tests/script/test_director_board.py` (two swim breakages), fixture beat 2 sea to seabed.
-- Tasks: `.harness/tasks/phase3i/44_look_layout.yaml`, `45_look_art.yaml` (parallel), then `46_look_checks.yaml`, `47_look_captions.yaml` (parallel). No overlapping paths. `18_director.yaml` notes gain the swim rules, since p3i-director has not merged and owns validate.py.
+- Tasks, run in this order: `.harness/tasks/phase3i/45_look_art.yaml`, `44_look_layout.yaml`, `46_look_checks.yaml`, `47_look_captions.yaml`. No overlapping paths. `18_director.yaml` notes gain the swim rules, since p3i-director has not merged and owns validate.py.
 
 ## Next step
 
-The orchestrator: run p3i-look-art, then p3i-look-layout, then p3i-look-checks and p3i-look-captions in parallel, then re-render antikythera and send `out/render/critic/` with the golden frames to visual QA. At close-out add to `.harness/backlog.md` the visual QA notes not fixed here: weak hook (gears packed left), ship and name rock read badly, caption touches the cat, the 60 s plan shows nothing of the heavens, `qa.json` longest_silence_s is 0.0. Update `.harness/status.yaml` and CLAUDE.md Status.
+The orchestrator: run p3i-look-art, p3i-look-layout, p3i-look-checks, then p3i-look-captions, then re-render antikythera and send `out/render/critic/` with the golden frames to visual QA (glide frames across a set seam included). The visual QA notes not fixed here are already in `.harness/backlog.md`. Update `.harness/status.yaml` and CLAUDE.md Status.
 
 ## Decisions made
 
 - Place zoom for every place, not "a place alone" (see 3).
 - Swim only on the seabed rather than drawing a figure under the sea set's water line (the sea free box is above it).
 - `BOARD_PLACE_MIN_PX` 160, `BOARD_EMPTY_MAX_S` 1.2 and `BOARD_PLACE_ZOOM_S` 0.4 are proposals until gate G2.
+- Seams (review round 1, orchestrator ruling): neighbouring sets meet seamlessly by a scenery contract; DESIGN.md:46 is not changed. "Seamless" means no paper and a joined ground line at the ground's height, not one set blending into another.
+- Task 47 runs after 46 rather than moving the integration test into test_checks.py, so test ownership stays as conftest has it.
 - Place size by the globe's map zoom, not the camera (owner ruling (a), session 4). The map zoom starts at done, so done keeps meaning "turned and coloured" and every existing globe test at done still holds.
 
 ## Tried and abandoned
@@ -81,6 +88,10 @@ The orchestrator: run p3i-look-art, then p3i-look-layout, then p3i-look-checks a
 
 ## Known risks
 
+- The seam test checks line ends, not that the ground line is visible across the seam at render time; a later set drawn over its neighbour's edge could still hide it. Visual QA of a glide frame is the check.
+- Ending the ground contour exactly at the box edge leaves half the 8 px stroke outside the box; neighbours paint over each other there, which is the intent.
+- Captions cut after abbreviations ("Dr.", "B.C."); acceptable for today's scripts.
+
 - BOARD_PLACE_ZOOM_S is 0.4 s against antikythera's 0.5 s gap: a plan with a shorter gap from a place's done to the next cue fails the place check unless layout shortens the reveal.
 - Antikythera's place slot must grow from 183 to about 248 px high between a date and a figure; if the date's calendar then gets too small, task 44 raises CONTRACT_CHANGE.md (the fallback is a lower BOARD_PLACE_MIN_PX at G2).
 - Delhi needs a map zoom in the hundreds; world.json rings are coarse at that scale, so a tiny place may look blocky. The test only pins size, disc and budget.
@@ -92,12 +103,14 @@ The orchestrator: run p3i-look-art, then p3i-look-layout, then p3i-look-checks a
 
 ## Docs
 
-- docs/DESIGN.md: none (the fixes follow existing rules).
+- docs/DESIGN.md: none. Line 46 ("ground and sky run past the screen edge at every zoom") holds, glides included, through the new seam contract (review round 1).
 - docs/runbook.md or the visual QA steps: the render artifact now holds `critic/beat-NN.jpg`, one frame a beat; mention it where visual QA is described, at close-out.
 - architecture.md section 7 (weak points): add the empty, set and place checks at close-out.
 - CLAUDE.md Status and `.harness/backlog.md` notes at close-out.
 
 ## Evidence
+
+- Review round 1, `.venv/Scripts/python.exe -m pytest -q -o pythonpath=.harness/reviews -p run_all_owners tests/visuals/board/test_scenery.py`: 97 passed, 56 failed, all unbuilt task-45 work: the two sky rules as before (32) and the new seam test (24: every set but sky, no ground line end at the left edge; the rim-fill half passes for all 7 sets, sky's 4 cases pass). `ruff check` on the changed files: clean.
 
 - Session 4, with `.venv/Scripts/python.exe -m pytest -o pythonpath=.harness/reviews -p run_all_owners`: `tests/visuals/board/test_checks.py` gives 6 failed, the empty, set and place tests (checks.py has no such rules yet; one of them reports only `reveal`, as before); the new checks test passes now only because the place rule is not built. Final `tests/visuals/board/test_globe.py`: 34 passed, 6 failed, all unbuilt work: the two coast tests and four map-zoom tests (Greece 40 px, Delhi 2 px, Texas 65 px, Gulf of Mexico 94 px at done + 0.4 s); the zoomed ring guard passes. Probe rerun with r and beat neighbours printed (numbers under What changed). `.harness/tests`: 90 passed. `ruff check tests pipeline`, `mypy --strict pipeline/` and `tests/docs_check.py`: clean.
 - Session 3, all with `.venv/Scripts/python.exe -m pytest` (the venv has no stray `tests` package, so the ENV issue below does not apply there):

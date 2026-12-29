@@ -1,5 +1,5 @@
 id: p3i-look-art
-title: A place coloured over the coasts and grown after its reveal, sky behind the subject and none under the ground (wave 7)
+title: A place coloured over the coasts and grown after its reveal, sky behind the subject, none under the ground, sets that meet without a seam (wave 7)
 depends_on: [p3i-look-contracts]
 role: implementer
 notes: |
@@ -20,6 +20,13 @@ notes: |
     drop below it.
   - test_scenery.py::test_no_sky_shows_under_the_ground_line: kit.earth's rolling top dips up to `amp` px
     under `ground`, so the fill behind shows there (land, ice, street, seabed); room and sea already pass.
+  - test_scenery.py::test_neighbouring_sets_meet_without_a_seam (review round 1: a glide between sets
+    showed a gap in the floor line): every point 0.5 px inside each box edge is under a fill (passes
+    today), and in every set but sky one ground line (contour, floor or water line) has an end within
+    1 px of each side edge, inside the box, within 1 px of `ground`. kit.earth's contour starts EDGE px in
+    and rolls ±amp off `ground` at the edges; ink.wobble keeps given points, so ending the contour at
+    (x0, ground) and (x1, ground), with the roll easing to 0 there, keeps every point inside the box.
+    Room and sea need the same for their floor and water lines.
   Visual review: the sets must still look like their spike frames (docs/DESIGN.md).
 paths_allowed:
   - pipeline/visuals/board/globe.py
