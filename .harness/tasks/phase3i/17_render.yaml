@@ -9,6 +9,8 @@ notes: |
   no video can be rendered (owner, 2026-12-26). Security review (compose
   path) and visual QA. Render antikythera from its fixture plan and name the run for visual QA; gate G2 is
   the later render after p3i-voice-wire, with the Gemini voice and the tune (p3i-voice-plan).
+  - The frame function calls board.build in every worker, so each worker does about one build plus checks. Measure
+    the render wall time and record it against RENDER_BUDGET_S.
 paths_allowed:
   - pipeline/visuals/board/__init__.py
   - pipeline/visuals/board/__main__.py

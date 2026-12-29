@@ -166,3 +166,5 @@ Severity: critical, high, medium, low. Source: the handoff or review that raised
 - PRD R27.5: "at most 8 TTS requests" is per run, not per day (a same-day voice re-run reaches 10).
 - p3i-cso: list the public 3-day artifacts and `data/scripts` readable before review.
 - Task 40: confirm the `batch_video.yml` name in 37 and 41, and lock a test for the TTS gap across jobs.
+
+- 2026-12-29: delete the emptied files (pipeline/visuals/art.py with its .harness/locks.yaml line, tests/visuals/test_sets_art.py, tests/test_approved_queue.py, tests/script/test_director.py, tests/script/test_director_counts.py) and the art.py mention in architecture.md.

@@ -64,7 +64,7 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R4.1 to R4.3 | `tests/render/test_captions_ass.py` (hypothesis property `test_every_word_shown_once_in_order_inside_the_audio`); caption font is static Montserrat Bold in `tests/render/test_font.py` |
 | R5.1 to R5.3 | `tests/render/test_compose_toon.py::test_acceptance` (heavy); the painted `compose()` tests went with p3i-retire-tests |
 | R6.1 | `tests/render/test_qa.py` |
-| R6.2 | `tests/test_render_one_e2e.py::test_acceptance` (heavy golden render; owned by p3i-render, so it skips until the whiteboard renderer is built) |
+| R6.2 | `tests/test_render_one_e2e.py::test_acceptance` (in-process wiring test with faked steps, not a heavy render; owned by p3i-render; the full-length proof is p3i-render's visual QA render); the short heavy render is `tests/visuals/board/test_render.py::test_acceptance` (owned by p3i-render) |
 | R6.3 | `tests/test_render_one_board.py::test_qa_failure_exits_non_zero_and_names_checks` (owned by p3i-retire-flat) |
 | R7.1 | `tests/test_workflows.py` plus a manual run |
 | R7.2 | Manual, owner, on the 65 s sample |
@@ -102,8 +102,8 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R19.1 to R19.3 | none since p3i-retire-tests: the painted validate and router tests went with the paintings look |
 | R20.1, R20.2 | `tests/visuals/test_ass_kit.py::test_acceptance`; the router and painted layer tests went with p3i-retire-tests |
 | R20.3 | `tests/test_render_constants_paint.py::test_acceptance`; the stills, motion and overlay tests went with p3i-retire-tests |
-| R20.4 | `tests/visuals/test_sets_art.py::test_acceptance`; the sets tests went with p3i-retire-tests |
-| R20.6 | `tests/visuals/test_paint.py::test_acceptance`, `tests/test_weekly_images.py::test_acceptance` (plus its shell tests, CI); since p3i-weekly-text a weekly run paints nothing: `tests/test_weekly_text_only.py`; repaint mode: `tests/visuals/test_repaint.py`, `tests/test_weekly_repaint.py`, `tests/test_weekly_modes.py` |
+| R20.4 | none once p3i-voice-contracts deletes `tests/visuals/test_sets_art.py` (emptied by p3i-scene-contracts; the sets tests went with p3i-retire-tests) |
+| R20.6 | `tests/visuals/test_paint.py::test_acceptance` (sprite-only regression since p3i-scene-contracts), `tests/test_weekly_images.py::test_acceptance` (plus its shell tests, CI); since p3i-weekly-text a weekly run paints nothing: `tests/test_weekly_text_only.py`; repaint mode: `tests/visuals/test_repaint.py`, `tests/test_weekly_repaint.py`, `tests/test_weekly_modes.py` |
 | R20.5 | none since p3i-retire-tests: the painted render_one test went with the paintings look |
 | R21.1 | none since p3g-contracts-spec: the painted writer tests went with the writer's painted fields; the toon writer is `tests/script/test_generate_toon.py::test_acceptance` |
 | R21.2, R21.3 | `tests/test_render_constants_visuals.py::test_seven_scripts_at_every_cap_fit_the_pr_body`; the painted batch tests went with p3i-retire-tests |
@@ -115,8 +115,8 @@ Locked by p1-contracts. Every task's acceptance test is `test_acceptance` in its
 | R20d.4 | none since p3i-retire-tests: the diagram render test went with the diagrams |
 | Phase 3c Flux client | `tests/visuals/test_flux_cf.py::test_acceptance` |
 | R22.1 to R22.3 | Manual, owner (M0, M1, M2) |
-| R23.1 | `tests/test_schema_toon.py` (all cases; owned by no task, so it always runs) |
-| R23.2 | `tests/script/test_validate_toon.py::test_acceptance` (cast rules only since p3i-retire-tests; the ToonScene rule tests went with it) |
+| R23.1 | `tests/test_schema_toon.py` (cast cases only; owned by no task, so it always runs) |
+| R23.2 | `tests/script/test_validate_toon.py::test_acceptance` (cast rules only since p3i-retire-tests; the ToonScene rule tests went with it; the accent rule is gone, p3i-scene-contracts) |
 | R23.3 | `tests/visuals/test_paint_sprites.py::test_acceptance`, `tests/test_weekly_sprites.py::test_acceptance` (shell, CI) |
 | R23.4 | `tests/script/test_generate_toon.py::test_acceptance`, `tests/script/test_batch_toon.py::test_acceptance` (the cast parts; the toon spec parts went with p3i-retire-tests) |
 | R23.5 | none since p3i-retire-tests: the respec tests went with the respec code; the weekly respec mode is gone (p3i-weekly-text), its shell tests deleted by p3i-weekly-text-tests |
@@ -509,7 +509,7 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3h-spike-look2 | done (PR #396) | look fix: glow removed, grain 3 |
 | p3h-contracts | done (PR #397) | shot library contracts, locked tests, YAMLs 06 to 20 |
 | p3h-look | done (PR #399) | wave 3; channel look in numpy, one antialiased rasterizer |
-| p3h-director | done (PR #398) | wave 3; beat split, shot plan checks, Gemini director. |
+| p3h-director | done (PR #398) | wave 3; beat split, shot plan checks, Gemini director. Tests emptied by p3i-scene-contracts; replaced by `tests/script/test_director_board.py` (p3i-director) |
 | p3h-critic | done (PR #404) | wave 4; critic and the image-capable Gemini call |
 | p3h-shots-a | done (PR #410, constants #403) | wave 4; `posed.py`: hero, many, versus, cause, detail |
 | p3h-act | done (PR #407) | wave 5; the stickman act shot |
@@ -525,7 +525,7 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3h-writer-slim | done (PR #432) | wave 8; the writer keeps the cast and writes no toon spec. P3h-4 closed by PR #433 |
 | p3h-shots-fix | done (PR #440) | real counts, date ruler, silent stickman |
 | p3h-director-fix | done (PR #441) | hook sentences as beats, truthful counts and dates |
-| p3h-director-counts | done (PR #442) | two `many` shots may follow each other when counts differ |
+| p3h-director-counts | done (PR #442) | two `many` shots may follow each other when counts differ. Tests emptied by p3i-scene-contracts; replaced by `tests/script/test_director_board.py` (p3i-director) |
 | p3h-detail-xray | done (PR #443) | detail shots clear of captions, smoother edges, x-ray opens closed |
 | p3i-plan | done (PR #449) | whiteboard contracts, wave 1 locked tests, 21 YAMLs; old looks retire first |
 | p3i-weekly-text-tests | done (PR #448) | locked weekly tests that demanded the old jobs cleared |
@@ -541,3 +541,5 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3i-props | done (PR #472) | `board/props.py`: calendar, counted copies, lettered numbers; Gate 2 and visual QA |
 | p3i-globe | done (PR #474) | `board/globe.py`: the globe with named places; Gate 2 |
 | p3i-scenery | done (PR #477) | `board/scenery/`: sea, seabed, land, ice, street, room and sky sets with a name slab; Gate 2, frames rendered by the orchestrator |
+| p3i-scene-contracts | done (PR #491) | BoardPlan schema, built-scene types, stubs and locked tests for wave 6 to 8; the emptied files (art.py, test_sets_art.py, test_approved_queue.py, test_director.py, test_director_counts.py) are deleted at the start of p3i-voice-contracts |
+| p3i-voice-measure | done (PR #490) | six Gemini takes measured (run 52527901068): about 0.78 s a thinking pause, 0.232 s a syllable; results in its handoff, nothing changed in code |

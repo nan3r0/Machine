@@ -908,3 +908,15 @@ The fix for the cut-off ending was a closing statement, with a 2 s music fade-ou
 ## 2026-12-29: the reveal chord fired on the setup, not on the answer
 
 `signature.py` takes the first long pause after the last question as the reveal, so on four videos the chord rang on a teaser line, up to 19 s before the answer. Rule: the reveal is the phrase that gives the answer. Until the writer marks it, choose it by hand and check it against the script; the port takes the reveal from the script, never from pause length.
+
+## 2026-12-28: a backlog line asked for a test that already existed
+
+A duplicate of `test_queue_scripts.py` was written. Rule: grep the tests for the behaviour before writing a test a backlog line asks for.
+
+## 2026-12-29: the same text voiced twice differed by 10 s
+
+blood-falls ran 57.8 s one day and 68.2 s the next, up to 18% apart. Rule: measure the wav after voicing; never trust a predicted length.
+
+## 2026-12-29: two reviews "ran" and wrote nothing
+
+The shell had been left in `.harness/reviews`, the relative script paths failed, and the trailing `wait` still returned 0. Rule: start every background command with an absolute `cd`, and check that its output files exist.

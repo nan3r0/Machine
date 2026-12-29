@@ -11,6 +11,9 @@ notes: |
   the missing words named, and the director must redo it. Never skip silently and never publish.
   Contract and locked tests here, with the real case: blood-falls names East Antarctica and a plan without
   the globe fails. Implement in the same task if it is small. Must be done before p3i-director and gate G2.
+  - validate.board_problems' docstring says a figure or year is shown by a count or date in the same beat. This
+    task's rule is the same beat or an earlier one (p3i-scene-contracts' session 9 notes). Reword the docstring
+    when taking over the rule.
 paths_allowed:
   - pipeline/script/**
   - tests/script/**

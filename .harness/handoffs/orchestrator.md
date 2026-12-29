@@ -26,12 +26,12 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-29, 72nd session; read this first, it replaces all earlier State blocks)
-- **Parked 2026-12-29 by the owner.** No timers or task windows running. `weekly-scripts` is disabled (owner yes); p3i-workflow re-enables or deletes it.
+## State (2026-12-29, 73rd session; read this first, it replaces all earlier State blocks)
+- **Running since 2026-12-29 13:05 UK.** Scene contracts session 9 (Opus window) launched at 84f312b (main merged, pushed); p3i-voice-measure run by one subagent; check-in cron at :12 and :42. `weekly-scripts` stays disabled (owner yes); p3i-workflow re-enables or deletes it.
 - Phases 1 and 2 closed. Phase 3i open (whiteboard look B9, `docs/DESIGN.md`, plan `.harness/handoffs/p3i-plan.md`). `daily-publish` stays disabled until R17. Go-live waits for gate G3. Estimate given to the owner: daily YouTube upload early January, TikTok as a draft.
 - **Decided, do not ask again:** Gemini Iapetus at 1.25x with thinking pauses; signature tune; TikTok draft is fine; run independent work in parallel.
 - **Scene contracts:** partial after session 8 (`.claude/worktrees/p3i-sc`, clean, commits local, not pushed). Left: 4d `test_director_board.py`, step 6, docs. Next session is 9 (Opus).
-- **First thing in a new session:** launch scene contracts session 9; set a twice-hourly check-in (relaunch while partial, merge green reviewed PRs, never #431); run p3i-voice-measure (not run yet, after 08:00 UK 2026-12-29) by one subagent in `.claude/worktrees/gemini-voice`.
+- **First thing in a new session:** check whether the session 9 window and `plan/p3i-voice-measure` PR exist, then set the check-in again (relaunch while partial, merge green reviewed PRs, never #431).
 - **Owner asked (2026-12-29):** focus on automated daily uploads.
 - **Go-live gaps:** no publishable script is queued (hand-posted ones are parked at 9999-12-31); `sample-65s` (2026-11-23) could be published by accident (note in task 19); no script PR is open.
 - **Merged:** #479 (task 32 p3i-shown-rule), #480 (voice and tune plan, tasks 23 to 31). p3i-tiktok-plan and p3i-tiktok-facts are done (PR #482, merged; a later reminder: TikTok sandbox upload commands, memory `remind-tiktok-sandbox`).
