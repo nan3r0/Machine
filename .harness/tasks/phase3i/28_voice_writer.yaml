@@ -16,7 +16,8 @@ notes: |
     G2 renders it). Change no spoken word of a hook or scene. In the same PR as the ellipsis rule, replace each ellipsis with a
     comma or full stop, words unchanged: antikythera-mechanism ("reconstruction... of", "puzzle...
     finally") and linear-b ("grids... grouped"); render_one validates first, so G2 would be refused otherwise.
-    sample-65s is locked and handled by p3i-voice-contracts. If a script has no clear reveal, leave it unmarked and say which in
+    sample-65s is locked and handled by p3i-voice-contracts. The writer's response schema asks each
+    scene for `reveal` as a boolean (test_reveal.py). If a script has no clear reveal, leave it unmarked and say which in
     the handoff. A script the new length model refuses is listed for the owner, never rewritten here.
   - Replace the loop rule (generate.py _LOOP_RULES, validate.loop_line_problem): the loop line is a complete
     sentence that runs into the hook, never an unfinished one, and the hook never names the answer (owner,
@@ -27,9 +28,9 @@ notes: |
     hook. It is unfinished today, and the voice added "30" there. It is the one loop line this task rewords;
     the hook and scene words stay as they are. The edit to antikythera-mechanism.json is fixed exactly, because
     tests/fixtures/board/antikythera-mechanism.json already holds it and test_schema_board pins the two equal:
-    loop_line "And it all started like this.", scene 7 "reconstruction... of" becomes "reconstruction of" and
-    "puzzle... finally" becomes "puzzle, finally", and `"reveal": true` on scene 6 ("It was the oldest known
-    analogue computer."). Shared writer fixtures switch to a full-stop loop line while this task is active
+    loop_line "And it all started like this.", scene 7 "reconstruction... of" becomes "reconstruction. Of" (a
+    full stop keeps the board plan's beat split) and "puzzle... finally" becomes "puzzle, finally", and
+    `"reveal": true` on scene 6 ("It was the oldest known analogue computer."). Shared writer fixtures switch to a full-stop loop line while this task is active
     (tests/script/scripts.py LOOP_LINE). Keep "Scene 1 must not repeat the hook's key noun and verb" in the
     prompt when the loop rule text is replaced (test_loop_hook.py::test_prompt_carries_the_hook_rules).
   - Old tests that pin the old loop rule, the Kokoro length model or "an ellipsis is ordinary text" are

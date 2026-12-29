@@ -15,10 +15,18 @@ ROOT = Path(__file__).resolve().parent.parent.parent
 HEARD: dict[str, str] = json.loads((ROOT / "tests/fixtures/voice/heard.json").read_text(encoding="utf-8"))
 
 
+# The loop lines the spike voiced. p3i-voice-writer rewords antikythera's (owner, 2026-12-29), but the
+# take in heard.json was read from this one.
+SPOKEN_LOOP_LINES = {"antikythera-mechanism": "And it all started with"}
+
+
 def words(name: str) -> list[str]:
     raw = (ROOT / "queue/approved" / f"{name}.json").read_text(encoding="utf-8")
     # The spike sent each ellipsis as a comma; the spoken words are the same.
-    return Script.model_validate_json(raw.replace("...", ",")).narration_words()
+    script = Script.model_validate_json(raw.replace("...", ","))
+    if name in SPOKEN_LOOP_LINES:
+        script = script.model_copy(update={"loop_line": SPOKEN_LOOP_LINES[name]})
+    return script.narration_words()
 
 
 @pytest.mark.parametrize("name", ["sample-65s", "clever-hans", "blood-falls", "linear-b"])

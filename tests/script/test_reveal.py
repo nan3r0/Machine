@@ -18,8 +18,9 @@ Contract, by the Architect (p3i-voice-contracts):
   - `validate.loop_line_problem(script) -> str | None`, the new rule: the loop line is a complete
     sentence that runs into the hook. A problem, starting "loop_line:", when after trailing whitespace,
     closing quotes and brackets it does not end in ".", "!" or "?", or ends in an ellipsis.
-- The writer (`generate.write_script`) gives each answer scene a `reveal` boolean (a scene without
-  one is not the reveal) and carries it into the Script; `rewrite_line` keeps it. The writer refuses
+- The writer (`generate.write_script`) asks for a `reveal` boolean on each scene: the scene items of its
+  response schema hold `"reveal": {"type": "boolean"}`. An answer scene without the key is not the
+  reveal. The writer carries it into the Script; `rewrite_line` keeps it. The writer refuses
   a loop line the new rule finds a problem with (GenerateError), as it refuses a closed one today, so
   the batch asks once more and then leaves the script out. A flag would not do: the owner reviews only
   the finished video, and an unfinished loop line is what made the voice add "30" to antikythera. A
@@ -241,6 +242,13 @@ def test_the_prompt_asks_for_the_reveal_loop_and_pacing_rules(monkeypatch: pytes
     for phrase in ("reveal", "complete sentence", "ellips", "never name the answer"):
         assert phrase in rules, phrase
     assert "mid-sentence" not in rules, "the old loop rule is gone"
+
+
+def test_the_schema_asks_each_scene_for_a_reveal(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = install(monkeypatch, answer())
+    generate.write_script(SOURCE, "the-bloop", PUBLISH)
+    scene_item = fake.calls[0][2]["properties"]["scenes"]["items"]
+    assert scene_item["properties"]["reveal"] == {"type": "boolean"}
 
 
 def test_the_writer_carries_the_reveal(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -3,6 +3,9 @@ title: Contracts and locked tests for the Gemini voice, the reveal mark and the 
 depends_on: [p3i-scene-contracts, p3i-voice-measure]
 role: architect
 notes: |
+  Split (owner, 2026-12-29, after three rotations): the p3i-voice-wire tests, the `python -m pipeline.voice`
+  tests and the proof of the p3i-voice tests other than heard moved to p3i-voice-wire-tests
+  (42_voice_wire_tests.yaml). The notes below on those parts are its scope now.
   Plan: .harness/handoffs/p3i-voice-plan.md. Runs beside p3i-render; never edit render_one.py,
   board/__init__.py or captions_ass.py (p3i-render owns them). Settle here:
   - schema.py: optional `Scene.reveal: bool = False`, at most one per script, never on the first scene; old

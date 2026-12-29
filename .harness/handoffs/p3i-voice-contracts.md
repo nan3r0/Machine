@@ -14,8 +14,9 @@ task, p3i-voice-wire-tests (`.harness/tasks/phase3i/42_voice_wire_tests.yaml`). 
 - Session 2 (three commits): the `retired_by` marker, the QA contract, fixes to the `cue` and
   `lengthen_tags` contracts, every p3i-voice test and fixture, and the golden tune fixture.
 - Session 3 (two commits): the p3i-music tests and the p3i-voice-writer tests.
-- Session 4 (four commits): the loop line becomes a writer refusal, the mix format is pinned, the music
-  and writer tests are proven, older tests are kept passing through p3i-voice-writer, and the split.
+- Session 4 (six commits): the loop line becomes a writer refusal, the mix format is pinned, the music
+  and writer tests are proven, older tests are kept passing through p3i-voice-writer, the writer schema
+  test, and the split.
 
 ## Session 4
 
@@ -34,8 +35,17 @@ task, p3i-voice-wire-tests (`.harness/tasks/phase3i/42_voice_wire_tests.yaml`). 
 - Antikythera (owner, 2026-12-29: p3i-voice-writer may make its loop line a complete sentence): the exact
   edit is fixed in `28_voice_writer.yaml`, because `tests/fixtures/board/antikythera-mechanism.json` must
   stay equal to the queue file and the writer may not edit tests. The fixture now holds the new text: loop
-  line "And it all started like this.", "reconstruction of", "puzzle, finally", and the reveal on scene 6.
-  `test_schema_board.py` applies the same edit to the queue file until p3i-voice-writer is active.
+  line "And it all started like this.", "reconstruction. Of", "puzzle, finally", and the reveal on scene 6.
+  The full stop after "reconstruction" keeps `validate.beats` exactly as before (checked against the old
+  fixture: the same 15 ranges), so the board plan and the p3i-layout, p3i-checks and p3i-render tests
+  that use it are not shifted; a comma there moved a beat boundary. The extra loop word sits after the
+  last beat. `test_schema_board.py` applies the same edit to the queue file until p3i-voice-writer is
+  active.
+- `test_reveal.py` also locks that the writer's response schema asks each scene for `reveal` as a
+  boolean; without that test an implementer could pass while Gemini is never asked for the mark.
+- `tests/voice/test_heard.py` compares the antikythera take with the loop line it was voiced from ("And
+  it all started with"), so the reworded loop line cannot turn the "thirty" failure into a pass.
+- `25_voice_contracts.yaml` notes the split.
 - Mix contract (item e): `level=0` on alimiter (its default auto level raises the whole mix toward the
   limit), the voice converted inside the graph with
   `aformat=sample_rates=MUSIC_SAMPLE_RATE:channel_layouts=stereo` before the sidechain, and the output
@@ -266,8 +276,11 @@ task, p3i-voice-wire-tests (`.harness/tasks/phase3i/42_voice_wire_tests.yaml`). 
      sessions may not delete files).
    - blood-falls: keep it, lengthen it or drop it. It is the only approved script that fails the new
      length model.
-   - p3i-voice-writer gives antikythera the loop line "And it all started like this." (fixed in
-     `28_voice_writer.yaml`). Change it there and in the board fixture if you want other words.
+   - p3i-voice-writer gives antikythera the loop line "And it all started like this." and marks the
+     reveal on scene 6, "It was the oldest known analogue computer." (scene 5, "thirty surviving bronze
+     gears appeared", answers the question more literally; the computer is the mystery's answer). Both
+     are fixed in `28_voice_writer.yaml` and the board fixture; change both if you want otherwise. The
+     reveal sets where the music cuts at G2.
 
 ## Session 4 plan (done; kept for reference)
 Do these first. A review at the end of session 3 raised them:
@@ -430,10 +443,16 @@ Owed, outside my paths (apply at close-out):
     validate, generate and batch in memory to the test_reveal.py contract, and wrapped `Path.read_text` so
     the approved scripts had no ellipsis, and antikythera had its reveal and new loop line.
     `test_reveal.py` gave 55 passed. The whole suite gave 2750 passed, 626 skipped and 1 failed, the
-    test_pick artefact (Known risks, session 4). Restored with `git checkout -- tests/conftest.py`.
+    test_pick artefact (Known risks, session 4). That first throwaway did not add `reveal` to the
+    writer schema; a second run with it (and the schema test, and "reconstruction. Of") gave 2751
+    passed, 626 skipped, the same 1 artefact failure. Restored with `git checkout -- tests/conftest.py`
+    each time.
+  - `test_heard.py` was not rerun against an implementation after its loop-line pin (align.heard_problems
+    is a stub); the pinned words equal the session 2 words that the proven take was checked against.
+  - Antikythera beats: `validate.beats` on the old and new board fixture give the same 15 ranges.
   - The real FFmpeg was used only for `ffmpeg -h filter=alimiter` (the `level` and `latency` options);
     no heavy test ran.
-  - Final: full suite 2747 passed, 630 skipped, 0 failed. `ruff check tests pipeline`: clean.
+  - Final: full suite 2747 passed, 631 skipped, 0 failed. `ruff check tests pipeline`: clean.
     `mypy --strict pipeline/`: no issues in 66 files. `python tests/docs_check.py`: passed.
     `pytest .harness/tests`: 90 passed.
 - Session 3:

@@ -28,9 +28,10 @@ def _raw() -> dict[str, Any]:
 def _as_voice_writer_leaves_it(raw: dict[str, Any]) -> dict[str, Any]:
     """The queue file after p3i-voice-writer: no ellipsis, the reveal on scene 6, and a complete loop
     line (owner, 2026-12-29). The fixture already holds that text, since render_one refuses an ellipsis
-    once that task is done and p3i-voice-writer may not edit tests."""
+    once that task is done and p3i-voice-writer may not edit tests. A full stop after "reconstruction"
+    keeps the beat split the ellipsis gave (validate.beats), so the board plan's beats stay as they are."""
     old = raw["scenes"][6]["narration"]
-    raw["scenes"][6]["narration"] = old.replace("reconstruction... of", "reconstruction of").replace(
+    raw["scenes"][6]["narration"] = old.replace("reconstruction... of", "reconstruction. Of").replace(
         "puzzle... finally", "puzzle, finally")
     raw["scenes"][5]["reveal"] = True
     raw["loop_line"] = "And it all started like this."
