@@ -6,10 +6,11 @@ p3i-layout, p3i-checks, p3i-render and p3i-director, fixture plans, and the dele
 locked files (task YAML `.harness/tasks/phase3i/14_scene_contracts.yaml`).
 
 ## Status
-done (session 9): every step is written, proven against throwaway implementations and committed; the
-docs inside paths_allowed are edited. Left for close-out (outside this task's paths): the PRD,
-workflow.md, lessons.md and threat-model edits and the file deletions listed under Docs. Gate 1 runs
-on the PR. Session 9: step 4d (`tests/script/test_director_board.py`, 41 tests, and the board
+partial, awaiting CI: all session work complete. Every step is written, proven against throwaway
+implementations and committed, and the docs inside paths_allowed are edited, but 25 heavy tests were
+deselected locally on a branch that deleted many constants, so it is not done until CI on a (draft)
+PR is green. Left for close-out (outside this task's paths): the PRD, workflow.md, lessons.md and
+threat-model edits and the file deletions listed under Docs. Session 9: step 4d (`tests/script/test_director_board.py`, 41 tests, and the board
 director contract in director.py's docstring), step 6 (all proofs and the full suite) and the docs.
 Session 8: `tests/visuals/board/test_render.py` (17 tests, one heavy), render contracts tightened, the
 ungated render_one tests re-pointed at the antikythera board fixture, the e2e made in-process. Session 7: a
@@ -190,9 +191,14 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
     script, unusable=())`, `direct` and `redo` with keyword `unusable`, redo's prompt with the plan as
     json.dumps and only failed reasons). The shot plan code stays live until p3i-director.
   - `validate.board_problems` docstring: text rules name the fields (start, end, place, said, number);
-    `said` is exempt from SHOT_TEXT_MAX_CHARS because it is a cue, never drawn (the antikythera
-    fixture's "Greek island of Antikythera" is 27 characters, over 24: found by the proof); a palette
-    name check for tints; a missing tint is the schema's (Script already refuses it).
+    SHOT_TEXT_MAX_CHARS holds only for start, end and number (the antikythera fixture's said "Greek
+    island of Antikythera" is 27 characters and two world.json names, "Newfoundland and Labrador" and
+    "Australian Capital Territory", are over 24: a place is bounded by being a known name, said by
+    being spoken); a palette name check for tints; a missing tint is the schema's (Script refuses it).
+  - Bug fix in `validate.spoken_at` (session 1 code): `said` went through `number_words`, which drops
+    every "and", so "Newfoundland and Labrador" could never be found. It now drops an "and" only inside
+    a number, as for the beat (`_without_and(_beat_words(said))`). Regression test
+    `tests/test_schema_board.py::test_spoken_at_keeps_an_and_outside_a_number` (failed before the fix).
   - `layout.py` docstring: board_problems wins for director plans (a subject count over SHOT_MANY_MAX
     is refused); lettering it is layout's fallback for plans that never went through board_problems.
   - `tests/script/test_director_board.py` (new, 41 tests, skip until p3i-director): the schema's closed
@@ -487,7 +493,8 @@ enum of direct and redo).
 - Camera step constants are estimates, not measured on a render; G2 may move them.
 
 ## Next step
-Gate 2 review of this branch, then close-out: the Docs items marked close-out below and the file
+Push the branch and open a draft PR so CI runs Gate 1 with the heavy tests (this session did not push,
+as told); then Gate 2 review of this branch, then close-out: the Docs items marked close-out below and the file
 deletions. Then p3i-layout and p3i-checks (wave 6, in parallel).
 
 ## Docs
@@ -495,10 +502,9 @@ Done in session 9: spec.md (project layout line, Script cast kinds and no ToonSc
 paragraph, the built-scene numbers in the whiteboard row), architecture.md (section 1b: the build,
 layout, checks, render, render_one refusal and command line flow; section 7: station geometry and
 camera step estimates), docs/DESIGN.md ("The channel's name": the name only where the camera can hold
-it, the timing constant gone). Not done in spec.md: the retired-look rows of section 4 (shot look,
-shots, toon script, toon renderer) still name LOOK_*, SHOT_*, ACT_*, TOON_* names that are mostly
-deleted; their constants that are left go with p3i-workflow-tests, so rewrite those rows then.
-architecture.md line 90 still lists `art.py` (it is deleted at close-out with that line).
+it, the timing constant gone), spec.md section 4 (the shot look row marked retired, the shots row
+names only the kept SHOT_MANY_MAX and SHOT_TEXT_MAX_CHARS, the toon script and toon renderer rows
+cut to one cast row; the `write_spec` sentence, whose function is gone, removed). architecture.md line 90 still lists `art.py` (it is deleted at close-out with that line).
 Owed at close-out (outside paths_allowed): PRD.md R25.7 and the ToonScene mention
 (close-out), workflow.md (close-out): criterion map R20.6 (`test_paint.py` now holds the sprite-only
 regression), R23.1 (`test_schema_toon.py` now holds cast cases only), R23.2 (the accent rule is gone),
@@ -552,7 +558,12 @@ Files to delete at close-out: `pipeline/visuals/art.py` (and its `.harness/locks
   - Full non-heavy suite plus `.harness/tests`, no LOOM_TASK, no plugins (`-m "not heavy" tests
     .harness/tests`): 2809 passed, 477 skipped, 25 deselected, 0 failed. `ruff check .` clean,
     `mypy --strict pipeline/` clean (63 files), `tests/docs_check.py` passed (also after the docs).
-  - Unproven: `tests/visuals/board/test_render.py::test_acceptance` (heavy, CI only, p3i-render's).
+  - After the spoken_at fix: `tests/test_schema_board.py tests/script` 1051 passed, 66 skipped (the new
+    test failed before the fix); test_layout.py with patch_layout 29 passed; `-m "not heavy"
+    tests/visuals tests/test_render_one*.py tests/test_docs_check.py .harness/tests` 719 passed, 92
+    skipped. ruff, mypy (63 files) and docs_check clean again. The full suite was not rerun after it.
+  - Unproven: the 25 deselected heavy tests, among them `tests/visuals/board/test_render.py::
+    test_acceptance` (p3i-render's): CI only.
 - Session 8: proof run above (38 passed, 1 skipped). Without LOOM_TASK: `tests/test_docs_check.py
   .harness/tests tests/visuals/board tests/test_render_one*.py tests/test_schema_board.py` 482 passed,
   95 skipped. `mypy --strict pipeline/` clean (63 files), `ruff check tests pipeline` clean. No full

@@ -249,7 +249,7 @@ def spoken_at(script: Script, beat: Beat, said: str, date: bool = False) -> int:
     a BC or AD of `said` left out. A number stands whole: no number word right before or after it in
     the same run of words ("thirty" is not in "thirty five"). Layout cues a thing on that word's start.
     Raises ValueError, naming `said`, when it is not in the beat."""
-    want = number_words(said)
+    want = tuple(w.text for w in _without_and(_beat_words(said)))
     if date and want and want[-1] in _ERAS:
         want = want[:-1]
     elif date and want and want[0] in _ERAS:
@@ -282,8 +282,9 @@ def board_problems(script: Script) -> list[str]:
     p3i-director): the plan's beat count is not len(beats(script)); a beat has over BOARD_THINGS_MAX
     things or two dates (one date's start and end make a range); a date, place or count is not spoken
     in its beat (spoken_at), has a start, end, place, said or number that fails the text rules of
-    `shot_problems` (control or invisible characters, braces, backslashes; and SHOT_TEXT_MAX_CHARS
-    except for `said`, which is a cue and never drawn) or, for a date, is refused by timeline_years
+    `shot_problems` (control or invisible characters, braces, backslashes; SHOT_TEXT_MAX_CHARS only
+    for start, end and number: a place is bounded by being a known name, `said` by being spoken in
+    the beat) or, for a date, is refused by timeline_years
     or is a duration; a place is not a
     name in assets/geo/world.json; a count's number is under 2, or over SHOT_MANY_MAX with a subject;
     a beat that states a figure from 2 to SHOT_MANY_MAX or a year shows no count or date of it; a tint

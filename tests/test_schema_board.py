@@ -107,6 +107,17 @@ def test_spoken_at_finds_the_word_a_thing_is_said_on() -> None:
         validate.spoken_at(script, beats[0], "1951", date=True)
 
 
+def test_spoken_at_keeps_an_and_outside_a_number() -> None:
+    data = json.loads(plans.TINY.read_text(encoding="utf-8"))
+    data["scenes"][0]["narration"] = "Two hundred and five coins lay off Newfoundland and Labrador."
+    script = schema.Script.model_validate_json(json.dumps(data))
+    beat = validate.beats(script)[1]
+    words = script.narration_words()
+    assert words[validate.spoken_at(script, beat, "Newfoundland and Labrador")] == "Newfoundland"
+    assert words[validate.spoken_at(script, beat, "two hundred and five")] == "Two"
+    assert words[validate.spoken_at(script, beat, "two hundred five")] == "Two"
+
+
 @pytest.mark.parametrize("said", ["thirty", "five"])
 def test_spoken_at_never_takes_part_of_a_number(said: str) -> None:
     script = schema.Script.model_validate_json(ANTIKYTHERA.read_text(encoding="utf-8"))

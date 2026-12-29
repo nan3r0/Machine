@@ -176,7 +176,7 @@ def _unknown_scenery(raw: dict[str, Any]) -> None:
 
 
 def _two_dates(raw: dict[str, Any]) -> None:
-    raw["beats"][5]["things"] = [{"kind": "date", "start": "two hundred five"},
+    raw["beats"][5]["things"] = [{"kind": "date", "start": "two hundred five BC"},
                                  {"kind": "date", "start": "eighty seven BC"}]
 
 
@@ -338,10 +338,18 @@ def test_a_lettered_count_over_the_copies_limit_has_no_problems() -> None:
     assert validate.board_problems(_with(plans.tiny(), _fifty(subject=False))) == []
 
 
+def test_a_place_name_longer_than_shot_text_has_no_problems() -> None:
+    place = "Newfoundland and Labrador"
+    assert len(place) > c.SHOT_TEXT_MAX_CHARS
+    change = _tiny_change("scene", f"Twelve old coins lay off {place}.", 1,
+                          {"kind": "count", "number": "Twelve"}, {"kind": "place", "place": place})
+    assert validate.board_problems(_with(plans.tiny(), change)) == []
+
+
 GEAR = {"kind": "object", "subject": "bronze-gear"}
 BEAT_BREAKAGES: dict[str, tuple[int, Callable[[dict[str, Any]], None]]] = {
     "too_many_things": (1, _things(1, GEAR, GEAR, GEAR, {"kind": "object", "subject": "rock-lump"})),
-    "two_dates": (5, _things(5, {"kind": "date", "start": "two hundred five"},
+    "two_dates": (5, _things(5, {"kind": "date", "start": "two hundred five BC"},
                              {"kind": "date", "start": "eighty seven BC"})),
     "date_not_spoken": (6, _things(6, {"kind": "date", "start": "1952"},
                                    {"kind": "figure", "outfit": "plain", "action": "look"})),
