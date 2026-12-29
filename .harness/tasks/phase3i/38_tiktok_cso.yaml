@@ -7,7 +7,7 @@ notes: |
   permission p3i-tiktok-facts found (expected Environments: write, which can overwrite, not read, the youtube
   environment's secrets too), held only by the refresh step and not by the step that uploads and parses
   answers; the rotated refresh token saved through gh, the open-upload host, and ledger records under
-  data/tiktok/. Replace the Phase 4b TikTok row. Waits for p3i-cso so the two refreshes do not edit the file
+  data/tiktok/, all inside the weekly batch (review flow, 2026-12-29). Replace the Phase 4b TikTok row. Waits for p3i-cso so the two refreshes do not edit the file
   at once. The owner signs off before TIKTOK_ENABLED is set to true (runbook section 11).
 paths_allowed:
   - docs/threat-model.md
@@ -16,6 +16,6 @@ acceptance: null
 context_files:
   - docs/threat-model.md
   - .harness/handoffs/p3i-tiktok-plan.md
-  - .github/workflows/daily_publish.yml
+  - .github/workflows/weekly_scripts.yml
   - pipeline/publish/tiktok_inbox.py
 max_turns: 40

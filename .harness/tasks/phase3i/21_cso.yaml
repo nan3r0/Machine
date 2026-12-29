@@ -1,8 +1,13 @@
 id: p3i-cso
 title: Threat model refresh for the whiteboard path (wave 11)
-depends_on: [p3i-workflow]
+depends_on: [p3i-batch]
 role: cso
 notes: |
+  Review flow (2026-12-29, .harness/handoffs/p3i-review-flow-plan.md): no person reads a script before its
+  video is uploaded. Model text now reaches the upload job unreviewed (title, description, tags) and goes out
+  as a private video; the owner's review in YouTube Studio is the only gate before it is public. Cover the
+  batch's new secrets (GEMINI_API_KEY in its voice job, the youtube environment in its upload job), scripts
+  committed to the ledger by a write-token job, and daily_publish.yml gone.
   Director output is a BoardPlan, traces run in the keyless job that decodes untrusted JPEGs, caps on points
   and marks bound the work. Take over what is still open in p3h-cso (PR #431),
   and record the weekly run without shot jobs (p3i-weekly-text) and the jobs that came back. The Gemini voice

@@ -158,3 +158,11 @@ Severity: critical, high, medium, low. Source: the handoff or review that raised
 - high | Before go-live: clever-hans was uploaded by hand on 2026-12-27 (private on YouTube, draft on TikTok, owner publishes). Like antikythera, mark it published or remove it from queue/approved/ so daily publish does not post it again.
 - medium | p3i-layout (from p3i-scenery and p3i-globe Gate 2): the channel name on the scenery slab is about 30 px high at zoom 1, so the camera must be at zoom 0.8 or closer where it counts (BOARD_NAME_MIN_PX 24); a city on the globe must zoom to at least 40 px (about 20x for Delhi); world.json's Gulf of Mexico lacks the Bay of Campeche (notes in the p3i-globe g2 review).
 - low | p3i-scenery Gate 2: `Plan.scale` in `scenery/kit.py` is computed and never read (use it for the fixed-size car, rug and cat, or drop it); `BUILDERS` in `scenery/__init__.py` could be private; fixed pixel offsets below the ground line assume a box about 1500 tall per 1080 wide.
+
+## p3i-review-flow-plan Gate 2 notes (2026-12-29, non-blocking; for p3i-batch-contracts)
+- PLAN.md section 2 diagram and section 7 step 6: fact-failed scripts are kept on the ledger but get no video.
+- Tasks 40 and 41 paths_allowed lack `pipeline/script/validate.py` and the PR-body module; 40 may need to widen 41.
+- With fail-closed facts, the batch call budget can drop a script without its one rewrite; reserve it or note the yield risk.
+- PRD R27.5: "at most 8 TTS requests" is per run, not per day (a same-day voice re-run reaches 10).
+- p3i-cso: list the public 3-day artifacts and `data/scripts` readable before review.
+- Task 40: confirm the `batch_video.yml` name in 37 and 41, and lock a test for the TTS gap across jobs.

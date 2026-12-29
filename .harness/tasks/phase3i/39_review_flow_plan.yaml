@@ -1,0 +1,31 @@
+id: p3i-review-flow-plan
+title: Rewrite the plan for one final-video review and twice-weekly bulk videos
+depends_on: [p3i-plan]
+role: architect
+notes: |
+  Owner, 2026-12-29: one review only, of the finished video; as hands off as possible. Agreed flow: twice a
+  week the pipeline writes the scripts, runs its automatic checks, makes voice, music and video for each, and
+  uploads them to YouTube as private (plus a TikTok inbox draft if TikTok works). No script approval, no daily
+  upload job, no stored video backlog. The owner watches on the phone, then publishes or schedules in YouTube
+  Studio, and deletes what they do not want. Keep a few spare days of videos so a scrapped one leaves no gap.
+  Rewrite PLAN.md, PRD.md and the runbook to match, and the task YAMLs this changes (19, 20, 29, 35 to 38 and
+  any other that assumes script approval or daily publish). Say what of pick, ledger and daily_publish stays,
+  and how a video is never uploaded twice. Check against free limits: Gemini TTS 3 a minute and 10 a day,
+  writer 20 a day, TikTok 5 pending drafts in 24 h, the render job time. p3i-scene-contracts is running now and
+  edits 19_workflow_tests.yaml, spec.md and architecture.md on its own branch: keep your edit of 19 a short
+  appended block, and leave spec.md and architecture.md edits as a list in your handoff. Plain English for the
+  owner at the top of the handoff: what changes for them.
+paths_allowed:
+  - PLAN.md
+  - PRD.md
+  - docs/runbook.md
+  - .harness/**
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/orchestrator.md
+  - PLAN.md
+  - .harness/handoffs/p3i-plan.md
+  - .harness/handoffs/p3i-voice-plan.md
+  - docs/runbook.md
+max_turns: 40

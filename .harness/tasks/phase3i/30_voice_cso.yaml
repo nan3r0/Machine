@@ -1,13 +1,13 @@
 id: p3i-voice-cso
-title: Threat model delta for the Gemini key in render and daily-publish (after p3i-voice-wire)
+title: Threat model delta for the Gemini key in render.yml (after p3i-voice-wire)
 depends_on: [p3i-voice-wire]
 role: cso
 notes: |
-  Plan: .harness/handoffs/p3i-voice-plan.md, "Security". New: GEMINI_API_KEY in a voice job of render.yml and
-  daily_publish.yml (before, only weekly-scripts held it); narration text sent to Google at publish time; a
+  Plan: .harness/handoffs/p3i-voice-plan.md, "Security". New: GEMINI_API_KEY in a voice job of
+  render.yml (before, only weekly-scripts held it; the batch voice job is p3i-cso's); narration text sent to Google; a
   TTS answer is untrusted audio that FFmpeg decodes; a voice.wav artifact passed between jobs; quota
-  exhaustion as denial of service of the daily video. Kokoro's pickled weights stay a row until
-  p3i-retire-kokoro. Owner signs off before daily-publish is enabled (R17).
+  exhaustion as denial of service of a video. Kokoro's pickled weights stay a row until
+  p3i-retire-kokoro. Owner signs off before the first batch run (R17).
 paths_allowed:
   - docs/threat-model.md
 tests: []
@@ -16,5 +16,4 @@ context_files:
   - docs/threat-model.md
   - .harness/handoffs/p3i-voice-plan.md
   - .github/workflows/render.yml
-  - .github/workflows/daily_publish.yml
 max_turns: 30
