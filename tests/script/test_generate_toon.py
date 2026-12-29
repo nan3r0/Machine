@@ -32,6 +32,7 @@ from pipeline import constants as c
 from pipeline.schema import Script, SourceFile
 from pipeline.script import gemini, generate, validate
 from pipeline.script.generate import GenerateError
+from tests.script.scripts import LOOP_LINE
 from tests.script.test_generate import (
     PUBLISH,
     SOURCE,
@@ -64,9 +65,11 @@ def flat(spec: dict[str, Any]) -> dict[str, Any]:
 
 
 def toon_answer(path: Path = SAMPLE) -> dict[str, Any]:
-    """The fixture as a writer answer; its loop line loses the full stop so write_script accepts it."""
+    """The fixture as a writer answer; its loop line ends as the writer's loop rule wants
+    (tests/script/scripts.py LOOP_LINE): no full stop today, a full stop under p3i-voice-writer."""
     data = raw(path)
-    return {"template": data["template"], "hook": data["hook"], "loop_line": data["loop_line"].rstrip(".!?"),
+    loop_line = data["loop_line"].rstrip(".!?") + ("." if LOOP_LINE.endswith(".") else "")
+    return {"template": data["template"], "hook": data["hook"], "loop_line": loop_line,
             "title": data["title"], "description": data["description"], "tags": data["tags"],
             "cast": copy.deepcopy(data["cast"]),
             "scenes": [{"narration": s["narration"], "on_screen_text": s["on_screen_text"],

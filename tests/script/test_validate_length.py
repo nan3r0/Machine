@@ -144,6 +144,10 @@ def test_the_spike_texts_count_as_the_fit_counted_them() -> None:
         assert pauses == [PAUSE_S] * (sentences - 1) + [0.0], path.name
 
 
+KOKORO_MODEL = pytest.mark.retired_by("p3i-voice-writer")  # the Gemini model: tests/script/test_reveal.py
+
+
+@KOKORO_MODEL
 def test_predicted_seconds_formula() -> None:
     text = narration(SAMPLE)
     assert validate.predicted_seconds(text) == pytest.approx(315 * PER_SYLLABLE_S + 30 * PAUSE_S)
@@ -156,6 +160,7 @@ def test_predicted_seconds_formula() -> None:
     ("Really?! Yes. Wait... and then", 6, QUESTION_S + 2 * PAUSE_S),
     ("about 3.5 million.", 8, 0.0),
 ])
+@KOKORO_MODEL
 def test_predicted_seconds_count_the_inserted_pauses(text: str, syllables: int, pauses: float) -> None:
     assert validate.syllables(text) == syllables
     assert validate.predicted_seconds(text) == pytest.approx(syllables * PER_SYLLABLE_S + pauses)
@@ -167,6 +172,7 @@ def test_predicted_seconds_count_the_inserted_pauses(text: str, syllables: int, 
     (constants.TIKTOK_WORDS[0], LOW_S + MARGIN_S),
     (constants.TIKTOK_WORDS[1], HIGH_S - MARGIN_S),
 ])
+@KOKORO_MODEL
 def test_predicted_seconds_just_inside_pass(words: int, seconds: float) -> None:
     script = script_of(words, syllables_for(seconds))
     assert LOW_S < validate.predicted_seconds(script.narration_text()) < HIGH_S
@@ -177,6 +183,7 @@ def test_predicted_seconds_just_inside_pass(words: int, seconds: float) -> None:
     (constants.TIKTOK_WORDS[0], LOW_S - MARGIN_S),
     (constants.TIKTOK_WORDS[1], HIGH_S + MARGIN_S),
 ])
+@KOKORO_MODEL
 def test_predicted_seconds_just_outside_fail(words: int, seconds: float) -> None:
     script = script_of(words, syllables_for(seconds))
     found = validate.problems(script)
@@ -184,6 +191,7 @@ def test_predicted_seconds_just_outside_fail(words: int, seconds: float) -> None
     assert not any(f"{words} words" in m for m in found), "the word rule passes this script"
 
 
+@KOKORO_MODEL
 def test_hook_and_loop_line_count() -> None:
     """The rule reads narration_text(), not only the scenes: 69 more hook sentences add about 33 s."""
     inside = script_of(constants.TIKTOK_WORDS[0], syllables_for(LOW_S + MARGIN_S))
@@ -201,6 +209,7 @@ def test_long_words_inside_the_word_range_are_rejected() -> None:
     assert length_problems(script)
 
 
+@KOKORO_MODEL
 def test_acceptance() -> None:
     """The spike's counts hold, a good script passes, and a short-word script that the word rule
     passes is rejected for its predicted seconds (the demo-data miss of lessons.md 2026-11-27)."""

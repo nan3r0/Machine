@@ -30,8 +30,9 @@ ORDINARY = [
     "at 4 a.m. local",
     "Dr. Ray said",
     "No. 5",
-    "wait… and",
-    "wait…and",
+    # p3i-voice-writer refuses an ellipsis in spoken text (tests/script/test_reveal.py)
+    pytest.param("wait… and", marks=pytest.mark.retired_by("p3i-voice-writer")),
+    pytest.param("wait…and", marks=pytest.mark.retired_by("p3i-voice-writer")),
 ]
 
 

@@ -14,7 +14,8 @@ from tests.wavs import write_wav
 
 WORDS = [f"w{i}" for i in range(100)]
 GOOD = VideoStats(duration_s=65.0, voice_duration_s=65.0, width=constants.WIDTH, height=constants.HEIGHT,
-                  fps=float(constants.FPS), file_bytes=5_000_000, longest_silence_s=0.5)
+                  fps=float(constants.FPS), file_bytes=5_000_000, longest_silence_s=0.5,
+                  loudness_lufs=constants.LOUDNESS_LUFS)
 
 
 def timings(words: list[str] = WORDS, total: float = 64.0) -> list[WordTiming]:
@@ -44,6 +45,7 @@ def make_video(path: Path, seconds: float, silent_from: float | None = None, sil
 
 
 @pytest.mark.heavy
+@pytest.mark.retired_by("p3i-music")
 def test_acceptance(tmp_path: Path) -> None:
     """A clean video passes; one with a 3 s silence fails and names the check."""
     voice = write_wav(tmp_path / "voice.wav", 65.0, constants.VOICE_SAMPLE_RATE)
@@ -59,6 +61,7 @@ def test_acceptance(tmp_path: Path) -> None:
 
 
 @pytest.mark.heavy
+@pytest.mark.retired_by("p3i-music")
 def test_measure_reads_the_video(tmp_path: Path) -> None:
     voice = write_wav(tmp_path / "voice.wav", 12.0, constants.VOICE_SAMPLE_RATE)
     video = make_video(tmp_path / "v.mp4", 12.0, silent_from=4, silent_to=6.5, size="720x1280", fps=25)

@@ -12,8 +12,8 @@ from typing import Any
 import pytest
 
 from pipeline.schema import Script
-from pipeline.script import gemini, generate, validate
-from tests.script.scripts import make_source
+from pipeline.script import gemini, generate
+from tests.script.scripts import make_source, problems_besides_pending_length
 from tests.script.test_batch_toon import CAST, run_one, slug
 from tests.script.test_batch_toon import toon as toon_script
 from tests.script.test_generate_toon import rules, sentences, toon_answer, write
@@ -32,13 +32,13 @@ def emptied(found: Script) -> Script:
 
 
 def test_validate_accepts_a_cast_script_with_empty_visual_data() -> None:
-    assert validate.problems(emptied(script())) == []
+    assert problems_besides_pending_length(emptied(script())) == []
 
 
 def test_a_slim_script_still_gets_the_cast_rules() -> None:
     found = emptied(script())
     bad = found.cast[0].model_copy(update={"kind": None})
-    problems = validate.problems(found.model_copy(update={"cast": [bad, *found.cast[1:]]}))
+    problems = problems_besides_pending_length(found.model_copy(update={"cast": [bad, *found.cast[1:]]}))
     assert len(problems) == 1 and problems[0].startswith("cast 1"), problems
 
 

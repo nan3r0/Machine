@@ -15,7 +15,7 @@ import pytest
 
 from pipeline import constants
 from pipeline.script.gemini import GeminiError
-from tests.script.test_batch import EXHAUSTED, REWRITE, FakeGemini, slug, writer_answer
+from tests.script.test_batch import EXHAUSTED, REWRITE, FakeGemini, slug, without_reveal_flag, writer_answer
 from tests.script.test_batch import run as run_batch
 from tests.script.test_batch import setup as make_batch
 
@@ -27,7 +27,7 @@ def kinds(fake: FakeGemini, name: str | None = None) -> list[str]:
 
 
 def flag_lines(body: str) -> list[str]:
-    return re.findall(r"^- case-\d\d.*$", body, re.MULTILINE)
+    return without_reveal_flag(re.findall(r"^- case-\d\d.*$", body, re.MULTILINE))
 
 
 def reason_of(body: str, where: str) -> str:
