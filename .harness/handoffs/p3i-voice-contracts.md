@@ -6,7 +6,7 @@ Contracts and locked tests for the Gemini voice, the reveal mark and the signatu
 p3i-voice-wire can be built.
 
 ## Status
-done. The task was split after three rotations (owner, 2026-12-29). The p3i-voice-wire tests, the
+done. The task was split after three rotations (HARNESS section 6). The p3i-voice-wire tests, the
 `python -m pipeline.voice` tests and the proof of the p3i-voice tests other than heard moved to a new
 task, p3i-voice-wire-tests (`.harness/tasks/phase3i/42_voice_wire_tests.yaml`). On
 `task/p3i-voice-contracts`, committed, not pushed:
@@ -32,7 +32,7 @@ task, p3i-voice-wire-tests (`.harness/tasks/phase3i/42_voice_wire_tests.yaml`). 
   - `test_reveal.py`: refusal, acceptance, a batch retry, a batch left-out case, a rewrite that keeps the
     reveal, and a rewrite that drops the question before the reveal (refused). `test_acceptance` also needs
     antikythera's loop line to pass the new rule.
-- Antikythera (owner, 2026-12-29: p3i-voice-writer may make its loop line a complete sentence): the exact
+- Antikythera (orchestrator, 2026-12-29, from the owner loop line rule of 2026-12-28: p3i-voice-writer may make its loop line a complete sentence): the exact
   edit is fixed in `28_voice_writer.yaml`, because `tests/fixtures/board/antikythera-mechanism.json` must
   stay equal to the queue file and the writer may not edit tests. The fixture now holds the new text: loop
   line "And it all started like this.", "reconstruction. Of", "puzzle, finally", and the reveal on scene 6.
