@@ -33,24 +33,45 @@ def test_nothing_but_sea_land_place_and_rim(place: str, t: float) -> None:
     assert len(pts) <= c.BOARD_POINTS_MAX
 
 
+def _side(box: tuple[float, float, float, float]) -> float:
+    return max(box[2] - box[0], box[3] - box[1])
+
+
 @pytest.mark.parametrize("place", PLACES)
-def test_every_mark_is_the_sea_the_land_the_place_or_the_rim(place: str) -> None:
+@pytest.mark.parametrize("zoomed", [False, True])
+def test_every_mark_is_the_sea_the_land_the_place_or_the_rim(place: str, zoomed: bool) -> None:
     """Once turned, the globe faces the place's target, so every drawn point, along its segments too,
     lies on the rim or on a world.json ring seen from there: no cross, pin, circle or arrow can hide.
     Coasts and fills are never wobbled, so they keep to their rings within the thinning step and 1 px
-    (the rings are sampled every 2 px). Judged at `done`, before the map zooms in on the place; the
-    zoomed map keeps to the same colours and disc (test_nothing_but_sea_land_place_and_rim)."""
+    (the rings are sampled every 2 px). Judged at `done` and, once the map has zoomed in on the place,
+    at 9 s: there the rings are seen at k x R and moved so the place's box sits where the focus is, k
+    from the focus over the unthinned place's box, with 0.03 x R more room for the error in k and the
+    clipped edge along the rim left out."""
     p = toon_globe.find(place)
-    coast_tol, place_tol = R / 110 + 1.0, R / 330 + 1.0
+    raw = [toon_globe.project(ring, p.lon, p.lat, R, (X, Y)) for ring in toon_globe._rings(p.kind, p.name,
+                                                                                         p.country)]
+    every = np.concatenate(raw)
+    box0 = (*every.min(axis=0), *every.max(axis=0))
+    t, k, shift, extra = done_at(3.0), 1.0, np.zeros(2), 0.0
+    if zoomed:
+        t, extra = 9.0, 0.03 * R
+        focus = globe.globe(place, X, Y, R, t, 3.0).focus
+        assert focus is not None
+        k = _side(focus) / _side(box0)
+        centre0 = np.array([(box0[0] + box0[2]) / 2, (box0[1] + box0[3]) / 2])
+        centre1 = np.array([(focus[0] + focus[2]) / 2, (focus[1] + focus[3]) / 2])
+        shift = centre1 - np.array([X, Y]) - k * (centre0 - np.array([X, Y]))
+    coast_tol, place_tol = R / 110 + 1.0 + extra, R / 330 + 1.0 + extra
 
     def seen(rings: list[np.ndarray]) -> np.ndarray:
-        return np.concatenate([dense(toon_globe.project(ring, p.lon, p.lat, R, (X, Y))) for ring in rings])
+        return np.concatenate([dense(toon_globe.project(ring, p.lon, p.lat, k * R, (X, Y)) + shift)
+                               for ring in rings])
 
     own = seen(toon_globe._rings(p.kind, p.name, p.country))
     land = np.concatenate([seen(toon_globe._land()), own])
-    for m in globe.globe(place, X, Y, R, done_at(3.0), 3.0).marks:
+    for m in globe.globe(place, X, Y, R, t, 3.0).marks:
         pts = np.concatenate([dense(path) for path in m.paths])
-        rim = np.abs(np.hypot(pts[:, 0] - X, pts[:, 1] - Y) - R) <= SHAKE
+        rim = np.abs(np.hypot(pts[:, 0] - X, pts[:, 1] - Y) - R) <= SHAKE + extra
         if m.rgb == c.BOARD_PALETTE["globe_sea"]:
             assert rim.all(), place
         elif m.rgb == c.BOARD_ACCENT:
@@ -94,19 +115,19 @@ def test_it_turns_to_the_place_and_colours_it_by_done(place: str, length: float)
 def test_the_map_zooms_in_on_the_place_after_its_reveal(place: str) -> None:
     """p3i-look-contracts, ruling (a): Greece read as a black smudge and the camera had no time to zoom
     15x, so the globe's own map zooms in on the place from `done` over BOARD_PLACE_ZOOM_S, until the
-    place is BOARD_PLACE_MIN_PX across at camera zoom 1. It never shrinks a place, and it stays inside
-    the disc."""
-    def side(f: tuple[float, float, float, float]) -> float:
-        return max(f[2] - f[0], f[3] - f[1])
-
+    place is BOARD_PLACE_MIN_PX across at camera zoom 1. It never shrinks a place, its box ends centred
+    in the disc, and it stays inside the disc. Every place here starts under the target size, so every
+    one is moved."""
     done = done_at(3.0)
     first = globe.globe(place, X, Y, R, done, 3.0).focus
     assert first is not None
     for t in (done + c.BOARD_PLACE_ZOOM_S, 30.0):
         now = globe.globe(place, X, Y, R, t, 3.0)
         assert now.focus is not None
-        assert side(now.focus) >= max(c.BOARD_PLACE_MIN_PX, side(first) - 1.0), (place, t)
+        assert _side(now.focus) >= max(c.BOARD_PLACE_MIN_PX, _side(first) - 1.0), (place, t)
         assert box_in(now.focus, (X - R, Y - R, X + R, Y + R)), (place, t)
+        centre = ((now.focus[0] + now.focus[2]) / 2, (now.focus[1] + now.focus[3]) / 2)
+        assert centre == pytest.approx((X, Y), abs=R / 330 + 1.0), (place, t)  # moved to the disc's centre
         assert len(points(now.marks)) <= c.BOARD_POINTS_MAX
 
 

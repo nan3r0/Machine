@@ -13,10 +13,14 @@ notes: |
   - test_every_place_is_zoomed_to_size_before_the_next_cue: every place is at least BOARD_PLACE_MIN_PX
     across on screen before the next thing's cue. Ruling (a), session 4: the globe zooms its own map in on
     the place over BOARD_PLACE_ZOOM_S from done (p3i-look-art, merged first), not the camera. Layout gives a
-    place's globe a radius of at least 1.1 x BOARD_PLACE_MIN_PX, ends its reveal so that done +
+    place's globe a radius of at least 1.05 x BOARD_PLACE_MIN_PX / 1.4 (120 px). Today antikythera's beat 2
+    globe is r 89 (slot 183 px high, stacked under a date and over a figure), tiny's r 129 and lone_place's
+    r 201, so the place's slot must take more than an equal share of the free box (about 248 px high for
+    antikythera, from the date's slot or the figure's share). Ends its reveal so that done +
     BOARD_PLACE_ZOOM_S comes before the next cue, and keeps the whole globe in view at zoom 1 or more until
     then. The lone-place camera zoom (PLACE_BACKOFF, _place_zoom and the zoom after a lone place's reveal)
-    is no longer needed: delete it unless a locked test still needs it.
+    is no longer needed: delete it unless a locked test still needs it. If a 120 px radius cannot fit
+    beside the beat's other things with every other test green, write CONTRACT_CHANGE.md and stop.
   Keep every other locked test green, including the round 1 regression (camera late) and spoken things cued
   on their word (the late cue ruling: never cue later than the word to fix an empty run).
 paths_allowed:

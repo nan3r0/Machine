@@ -108,7 +108,9 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     place, alone in its beat or not, is shown at least BOARD_PLACE_MIN_PX across on screen before the
     cue of the next thing drawn after it (checks.py, rule place). The globe does the zoom (globe.globe:
     its map zooms in on the place over BOARD_PLACE_ZOOM_S from `done`), not the camera: a place's globe
-    has a radius of at least 1.1 x BOARD_PLACE_MIN_PX, its reveal ends early enough that done +
+    has a radius of at least 1.05 x BOARD_PLACE_MIN_PX / 1.4 (120 px; a place's slot is made taller than
+    an equal share of the free box when needed: antikythera's beat 2 globe was r 89 under a date and
+    over a figure), its reveal ends early enough that done +
     BOARD_PLACE_ZOOM_S comes before that next cue, and the camera keeps the whole globe in view at a
     zoom of at least 1 until then (p3i-look-contracts, ruling (a): Greece was a 190 px globe with a
     black smudge; a camera zoom to 160 px needed 15x, about 70 frames in and out, where the beat had 15).

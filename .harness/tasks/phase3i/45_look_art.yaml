@@ -8,10 +8,12 @@ notes: |
   middle in outdoor sets; no sky topmost 3 px under the ground line in every set but sky). Red until this lands:
   - test_globe.py::test_a_country_is_coloured_over_the_coasts (Greece read as a black smudge).
   - test_globe.py::test_the_map_zooms_in_on_the_place_after_its_reveal (ruling (a), session 4): from done,
-    over BOARD_PLACE_ZOOM_S, the map is the same projection at radius k x r, clipped to the disc, k rising
-    to the factor that makes the place's focus min(1.1 x BOARD_PLACE_MIN_PX, r) across (never under 1).
-    Orthographic projection at k x r about the disc's centre is a scaling by k, so clip land, coasts and
-    the place's fill to the disc; keep coasts thinned at r / 110 px on screen. Delhi needs k in the
+    over BOARD_PLACE_ZOOM_S, the map is the same projection at radius k x r, moved in step with k so the
+    place's box ends centred on the disc, clipped to the disc, k rising to the factor that makes the
+    place's focus min(1.05 x BOARD_PLACE_MIN_PX, 1.4 x r) across (never under 1). Orthographic projection
+    at k x r about the disc's centre is a scaling by k, so scale, move, then clip land, coasts and the
+    place's fill to the disc; keep coasts thinned at r / 110 px on screen. The ring test now also judges
+    the zoomed map at 9 s (rings seen at k x R and moved), so nothing may be added on the zoomed globe. Delhi needs k in the
     hundreds; the point budget and every other globe test must still hold. p3i-look-layout waits for this.
   - test_scenery.py::test_an_outdoor_subject_has_sky_behind_its_head: land, ice and street ridges or
     skylines reach above the free boxes' tops; the sea's horizon (about 34 px above the free box top) must
