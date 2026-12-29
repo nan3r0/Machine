@@ -59,6 +59,14 @@ def test_every_mark_is_the_sea_the_land_the_place_or_the_rim(place: str) -> None
                 assert near(pts[~rim], land, coast_tol), (place, t, m.kind, m.rgb)
 
 
+@pytest.mark.parametrize("place", ["Greece", "Texas"])
+def test_a_country_is_coloured_over_the_coasts(place: str) -> None:
+    """p3i-look-contracts: Greece's island coasts hid its red. A land place's accent fill is painted
+    after the coasts (the first ink line; only the disc's outline may follow it)."""
+    kinds = [(m.kind, m.rgb) for m in globe.globe(place, X, Y, R, 9.0, 3.0).marks]
+    assert kinds.index(("fill", c.BOARD_ACCENT)) > kinds.index(("line", c.BOARD_INK))
+
+
 def test_the_same_arguments_give_the_same_globe() -> None:
     one, two = (globe.globe("Texas", X, Y, R, 0.9, 3.0) for _ in range(2))
     assert same(one.marks, two.marks) and one.focus == two.focus

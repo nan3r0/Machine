@@ -288,7 +288,10 @@ def board_problems(script: Script) -> list[str]:
     or is a duration; a place is not a
     name in assets/geo/world.json; a count's number is under 2, or over SHOT_MANY_MAX with a subject;
     a beat that states a figure from 2 to SHOT_MANY_MAX or a year shows no count or date of it; a tint
-    is not a BOARD_PALETTE name (a drawn cast id with no tint is the schema's). Each beat problem
+    is not a BOARD_PALETTE name (a drawn cast id with no tint is the schema's); a figure with action swim
+    or outfit diver stands in a beat whose scenery is not seabed (p3i-look-contracts: the sea set's
+    subject floats above its water line, so a diver there swims in the air). Each
+    beat problem
     names the beat as "beat <i>", each tint problem the cast id. `problems(script)` includes these
     once p3i-director wires them in."""
     raise NotImplementedError("p3i-director")

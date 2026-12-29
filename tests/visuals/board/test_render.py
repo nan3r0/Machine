@@ -377,6 +377,28 @@ def test_board_caption_style_and_events() -> None:
         assert c.SAFE_LEFT_PX <= float(x) <= c.SAFE_RIGHT_PX
 
 
+def _shown(text: str) -> list[str]:
+    return [media.ASS_OVERRIDE.sub("", _fields(line, 10)[9]) for line in text.splitlines()
+            if line.startswith("Dialogue:")]
+
+
+def test_board_caption_lines_end_at_sentence_ends() -> None:
+    """p3i-look-contracts: the first render showed "of Antikythera. The". A line is cut after a
+    sentence end and after words_per_line words since the last cut; times stay build_ass's."""
+    words = ["off", "Antikythera.", "The", "ship", "rested", "there.", "Why?", "\u201cNo!\u201d", "It", "was",
+             "old", "and", "rare", "indeed"]
+    timings = [WordTiming(word=w, start=i * 0.4, end=i * 0.4 + 0.3) for i, w in enumerate(words)]
+    lines = ["off Antikythera.", "The ship rested there.", "Why?", "\u201cNo!\u201d", "It was old and",
+             "rare indeed"]
+    expected = [line for line in lines for _ in line.split()]
+    assert _shown(captions_ass.build_board_ass(timings, words_per_line=4)) == expected
+    board_times = [_fields(x, 10)[1:3] for x in captions_ass.build_board_ass(timings).splitlines()
+                   if x.startswith("Dialogue:")]
+    plain_times = [_fields(x, 10)[1:3] for x in captions_ass.build_ass(timings).splitlines()
+                   if x.startswith("Dialogue:")]
+    assert board_times == plain_times
+
+
 def test_board_caption_refuses_what_build_ass_refuses() -> None:
     with pytest.raises(ValueError):
         captions_ass.build_board_ass([])

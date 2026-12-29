@@ -102,10 +102,16 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     is the fallback for a plan that never went through board_problems, such as a fixture). A figure
     is figure.figure with its x inside the free box, standing on the set's
     ground (sky: on the free box's bottom, since the sky's ground is its box's bottom edge, which the
-    picture area never shows without bare paper). When a place is its beat's only thing, its focus is at
-    least BOARD_PLACE_MIN_PX across on screen at types.judged_at where the step limits allow that zoom
-    after the reveal (the focus exists only from `done`, so the whole globe is framed until then), else
-    as large as they allow.
+    picture area never shows without bare paper). A swimming figure (action swim, seabed only:
+    board_problems refuses it elsewhere, since the sea set's free box is above its water line and the
+    diver swam in the air) swims inside the free box, its feet above the sand. Every
+    place, alone in its beat or not, is zoomed in on after its reveal (the focus exists only from `done`,
+    so the whole globe is framed until then): before the cue of the next thing drawn after it, the camera
+    frames its focus at least BOARD_PLACE_MIN_PX across on screen (checks.py, rule place). To make the
+    time, the camera may stay on it into the next beat, as for a late word below, and the next beat's
+    unspoken first thing waits for the camera. The critic's frame of a beat whose place is not alone
+    may come before the zoom; the place rule covers the zoom (p3i-look-contracts: Greece was a 190 px
+    globe with a black smudge, since only a lone place was zoomed).
 
     Channel name: on at most BOARD_NAME_MAX_SURFACES sets of the video, each in PRINTABLE, lettered by
     the set (print_name), and the camera frames it for at least BOARD_NAME_HOLD_S at a zoom where its
@@ -118,7 +124,12 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     frames both). At types.judged_at(scene, i) every thing of Scene.shows[i] (its focus when set, else
     its box) lies inside seen(view), so the critic's frame of a beat shows what it names. Travel between
     stations takes the end of the beat before and, when the next beat's first thing is not spoken (so it is
-    cued on the camera's arrival), may run into that beat; between keys the camera
+    cued on the camera's arrival), may run into that beat. When a beat's first thing is spoken, the camera
+    stays on the station before until it can leave and arrive by that word's start, so it never waits in
+    an empty set for a late word (p3i-look-contracts; checks.py, rule empty). While the camera rests in a
+    beat (from its arrival key to its leaving key, so also at types.judged_at), screen(view) lies inside
+    that beat's set box: a resting view never shows a neighbouring set, a set's edge, or the row below;
+    only a glide between stations may. Between keys the camera
     drifts, so no two consecutive keys are the same view. From frame to frame the centre moves at most
     BOARD_STEP_MAX of seen(view)'s width and the zoom changes by at most a factor BOARD_ZOOM_STEP_MAX.
     The loop beat goes back to beat 0's first view and ends on exactly the view of the first frame.

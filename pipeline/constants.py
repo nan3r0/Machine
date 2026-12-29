@@ -582,15 +582,18 @@ BOARD_FREE_SHARE = 0.4
 BOARD_SET_DEPTHS, BOARD_SET_COLOURS = 3, 4
 # The built scene (board/layout.py, checks.py; p3i-scene-contracts). A beat shows 1 to BOARD_THINGS_MAX
 # things; one set spans at most BOARD_SET_STATIONS_MAX stations (scenery bounds its points up to 3). A
-# place that is its beat's only thing is at least BOARD_PLACE_MIN_PX across on screen in the critic's frame
-# when the step limits leave time to zoom after the reveal (about 20x for Delhi, p3i-globe).
+# place's named part is zoomed to at least BOARD_PLACE_MIN_PX across on screen before the next thing is
+# cued (p3i-look-contracts: Greece read as a black smudge; about 160 px shows its shape and the red).
+# From the first frame to the last, no stretch longer than BOARD_EMPTY_MAX_S shows no drawn subject (the
+# first render showed empty rooms for seconds while a date waited for its word).
 # No hard cut: from one frame to the next the view's centre moves at most BOARD_STEP_MAX of the seen
 # width and the zoom changes by at most a factor BOARD_ZOOM_STEP_MAX. A smoothstep glide over one
 # station (864 world px at zoom 1) in 0.6 s peaks near 0.08 of the width a frame; a 20x zoom at 1.08
 # takes about 2 s. Proposals until gate G2.
 BOARD_THINGS_MAX = 3
 BOARD_SET_STATIONS_MAX = 3
-BOARD_PLACE_MIN_PX = 40
+BOARD_PLACE_MIN_PX = 160
+BOARD_EMPTY_MAX_S = 1.2
 BOARD_STEP_MAX, BOARD_ZOOM_STEP_MAX = 0.15, 1.08
 
 # Shot render budget. The spikes measured 0.4 to 0.9 s a frame on one core (14 to 29 min for 65 s);

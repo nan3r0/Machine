@@ -92,7 +92,8 @@ def globe(place: str, x: float, y: float, r: float, t: float, length: float) -> 
     """A globe of radius `r` centred on (x, y) that turns to `place` (toon.globe.find) and colours it.
     Its marks are only: the disc filled BOARD_PALETTE["globe_sea"], land filled
     BOARD_PALETTE["globe_land"] with thin BOARD_INK coasts, the place filled BOARD_ACCENT (a sea by its
-    own world.json rings, under the land; `ocean_cap` only aims the turn), and the disc's BOARD_INK
+    own world.json rings, under the land; `ocean_cap` only aims the turn; a country or state over the
+    coasts, so their ink never hides it: p3i-look-contracts, Greece's islands), and the disc's BOARD_INK
     outline. Nothing else: no cross, pin, circle, arrow or lettering. The pen draws the outline, then the
     globe turns over the reveal to face the place (its target lon and lat at the disc's centre) and the
     place is coloured from `done`. Its radius never changes: the camera zooms. Only rings with a point on
