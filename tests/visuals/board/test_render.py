@@ -189,13 +189,14 @@ def test_critic_frames_are_one_a_plan_beat_at_judged_at_with_the_captions(
 
 
 class Compose:
-    """A stand-in for compose.compose_toon and frames.frames."""
+    """A stand-in for compose.compose_toon, frames.frames and frames.jpeg (no FFmpeg)."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.calls: list[dict[str, Any]] = []
         self.pooled: list[tuple[Any, int]] = []
         monkeypatch.setattr(compose, "compose_toon", self.compose_toon)
         monkeypatch.setattr(frames, "frames", self.frames)
+        monkeypatch.setattr(frames, "jpeg", lambda frame, over, t: b"jpeg")
 
     def compose_toon(self, voice: Path, under: Path, over: Path, captions: Path, frames: Any, out: Path,
                      fonts_dir: Path, log_path: Path, knocks: Any = (), timeout_s: float = 0.0) -> Path:

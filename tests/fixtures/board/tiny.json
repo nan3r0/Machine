@@ -21,7 +21,7 @@
   "cast": [],
   "board": {
     "beats": [
-      {"scenery": "sea", "things": [
+      {"scenery": "seabed", "things": [
         {"kind": "date", "start": "1901"},
         {"kind": "figure", "outfit": "diver", "action": "look"}
       ]},
