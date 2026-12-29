@@ -64,7 +64,8 @@ its box and focus are that frame's Drawn's.
 - set: at types.judged_at(scene, beat) of every plan beat, screen(view) lies inside the box of one
   scenery thing, so a resting view never shows two sets or a set's hard edge (only a glide may).
 - place: for every place thing, some frame from its done frame up to (not including) the first frame at
-  or after the next cue of any other non-scenery thing (or the last frame) has its focus inside
+  or after the first cue later than its own of any other non-scenery thing (else up to the last frame;
+  no such frame when that cue comes before the done frame) has its focus inside
   seen(view) with the focus's larger side times the view's zoom at least BOARD_PLACE_MIN_PX."""
 
 
