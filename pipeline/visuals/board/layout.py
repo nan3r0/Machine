@@ -45,8 +45,10 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     traced ring). The traced bronze-gear (730 px wide, 2,408 points) fits 35 copies at a tolerance of
     about 24 px; raises ToonError when a tolerance of the drawing's width / 20 still does not fit. The
     count's number is the n whose validate.number_words(str(n)) equals number_words of the plan's
-    number. A count over SHOT_MANY_MAX or with no subject is
-    props.numeral. A figure is figure.figure with its x inside the free box, standing on the set's
+    number. A count over SHOT_MANY_MAX or with no subject is props.numeral
+    (validate.board_problems refuses a director plan with a subject over SHOT_MANY_MAX; lettering it
+    is the fallback for a plan that never went through board_problems, such as a fixture). A figure
+    is figure.figure with its x inside the free box, standing on the set's
     ground (sky: on the free box's bottom, since the sky's ground is its box's bottom edge, which the
     picture area never shows without bare paper). When a place is its beat's only thing, its focus is at
     least BOARD_PLACE_MIN_PX across on screen at types.judged_at where the step limits allow that zoom
