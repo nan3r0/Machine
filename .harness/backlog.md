@@ -168,3 +168,7 @@ Severity: critical, high, medium, low. Source: the handoff or review that raised
 - Task 40: confirm the `batch_video.yml` name in 37 and 41, and lock a test for the TTS gap across jobs.
 
 - 2026-12-29: delete the emptied files (pipeline/visuals/art.py with its .harness/locks.yaml line, tests/visuals/test_sets_art.py, tests/test_approved_queue.py, tests/script/test_director.py, tests/script/test_director_counts.py) and the art.py mention in architecture.md.
+
+- 2026-12-29 (p3i-layout, needs an Architect session before G2): add the round 1 regression test to tests/visuals/board/test_layout.py (source in .harness/handoffs/p3i-layout.md, Evidence); rule on the late cue (a spoken thing may be cued up to about 0.6 s after its word) and amend the layout.py contract lines or add a cue-to-done check.
+- 2026-12-29 (p3i-checks review, contract gaps): empty copies pass the count rule; a revisited figure is never checked for motion; the name cover test misses crossing segments; scenery strays are checked only at the end.
+- 2026-12-29 (p3i-layout review): unused zoom tick in _zoom_in; numbers like "1.5 million" or "a million" make layout raise, so board_problems must refuse them (p3i-director).
