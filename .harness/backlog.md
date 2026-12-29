@@ -172,3 +172,6 @@ Severity: critical, high, medium, low. Source: the handoff or review that raised
 - 2026-12-29 (p3i-layout, needs an Architect session before G2): add the round 1 regression test to tests/visuals/board/test_layout.py (source in .harness/handoffs/p3i-layout.md, Evidence); rule on the late cue (a spoken thing may be cued up to about 0.6 s after its word) and amend the layout.py contract lines or add a cue-to-done check.
 - 2026-12-29 (p3i-checks review, contract gaps): empty copies pass the count rule; a revisited figure is never checked for motion; the name cover test misses crossing segments; scenery strays are checked only at the end.
 - 2026-12-29 (p3i-layout review): unused zoom tick in _zoom_in; numbers like "1.5 million" or "a million" make layout raise, so board_problems must refuse them (p3i-director).
+
+- 2026-12-29 (p3i-render reviews): parse_loudnorm_json returns {} for a silent track, so the p3i-music qa contract must handle a missing measured_I; add a fast locked test for the -inf case; log one line when the fallback is used; __main__ should catch VoiceError, AlignError and UnicodeDecodeError.
+- 2026-12-29: render takes about 24 min in CI against RENDER_BUDGET_S 300 s (checks.problems runs once per worker and frames are slow). Speed up later.

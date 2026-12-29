@@ -1,0 +1,30 @@
+id: p3i-look-contracts
+title: Contracts and tasks for the look fixes from the first whiteboard render (wave 7)
+depends_on: [p3i-render, p3i-voice-contracts]
+role: architect
+notes: |
+  The first antikythera render failed visual QA. Read .harness/handoffs/p3i-render-visual-qa.md (six blocking
+  findings and notes) and the 2026-12-29 layout and checks lines in .harness/backlog.md (round 1 regression
+  test, late cue ruling, checks contract gaps). Rules: docs/DESIGN.md; the owner wants quality fixed in the
+  system, never by hand-editing one video.
+  - For each finding decide the cause (layout, scenery, globe, fixture plan, captions) and the fix.
+  - Add a check in checks.py terms for what a machine can judge (longest stretch with no beat subject in view,
+    two sets in one resting view, place size), so a later video fails before it renders.
+  - Captions must end a line at a sentence end; the locked test comparing with build_ass changes with it.
+  - Write contracts and locked tests, then implementer task YAMLs with no overlapping paths (at most two
+    in parallel). Re-review needs one frame per beat at the critic's time: say how the render produces them.
+paths_allowed:
+  - pipeline/**
+  - tests/**
+  - .harness/**
+  - docs/DESIGN.md
+  - spec.md
+  - architecture.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3i-render-visual-qa.md
+  - docs/DESIGN.md
+  - pipeline/visuals/board/layout.py
+  - pipeline/visuals/board/checks.py
+max_turns: 80
