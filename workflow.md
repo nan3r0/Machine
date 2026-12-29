@@ -383,6 +383,7 @@ Planned 2026-12-26 by the Architect (p3i-plan), task YAMLs in `.harness/tasks/ph
 | 6 | p3i-layout, p3i-checks | R25.4, R25.7 |
 | any time | p3i-voice-measure (spike on `spike/gemini-voice`, after the owner reads the TTS free limit) | R26.8 |
 | 7 | p3i-render; no video can be rendered from p3i-retire-flat until here. Beside it p3i-voice-contracts (after p3i-scene-contracts and p3i-voice-measure) | R25.4 |
+| 7 | p3i-look-contracts, then its fix tasks; p3i-voice-wire-tests | R25.4 |
 | 7b | p3i-voice, p3i-music | R26.1, R26.2, R26.4, R26.6, R26.7 |
 | 7c | p3i-voice-writer | R26.5, R26.8 |
 | 7d | p3i-voice-wire (after p3i-render and 7b, 7c); then p3i-voice-cso | R26.3 |
@@ -544,4 +545,6 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3i-scene-contracts | done (PR #491) | BoardPlan schema, built-scene types, stubs and locked tests for wave 6 to 8; the emptied files (art.py, test_sets_art.py, test_approved_queue.py, test_director.py, test_director_counts.py) are deleted at the start of p3i-voice-contracts |
 | p3i-layout | done (PR #494) | stations, cues and camera path; visual QA follow-ups in `.harness/handoffs/p3i-render-visual-qa.md` |
 | p3i-checks | done (PR #493) | the owner's look rules as checks on the built scene |
+| p3i-voice-contracts | done (PR #497) | voice, tune and reveal contracts; wire tests split into p3i-voice-wire-tests |
+| p3i-render | done (PR #495) | whiteboard renderer; visual QA findings go to p3i-look-contracts |
 | p3i-voice-measure | done (PR #490) | six Gemini takes measured (run 52527901068): about 0.78 s a thinking pause, 0.232 s a syllable; results in its handoff, nothing changed in code |
