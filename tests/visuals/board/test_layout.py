@@ -276,16 +276,30 @@ def test_a_count_over_the_copies_limit_is_lettered() -> None:
     assert [lt.text for lt in count.draw(_done_frame(count)).letterings] == ["50"]
 
 
-def test_a_lone_place_is_large_enough_in_the_critic_frame() -> None:
-    """Greece is the beat's last word, so judged_at is its done frame and no zoom follows the reveal;
-    Greece reaches 40 px with the whole globe in view (about zoom 1.5 for a globe filling the free box)."""
-    s = scene("lone_place")
-    (place,) = _own(s, 1, "place")
-    at = judged_at(s, 1)
-    focus = place.draw(at).focus
-    assert focus is not None
-    zoom = view_at(s.keys, at).zoom
-    assert max(focus[2] - focus[0], focus[3] - focus[1]) * zoom >= c.BOARD_PLACE_MIN_PX
+def _place_px(name: str, place: Thing) -> float:
+    """The largest on-screen size of the place's focus while in view, from its done frame up to the first
+    frame at or after the next later cue of another thing (checks.RULES place)."""
+    s = scene(name)
+    later = [t.cue for t in s.things if t.kind != "scenery" and t is not place and t.cue > place.cue]
+    stop = math.ceil(min(later) * c.FPS - 1e-9) / c.FPS if later else math.inf
+    best = 0.0
+    for at, v in frames(name):
+        if _done_frame(place) <= at < stop:
+            focus = place.draw(at).focus
+            assert focus is not None
+            if _inside(focus, seen(v)):
+                best = max(best, max(focus[2] - focus[0], focus[3] - focus[1]) * v.zoom)
+    return best
+
+
+def test_every_place_is_zoomed_to_size_before_the_next_cue() -> None:
+    """Greece at 40 px with the whole globe in view read as a black smudge in the first render; the
+    camera now zooms in on every place after its reveal, staying on it into the next beat if needed."""
+    for name in ("antikythera", "tiny", "lone_place"):
+        places = [t for t in scene(name).things if t.kind == "place"]
+        assert places, name
+        for p in places:
+            assert _place_px(name, p) >= c.BOARD_PLACE_MIN_PX, (name, p.beat)
 
 
 # revisits and shows
@@ -381,6 +395,51 @@ def test_every_beat_shows_what_it_names_in_the_critic_frame() -> None:
             box = seen(view_at(s.keys, at))
             for k in shown:
                 assert _inside(_target(s.things[k], at), box), (name, i, s.things[k].kind)
+
+
+@pytest.mark.parametrize("step", [0.1, 0.15, 0.2, 0.25, 0.3, 0.4])
+def test_a_spoken_thing_is_in_view_from_its_first_frame_when_the_camera_is_late(step: float) -> None:
+    """p3i-layout round 1: a glide longer than the gap let a spoken thing be cued before the camera came."""
+    script = plans.tiny()
+    words = script.narration_words()
+    timings = [WordTiming(word=w, start=i * step, end=(i + 1) * step) for i, w in enumerate(words)]
+    s = layout.layout(script, timings, DRAWINGS, len(words) * step + 1.0)
+    for t in s.things:
+        if t.kind != "scenery":
+            first = (math.floor(t.cue * c.FPS) + 1) / c.FPS
+            for at in (first, _done_frame(t)):
+                assert _inside(_target(t, at), seen(view_at(s.keys, at))), (step, t.beat, t.kind, at)
+
+
+def _meets(a: Box, b: Box) -> bool:
+    return a[0] <= b[2] and b[0] <= a[2] and a[1] <= b[3] and b[1] <= a[3]
+
+
+def _longest_empty_run(name: str) -> float:
+    """The longest time in which no started thing but scenery meets seen(view) (checks.RULES empty)."""
+    s = scene(name)
+    drawn = [t for t in s.things if t.kind != "scenery"]
+    best = run = 0.0
+    for (t0, v), (t1, _) in zip(frames(name), frames(name)[1:], strict=False):
+        empty = not any(t0 >= t.cue and _meets(t.draw(t0).box, seen(v)) for t in drawn)
+        run = run + (t1 - t0) if empty else 0.0
+        best = max(best, run)
+    return best
+
+
+def test_the_camera_never_waits_long_on_an_empty_set() -> None:
+    """The first render rested on bare sets at 20, 40 and 50 s, waiting for a thing cued on a late word."""
+    for name in ("antikythera", "tiny"):
+        assert _longest_empty_run(name) <= c.BOARD_EMPTY_MAX_S + 1e-6, name
+
+
+def test_a_resting_view_shows_one_set() -> None:
+    """At every critic frame the screen lies inside one set, so no neighbour, row below or set edge shows."""
+    for name in ("antikythera", "tiny"):
+        s = scene(name)
+        for i in range(len(s.beats)):
+            box = screen(view_at(s.keys, judged_at(s, i)))
+            assert any(_inside(box, st.station) for st in _sets(s)), (name, i)
 
 
 def _name_runs(s: Scene, name: str) -> list[float]:
