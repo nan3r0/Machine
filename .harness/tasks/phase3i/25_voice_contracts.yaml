@@ -34,6 +34,9 @@ notes: |
   - Gemini's TTS answer shape (spike: interactions endpoint, base64 audio part): read it from the spike, do
     not guess; one fixture from a real answer with the audio cut short.
   - QA: silence on voice.wav, loudness of final.mp4 inside LOUDNESS_TOLERANCE_LU.
+  - Loop line (owner, 2026-12-28, lessons): the last line is a complete sentence that runs into the hook ("And it
+    all began like this."). The writer prompt and validate.loop_line_problem still require an unfinished sentence:
+    change their locked tests here. The hook never names or shows the answer.
   If p3i-scene-contracts took task number 25 or later, renumber these files, not its.
 paths_allowed:
   - pipeline/schema.py

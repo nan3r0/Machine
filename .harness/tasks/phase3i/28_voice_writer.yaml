@@ -18,6 +18,9 @@ notes: |
     finally") and linear-b ("grids... grouped"); render_one validates first, so G2 would be refused otherwise.
     sample-65s is locked and handled by p3i-voice-contracts. If a script has no clear reveal, leave it unmarked and say which in
     the handoff. A script the new length model refuses is listed for the owner, never rewritten here.
+  - Replace the loop rule (generate.py _LOOP_RULES, validate.loop_line_problem): the loop line is a complete
+    sentence that runs into the hook, never an unfinished one, and the hook never names the answer (owner,
+    2026-12-28, lessons).
   Security review (writer prompt).
 paths_allowed:
   - pipeline/script/generate.py
