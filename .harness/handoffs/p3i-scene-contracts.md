@@ -6,8 +6,9 @@ p3i-layout, p3i-checks, p3i-render and p3i-director, fixture plans, and the dele
 locked files (task YAML `.harness/tasks/phase3i/14_scene_contracts.yaml`).
 
 ## Status
-partial (session 6 of probably 8: step 4b written but not yet run against a throwaway layout; rotated
-before that). Session 6: the layout contract fixes the session 5 notes asked for and `test_layout.py`
+partial (session 7 of probably 9: step 4b proven and committed; rotated before 4c). Session 7: a
+naive throwaway layout passes all 29 layout tests and the throwaway checks find nothing in its scenes;
+three contract fixes found on the way (below). Session 6: the layout contract fixes the session 5 notes asked for and `test_layout.py`
 (29 tests, skip until p3i-layout), committed. Session 5: main merged (voice plan,
 p3i-shown-rule, R25.7 widened, lessons of 2026-12-28/29); the antikythera fixture test now ignores
 `publish_after` (no queue file or fixture carries a `shots` key, so the `shots: null` strip cannot break
@@ -142,6 +143,36 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
     sets, held), and the three refusals. Imports and the five scripts parse; the tests skip without
     LOOM_TASK. Not yet run against any layout.
 
+- Session 7:
+  - Proof: `.harness/reviews/layout_impl.py` (gitignored, about 400 lines: one view per beat, the least
+    zoom that frames the beat's boxes, glides sized by simulating both step limits, revisits when both
+    legs fit, the name on the first printable set whose leftmost beat can frame it with its things),
+    plugin `patch_layout.py`. `test_layout.py`: 29 passed in 3.6 s. `layout_checks.py` runs
+    `checks_impl.problems` on its antikythera and tiny scenes: 0 problems each (154 s).
+  - `trace.thin` (new, public): closed Douglas-Peucker on the ring's own points. `simplify` now calls it
+    on the edge middles. Layout's docstring said to thin copies with `trace.simplify`, which moves every
+    point to an edge middle and so cuts the corners of an already traced ring; it now says `trace.thin`.
+    Test `test_trace.py::test_thin_keeps_the_corners_of_a_traced_ring` (a 4-point square stays exact).
+  - Dates: layout said "two dates in one beat share a calendar, earlier year first", which breaks
+    `len(shows[i]) == len(plan things)`, and `timeline_years` already refuses a reversed range. Now: a
+    date is one calendar of `timeline_years(start, end)`, start above end, and `board_problems` refuses
+    two dates in one beat. The owed reversed-range test is moot; the range test is renamed
+    `test_a_date_range_is_one_calendar_start_first`.
+  - Loop: `checks.RULES` "camera" said "the last frame's view is the first frame's", but a voice rarely
+    ends on a frame, so a layout that meets its own contract (view at `duration` is the first) failed.
+    Now checks sample every frame up to `duration`, then `duration`, and compare the view at `duration`.
+    New test `test_checks.py::test_the_loop_is_judged_at_the_duration_not_the_last_frame` (fails for a
+    checks that stops at the last whole frame). `checks_impl.py` updated to match; 4 related checks
+    tests re-run green.
+  - Geometry, corrected: an upper-row view may hang into the row below (every upper column has a set
+    under it, the odd corner too, so the sets always form one full rectangle). So upper-row figure
+    beats work at zoom 1; only lower-row figure beats need about 1.47 (soles at 1498 under a frame that
+    must end at 2 x HEIGHT). The throwaway put lower-row figure beats' things in y 860 to 1440 of the
+    station and every other beat's in 628 to 1300. Tiny's beat 0 to 1 glide (about 1,200 px at zoom 1)
+    fits before the count's cue at 2.52 s once the figure is cued on arrival (0 s).
+  - Throwaway bug that the contract already covered: the first unspoken thing is cued on arrival even
+    when a spoken thing comes before it in plan order.
+
 ## Decisions made
 - The director names words only: a count is `number` as written ("thirty five"), the drawn count comes
   from it, never from a separate int. No `who` on a figure (YAGNI).
@@ -169,8 +200,18 @@ and 5 are handed to p3i-workflow-tests' YAML. Not done: the locked tests of step
 - `stays` covers dates, counts and objects only (a globe turns, a figure blinks, scenery moves), over
   screen(view). `reveal` checks each thing is in view at cue + done and judged_at lies in the beat.
 
-## Remaining work, session 6 notes (read first)
-4b is written, not proven. Next session:
+## Remaining work, session 7 notes (read first)
+4b is proven and committed. Next session: 4c, then 4d, step 6 and Docs (session 5 notes and "Remaining
+work, in order" below). Also open:
+- `board_problems` refuses a count over SHOT_MANY_MAX with a subject, while layout letters it and
+  `test_layout.py::test_a_count_over_the_copies_limit_is_lettered` ("fifty") tests that path. Both can
+  stand (layout must not crash on a plan board_problems never saw, since the visual QA render does not
+  run it), but settle it in 4d and say which one wins in the layout docstring.
+- The throwaway files stay in `.harness/reviews/` for p3i-render's proof (4c): `layout_impl.layout`
+  gives real scenes for a throwaway `build`.
+
+## Remaining work, session 6 notes (done in session 7)
+4b was written, not proven. Session 7 did:
 1. Write a throwaway layout in the gitignored `.harness/reviews/layout_impl.py` with a plugin like
    `patch_checks.py` (`patch_layout.py`: `layout.layout = layout_impl.layout`). Run
    `PYTHONPATH=.harness/reviews LOOM_TASK=p3i-layout .venv/Scripts/python.exe -m pytest -p patch_layout
@@ -350,8 +391,9 @@ enum of direct and redo).
 - Camera step constants are estimates, not measured on a render; G2 may move them.
 
 ## Next step
-A fresh session reads "Remaining work, session 6 notes", proves `test_layout.py` against a throwaway
-layout and runs the throwaway checks on its scenes, then 4c, 4d, step 6 and the docs below.
+A fresh session reads "Remaining work, session 7 notes", then does 4c (`test_render.py` and the
+render_one re-pointing; read `25_voice_contracts.yaml` and `29_voice_wire.yaml` first), 4d
+(`test_director_board.py`), step 6 and the docs below.
 
 ## Docs
 Owed (not yet edited): spec.md (data model: Script.board, BoardPlan; no ToonScene; new constants),
@@ -366,6 +408,12 @@ behaviour before writing a test a backlog line asks for."
 spec.md section 4 (constants) also loses the deleted TOON_*, SHOT_*, LOOK_*, ACT_*, DIAGRAM_*, overlay,
 counter and set names if it lists them (grep it). workflow.md status rows for p3h-director and
 p3h-director-counts may note that their tests were replaced (close-out).
+Session 7 adds: spec.md and architecture.md: `trace.thin` (layout thins copies with it), one calendar
+a date and board_problems refusing two dates in a beat, checks judging the loop at `scene.duration`.
+architecture.md section 7: replace the session 5 note below with "lower-row figure beats need a zoom
+of about 1.47; upper-row views hang into the lower row, so the seam between rows can show under the
+caption: judge it at the p3i-render visual QA". No doc edited this session (all owed docs are inside
+paths_allowed except PRD, workflow, lessons and threat-model; do them in step 6).
 Session 6 adds: docs/DESIGN.md "The channel's name": the name stands only where the camera can hold it
 within the step limits, so a video may carry none; spec.md: the place-size rule (BOARD_PLACE_MIN_PX)
 holds for a lone place in the critic frame, and every set is cued at 0. No doc edited this session.
@@ -401,6 +449,13 @@ Files to delete at close-out: `pipeline/visuals/art.py` (and its `.harness/locks
   tests/visuals/test_critic.py .harness/tests tests/test_docs_check.py` 1154 passed, 42 skipped
   (test_shots_job now skips). After the fixtures: `tests/test_docs_check.py tests/test_schema_board.py
   .harness/tests` 128 passed, 18 skipped (test_schema_board 22). ruff on the changed test files clean.
+- Session 7: `PYTHONPATH=.harness/reviews LOOM_TASK=p3i-layout .venv/Scripts/python.exe -m pytest -p
+  patch_layout -p no:cacheprovider -q tests/visuals/board/test_layout.py`: 29 passed. Throwaway checks on
+  the throwaway layout's scenes (`.harness/reviews/layout_checks.py`): tiny 0, antikythera 0 problems.
+  `test_checks.py` with patch_checks, `-k "last_view or jumps or clean or loop_is_judged"`: 5 passed.
+  `test_trace.py` 14 passed. `tests/test_docs_check.py .harness/tests tests/visuals/board
+  tests/test_schema_board.py`: 461 passed, 77 skipped. ruff on the changed files clean, `mypy --strict
+  pipeline/` clean (62 files). No full suite run (contract docstrings, one new function, tests).
 - Session 6: `test_layout.py` 29 skipped without LOOM_TASK (imports clean); the five scripts it builds
   all parse; ruff on test_layout.py, layout.py and constants.py clean. Not run against a layout; no full
   suite run (one docstring, one comment and one new skipped test file changed).
