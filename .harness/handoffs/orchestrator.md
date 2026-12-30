@@ -26,14 +26,15 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-30, 74th session; read this first, it replaces all earlier State blocks)
+## State (2026-12-30, end of 74th session; read this first, it replaces all earlier State blocks)
 - **Rotation:** 400k window, rotate at about 200k. Check-in cron :12 and :42 (session only, set it again in a new session). Low memory on this PC: one task window or review at a time, no long background waiters.
-- **Done:** p3i-look-contracts (#499), p3i-look-art (#502, two review rounds), p3i-look-layout (#504), handover #500.
+- **Done:** p3i-look-contracts (#499), p3i-look-art (#502, two review rounds), p3i-look-layout (#504), p3i-look-checks (#506), handover #500.
 - **Ruling:** a hard colour edge between two different sets is accepted; a paper gap, a broken floor line or a cut inside one set is not. Tell visual QA.
-- **Next:** task 46 (launched, `.claude/worktrees/p3i-look-checks`), then 47 (Sonnet windows), re-render `tests/fixtures/board/antikythera-mechanism.json` with `gh workflow run render.yml --ref <branch>`, visual QA on `out/render/critic/` frames. Then p3i-voice-wire-tests, p3i-voice, p3i-music, p3i-voice-writer, p3i-voice-wire, voice CSO, **G2 video for the owner**; then retire-kokoro, director, workflow, batch, CSO, TikTok, G3.
+- **Next:** task 47 (`47_look_captions.yaml`, Sonnet window; not launched; it owns the real-layout test in test_render.py), re-render `tests/fixtures/board/antikythera-mechanism.json` with `gh workflow run render.yml --ref <branch>`, visual QA on `out/render/critic/` frames. Then p3i-voice-wire-tests, p3i-voice, p3i-music, p3i-voice-writer, p3i-voice-wire, voice CSO, **G2 video for the owner**; then retire-kokoro, director, workflow, batch, CSO, TikTok, G3.
 - `weekly-scripts` stays disabled.
 - **Owner yes (2026-12-29):** tag pauses lengthened to 1.2 s; an out-of-range take voiced once more then fail; the voice jobs may hold `GEMINI_API_KEY`.
 - **Owner told, no answer yet:** render time (suggested: accept for now); TikTok needs one sandbox test draft or drop the automation; blood-falls runs about 59 s under the new length model (parked, so it does not publish); G2 antikythera may go red until its loop line is a full sentence (p3i-voice-writer).
+- **Full test run takes 10 to 16 minutes** (test_layout.py): run it in the background with `LOOM_TASK`.
 - **Low memory kills background waiters:** run reviews in the foreground, no task watcher, use the check-ins.
 - **Window quirks:** task windows stall on commands outside the allowlist or worktree (`python -c`, `ls` outside), and once on a hung command; idle 15+ minutes: find the unfinished call in the transcript, kill the window's powershell, resume with `-SessionId`. A usage-limit pause is not a rotation.
 - **Orchestrator traps:** start background commands with an absolute `cd`; the scope check reads task YAMLs from `main`; widening paths goes through a docs PR first.
