@@ -6,6 +6,7 @@ toon/globe.py, which stays for this. Contract: signatures and docstrings are the
 
 import math
 from functools import cache
+from typing import NamedTuple
 
 import numpy as np
 
@@ -24,6 +25,14 @@ COAST_DIV, PLACE_DIV = 110.0, 330.0
 
 _Ring = tuple[Points, list[Points]]
 """A projected ring thinned for its fill, and the coast lines of its part on the front of the globe."""
+
+
+class _Zoom(NamedTuple):
+    """The map scaled by `k` about the disc's centre, then moved by `shift`, and clipped to `rim`."""
+
+    k: float
+    shift: np.ndarray
+    rim: Points
 
 
 @cache
@@ -62,16 +71,63 @@ def _coasts(xy: Points, thin: Points, front: np.ndarray, step: float) -> list[Po
     return [_thin(xy[a:b], step) for a, b in runs if b - a >= 2]
 
 
-def _front_rings(rings: list[np.ndarray], lon0: float, lat0: float, r: float, centre: Pt, step: float
-                 ) -> list[_Ring]:
-    """The rings with a point on the front, projected and thinned, each with its coast lines."""
+def _clip_fill(ring: Points, rim: Points) -> Points | None:
+    """The ring cut to the rim polygon (Sutherland-Hodgman, the rim runs anticlockwise so its inside is
+    the left of each edge), or None when nothing is left."""
+    for a, b in zip(rim[:-1], rim[1:], strict=True):
+        d = (b[0] - a[0]) * (ring[:, 1] - a[1]) - (b[1] - a[1]) * (ring[:, 0] - a[0])
+        inside = d >= 0
+        crossing = inside != np.roll(inside, -1)
+        gap = np.where(crossing, d - np.roll(d, -1), 1.0)
+        hit = ring + (np.roll(ring, -1, axis=0) - ring) * (d / gap)[:, None]
+        ring = np.stack([ring, hit], 1)[np.stack([inside, crossing], 1)]
+        if len(ring) < 3:
+            return None
+    return ring
+
+
+def _clip_line(line: Points, rim: Points) -> list[Points]:
+    """The pieces of an open line inside the rim polygon (Liang-Barsky, each segment against every edge)."""
+    start, step = line[:-1], np.diff(line, axis=0)
+    a, edge = rim[:-1], np.diff(rim, axis=0)
+    d0 = edge[:, 0] * (start[:, None, 1] - a[:, 1]) - edge[:, 1] * (start[:, None, 0] - a[:, 0])
+    dd = edge[:, 0] * step[:, None, 1] - edge[:, 1] * step[:, None, 0]
+    with np.errstate(divide="ignore", invalid="ignore"):
+        t = -d0 / dd  # where the segment meets the edge's line
+    first = np.where(dd > 0, t, 0.0).max(axis=1)
+    last = np.where(dd < 0, t, 1.0).min(axis=1)
+    kept = (first < last) & ~((dd == 0) & (d0 < 0)).any(axis=1)
+    pieces: list[list[np.ndarray]] = []
+    joined = -1  # the segment the open piece ends with
+    for i in np.flatnonzero(kept):
+        if pieces and i == joined + 1 and last[joined] == 1.0 and first[i] == 0.0:
+            pieces[-1].append(start[i] + step[i] * last[i])
+        else:
+            pieces.append([start[i] + step[i] * first[i], start[i] + step[i] * last[i]])
+        joined = int(i)
+    return [np.array(piece) for piece in pieces]
+
+
+def _front_rings(rings: list[np.ndarray], lon0: float, lat0: float, r: float, centre: Pt, step: float,
+                 zoom: _Zoom | None = None) -> list[_Ring]:
+    """The rings with a point on the front, projected, zoomed and thinned, each with its coast lines;
+    with `zoom`, clipped to the disc, and the rings left with nothing inside it dropped."""
     out: list[_Ring] = []
     for ring in rings:
         front = _front(ring, lon0, lat0) >= 0
         if len(ring) >= 3 and front.any():
             xy = project(ring, lon0, lat0, r, centre)
+            if zoom:
+                xy = centre + zoom.k * (xy - centre) + zoom.shift
             thin = _thin(xy, step)
-            out.append((thin, _coasts(xy, thin, front, step)))
+            lines = _coasts(xy, thin, front, step)
+            if zoom and np.hypot(*(xy - centre).T).max() > r * (1 + 1e-9):
+                clipped = _clip_fill(thin, zoom.rim)
+                if clipped is None:
+                    continue
+                thin = clipped
+                lines = [piece for line in lines for piece in _clip_line(line, zoom.rim)]
+            out.append((thin, lines))
     return out
 
 
@@ -79,6 +135,20 @@ def _rim(x: float, y: float, r: float) -> Points:
     az = np.linspace(-math.pi / 2, 3 * math.pi / 2, RIM_PTS + 1)
     rim: Points = np.stack([x + r * np.cos(az), y + r * np.sin(az)], 1)
     return rim
+
+
+def _zoom(rings: list[np.ndarray], lon0: float, lat0: float, centre: Pt, r: float, rim: Points, u: float
+          ) -> _Zoom | None:
+    """The map's zoom `u` (0 at `done`, 1 when BOARD_PLACE_ZOOM_S is over) of the way to the place's size,
+    or None when it is not zoomed (u at 0, or the place already large enough)."""
+    q = ease(u)
+    box = _bounds(tuple(project(ring, lon0, lat0, r, centre) for ring in rings))
+    side = max(box[2] - box[0], box[3] - box[1])
+    full = min(1.05 * c.BOARD_PLACE_MIN_PX, 1.4 * r) / side
+    if q == 0 or full <= 1:
+        return None
+    middle = np.array([(box[0] + box[2]) / 2, (box[1] + box[3]) / 2])
+    return _Zoom(1 + (full - 1) * q, -q * full * (middle - centre), rim)
 
 
 def _bounds(paths: tuple[Points, ...]) -> Box:
@@ -123,21 +193,27 @@ def globe(place: str, x: float, y: float, r: float, t: float, length: float) -> 
     if s < RIM_SHARE:
         return Drawn(tuple(outline), box, done)
 
-    k = ease((s - RIM_SHARE) / (1 - RIM_SHARE))
-    lon0 = target.lon + c.GLOBE_SPIN_FROM[0] * (1 - k)
-    lat0 = target.lat * k + c.GLOBE_SPIN_FROM[1] * (1 - k)
-    land = _front_rings(_land(), lon0, lat0, r, (x, y), r / COAST_DIV)
-    marks = [Mark("fill", (rim,), c.BOARD_PALETTE["globe_sea"])]
+    turn = ease((s - RIM_SHARE) / (1 - RIM_SHARE))
+    lon0 = target.lon + c.GLOBE_SPIN_FROM[0] * (1 - turn)
+    lat0 = target.lat * turn + c.GLOBE_SPIN_FROM[1] * (1 - turn)
+    centre = (x, y)
+
+    fill: Mark | None = None
+    zoom: _Zoom | None = None
+    if s >= 1:
+        rings = _rings(target.kind, target.name, target.country)
+        zoom = _zoom(rings, lon0, lat0, centre, r, rim, (t - done) / c.BOARD_PLACE_ZOOM_S)
+        paths = tuple(ring for ring, _ in _front_rings(rings, lon0, lat0, r, centre, r / PLACE_DIV, zoom))
+        fill = Mark("fill", paths, c.BOARD_ACCENT)
+    # a sea lies under the land, a state or country over it and its coasts
+    fills = [fill] if fill else []
+    sea = target.kind == "marine"
+
+    land = _front_rings(_land(), lon0, lat0, r, centre, r / COAST_DIV, zoom)
+    marks = [Mark("fill", (rim,), c.BOARD_PALETTE["globe_sea"]), *(fills if sea else [])]
     marks += [Mark("fill", (ring,), c.BOARD_PALETTE["globe_land"]) for ring, _ in land]
     coasts = tuple(line for _, lines in land for line in lines)
     marks += [Mark("line", coasts, c.BOARD_INK, COAST_PEN)] if coasts else []
-
-    focus = None
-    if s >= 1:
-        rings = _rings(target.kind, target.name, target.country)
-        paths = tuple(ring for ring, _ in _front_rings(rings, lon0, lat0, r, (x, y), r / PLACE_DIV))
-        focus = _bounds(paths)
-        colour = Mark("fill", paths, c.BOARD_ACCENT)
-        # a sea lies under the land, a state or country over it (before the coasts)
-        marks.insert(1 if target.kind == "marine" else 1 + len(land), colour)
+    marks += [] if sea else fills
+    focus = _bounds(fill.paths) if fill else None
     return Drawn(tuple(marks + outline), box, done, focus=focus)

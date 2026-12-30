@@ -56,17 +56,14 @@ def sea(sk: Sketch, p: Plan) -> None:
     sk.fill(0, rect(*p.box), pal("sky"))
     air.sun(sk, p, 0)
     air.clouds(sk, p, 0, 3)
-    horizon = p.band[1] - 20
+    horizon = p.free[0][3] + EDGE  # under the free boxes, so the subject has sky behind it
     sk.fill(0, rect(x0, horizon, x1, y1), pal("glass"))
     sk.line(0, np.array([(x0 + EDGE, horizon), (x1 - EDGE, horizon)]), INK, 5, 1.0)
-    far, _ = swing(sk.t, x0 + EDGE + 200, x1 - EDGE - 200, 90, sk.seed)
-    ship = Spot(sk, far, horizon + 4, 0.3)
-    ship.blob(0, [(-100, -34), (100, -34), (70, 8), (-70, 8)], pal("charcoal"), 8, 0)
-    ship.blob(0, [(0, -40), (0, -200), (80, -50)], pal("sail"), 8, 0)
     xs = np.linspace(x0, x1, int((x1 - x0) / 30) + 1)
-    top = np.c_[xs, p.ground + 4 + 10 * np.sin(xs / 70 + 1.8 * sk.t)]
+    roll = (4 + 10 * np.sin(xs / 70 + 1.8 * sk.t)) * kit.edge_ease(xs, x0, x1)
+    top = np.c_[xs, p.ground + roll]
     sk.fill(1, np.vstack([top, [(x1, y1), (x0, y1)]]), pal("sea"))
-    sk.line(1, top[1:-1], INK, 7, 0)
+    sk.line(1, top, INK, 7, 0)
     for _, _, a, b in p.slots():
         crest = Spot(sk, (a + b) / 2, p.ground, (b - a) / kit.SLOT_PX)
         rows = [crest.at([(dx + 40 * (r % 2), -90 - 80 * r + 4 * math.sin(2 * sk.t + dx + r)),
