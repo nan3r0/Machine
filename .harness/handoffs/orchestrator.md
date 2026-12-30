@@ -28,9 +28,9 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 
 ## State (2026-12-30, 74th session; read this first, it replaces all earlier State blocks)
 - **Rotation:** 400k window, rotate at about 200k. Check-in cron :12 and :42 (session only, set it again in a new session). Low memory on this PC: one task window or review at a time, no long background waiters.
-- **Done:** p3i-look-contracts (#499), p3i-look-art (#502, two review rounds), handover #500.
+- **Done:** p3i-look-contracts (#499), p3i-look-art (#502, two review rounds), p3i-look-layout (#504), handover #500.
 - **Ruling:** a hard colour edge between two different sets is accepted; a paper gap, a broken floor line or a cut inside one set is not. Tell visual QA.
-- **Next:** task 44 (launched, `.claude/worktrees/p3i-look-layout`), then 46, then 47 (Sonnet windows), re-render `tests/fixtures/board/antikythera-mechanism.json` with `gh workflow run render.yml --ref <branch>`, visual QA on `out/render/critic/` frames. Then p3i-voice-wire-tests, p3i-voice, p3i-music, p3i-voice-writer, p3i-voice-wire, voice CSO, **G2 video for the owner**; then retire-kokoro, director, workflow, batch, CSO, TikTok, G3.
+- **Next:** task 46 (launched, `.claude/worktrees/p3i-look-checks`), then 47 (Sonnet windows), re-render `tests/fixtures/board/antikythera-mechanism.json` with `gh workflow run render.yml --ref <branch>`, visual QA on `out/render/critic/` frames. Then p3i-voice-wire-tests, p3i-voice, p3i-music, p3i-voice-writer, p3i-voice-wire, voice CSO, **G2 video for the owner**; then retire-kokoro, director, workflow, batch, CSO, TikTok, G3.
 - `weekly-scripts` stays disabled.
 - **Owner yes (2026-12-29):** tag pauses lengthened to 1.2 s; an out-of-range take voiced once more then fail; the voice jobs may hold `GEMINI_API_KEY`.
 - **Owner told, no answer yet:** render time (suggested: accept for now); TikTok needs one sandbox test draft or drop the automation; blood-falls runs about 59 s under the new length model (parked, so it does not publish); G2 antikythera may go red until its loop line is a full sentence (p3i-voice-writer).
