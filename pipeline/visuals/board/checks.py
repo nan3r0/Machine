@@ -340,6 +340,58 @@ def _name(run: _Run, finals: dict[int, Drawn]) -> tuple[list[str], list[tuple[in
     return out, surfaces
 
 
+def _shows_a_thing(run: _Run, k: int) -> bool:
+    """Is some started thing but scenery in frame k? Things whose station is far from the view are skipped
+    before they are drawn."""
+    t, shown = run.times[k], seen(run.views[k])
+    return any(th.kind != "scenery" and th.cue <= t + EPS and _meets(th.station, shown)
+               and _meets(th.draw(t).box, shown) for th in run.scene.things)
+
+
+def _empty(run: _Run) -> list[str]:
+    out: list[str] = []
+    start = 0
+    for k in range(len(run.times) + 1):
+        if k < len(run.times) and not _shows_a_thing(run, k):
+            continue
+        seconds = (k - start) / c.FPS
+        if seconds > c.BOARD_EMPTY_MAX_S + EPS:
+            out.append(f"beat {run.beat_at(start)}: empty: nothing but the set in view for {seconds:.2f} s "
+                       f"from {run.times[start]:.2f} s, over {c.BOARD_EMPTY_MAX_S} s")
+        start = k + 1
+    return out
+
+
+def _sets(run: _Run, boxes: list[Box]) -> list[str]:
+    out: list[str] = []
+    for beat in range(len(run.scene.shows)):  # the beats of the plan; a closing beat has no critic frame
+        at = judged_at(run.scene, beat)
+        if not any(_inside(screen(camera.view_at(run.scene.keys, at)), box) for box in boxes):
+            out.append(f"beat {beat}: set: the resting view at {at:.2f} s is not inside one set")
+    return out
+
+
+def _place_size(drawn: Drawn, view: View) -> float:
+    """The focus's larger side on screen, 0 when it is not wholly in view."""
+    x0, y0, x1, y1 = drawn.focus or drawn.box
+    return max(x1 - x0, y1 - y0) * view.zoom if _inside((x0, y0, x1, y1), seen(view)) else 0.0
+
+
+def _places(run: _Run) -> list[str]:
+    out: list[str] = []
+    for thing in run.scene.things:
+        if thing.kind != "place":
+            continue
+        later = [o.cue for o in run.scene.things if o.kind != "scenery" and o.cue > thing.cue]
+        stop = next((k for k, t in enumerate(run.times) if later and t >= min(later) - EPS), len(run.times))
+        best = max((_place_size(thing.draw(run.times[k]), run.views[k])
+                    for k in range(run.done_frame(thing), stop)), default=0.0)
+        if best < c.BOARD_PLACE_MIN_PX:
+            out.append(f"beat {thing.beat}: place: its named part is {best:.0f} px across at most before "
+                       f"the next thing is cued, under {c.BOARD_PLACE_MIN_PX} px")
+    return out
+
+
 def problems(scene: Scene) -> list[str]:
     """Every broken rule of `scene`, as "beat <i>: <rule>: <what was measured>" (the beat the thing or the
     frame belongs to; a rule about the whole video says "video" for the beat), [] when it keeps them all.
@@ -351,7 +403,8 @@ def problems(scene: Scene) -> list[str]:
     run = _Run(scene, times, [camera.view_at(scene.keys, t) for t in times])
     finals = {i: t.draw(scene.duration) for i, t in enumerate(scene.things) if t.kind == "scenery"}
     name_problems, surfaces = _name(run, finals)
-    out = [*_camera(run), *_paper(run, [d.box for d in finals.values()]), *name_problems]
+    sets = [d.box for d in finals.values()]
+    out = [*_camera(run), *_paper(run, sets), *name_problems]
     for i, thing in enumerate(scene.things):
         out += _thing_problems(run, i, thing, finals, surfaces)
-    return [*out, *_critic_frames(run)]
+    return [*out, *_critic_frames(run), *_empty(run), *_sets(run, sets), *_places(run)]
