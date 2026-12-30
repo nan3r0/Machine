@@ -20,8 +20,7 @@ def skyline(sk: Sketch, p: Plan, depth: int) -> None:
         tops.append(bottom - 30 - sk.rng.uniform(60, 280))
     edges[-1] = x1 - EDGE
     roof = [pt for xl, xr, y in zip(edges, edges[1:], tops, strict=False) for pt in ((xl, y), (xr, y))]
-    sk.fill(depth, np.vstack([[(x0, roof[0][1])], roof, [(x1, roof[-1][1]), (x1, p.ground), (x0, p.ground)]]),
-            pal("plaster"))
+    sk.fill(depth, np.vstack([[(x0, roof[0][1])], roof, [(x1, roof[-1][1])], kit.foot(p)]), pal("plaster"))
     sk.line(depth, np.array(roof), INK, 5, 1.0)
     panes = [rect(xl + 20 + 46 * c, y0, xl + 42 + 46 * c, y0 + 30)
              for xl, xr, y in zip(edges, edges[1:], tops, strict=False)

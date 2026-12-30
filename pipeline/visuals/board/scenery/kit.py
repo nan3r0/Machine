@@ -22,6 +22,7 @@ from pipeline.visuals.board.types import Box, Lettering, Mark, Points, Rgb, reve
 DEPTHS = 4
 FREE_W, FREE_H, FREE_GAP, GROUND_AT = 0.42, 0.43, 0.03, 0.78
 EDGE = 14.0  # lines keep this far from a box edge and from a free box: wobble moves a point up to 6.6 px
+RAMP_PX = 4 * EDGE  # a roll at a box's side edge dies away over this
 SLOT_PX = 300.0  # a margin's usable width in the standard 1080 x 1500 station
 FILL_PEN_PX = 120.0  # the pen time a fill with no outline takes, as drawn length
 NAME_FIT, NAME_PITCH, NAME_PEN = 0.9, 1.4, 0.115  # of the frame lettered; line pitch and pen, of the size
@@ -242,14 +243,32 @@ class Spot:
         self.sk.blob(depth, self.at(ring(x, y, r, n=8)), rgb, 2.0, 0.0)
 
 
+def edge_ease(xs: np.ndarray, x0: float, x1: float) -> np.ndarray:
+    """0 at the box's side edges, rising to 1 over RAMP_PX: a roll scaled by it meets `ground` at both
+    ends, so the ground lines of two neighbouring sets join."""
+    u = np.clip(np.minimum(xs - x0, x1 - xs) / RAMP_PX, 0.0, 1.0)
+    return np.asarray(u * u * (3 - 2 * u), np.float64)
+
+
+def foot(p: Plan) -> list[tuple[float, float]]:
+    """The bottom of a far backdrop (ridge, skyline), right to left: it stands on the ground, and only
+    behind a free box it stops at the band's bottom, so the sky shows behind the subject's head."""
+    path = [(p.box[2], p.ground)]
+    for x0, _, x1, _ in reversed(p.free):
+        path += [(x1, p.ground), (x1, p.band[1]), (x0, p.band[1]), (x0, p.ground)]
+    return [*path, (p.box[0], p.ground)]
+
+
 def earth(sk: Sketch, p: Plan, depth: int, rgb: Rgb, dark: Rgb, amp: float = 10.0) -> None:
-    """The ground: a flat colour under a slightly rolling contour (kept below the free boxes), a darker
-    line deeper down and speckles."""
+    """The ground: a flat colour under a slightly rolling contour (kept below the free boxes, flat at the
+    box's side edges), a darker line deeper down and speckles. The dark colour also shows in the dips,
+    above the contour, so no sky is left under `ground`."""
     x0, _, x1, y1 = p.box
-    xs = np.arange(x0 + EDGE, x1 - EDGE + 1, 40.0)
-    contour = np.c_[xs, p.ground + amp * np.sin(xs / 130)]
-    ends = [(x, p.ground + amp * math.sin(x / 130)) for x in (x0, x1)]
-    sk.fill(depth, np.vstack([ends[:1], contour, ends[1:], [(x1, y1), (x0, y1)]]), rgb)
+    xs = np.r_[x0, np.arange(x0 + EDGE, x1 - EDGE + 1, 40.0), x1]
+    contour = np.c_[xs, p.ground + amp * np.sin(xs / 130) * edge_ease(xs, x0, x1)]
+    if amp:
+        sk.fill(depth, rect(x0, p.ground, x1, p.ground + amp), dark)
+    sk.fill(depth, np.vstack([contour, [(x1, y1), (x0, y1)]]), rgb)
     sk.line(depth, contour, INK, 8, 1.0)
     deep = p.ground + 0.55 * (y1 - p.ground)
     sk.line(depth, wave(x0 + EDGE, x1 - EDGE, deep, 8, 90, 0.5, 60), dark, 4, 1.0)
