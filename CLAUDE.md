@@ -56,6 +56,7 @@ Voice and music (owner, 2026-12-27): Gemini Iapetus at 1.25x and the signature t
 - `pytest -q --tb=short`, single files or test IDs while iterating, full suite only before finishing.
 - FFmpeg and subprocess: `-hide_banner -loglevel error`; long logs go to `out/logs/<step>.log`, then grep them.
 - Search first (`grep -n`), then read only the line ranges you need. Use a subagent for wide searches.
+- Pipe command output through `head`, `tail` or `grep`. Never `cat` a large file: use Read with `offset` and `limit`.
 - Never print JSON queues, `.ass` files, transcripts, media or install logs (`pip -q`). `git diff --stat` before full diffs.
 - An install or environment problem not fixed in 2 tries: write `ENV_ISSUE.md` and stop.
 
