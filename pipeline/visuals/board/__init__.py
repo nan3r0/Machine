@@ -85,7 +85,9 @@ def render(script: Script, timings: Sequence[WordTiming], voice: Path, images: P
     `build` runs once here before anything is written, so a scene with problems raises ToonError and
     compose_toon is never called. Then writes out_dir/captions.ass (captions_ass.build_board_ass of
     `timings`, UTF-8) and out_dir/under.ass and out_dir/over.ass (ASS files with no Dialogue events),
-    and returns compose.compose_toon(voice, under, over, captions, frames, out_dir/final.mp4, fonts_dir,
+    then critic_frames(the built scene, out_dir/captions.ass) as out_dir/critic/beat-NN.jpg (NN the plan
+    beat from 00), so visual QA sees one frame a beat at the critic's time (p3i-look-contracts), and
+    returns compose.compose_toon(voice, under, over, captions, frames, out_dir/final.mp4, fonts_dir,
     out_dir/logs/compose.log) with no knocks, where `frames(n)` is frames.frames(draw, n) and `draw`
     builds the scene once in each worker and returns frame_at (a picklable object: closures do not
     pickle). Raises ToonError from `build` and ComposeError from the compose."""

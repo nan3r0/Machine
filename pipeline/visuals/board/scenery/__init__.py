@@ -43,7 +43,21 @@ def scenery(name: SetName, box: Box, stations: int, t: float, length: float, see
     several different things drawn to the spike's detail and at least BOARD_SET_COLOURS colours, from
     BOARD_PALETTE and BOARD_INK only (no BOARD_ACCENT). Something moves in every second (water, weed,
     fish, clouds, smoke). Free box i lies inside column i, at least BOARD_FREE_SHARE of its width and of
-    the box's height; no rope or line crosses it. Every point inside `box`, at most BOARD_POINTS_MAX
+    the box's height; no rope or line crosses it. In an outdoor set (sea, sky, land, ice, street) the
+    topmost fill over the middle of each free box's top edge, EDGE px inside it, is the set's sky (the
+    first fill of depth 0), so a close view of the subject shows sky behind it; and in every set but sky
+    the topmost fill at each point of the ground line, every 20 px from EDGE px inside the box's left
+    side to EDGE px inside its right side, and 3 px under
+    `ground`, is not that sky, so no sky shows under the ground (p3i-look-contracts: the land set's
+    far ridge filled the whole view and a sliver of sky showed under the figure's feet). Neighbouring
+    sets meet without a seam: every point 0.5 px inside each edge of `box` lies under a fill, so two
+    sets side by side or one above the other show no paper between them; and in every set but sky, at
+    every moment after `done`, one path of a line of the ground (its contour, the floor line, the water
+    line) runs from one side edge to the other, each end inside the box, within 1 px of its side edge
+    and within 1 px of `ground`, so the ground lines of two neighbours in a row join
+    (p3i-look-contracts round 1: a glide from one set to the next showed a gap in the floor line,
+    since kit.earth's contour stopped EDGE px short of each side and rolled off `ground`). Every point
+    inside `box`, at most BOARD_POINTS_MAX
     points for up to 3 stations; the same arguments give the same marks, and `seed` varies the details.
     Drawn on over the reveal as types.Drawn says.
     With `print_name` the set letters CHANNEL_PRINT, one Lettering a word in order, all one size, on a

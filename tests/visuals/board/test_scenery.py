@@ -6,6 +6,7 @@ import pytest
 from pipeline import constants as c
 from pipeline.visuals.board import scenery
 from pipeline.visuals.board.scenery import PRINTABLE, SETS, Scenery, SetName
+from pipeline.visuals.board.scenery.kit import EDGE
 from pipeline.visuals.board.types import Box, Mark, done_at
 from pipeline.visuals.toon.types import ToonError
 from tests.visuals.board.kit import COLOURS, LENGTHS, box_in, enters, in_ring, inside, overlap, points, same
@@ -84,6 +85,65 @@ def test_a_set_is_drawn_on_and_then_whole(name: SetName, length: float) -> None:
 def test_the_same_arguments_give_the_same_set(name: SetName) -> None:
     assert same(flat(draw(name)), flat(draw(name)))
     assert not same(flat(draw(name, seed=1)), flat(draw(name, seed=2)))
+
+
+OUTDOOR: tuple[SetName, ...] = ("sea", "sky", "land", "ice", "street")
+
+
+def top_fill(marks: list[Mark], x: float, y: float) -> Mark | None:
+    """The last-drawn fill over the point, the one seen there."""
+    over = [m for m in marks if m.kind == "fill" and in_ring(x, y, m.paths)]
+    return over[-1] if over else None
+
+
+def sky_of(s: Scenery) -> Mark:
+    return next(m for m in s.depths[0] if m.kind == "fill")
+
+
+@pytest.mark.parametrize("name", OUTDOOR)
+@pytest.mark.parametrize("stations", [1, 3])
+@pytest.mark.parametrize("seed", [0, 1])
+def test_an_outdoor_subject_has_sky_behind_its_head(name: SetName, stations: int, seed: int) -> None:
+    """The first render's land set filled a close view with a flat green ridge."""
+    got = draw(name, stations, seed=seed)
+    for free in got.free:
+        seen_there = top_fill(flat(got), (free[0] + free[2]) / 2, free[1] + EDGE)
+        assert seen_there is sky_of(got), (name, free)
+
+
+@pytest.mark.parametrize("name", [n for n in SETS if n != "sky"])
+@pytest.mark.parametrize("stations", [1, 3])
+@pytest.mark.parametrize("seed", [0, 1])
+def test_no_sky_shows_under_the_ground_line(name: SetName, stations: int, seed: int) -> None:
+    """The first render showed a sliver of sky under the figure's feet on the land set."""
+    got = draw(name, stations, seed=seed)
+    marks, sky = flat(got), sky_of(got)
+    for x in np.arange(got.box[0] + EDGE, got.box[2] - EDGE + 1e-6, 20.0):
+        assert top_fill(marks, float(x), got.ground + 3) is not sky, (name, float(x))
+
+
+@pytest.mark.parametrize("name", SETS)
+@pytest.mark.parametrize("stations", [1, 3])
+@pytest.mark.parametrize("seed", [0, 1])
+def test_neighbouring_sets_meet_without_a_seam(name: SetName, stations: int, seed: int) -> None:
+    """The first render's glide from one set to the next showed a gap in the floor line at the seam."""
+    got = draw(name, stations, seed=seed)
+    marks = flat(got)
+    x0, y0, x1, y1 = got.box
+    rim = [(x, y) for x in (x0 + 0.5, x1 - 0.5) for y in np.arange(y0 + 0.5, y1, 20.0)]
+    rim += [(x, y) for y in (y0 + 0.5, y1 - 0.5) for x in np.arange(x0 + 0.5, x1, 20.0)]
+    bare = [(float(x), float(y)) for x, y in rim if top_fill(marks, float(x), float(y)) is None]
+    assert not bare, (name, bare[:3])
+    if name == "sky":
+        return
+
+    def at_ground(e: np.ndarray, edge: float) -> bool:
+        return x0 <= e[0] <= x1 and abs(e[0] - edge) <= 1.0 and abs(e[1] - got.ground) <= 1.0
+
+    for t in (9.0, 9.5, 20.0):
+        paths = [p for m in flat(draw(name, stations, t=t, seed=seed)) if m.kind == "line" for p in m.paths]
+        ends = [(p[0], p[-1]) for p in paths] + [(p[-1], p[0]) for p in paths]
+        assert any(at_ground(a, x0) and at_ground(b, x1) for a, b in ends), (name, t)
 
 
 def covers(m: Mark, corners: list[tuple[float, float]]) -> bool:

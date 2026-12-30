@@ -360,6 +360,9 @@ BEAT_BREAKAGES: dict[str, tuple[int, Callable[[dict[str, Any]], None]]] = {
                                   {"kind": "place", "place": "Greece", "said": "coast of Crete"})),
     "count_not_spoken": (9, _things(9, {"kind": "count", "number": "thirty one", "subject": "bronze-gear"})),
     "figure_not_shown": (9, _things(9, GEAR)),
+    "diver_above_water": (2, lambda d: d["board"]["beats"][2].update(scenery="sea")),
+    "swim_in_a_room": (6, _things(6, {"kind": "date", "start": "1951"},
+                                  {"kind": "figure", "outfit": "plain", "action": "swim"})),
 }
 
 
