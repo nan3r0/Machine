@@ -1,5 +1,7 @@
 """Word-by-word .ass captions for a 1080x1920 frame (task p1-captions-ass). Pure functions, no IO."""
 
+from collections.abc import Callable
+
 from pipeline.constants import (
     BOARD_CAPTION_OUTLINE_PX,
     BOARD_CAPTION_OUTLINE_RGB,
@@ -111,15 +113,44 @@ def build_ass(timings: list[WordTiming], words_per_line: int = CAPTION_MAX_WORDS
     return _build(timings, words_per_line, _header(), POS_Y, HIGHLIGHT)
 
 
+def _fixed_lines(timings: list[WordTiming], words_per_line: int) -> list[int]:
+    """The index of the first word of the line each word is on, cut every `words_per_line` words."""
+    return [i - i % words_per_line for i in range(len(timings))]
+
+
+# Quotes and brackets that can follow the full stop of a sentence's last word.
+_CLOSERS = "\"'\u201d\u2019)]}\u00bb"
+
+
+def _sentence_lines(timings: list[WordTiming], words_per_line: int) -> list[int]:
+    """Like `_fixed_lines`, but a line also ends after a word that ends a sentence."""
+    firsts: list[int] = []
+    first = 0
+    for i in range(len(timings)):
+        if i - first == words_per_line or (i > 0 and _ends_sentence(timings[i - 1].word)):
+            first = i
+        firsts.append(first)
+    return firsts
+
+
+def _ends_sentence(word: str) -> bool:
+    return word.rstrip(_CLOSERS).endswith((".", "?", "!"))
+
+
 def _build(timings: list[WordTiming], words_per_line: int, lines: list[str], pos_y: float,
-           highlight: str | None) -> str:
+           highlight: str | None,
+           cut_lines: Callable[[list[WordTiming], int], list[int]] = _fixed_lines) -> str:
     if not timings:
         raise ValueError("timings must not be empty")
     if words_per_line < 1:
         raise ValueError("words_per_line must be at least 1")
+    firsts = cut_lines(timings, words_per_line)
     for i, timing in enumerate(timings):
-        first = i - i % words_per_line
-        line_words = [t.word for t in timings[first:first + words_per_line]]
+        first = firsts[i]
+        last = i + 1
+        while last < len(timings) and firsts[last] == first:
+            last += 1
+        line_words = [t.word for t in timings[first:last]]
         # The caption stays up until the next word starts, so there is no flicker between words.
         end = max(timing.end, timings[i + 1].start) if i + 1 < len(timings) else timing.end
         text = _line_text(line_words, i - first, pos_y, highlight)
@@ -159,4 +190,5 @@ def build_board_ass(timings: list[WordTiming], words_per_line: int = CAPTION_MAX
     between BOARD_CAPTION_TOP and SAFE_BOTTOM_PX. Raises ValueError as `build_ass` does."""
     header = _header(_rgb_colour(BOARD_CAPTION_RGB), _rgb_colour(BOARD_CAPTION_OUTLINE_RGB),
                      BOARD_CAPTION_OUTLINE_PX, BOARD_CAPTION_SIZE)
-    return _build(timings, words_per_line, header, (BOARD_CAPTION_TOP + SAFE_BOTTOM_PX) / 2, None)
+    return _build(timings, words_per_line, header, (BOARD_CAPTION_TOP + SAFE_BOTTOM_PX) / 2, None,
+                  _sentence_lines)
