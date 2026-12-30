@@ -50,6 +50,7 @@ DRIFT = 1.03  # the camera's slow zoom between its arrival key and its leaving k
 LIMIT = 0.97  # the share of the step limits a glide uses, so the frame grid cannot break them
 EPS = 0.01  # px kept between the view and the paper's edge
 SLACK = 0.06  # share of each view range kept off its ends
+OPEN_BOTTOM = 1300.0  # where the last beat's things end, from its station's top, when it has no figure
 FRAMED = 0.97  # the share of the tallest span a resting camera can frame that a station's things use
 FIG_ALONE, FIG_SHARED, FIG_WITH_PLACE = 0.55, 0.4, 0.3  # a figure's height over the room from top to ground
 FIG_SWEEP_S, FIG_SWEEP_MAX, FIG_GROW = 0.25, 40, 0.03  # a figure's target: its boxes swept over the beat
@@ -471,6 +472,10 @@ class _Layout:
         st = self.sets[s]
         free = st.plan.free[col]
         things = self.board.beats[i].things
+        if i == self.n - 1 and not any(isinstance(t, BoardFigure) for t in things):
+            # The camera must get back to beat 0 within the loop line, which a short one leaves little time
+            # for: things that end high let it rest at a zoom near 1, so its trip is about a fifth faster.
+            free = (free[0], free[1], free[2], min(free[3], self.stations[i][1] + OPEN_BOTTOM))
         swims = any(isinstance(t, BoardFigure) and t.action == "swim" for t in things)
         ground = free[3] if st.name == "sky" or swims else st.plan.ground
         # A resting view stays inside the set, so the lower the things reach in it the more the camera must
@@ -706,7 +711,7 @@ class _Layout:
             return math.inf
         left, home = self._back(fr, first)
         loop = self.windows[-1][1]
-        return loop + c.CRITIC_FRAME_AT * (self.duration - loop) - MIN_GLIDE / c.FPS - _glide_s(left, home)
+        return loop + c.CRITIC_FRAME_AT * (self.duration - loop) - _glide_s(left, home)
 
     @staticmethod
     def _back(fr: _Frame, first: View) -> tuple[View, View]:
