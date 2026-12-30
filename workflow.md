@@ -547,4 +547,5 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3i-checks | done (PR #493) | the owner's look rules as checks on the built scene |
 | p3i-voice-contracts | done (PR #497) | voice, tune and reveal contracts; wire tests split into p3i-voice-wire-tests |
 | p3i-render | done (PR #495) | whiteboard renderer; visual QA findings go to p3i-look-contracts |
+| p3i-look-contracts | done (PR #499) | rules and tests for the first render's look findings; fix tasks run 45, 44, 46, 47; a hard colour edge between two different sets is accepted, a paper gap or broken floor line is not |
 | p3i-voice-measure | done (PR #490) | six Gemini takes measured (run 52527901068): about 0.78 s a thinking pause, 0.232 s a syllable; results in its handoff, nothing changed in code |
