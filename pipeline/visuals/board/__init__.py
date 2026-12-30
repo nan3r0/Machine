@@ -92,11 +92,14 @@ def render(script: Script, timings: Sequence[WordTiming], voice: Path, images: P
     builds the scene once in each worker and returns frame_at (a picklable object: closures do not
     pickle). Raises ToonError from `build` and ComposeError from the compose."""
     length = compose._wav_seconds(voice)
-    build(script, timings, images, length)
+    scene = build(script, timings, images, length)
     under, over, captions = out_dir / "under.ass", out_dir / "over.ass", out_dir / "captions.ass"
     texts = (ass_kit.header(), ass_kit.header(), captions_ass.build_board_ass(list(timings)))
     for path, text in zip((under, over, captions), texts, strict=True):
         path.write_text(text, encoding="utf-8")
+    (out_dir / "critic").mkdir(exist_ok=True)
+    for beat, jpeg in enumerate(critic_frames(scene, captions)):
+        (out_dir / "critic" / f"beat-{beat:02d}.jpg").write_bytes(jpeg)
     draw = _Drawer(script, timings, images, length)
     with ExitStack() as cleanup:  # compose stops reading the frames on an error, so close them here
 
