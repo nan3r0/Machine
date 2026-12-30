@@ -11,7 +11,8 @@ from pipeline.visuals.board.scenery.kit import EDGE, INK, Plan, Sketch, Spot, pa
 
 
 def skyline(sk: Sketch, p: Plan, depth: int) -> None:
-    """Far buildings of different heights whose roofs stay in the band above the free boxes."""
+    """Far buildings of different heights whose roofs stay in the band above the free boxes. None stands
+    in a free box's width: the open sky there reaches the ground, so the subject has sky behind it."""
     x0, _, x1, _ = p.box
     bottom = p.band[1]
     edges, tops = [x0 + EDGE], []
@@ -19,11 +20,13 @@ def skyline(sk: Sketch, p: Plan, depth: int) -> None:
         edges.append(min(edges[-1] + sk.rng.uniform(100, 160), x1 - EDGE))
         tops.append(bottom - 30 - sk.rng.uniform(60, 280))
     edges[-1] = x1 - EDGE
-    roof = [pt for xl, xr, y in zip(edges, edges[1:], tops, strict=False) for pt in ((xl, y), (xr, y))]
-    sk.fill(depth, np.vstack([[(x0, roof[0][1])], roof, [(x1, roof[-1][1])], kit.foot(p)]), pal("plaster"))
-    sk.line(depth, np.array(roof), INK, 5, 1.0)
+    houses = [(xl, xr, y) for xl, xr, y in zip(edges, edges[1:], tops, strict=False)
+              if not any(xl < f[2] and xr > f[0] for f in p.free)]
+    sk.fills(depth, [rect(xl, y, xr, p.ground) for xl, xr, y in houses], pal("plaster"))
+    for xl, xr, y in houses:
+        sk.line(depth, [(xl, bottom), (xl, y), (xr, y), (xr, bottom)], INK, 5, 1.0)
     panes = [rect(xl + 20 + 46 * c, y0, xl + 42 + 46 * c, y0 + 30)
-             for xl, xr, y in zip(edges, edges[1:], tops, strict=False)
+             for xl, xr, y in houses
              for c in range(int((xr - xl - 30) // 46))
              for y0 in np.arange(y + 24, bottom - 40, 56)]
     sk.fills(depth, panes, pal("glass"))

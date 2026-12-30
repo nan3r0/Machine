@@ -250,24 +250,35 @@ def edge_ease(xs: np.ndarray, x0: float, x1: float) -> np.ndarray:
     return np.asarray(u * u * (3 - 2 * u), np.float64)
 
 
-def foot(p: Plan) -> list[tuple[float, float]]:
-    """The bottom of a far backdrop (ridge, skyline), right to left: it stands on the ground, and only
-    behind a free box it stops at the band's bottom, so the sky shows behind the subject's head."""
-    path = [(p.box[2], p.ground)]
-    for x0, _, x1, _ in reversed(p.free):
-        path += [(x1, p.ground), (x1, p.band[1]), (x0, p.band[1]), (x0, p.ground)]
-    return [*path, (p.box[0], p.ground)]
+def valley_top(p: Plan, top: Points) -> Points:
+    """The top edge of a far backdrop (left to right) dipped to a smooth valley across each free box, down
+    to EDGE under the free box's top, so the sky shows behind the subject's head and no edge is vertical."""
+    for fx0, fy0, fx1, _ in p.free:
+        aside = top[(top[:, 0] < fx0) | (top[:, 0] > fx1)]
+        gx = np.linspace(fx0, fx1, 9)
+        base = np.interp(gx, top[:, 0], top[:, 1])
+        low = fy0 + 2 * EDGE
+        top = np.vstack([aside, np.c_[gx, base + (low - base) * np.sin(np.pi * (gx - fx0) / (fx1 - fx0))]])
+        top = top[np.argsort(top[:, 0], kind="stable")]
+    return top
+
+
+def beside_free(p: Plan, crest: Points) -> list[Points]:
+    """The runs of a crest line that lie outside every free box's width: the line stops where the valley
+    (valley_top) begins, so no outline floats over the sky."""
+    inside = np.zeros(len(crest), bool)
+    for fx0, _, fx1, _ in p.free:
+        inside |= (crest[:, 0] >= fx0) & (crest[:, 0] <= fx1)
+    idx = np.flatnonzero(~inside)
+    return [crest[run] for run in np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1) if len(run) >= 2]
 
 
 def earth(sk: Sketch, p: Plan, depth: int, rgb: Rgb, dark: Rgb, amp: float = 10.0) -> None:
-    """The ground: a flat colour under a slightly rolling contour (kept below the free boxes, flat at the
-    box's side edges), a darker line deeper down and speckles. The dark colour also shows in the dips,
-    above the contour, so no sky is left under `ground`."""
+    """The ground: a flat colour under a slightly rolling contour (never under `ground`, kept below the free
+    boxes, flat at the box's side edges), a darker line deeper down and speckles."""
     x0, _, x1, y1 = p.box
     xs = np.r_[x0, np.arange(x0 + EDGE, x1 - EDGE + 1, 40.0), x1]
-    contour = np.c_[xs, p.ground + amp * np.sin(xs / 130) * edge_ease(xs, x0, x1)]
-    if amp:
-        sk.fill(depth, rect(x0, p.ground, x1, p.ground + amp), dark)
+    contour = np.c_[xs, p.ground - amp * (1 + np.sin(xs / 130)) / 2 * edge_ease(xs, x0, x1)]
     sk.fill(depth, np.vstack([contour, [(x1, y1), (x0, y1)]]), rgb)
     sk.line(depth, contour, INK, 8, 1.0)
     deep = p.ground + 0.55 * (y1 - p.ground)
