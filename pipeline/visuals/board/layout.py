@@ -6,7 +6,7 @@ signatures and docstrings are the Architect's.
 import math
 import re
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -50,13 +50,15 @@ DRIFT = 1.03  # the camera's slow zoom between its arrival key and its leaving k
 LIMIT = 0.97  # the share of the step limits a glide uses, so the frame grid cannot break them
 EPS = 0.01  # px kept between the view and the paper's edge
 SLACK = 0.06  # share of each view range kept off its ends
-TOP_UPPER, TOP_LOWER = 650.0, 860.0  # where the things of a station start, from its top
-FIG_ALONE, FIG_SHARED = 0.55, 0.4  # a figure's height over the room from the things' top to the ground
+FRAMED = 0.97  # the share of the tallest span a resting camera can frame that a station's things use
+FIG_ALONE, FIG_SHARED, FIG_WITH_PLACE = 0.55, 0.4, 0.3  # a figure's height over the room from top to ground
 FIG_SWEEP_S, FIG_SWEEP_MAX, FIG_GROW = 0.25, 40, 0.03  # a figure's target: its boxes swept over the beat
 PAD_X, PAD_Y = 20.0, 12.0
+GLOBE_FIT = 0.97  # the share of its slot a globe's disc fills
+PLACE_SLOT = 2 * 1.05 * c.BOARD_PLACE_MIN_PX / 1.4 / GLOBE_FIT + 2 * PAD_Y  # a slot for a globe of r 120 px
+PLACE_REST = 2 * PAD_Y + 120.0  # the least slot the other things keep beside a place's larger one
 UNSPOKEN_SPREAD = 0.25  # the share of the rest of the beat between two unspoken cues
 COPIES_TOL_STEP = 1.4
-PLACE_BACKOFF = 1.05  # a lone place's arrival zoom falls by this until the camera arrives by its word
 NAME_SLACK_S = 0.15  # the name is held this much longer than BOARD_NAME_HOLD_S, for the frame grid
 MIN_GLIDE = 3
 
@@ -150,8 +152,17 @@ Rect = tuple[float, float, float, float]
 """The x0, x1, y0, y1 range of the view points that frame some boxes."""
 
 
-_Trip = tuple[float, float, View, View]
-"""A camera trip: the time it leaves, the time it arrives, its leaving view and its arrival view."""
+@dataclass(frozen=True)
+class _Trip:
+    """A camera trip: its leaving key and arrival key, and `via`, the corner of a trip across rows."""
+
+    left: Key
+    arrive: Key
+    via: Key | None = None
+
+    @property
+    def keys(self) -> list[Key]:
+        return [self.left, *([self.via] if self.via else []), self.arrive]
 
 
 @dataclass(frozen=True)
@@ -261,6 +272,16 @@ def _glide_s(a: View, b: View) -> float:
     return hi / c.FPS
 
 
+def _corner(a: View, b: View) -> View | None:
+    """Where a trip across rows turns: along the upper row, whose stations are all drawn, then up or down
+    at the lower station's column, so the camera never sweeps empty paper between the rows. None for a
+    trip within a row or of at most a station sideways."""
+    if abs(b.y - a.y) < H / 2 or abs(b.x - a.x) <= W:
+        return None
+    zoom = min(a.zoom, b.zoom)
+    return View(b.x, a.y, zoom) if b.y > a.y else View(a.x, b.y, zoom)
+
+
 def _done_frame(cue: float, length: float) -> float:
     """The first frame more than 1 ms after the reveal of a thing cued at `cue` is over (checks.RULES)."""
     return (math.floor((cue + done_at(length) + 0.001) * c.FPS) + 1) / c.FPS
@@ -317,22 +338,29 @@ FULL = 3 * c.BOARD_REVEAL_S  # a time at which every reveal is over
 
 def _slots(things: Sequence[BoardThing], free: Box, ground: float, top: float) -> list[Box]:
     """A box a thing, stacked in the free box from `top`; a figure's slot stands on `ground` and is as
-    high as the figure."""
-    others = sum(1 for t in things if not isinstance(t, BoardFigure))
-    has_figure = others < len(things)
+    high as the figure. A place's slot is at least PLACE_SLOT high (r 120 px) when the others can keep
+    PLACE_REST."""
+    rest = [t for t in things if not isinstance(t, BoardFigure)]
+    places = sum(isinstance(t, BoardPlace) for t in rest)
     x0, x1 = free[0] + PAD_X, free[2] - PAD_X
-    height = (FIG_SHARED if others else FIG_ALONE) * (ground - top)
-    bottom = ground - 1.2 * height - 2 * PAD_Y if has_figure else free[3]
-    each = (bottom - top) / max(others, 1)
+    share = FIG_ALONE if not rest else FIG_WITH_PLACE if places else FIG_SHARED
+    height = share * (ground - top)
+    bottom = ground - 1.2 * height - 2 * PAD_Y if len(rest) < len(things) else free[3]
+    each = (bottom - top) / max(len(rest), 1)
+    big = small = each
+    if 0 < places < len(rest) and each < PLACE_SLOT:
+        left = (bottom - top - places * PLACE_SLOT) / (len(rest) - places)
+        if left >= PLACE_REST:
+            big, small = PLACE_SLOT, left
     slots: list[Box] = []
-    placed = 0
+    y = top
     for t in things:
         if isinstance(t, BoardFigure):
             slots.append((x0, ground - height, x1, ground))
         else:
-            y0 = top + placed * each
-            slots.append((x0, y0 + PAD_Y, x1, y0 + each - PAD_Y))
-            placed += 1
+            each = big if isinstance(t, BoardPlace) else small
+            slots.append((x0, y + PAD_Y, x1, y + each - PAD_Y))
+            y += each
     return slots
 
 
@@ -402,13 +430,12 @@ class _Layout:
         self.names: dict[int, tuple[list[Box], float]] = {}
 
     def _grid(self) -> None:
-        """Station cells, sets and the paper: the first ceil(n / 2) beats in row 0, the rest right to left
-        in row 1; an odd count leaves the cell under the last upper station to the first lower set."""
+        """Station cells and sets: the first ceil(n / 2) beats in row 0, the rest right to left in row 1; an
+        odd count leaves the cell under the last upper station to the first lower set."""
         n, top = self.n, math.ceil(self.n / 2)
         odd = n % 2 == 1
         self.cells = [(i, 0) if i < top else (n - 1 - i, 1) for i in range(n)]
         self.stations: list[Box] = [(x * W, y * H, (x + 1) * W, (y + 1) * H) for x, y in self.cells]
-        self.paper: Box = (0.0, 0.0, top * W, (1 if n == 1 else 2) * H)
         scenes = [b.scenery for b in self.board.beats]
         self.sets: list[_Set] = []
         self.where: list[tuple[int, int]] = [(0, 0)] * n
@@ -443,9 +470,15 @@ class _Layout:
         s, col = self.where[i]
         st = self.sets[s]
         free = st.plan.free[col]
-        ground = free[3] if st.name == "sky" else st.plan.ground
-        top = max(self.stations[i][1] + (TOP_LOWER if self.cells[i][1] else TOP_UPPER), free[1] + PAD_Y)
         things = self.board.beats[i].things
+        swims = any(isinstance(t, BoardFigure) and t.action == "swim" for t in things)
+        ground = free[3] if st.name == "sky" or swims else st.plan.ground
+        # A resting view stays inside the set, so the lower the things reach in it the more the camera must
+        # zoom to see them (1.44 for a sole on the ground) and the less height it frames: `span`.
+        standing = not swims and any(isinstance(t, BoardFigure) for t in things)
+        bottom = ground + FIG_GROW * FIG_ALONE * (ground - free[1]) if standing else free[3] - PAD_Y
+        span = FRAMED * SEEN_H * (self.stations[i][3] - bottom) / (DRIFT * (H - c.BOARD_CAPTION_TOP))
+        top = max(bottom - span, free[1] + PAD_Y)
         return [self._spec(i, t, slot, ground) for t, slot in zip(things, _slots(things, free, ground, top),
                                                                    strict=True)]
 
@@ -457,7 +490,7 @@ class _Layout:
         if isinstance(thing, BoardDate):
             spec = self._date(sid, beat, key, thing, slot)
         elif isinstance(thing, BoardPlace):
-            r = min(w, h) / 2 * 0.97
+            r = min(w, h) / 2 * GLOBE_FIT
             place = thing.place
             full = globe.globe(place, x, y, r, FULL, 1.0)
             spec = _Spec(sid, beat, "place", key, self._word(beat, thing.said or place), full.box,
@@ -530,17 +563,25 @@ class _Layout:
 
     def _figure(self, sid: int, beat: int, thing: BoardFigure, slot: Box, ground: float) -> _Spec:
         height, x = slot[3] - slot[1], (slot[0] + slot[2]) / 2
-        actor = figure.Actor(thing.outfit, thing.action, x, ground, height, thing.face, 1, beat)
-        start, end = self.windows[beat]
-        step = max(FIG_SWEEP_S, (end - start) / FIG_SWEEP_MAX)
-        swept = _union([figure.figure(actor, k * step, end - start).box
-                        for k in range(int((end - start) / step) + 1)])
         g = FIG_GROW * height
+        actor = figure.Actor(thing.outfit, thing.action, x, ground, height, thing.face, 1, beat)
+        swept = self._swept(actor, beat)
+        if thing.action == "swim" and swept[3] + g > ground - PAD_Y:
+            # a swimmer's feet kick below its ground: lift it so they stay in the free box
+            actor = replace(actor, ground=ground - (swept[3] + g - ground + PAD_Y))
+            swept = self._swept(actor, beat)
         return _Spec(
             sid, beat, "figure", "", None, (swept[0] - g, swept[1] - g, swept[2] + g, swept[3] + g),
             lambda cue, length: lambda t: figure.figure(actor, max(t - cue, 0.0), length),
             pose=lambda cue, length: lambda t: figure.joints(actor, max(t - cue, 0.0), length).joints,
             height=height)
+
+    def _swept(self, actor: figure.Actor, beat: int) -> Box:
+        """The union of the figure's boxes over its beat."""
+        start, end = self.windows[beat]
+        step = max(FIG_SWEEP_S, (end - start) / FIG_SWEEP_MAX)
+        return _union([figure.figure(actor, k * step, end - start).box
+                       for k in range(int((end - start) / step) + 1)])
 
     # camera and cues
 
@@ -562,44 +603,39 @@ class _Layout:
             self.names[s] = ([lt.box for lt in lets], c.BOARD_NAME_MIN_PX / min(lt.size for lt in lets))
         return self.names[s]
 
-    def _place_zoom(self, spec: _Spec) -> float:
-        """The zoom that makes a lone place BOARD_PLACE_MIN_PX across, as far as its globe stays in view."""
-        f = spec.focus
-        if f is None:
-            return 1.0
-        zoom = 1.1 * c.BOARD_PLACE_MIN_PX / max(f[2] - f[0], f[3] - f[1])
-        while zoom > 1.0 and _rect(spec.target, zoom, self.paper) is None:
-            zoom /= 1.02
-        return max(zoom, 1.0)
-
     @staticmethod
-    def _travel(prev: tuple[_Frame, float], fr: _Frame, start: float) -> _Trip:
+    def _travel(prev: tuple[_Frame, float], fr: _Frame, by: float) -> _Trip:
         """From the leaving of the beat before: the camera leaves at its earliest time or, when the glide
-        is short, so that it arrives as the beat at `start` begins."""
+        is short, so that it arrives at `by`."""
         p, q = _between(prev[0].rect, fr.rect)
         left, arrive = View(p[0], p[1], prev[0].zoom * DRIFT), View(q[0], q[1], fr.zoom)
-        glide = _glide_s(left, arrive)
-        depart = max(prev[1], start - glide)
-        return depart, depart + glide, left, arrive
+        corner = _corner(left, arrive)
+        if corner is None:
+            glide = _glide_s(left, arrive)
+            depart = max(prev[1], by - glide)
+            return _Trip(Key(depart, left), Key(depart + glide, arrive))
+        first, second = _glide_s(left, corner), _glide_s(corner, arrive)
+        depart = max(prev[1], by - first - second)
+        return _Trip(Key(depart, left), Key(depart + first + second, arrive), Key(depart + first, corner))
 
-    def _arrive(self, own: Sequence[_Spec], boxes: Sequence[Box], zmin: float, named: bool,
-                prev: tuple[_Frame, float] | None, start: float) -> tuple[_Frame, _Trip | None] | None:
-        """The frame the camera holds for a beat and its trip there (None for the first beat). A lone place
-        is framed as large as `_place_zoom` gives while the camera still arrives by the place's word;
-        None when a name's surface cannot be framed."""
-        lone = own[0] if len(own) == 1 and own[0].kind == "place" and not named else None
-        zoom = self._place_zoom(lone) if lone else zmin
-        while True:
-            fr = _frame(boxes, zoom, self.paper)
-            if fr is None:
-                if named:
-                    return None
-                fr = _centred(boxes, zoom, self.paper)
-            trip = self._travel(prev, fr, start) if prev else None
-            if not (lone and trip and lone.word is not None and zoom > 1.0
-                    and trip[1] > self.timings[lone.word].start):
-                return fr, trip
-            zoom = max(1.0, zoom / PLACE_BACKOFF)
+    def _due(self, own: Sequence[_Spec], start: float) -> float:
+        """When the camera must have arrived at a beat: the start of its earliest spoken word when its
+        first thing is spoken (it stays on the station before until then, so no set waits empty for a
+        late word), else the beat's start."""
+        if own[0].word is None:
+            return start
+        return min(self.timings[s.word].start for s in own if s.word is not None)
+
+    def _arrive(self, boxes: Sequence[Box], zmin: float, named: bool, paper: Box,
+                prev: tuple[_Frame, float] | None, by: float) -> tuple[_Frame, _Trip | None] | None:
+        """The frame the camera holds for a beat inside the set `paper` and its trip there (None for the
+        first beat); None when a name's surface cannot be framed."""
+        fr = _frame(boxes, zmin, paper)
+        if fr is None:
+            if named:
+                return None
+            fr = _centred(boxes, zmin, paper)
+        return fr, self._travel(prev, fr, by) if prev else None
 
     def _late(self, own: Sequence[_Spec], arrived: float) -> bool:
         """True when a spoken thing's word comes before the camera has arrived."""
@@ -623,11 +659,12 @@ class _Layout:
         for i, (start, end) in enumerate(self.windows):
             judged = start + c.CRITIC_FRAME_AT * (end - start)
             rev = None if i in lead else self._revisit(i, drawn)
-            fr = _frame([self.specs[k].target for k in rev], 1.0, self.paper) if rev and prev else None
+            fr = _frame([self.specs[k].target for k in rev], 1.0, self._paper(self.specs[rev[0]].beat)
+                        ) if rev and prev else None
             if fr and prev:
-                depart, a, left, arrive = self._travel(prev, fr, start)
-                if a + MIN_GLIDE / c.FPS < judged:
-                    keys += [Key(depart, left), Key(a, arrive)]
+                back = self._travel(prev, fr, start)
+                if back.arrive.t + MIN_GLIDE / c.FPS < judged:
+                    keys += back.keys
                     shows.append(rev or [])
                     prev = (fr, judged)
                     continue
@@ -635,70 +672,60 @@ class _Layout:
             boxes, zmin = [s.target for s in own], 1.0
             if i in lead:
                 boxes, zmin = boxes + self._name(lead[i])[0], self._name(lead[i])[1]
-            framed = self._arrive(own, boxes, zmin, i in lead, prev, start)
+            framed = self._arrive(boxes, zmin, i in lead, self._paper(i), prev, self._due(own, start))
             if framed is None:
                 return None
             fr, trip = framed
             if trip is None:
                 r = fr.rect
-                a, arrive = 0.0, View((r[0] + r[1]) / 2, (r[2] + r[3]) / 2, fr.zoom)
+                a = 0.0
+                keys.append(Key(a, View((r[0] + r[1]) / 2, (r[2] + r[3]) / 2, fr.zoom)))
             else:
-                depart, a, left, arrive = trip
-                keys.append(Key(depart, left))
-            keys.append(Key(a, arrive))
-            leave = self._cue(own, start, end, a, cues, keys)
+                a = trip.arrive.t
+                keys += trip.keys
+            leave, held = self._cue(own, start, end, a, cues, keys)
+            leave = max(leave, min(held, self._latest(i, fr, keys[0].view)))
             if i in lead and (leave - a < c.BOARD_NAME_HOLD_S + NAME_SLACK_S or self._late(own, a)
                               or self._covers(lead[i])):
                 return None
             shows.append([s.id for s in own])
             drawn.update({s.key: s.id for s in own if s.key and s.key not in drawn})
-            prev = self._zoom_in(own, start, end, a, arrive, cues, leave, keys,
-                                  self._onward(i, keys[0].view)) or (fr, leave)
+            prev = (fr, leave)
         assert prev is not None
-        first = keys[0].view
-        p, _ = _between(prev[0].rect, (first.x, first.x, first.y, first.y))
-        if prev[1] < self.duration - 1e-3:
-            keys.append(Key(prev[1], View(p[0], p[1], prev[0].zoom * DRIFT)))
-        keys.append(Key(self.duration, first))
+        self._return(prev, keys)
         return _Run(keys, cues, shows)
 
-    def _onward(self, i: int, home: View) -> tuple[View, float]:
-        """Roughly where the camera goes after beat `i` and the time it should be there: the middle of the
-        next beat's frame at its start, or the first view `home` at the video's end."""
-        if i == self.n - 1:
-            return home, self.duration
-        boxes = [s.target for s in self.by_beat[i + 1]]
-        fr = _frame(boxes, 1.0, self.paper) or _centred(boxes, 1.0, self.paper)
-        r = fr.rect
-        return View((r[0] + r[1]) / 2, (r[2] + r[3]) / 2, fr.zoom), self.windows[i + 1][0]
+    def _paper(self, beat: int) -> Box:
+        """The box of the set that holds a beat's station: a resting view stays inside it."""
+        return self.sets[self.where[beat][0]].box
 
-    def _zoom_in(self, own: Sequence[_Spec], start: float, end: float, arrived: float, arrive: View,
-                 cues: dict[int, float], leave: float, keys: list[Key], onward: tuple[View, float]
-                 ) -> tuple[_Frame, float] | None:
-        """A lone place: once its reveal is over, zoom on it as far as the step limits allow, ending at the
-        critic's frame. Adds the keys and returns the frame the camera leaves from and the time it may
-        leave, None when it stays. `onward` is where the camera goes next and by when (see `_onward`): the
-        zoom must leave time to get there."""
-        focus = own[0].focus if len(own) == 1 and own[0].kind == "place" else None
-        if focus is None:
-            return None
-        cue = cues[own[0].id]
-        begin = max(_done_frame(cue, end - cue), arrived + MIN_GLIDE / c.FPS)
-        judged = max(start + c.CRITIC_FRAME_AT * (end - start), cue + done_at(end - cue))
-        frames = int((judged - begin) * c.FPS) - 1
-        hold = View(arrive.x, arrive.y, arrive.zoom * DRIFT)
-        zoom = 1.1 * c.BOARD_PLACE_MIN_PX / max(focus[2] - focus[0], focus[3] - focus[1])
-        while zoom > hold.zoom * 1.05 and frames >= MIN_GLIDE:
-            rect = _rect(focus, zoom, self.paper)
-            if rect:
-                to = View((rect[0] + rect[1]) / 2, (rect[2] + rect[3]) / 2, zoom)
-                back = View(to.x, to.y, zoom * DRIFT)
-                if _glide_ok(hold, to, frames) and (
-                        judged + MIN_GLIDE / c.FPS + _glide_s(back, onward[0]) <= onward[1]):
-                    keys += [Key(begin, hold), Key(judged, to)]
-                    return _Frame(zoom, (to.x, to.x, to.y, to.y)), max(leave, judged + MIN_GLIDE / c.FPS)
-            zoom /= 1.03
-        return None
+    def _latest(self, i: int, fr: _Frame, first: View) -> float:
+        """The latest time the camera may stay in beat `i`: for the last beat, the time that still lets it
+        get back to beat 0 before the loop beat's critic frame (see `_return`)."""
+        if i < self.n - 1:
+            return math.inf
+        left, home = self._back(fr, first)
+        loop = self.windows[-1][1]
+        return loop + c.CRITIC_FRAME_AT * (self.duration - loop) - MIN_GLIDE / c.FPS - _glide_s(left, home)
+
+    @staticmethod
+    def _back(fr: _Frame, first: View) -> tuple[View, View]:
+        """The views the camera leaves a beat's frame by and reaches beat 0's first view by, both drifted."""
+        p, _ = _between(fr.rect, (first.x, first.x, first.y, first.y))
+        return View(p[0], p[1], fr.zoom * DRIFT), View(first.x, first.y, first.zoom * DRIFT)
+
+    def _return(self, prev: tuple[_Frame, float], keys: list[Key]) -> None:
+        """The loop: glide back to beat 0's first view, reaching it (zoomed in by the drift) before the loop
+        beat's critic frame, so that beat rests inside beat 0's set, then ease out to exactly the first view
+        at the video's end."""
+        first = keys[0].view
+        left, home = self._back(prev[0], first)
+        if prev[1] < self.duration - 1e-3:
+            keys.append(Key(prev[1], left))
+            back = prev[1] + _glide_s(left, home)
+            if back + MIN_GLIDE / c.FPS < self.duration:
+                keys.append(Key(back, home))
+        keys.append(Key(self.duration, first))
 
     @staticmethod
     def _framed(box: Box, cue: float, arrived: float, keys: Sequence[Key]) -> bool:
@@ -712,12 +739,13 @@ class _Layout:
         return True
 
     def _cue(self, own: Sequence[_Spec], start: float, end: float, arrived: float,
-             cues: dict[int, float], keys: Sequence[Key]) -> float:
+             cues: dict[int, float], keys: Sequence[Key]) -> tuple[float, float]:
         """Cue beat's things (spoken on their word, the rest in order from the camera's arrival) and give the
         time the camera may leave: when every reveal is over in a frame and the critic's frame is shown. A
         spoken thing whose word comes while the camera is still on its way, and whose box is off screen
         then (the glide is longer than the gap and no frame holds the old beat and the new thing), is cued
-        on the arrival instead, so nothing is drawn off screen."""
+        on the arrival instead, so nothing is drawn off screen. Also gives the time the camera should stay
+        until, so a place's map zoom is over (0 when the beat has no place)."""
         first = max(start, arrived)
         slow = [s for s in own if s.word is None]
         for s in own:
@@ -726,10 +754,25 @@ class _Layout:
             if s.word is not None and not self._framed(s.target, cue, arrived, keys):
                 cue = arrived
             cues[s.id] = min(cue, end - 1 / c.FPS)
+        zoomed = self._after_places(own, end, cues)
         ends = [cues[s.id] + done_at(end - cues[s.id]) for s in own]
         frames = [_done_frame(cues[s.id], end - cues[s.id]) for s in own]
         judged = max([start + c.CRITIC_FRAME_AT * (end - start), *ends])
-        return max(judged, *frames, arrived + MIN_GLIDE / c.FPS)
+        return max(judged, *frames, arrived + MIN_GLIDE / c.FPS), max(zoomed, default=0.0)
+
+    @staticmethod
+    def _after_places(own: Sequence[_Spec], end: float, cues: dict[int, float]) -> list[float]:
+        """A place's globe zooms in on the place for BOARD_PLACE_ZOOM_S after its reveal, and nothing else
+        is drawn until it has (an unspoken thing cued later in the beat moves later; a spoken one stays on
+        its word). Returns when each place's zoom is over: the camera does not leave before."""
+        zoomed = []
+        for p in (s for s in own if s.kind == "place"):
+            ready = cues[p.id] + done_at(end - cues[p.id]) + c.BOARD_PLACE_ZOOM_S
+            zoomed.append(ready)
+            for s in own:
+                if s.word is None and cues[s.id] > cues[p.id]:
+                    cues[s.id] = min(max(cues[s.id], ready), end - 1 / c.FPS)
+        return zoomed
 
     def _pick_names(self) -> list[int]:
         chosen: list[int] = []
