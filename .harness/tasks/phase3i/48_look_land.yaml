@@ -1,0 +1,32 @@
+id: p3i-look-land
+title: Contracts and tasks for the flat-green land set and two other look defects (wave 11, before voice wiring)
+depends_on: [p3i-look-captions]
+role: architect
+notes: |
+  Visual QA of render run 52853568404 (antikythera, after p3i-look-captions) found beat 12 (60 s, land set)
+  flat green over the whole upper two thirds, while the locked scenery test (sky at the top of each free box)
+  passes. The reviewer guessed the ridges still cover the free box; do not take that as fact.
+  - Find the cause first: at beat 12's judged_at compare the top of screen(view), the top of the free box and
+    the ridge crest. Then decide whether scenery, layout zoom or the contract changes, and whether other
+    outdoor sets can fail the same way at close zoom.
+  - Lock a regression test that fails on the resting view as it is today.
+  - Also rule on: beat 3, the shipwreck standing on the 60 BC calendar; beat 2, Greece still a tiny dot at
+    judged_at (the zoom lands late in the sentence). Add a checks.py rule where a machine can judge it.
+  - Write contracts, locked tests and implementer task YAMLs with no overlapping paths. An owner ruling: a
+    hard colour edge between two different sets is accepted.
+paths_allowed:
+  - pipeline/**
+  - tests/**
+  - .harness/**
+  - docs/DESIGN.md
+  - spec.md
+  - architecture.md
+tests: []
+acceptance: null
+context_files:
+  - .harness/handoffs/p3i-look-contracts.md
+  - docs/DESIGN.md
+  - pipeline/visuals/board/scenery/land.py
+  - pipeline/visuals/board/layout.py
+  - pipeline/visuals/board/checks.py
+max_turns: 80
