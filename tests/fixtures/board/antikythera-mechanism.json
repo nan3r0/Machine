@@ -402,7 +402,7 @@
     "beats": [
       {"scenery": "seabed", "things": [{"kind": "count", "number": "Thirty-five", "subject": "bronze-gear"}]},
       {"scenery": "seabed", "things": [{"kind": "object", "subject": "rock-lump"}]},
-      {"scenery": "sea", "things": [
+      {"scenery": "seabed", "things": [
         {"kind": "date", "start": "1901"},
         {"kind": "figure", "outfit": "diver", "action": "swim"},
         {"kind": "place", "place": "Greece", "said": "Greek island of Antikythera"}

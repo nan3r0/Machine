@@ -189,13 +189,14 @@ def test_critic_frames_are_one_a_plan_beat_at_judged_at_with_the_captions(
 
 
 class Compose:
-    """A stand-in for compose.compose_toon and frames.frames."""
+    """A stand-in for compose.compose_toon, frames.frames and frames.jpeg (no FFmpeg)."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.calls: list[dict[str, Any]] = []
         self.pooled: list[tuple[Any, int]] = []
         monkeypatch.setattr(compose, "compose_toon", self.compose_toon)
         monkeypatch.setattr(frames, "frames", self.frames)
+        monkeypatch.setattr(frames, "jpeg", lambda frame, over, t: b"jpeg")
 
     def compose_toon(self, voice: Path, under: Path, over: Path, captions: Path, frames: Any, out: Path,
                      fonts_dir: Path, log_path: Path, knocks: Any = (), timeout_s: float = 0.0) -> Path:
@@ -246,6 +247,27 @@ def test_render_builds_once_then_composes_with_board_captions(tmp_path: Path,
     builds = len(built)
     assert np.array_equal(draw(0.8), board.frame_at(_scene(), 0.8))
     assert len(built) == builds  # the scene is built once in each worker, not once a frame
+
+
+def test_render_writes_one_critic_frame_a_beat_for_visual_qa(tmp_path: Path,
+                                                             monkeypatch: pytest.MonkeyPatch) -> None:
+    script, timings, voice, _ = _tiny_render(tmp_path)
+    scene = _scene()
+    monkeypatch.setattr(board, "build", lambda *_: scene)
+    asked: list[tuple[Scene, Path]] = []
+
+    def critic_frames(got: Scene, captions: Path) -> list[bytes]:
+        asked.append((got, captions))
+        return [b"first", b"second"]
+
+    monkeypatch.setattr(board, "critic_frames", critic_frames)
+    Compose(monkeypatch)
+    out = tmp_path / "out"
+    out.mkdir()
+    board.render(script, timings, voice, tmp_path / "images", out, tmp_path / "fonts")
+    assert asked == [(scene, out / "captions.ass")]
+    assert sorted(p.name for p in (out / "critic").iterdir()) == ["beat-00.jpg", "beat-01.jpg"]
+    assert (out / "critic" / "beat-01.jpg").read_bytes() == b"second"
 
 
 def test_render_never_composes_a_scene_with_problems(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -375,6 +397,28 @@ def test_board_caption_style_and_events() -> None:
         [(x, y)] = media.ASS_POS.findall(overrides)
         assert float(y) == pytest.approx((c.BOARD_CAPTION_TOP + c.SAFE_BOTTOM_PX) / 2)
         assert c.SAFE_LEFT_PX <= float(x) <= c.SAFE_RIGHT_PX
+
+
+def _shown(text: str) -> list[str]:
+    return [media.ASS_OVERRIDE.sub("", _fields(line, 10)[9]) for line in text.splitlines()
+            if line.startswith("Dialogue:")]
+
+
+def test_board_caption_lines_end_at_sentence_ends() -> None:
+    """p3i-look-contracts: the first render showed "of Antikythera. The". A line is cut after a
+    sentence end and after words_per_line words since the last cut; times stay build_ass's."""
+    words = ["off", "Antikythera.", "The", "ship", "rested", "there.", "Why?", "\u201cNo!\u201d", "It", "was",
+             "old", "and", "rare", "indeed"]
+    timings = [WordTiming(word=w, start=i * 0.4, end=i * 0.4 + 0.3) for i, w in enumerate(words)]
+    lines = ["off Antikythera.", "The ship rested there.", "Why?", "\u201cNo!\u201d", "It was old and",
+             "rare indeed"]
+    expected = [line for line in lines for _ in line.split()]
+    assert _shown(captions_ass.build_board_ass(timings, words_per_line=4)) == expected
+    board_times = [_fields(x, 10)[1:3] for x in captions_ass.build_board_ass(timings).splitlines()
+                   if x.startswith("Dialogue:")]
+    plain_times = [_fields(x, 10)[1:3] for x in captions_ass.build_ass(timings).splitlines()
+                   if x.startswith("Dialogue:")]
+    assert board_times == plain_times
 
 
 def test_board_caption_refuses_what_build_ass_refuses() -> None:

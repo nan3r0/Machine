@@ -26,7 +26,8 @@ from pipeline.visuals.board.types import (
     seen,
 )
 
-RULES = ("camera", "paper", "stays", "stray", "date", "count", "figure", "name", "reveal")
+RULES = ("camera", "paper", "stays", "stray", "date", "count", "figure", "name", "reveal", "empty", "set",
+         "place")
 """Each problem's rule, the second part of its text. A thing's done frame is the first frame (a
 multiple of 1 / FPS) more than 1 ms after cue + draw(cue + BOARD_REVEAL_S).done, so float error never
 catches a drawing on its last stroke (ink.draw_object swaps its ink outlines for one fill at share 1);
@@ -56,7 +57,16 @@ its box and focus are that frame's Drawn's.
   cover any of their centres (even-odd).
 - reveal: every thing but scenery has its focus when set, else its box, inside seen(view) at its done
   frame; types.judged_at(scene, beat) lies inside the beat, and at that time every thing of
-  Scene.shows[beat] (focus when set, else box) is inside seen(view)."""
+  Scene.shows[beat] (focus when set, else box) is inside seen(view).
+- empty (p3i-look-contracts): no run of frames longer than BOARD_EMPTY_MAX_S in which no thing but
+  scenery, with the frame's time at or after its cue, has a box that meets seen(view). The run is
+  reported on the beat of its first frame, with its length in seconds.
+- set: at types.judged_at(scene, beat) of every plan beat, screen(view) lies inside the box of one
+  scenery thing, so a resting view never shows two sets or a set's hard edge (only a glide may).
+- place: for every place thing, some frame from its done frame up to (not including) the first frame at
+  or after the first cue later than its own of any other non-scenery thing (else up to the last frame;
+  no such frame when that cue comes before the done frame) has its focus inside
+  seen(view) with the focus's larger side times the view's zoom at least BOARD_PLACE_MIN_PX."""
 
 
 EPS = 1e-6

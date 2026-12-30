@@ -1,0 +1,46 @@
+id: p3i-look-art
+title: A place coloured over the coasts and grown after its reveal, sky behind the subject, none under the ground, sets that meet without a seam (wave 7)
+depends_on: [p3i-look-contracts]
+role: implementer
+notes: |
+  Causes and fixes 3 and 4 in .harness/handoffs/p3i-look-contracts.md. Contracts: globe.globe's docstring (a
+  country or state is filled over the coasts) and scenery.scenery's (sky topmost over each free box's top
+  middle in outdoor sets; no sky topmost 3 px under the ground line in every set but sky). Red until this lands:
+  - test_globe.py::test_a_country_is_coloured_over_the_coasts (Greece read as a black smudge).
+  - test_globe.py::test_the_map_zooms_in_on_the_place_after_its_reveal (ruling (a), session 4): from done,
+    over BOARD_PLACE_ZOOM_S, the map is the same projection at radius k x r, moved in step with k so the
+    place's box ends centred on the disc, clipped to the disc, k rising to the factor that makes the
+    place's focus min(1.05 x BOARD_PLACE_MIN_PX, 1.4 x r) across (never under 1). Orthographic projection
+    at k x r about the disc's centre is a scaling by k, so scale, move, then clip land, coasts and the
+    place's fill to the disc; keep coasts thinned at r / 110 px on screen. The ring test now also judges
+    the zoomed map at 9 s (rings seen at k x R and moved), so nothing may be added on the zoomed globe. Delhi needs k in the
+    hundreds; the point budget and every other globe test must still hold. p3i-look-layout waits for this.
+  - test_scenery.py::test_an_outdoor_subject_has_sky_behind_its_head: land, ice and street ridges or
+    skylines reach above the free boxes' tops; the sea's horizon (about 34 px above the free box top) must
+    drop below it.
+  - test_scenery.py::test_no_sky_shows_under_the_ground_line: kit.earth's rolling top dips up to `amp` px
+    under `ground`, so the fill behind shows there (land, ice, street, seabed); room and sea already pass.
+  - test_scenery.py::test_neighbouring_sets_meet_without_a_seam (review round 1: a glide between sets
+    showed a gap in the floor line): every point 0.5 px inside each box edge is under a fill (passes
+    today), and in every set but sky, at t 9.0, 9.5 and 20.0, one path of a ground line (contour, floor
+    or water line) runs edge to edge, each end inside the box, within 1 px of its side edge and of `ground`. kit.earth's contour starts EDGE px in
+    and rolls ±amp off `ground` at the edges; ink.wobble keeps given points, so ending the contour at
+    (x0, ground) and (x1, ground), with the roll easing to 0 there, keeps every point inside the box.
+    Room and sea need the same for their floor and water lines.
+  Visual review: the sets must still look like their spike frames (docs/DESIGN.md).
+paths_allowed:
+  - pipeline/visuals/board/globe.py
+  - pipeline/visuals/board/scenery/**
+tests:
+  - tests/visuals/board/test_globe.py
+  - tests/visuals/board/test_scenery.py
+acceptance: tests/visuals/board/test_scenery.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-look-contracts.md
+  - docs/DESIGN.md
+  - pipeline/visuals/board/globe.py
+  - pipeline/visuals/board/scenery/__init__.py
+  - pipeline/visuals/board/scenery/kit.py
+  - pipeline/visuals/board/scenery/land.py
+  - lessons.md
+max_turns: 40
