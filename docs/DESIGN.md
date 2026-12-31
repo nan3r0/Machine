@@ -36,6 +36,7 @@ A change to the look changes this file first, with the owner's yes.
 
 - One take from the first frame to the last. No cut, no dissolve, no wipe.
 - It glides and zooms from one thing to the next, eased at both ends, and arrives as the narration gets there. No bounce, no shake.
+- **Zoom only when the narration points at something, and centre on that thing** (owner, 2026-12-31). Otherwise it holds or drifts. No quota of shot sizes.
 - It never stands on finished drawings with nothing moving: a figure acts, the water moves, or the camera drifts.
 - The last beat returns to where the video opened, so the loop is seamless.
 

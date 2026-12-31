@@ -29,7 +29,7 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 ## State (2026-12-31, end of 76th session; read this first, it replaces all earlier State blocks)
 - **Rotation:** 400k window, rotate at about 200k. Set a :12 and :42 check-in cron when waiting. Low memory: one task window, render or review at a time, no long background waiters; rely on CI for the full test run.
 - **Done:** looks tasks #499 to #508; docs #509; #510 (p3i-look-land) merged and closed out (#512: status.yaml, workflow.md row, two lessons).
-- **Comparison video delivered 2026-12-31:** `p3h-b9/out/face-on-mars-post/face-on-mars-old-vs-new.mp4` (new alone: `face-on-mars-compare.mp4`; photo source in `photos/SOURCES.md`). Waiting for the owner: add the two rules (shot variety; real photo on the easel) to `docs/DESIGN.md`? Not edited, nothing uploaded.
+- **Comparison video delivered 2026-12-31:** `p3h-b9/out/face-on-mars-post/face-on-mars-old-vs-new.mp4` (new alone: `face-on-mars-compare.mp4`; photo source in `photos/SOURCES.md`). Owner: zoom rule approved and in docs/DESIGN.md (not built yet, see backlog); shot quota dropped; real-photo rule awaits a yes. Nothing uploaded.
 - **Then:** merge nothing new; p3i-land-art, p3i-land-layout, p3i-land-checks (tasks 49 to 51, one at a time), re-render antikythera and visual QA; p3i-voice-wire-tests, p3i-voice, p3i-music, p3i-voice-writer, p3i-voice-wire, voice CSO, **G2 video for the owner**; then retire-kokoro, director, workflow, batch, CSO, TikTok, G3.
 - **Ruling:** a hard colour edge between two different sets is accepted; a paper gap, a broken floor line or a cut inside one set is not. Tell visual QA.
 - **ffmpeg:** auto mode blocks `ffmpeg -y`; use `-n` with new names.
