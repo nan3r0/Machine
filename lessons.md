@@ -932,3 +932,11 @@ It assumed a 1M window and read 290k tokens as safe; the window was 400k. Rule: 
 ## 2026-12-30: green scenery test, green-wall frame
 
 The locked scenery test asks for sky at the top of each free box, yet the camera's resting view in antikythera beat 12 showed no sky at all. Rule: a rule about what the viewer sees is checked on the resting view, not on a fixed point of the set.
+
+## 2026-12-31: green sky test, flat green frame (land set)
+
+The land set's sky test sampled the free top plus the box edge, a point above the frame at zoom 1.55, and passed while the resting view was flat green. Rule: test what the resting view shows, not one fixed point of the set. (p3i-look-land)
+
+## 2026-12-31: a critic frame misses what happens after done
+
+A critic frame taken at a thing's done misses anything the thing does after done: a place's zoom ran past the critic's frame, so Greece was 19 px there. Rule: finish the motion a beat is about (a place's zoom) inside its reveal. (p3i-look-land)
