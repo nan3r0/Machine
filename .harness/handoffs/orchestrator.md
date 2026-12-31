@@ -37,7 +37,7 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - **ffmpeg:** auto mode blocks `ffmpeg -y`; use `-n` with new names.
 - `weekly-scripts` stays disabled.
 - **Owner yes (2026-12-29):** tag pauses lengthened to 1.2 s; an out-of-range take voiced once more then fail; the voice jobs may hold `GEMINI_API_KEY`.
-- **Owner told, no answer yet:** render time (suggested: accept for now); TikTok needs one sandbox test draft or drop the automation; blood-falls runs about 59 s under the new length model (parked, so it does not publish); G2 antikythera may go red until its loop line is a full sentence (p3i-voice-writer).
+- **Owner told, no answer yet:** render time (suggested: accept for now); (TikTok sandbox draft test passed 2026-12-31, automation stays); blood-falls runs about 59 s under the new length model (parked, so it does not publish); G2 antikythera may go red until its loop line is a full sentence (p3i-voice-writer).
 - **Full test run takes 10 to 16 minutes** (test_layout.py): run it in the background with `LOOM_TASK`.
 - **Low memory kills background waiters:** run reviews in the foreground, no task watcher, use the check-ins.
 - **Window quirks:** task windows stall on commands outside the allowlist or worktree (`python -c`, `ls` outside), and once on a hung command; idle 15+ minutes: find the unfinished call in the transcript, kill the window's powershell, resume with `-SessionId`. A usage-limit pause is not a rotation.

@@ -166,7 +166,7 @@ What a run without a PR means:
 
 Each batch run sends every video it uploads to your TikTok inbox as a draft. You add the caption and tap **Post** in the app. Nothing here costs money: add no payment method to the TikTok developer account.
 
-Checked against developers.tiktok.com on 2026-12-28 (findings in `.harness/handoffs/p3i-tiktok-facts.md`). TikTok's review rules say apps must not be for private or personal use, so do not expect a review to pass. The sandbox is the only route, and its docs do not say whether inbox drafts work there: try one draft before anything is built on it.
+Checked against developers.tiktok.com on 2026-12-28 (findings in `.harness/handoffs/p3i-tiktok-facts.md`). TikTok's review rules say apps must not be for private or personal use, so do not expect a review to pass. The sandbox is the only route. Its docs do not say whether inbox drafts work there, so one was tried on 2026-12-31: it reached the inbox and played.
 
 ### Make the app (once)
 
