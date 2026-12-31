@@ -552,4 +552,5 @@ Specialist reviews: visual QA for overlays, compose-stills, compose-motion, rout
 | p3i-look-layout | done (PR #504) | rest inside one set, hold for a late word, place slot; the raised last beat and corner glides still need visual QA |
 | p3i-look-checks | done (PR #506) | empty, set and place checks on the built scene |
 | p3i-look-captions | done (PR #508) | captions break at sentence ends; one critic frame a beat |
+| p3i-look-land | done (PR #510) | Architect: contracts and tasks for the land sky, place zoom inside the reveal and stack order; next p3i-land-art, p3i-land-layout, p3i-land-checks |
 | p3i-voice-measure | done (PR #490) | six Gemini takes measured (run 52527901068): about 0.78 s a thinking pause, 0.232 s a syllable; results in its handoff, nothing changed in code |
