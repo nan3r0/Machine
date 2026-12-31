@@ -113,13 +113,16 @@ def sky_of(s: Scenery) -> Mark:
 def test_an_outdoor_subject_has_sky_behind_it(name: SetName, stations: int, seed: int) -> None:
     """The first render's land set filled a close view with a flat green ridge. p3i-look-land: sky at
     the free box's top middle alone was not enough, since a resting view can start 52 px under the
-    free box's top; every point of its upper half, EDGE px inside its sides and top, shows the sky."""
+    free box's top; every point of its upper half, EDGE px inside its sides and top, and of its middle
+    column down to its bottom (behind a standing figure) shows the sky."""
     got = draw(name, stations, seed=seed)
     marks, sky = flat(got), sky_of(got)
     for x0, y0, x1, y1 in got.free:
         for x in np.arange(x0 + EDGE, x1 - EDGE + 1e-6, 30.0):
             for y in np.arange(y0 + EDGE, (y0 + y1) / 2 + 1e-6, 30.0):
                 assert top_fill(marks, float(x), float(y)) is sky, (name, float(x), float(y))
+        for y in np.arange(y0 + EDGE, y1 + 1e-6, 30.0):
+            assert top_fill(marks, (x0 + x1) / 2, float(y)) is sky, (name, "middle", float(y))
 
 
 LAND_BEAT = 12  # antikythera's figure alone on the land set: the render's flat green frame at 60 s
@@ -130,8 +133,9 @@ def test_a_resting_view_of_an_outdoor_set_has_sky_at_its_top(name: SetName) -> N
     """p3i-look-land: antikythera's beat 12 rested at zoom 1.55 with the top of the frame 52 px under
     its free box's top, below the ridges' valleys, so the frame was flat green above the ground.
     Built through layout with that beat's set swapped for each outdoor set: at its critic frame the top
-    of the screen lies above the free box's vertical middle, and across the free box every point EDGE
-    px under the top of the screen (or of the free box, when the screen's top is above it) shows sky."""
+    of the screen lies above the free box's vertical middle, across the free box every point EDGE px
+    under the top of the screen (or of the free box, when the screen's top is above it) shows sky, and
+    so does every point EDGE px left and right of the figure, from there down to its middle."""
     data = json.loads(plans.ANTIKYTHERA.read_text(encoding="utf-8"))
     data["board"]["beats"][LAND_BEAT]["scenery"] = name
     script = Script.model_validate_json(json.dumps(data))
@@ -149,6 +153,10 @@ def test_a_resting_view_of_an_outdoor_set_has_sky_at_its_top(name: SetName) -> N
     y = max(top, y0) + EDGE
     for x in np.arange(x0 + EDGE, x1 - EDGE + 1e-6, 20.0):
         assert top_fill(marks, float(x), y) is sky, (name, float(x), y)
+    fig = next(th for th in scene.things if th.beat == LAND_BEAT and th.kind == "figure").draw(at).box
+    for x in (fig[0] - EDGE, fig[2] + EDGE):
+        for fy in np.arange(y, (fig[1] + fig[3]) / 2 + 1e-6, 20.0):
+            assert top_fill(marks, x, float(fy)) is sky, (name, "beside the figure", x, float(fy))
 
 
 @pytest.mark.parametrize("name", [n for n in SETS if n != "sky"])

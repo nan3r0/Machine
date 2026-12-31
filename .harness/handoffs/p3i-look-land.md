@@ -6,7 +6,17 @@ Find why beat 12 of render run 52853568404 (antikythera, land set) was flat gree
 
 ## Status
 
-done. Contracts, locked tests and three implementer tasks (49 to 51) are written and committed. Order, in sequence: p3i-land-art (49), p3i-land-layout (50), p3i-land-checks (51). p3i-voice-wire now depends on p3i-land-checks.
+partial (paused by the owner). Contracts, locked tests and three implementer tasks (49 to 51) are written and committed. Order, in sequence: p3i-land-art (49), p3i-land-layout (50), p3i-land-checks (51). p3i-voice-wire now depends on p3i-land-checks.
+
+Advisor review after the first commit found two gaps. Done in the second commit:
+- Sky contract extended: the free box's middle column is sky down to its bottom, and the resting-view test also checks EDGE px left and right of the figure, from the top down to its middle (an upper-half-only rule let a valley floor at the free box's middle pass while the whole figure stood on green). Red today for land and ice only (10 failed, 15 passed with `-k "sky_behind or sky_at_its_top"`); green with the throwaway valley patch (test_scenery and test_globe 198 passed).
+
+Still open for the next Architect session, before task 50 launches:
+1. Prove the stack order fits: apply a throwaway `_slots` reorder (objects take the lower non-figure slots, slots returned in plan order since the caller zips them with `things`) plus the throwaway globe patch, and run all of `LOOM_TASK=p3i-land-layout pytest tests/visuals/board/test_layout.py` on its own (it was started and stopped for the pause). If the name, camera or place tests break, rule now instead of leaving it to CONTRACT_CHANGE.md.
+2. On the clean committed tree, run `test_a_place_is_grown_in_its_critic_frame` and `test_no_object_stands_above_a_date_count_or_place` with `LOOM_TASK=p3i-land-layout`: both must be red for the expected reasons (they were edited for line length after their only run).
+3. Fix the stale docstrings of `test_every_place_is_zoomed_to_size_before_the_next_cue` (test_layout) and `test_a_globe_that_zooms_in_on_its_place_needs_no_camera_zoom` (test_checks): they still say the zoom comes after the reveal.
+4. Update task 49's notes (middle column and figure flanks), the free box middle (1027, not 1033) under Causes, then set Status to done.
+5. Ask the owner to confirm the three DESIGN.md lines.
 
 ## Causes (measured, not guessed)
 
