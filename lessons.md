@@ -933,6 +933,14 @@ It assumed a 1M window and read 290k tokens as safe; the window was 400k. Rule: 
 
 The locked scenery test asks for sky at the top of each free box, yet the camera's resting view in antikythera beat 12 showed no sky at all. Rule: a rule about what the viewer sees is checked on the resting view, not on a fixed point of the set.
 
+## 2026-12-31: a photo beat was timed to its narration line, not to how long it takes to see
+
+The first Sailing Stones render put a real photo on the easel for the 2 s line "Here is a real one, with its track": the camera zoomed in, the photo filled in coarse 8 px tiles, and the camera left 2.5 s later. The owner preferred the version with no photo and no zooms. Version 2 held the camera on the easel for about 4 s, used a larger picture with 5 px tiles and eased the zooms from up to 2.2x to about 1.9x, and the owner liked it much better. Rule: a beat that shows evidence is timed by how long it takes to read, not by the narration line, and a new look rule is judged on a render beside the old look before it goes into DESIGN.md as final (rule and numbers added to DESIGN.md, PRD R25.10 and the backlog the same day).
+
+## 2026-12-31: a render launched with `&` inside a background command was reported finished at once
+
+The completion notice for the Sailing Stones render fired after a second while the render ran for 19 more minutes. Rule: run the render in the foreground of the background command, and before reading the result check that the file exists, that `ffprobe` gives the expected duration, and that the log has no error.
+
 ## 2026-12-31: green sky test, flat green frame (land set)
 
 The land set's sky test sampled the free top plus the box edge, a point above the frame at zoom 1.55, and passed while the resting view was flat green. Rule: test what the resting view shows, not one fixed point of the set. (p3i-look-land)
