@@ -556,7 +556,7 @@ shorts-pipeline/
 │   └── loom/                       # orchestrator code (Stage 1+)
 ├── pipeline/ ...                   # the product (PLAN.md §9)
 └── tests/ ...
-    └── docs_check.py               # locked; CI fails when docs drift (status, criterion map, task ids)
+    └── docs_check.py               # locked; CI fails when docs drift (status, criterion map, task ids, handoff Docs, lessons, headings)
 ```
 
 ---
