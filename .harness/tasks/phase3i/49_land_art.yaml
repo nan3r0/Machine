@@ -28,6 +28,7 @@ notes: |
   Visual review: the land and ice sets must still look like hills and mountains with depth
   (docs/DESIGN.md: three depths), now parting around the subject like the street set's skyline. Send
   preview frames of land and ice at zoom 1 and at about 1.55 on a free box.
+  Also run tests/visuals/board/test_render.py::test_build_of_tiny_passes_the_real_layout_and_checks (it runs in CI after this merges, against the new globe timing).
 paths_allowed:
   - pipeline/visuals/board/globe.py
   - pipeline/visuals/board/scenery/**

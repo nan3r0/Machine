@@ -15,6 +15,7 @@ notes: |
   Beat 3 also carries the channel name's hold, and beat 2's place slot was enlarged in p3i-look-layout:
   keep every other locked test green, including the name, place, empty and set tests. If reordering the
   slots breaks one, write CONTRACT_CHANGE.md and stop.
+  Also fix the stale _after_places docstring in layout.py: the globe zoom is inside the reveal now, so that time is a hold.
 paths_allowed:
   - pipeline/visuals/board/layout.py
 tests:
