@@ -928,3 +928,7 @@ The heavy render test is the first to feed silence, and pass 2 refuses `measured
 ## 2026-12-29: the orchestrator ran to 82% of its context
 
 It assumed a 1M window and read 290k tokens as safe; the window was 400k. Rule: rotate the orchestrator at 200k tokens, and never assume a window size that `/context` has not shown.
+
+## 2026-12-30: green scenery test, green-wall frame
+
+The locked scenery test asks for sky at the top of each free box, yet the camera's resting view in antikythera beat 12 showed no sky at all. Rule: a rule about what the viewer sees is checked on the resting view, not on a fixed point of the set.
