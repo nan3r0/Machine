@@ -85,9 +85,11 @@ def _real_greece(t: float) -> Drawn:
 
 
 def _greece(t: float) -> Drawn:
-    """Greece held as it is at its done frame, before the globe's map zooms in on it, so the place rule
-    here is met only by the camera (test_a_globe_that_zooms_in_on_its_place_needs_no_camera_zoom)."""
-    return _real_greece(min(t, PLACE_CUE + done_at(BEATS[1][1] - PLACE_CUE)))
+    """Greece held as it is just after its map's zoom starts (the last BOARD_PLACE_ZOOM_S of the reveal,
+    p3i-look-land), turned and coloured but not grown, so the place rule here is met only by the camera
+    (test_a_globe_that_zooms_in_on_its_place_needs_no_camera_zoom)."""
+    zoom_start = done_at(BEATS[1][1] - PLACE_CUE) * (1 - c.BOARD_PLACE_ZOOM_S / c.BOARD_REVEAL_S)
+    return _real_greece(min(t, PLACE_CUE + zoom_start + 1e-3))
 
 
 def _name_view() -> View:
@@ -164,7 +166,7 @@ def test_a_clean_scene_of_real_drawings_has_no_problems() -> None:
 
 def test_every_rule_is_named() -> None:
     assert set(checks.RULES) == {"camera", "paper", "stays", "stray", "date", "count", "figure", "name",
-                                 "reveal", "empty", "set", "place"}
+                                 "reveal", "empty", "set", "place", "stack"}
 
 
 # camera
@@ -384,9 +386,21 @@ def test_a_place_zoom_after_the_next_cue_does_not_count() -> None:
 
 
 def test_a_globe_that_zooms_in_on_its_place_needs_no_camera_zoom() -> None:
-    """p3i-look-contracts, ruling (a): the real globe enlarges Greece itself after its reveal, so the
+    """p3i-look-contracts, ruling (a): the real globe enlarges Greece itself by the end of its reveal
+    (p3i-look-land), so the
     camera resting at zoom near 1 meets the place rule."""
     assert rules(swap(clean(zoom=False), PLACE, draw=_real_greece)) == set()
+
+
+# stack (p3i-look-land: the shipwreck stood on the 60 BC calendar)
+
+def test_an_object_stacked_above_a_date_is_caught() -> None:
+    """Beat 0's shell moved from under the calendar (the clean scene, no stack) to stand just over it,
+    as the render's shipwreck did."""
+    scene = swap(clean(), SHELL, draw=_object(300, 450, 2.0, 4.0, gone=(8.5, 11.5)))
+    found = checks.problems(scene)
+    assert {p.split(": ")[1] for p in found} == {"stack"}
+    assert any(p.startswith("beat 0: stack: ") for p in found)
 
 
 def test_problems_name_the_beat() -> None:

@@ -70,7 +70,7 @@ A change to the look changes this file first, with the owner's yes.
 
 ## Places
 
-- A place is a globe that turns to it and zooms in, with the place coloured in the accent.
+- A place is a globe that turns to it and zooms in, with the place coloured in the accent. The zoom is part of its drawing, so the place is large while it is being named.
 - **Nothing is added on it**: no cross, pin, circle or arrow. A name may be lettered beside it.
 
 ## Numbers
@@ -85,6 +85,8 @@ A change to the look changes this file first, with the owner's yes.
   - The camera stays on the easel for at least `BOARD_PHOTO_HOLD_S` (about 4 s) from the first tile, even when the narration line about the photo is shorter: it leaves once the next sentence has started. A 2.5 s hold with 8 px tiles was tried and read as rushed (owner, 2026-12-31).
   - A photo shown before the reveal must not show or hint at the answer: crop out standing water, ice or anything else that gives it away.
   - No photo with unclear terms. A CC BY photo's credit goes in the upload description. The constants are added by the task that builds the easel.
+- Outdoors the subject has sky behind it at every zoom the camera rests at: far hills and skylines part around it.
+- An object never stands on a calendar, a globe or a number. When a beat stacks them, the object goes below.
 - An object the library does not have is painted once as line art and traced into pen strokes (`TRACE_*`). Expect a detailed ink drawing in one flat colour. It moves as a whole: it can drift, sway or be carried, but its parts do not move.
 - An object that is cut off, unrecognisable or carries made-up lettering is not used. The beat is shown with something from the library instead.
 

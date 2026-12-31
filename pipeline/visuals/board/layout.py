@@ -84,7 +84,11 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     scenery Thing is cued at 0, its `length` the end of its first beat, so a set is drawn before the
     camera reaches it.
 
-    Things: every thing but a figure lies inside its station's free box. A date, place or count is cued
+    Things: every thing but a figure lies inside its station's free box. A beat's things are stacked in
+    it, and no object's slot is above the slot of a date, count or place of its beat: an object stands
+    on its slot's bottom, so above one it reads as standing on it (p3i-look-land: antikythera's
+    shipwreck stood on the 60 BC calendar; checks.py, rule stack). Only the slots are reordered; cues
+    keep the plan's order. A date, place or count is cued
     on the start time of the word it is spoken on
     (validate.spoken_at; a place on its `said` when set); other things in order through the beat, the
     first when the camera has arrived at the beat's station (not before the beat starts). A beat is
@@ -109,12 +113,14 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     board_problems refuses it elsewhere, since the sea set's free box is above its water line and the
     diver swam in the air) swims inside the free box, its feet above the sand. Every
     place, alone in its beat or not, is shown at least BOARD_PLACE_MIN_PX across on screen before the
-    cue of the next thing drawn after it (checks.py, rule place). The globe does the zoom (globe.globe:
-    its map zooms in on the place over BOARD_PLACE_ZOOM_S from `done`), not the camera: a place's globe
+    cue of the next thing drawn after it (checks.py, rule place), and at types.judged_at of its beat
+    (p3i-look-land: the critic frame of antikythera's beat 2 showed Greece 19 px across). The globe does
+    the zoom (globe.globe: its map zooms in on the place over the last BOARD_PLACE_ZOOM_S of its reveal,
+    so the place is grown by `done`), not the camera: a place's globe
     has a radius of at least 1.05 x BOARD_PLACE_MIN_PX / 1.4 (120 px; a place's slot is made taller than
     an equal share of the free box when needed: antikythera's beat 2 globe was r 89 under a date and
-    over a figure), the next thing's cue comes at or after the place's done +
-    BOARD_PLACE_ZOOM_S (an unspoken next thing is cued later when needed; types.Thing pins the
+    over a figure), the next thing's cue comes at or after the place's done + BOARD_PLACE_ZOOM_S, a
+    hold on the grown place (an unspoken next thing is cued later when needed; types.Thing pins the
     globe's length to its beat's end, so its reveal is never shortened), and the camera keeps the
     whole globe in view at a zoom of at least 1 until then (p3i-look-contracts, ruling (a): Greece
     was a 190 px globe with a black smudge; a camera zoom to 160 px needed 15x, about 70 frames in
@@ -139,10 +145,12 @@ def layout(script: Script, timings: Sequence[WordTiming], drawings: Mapping[str,
     only a glide between stations may, and neighbouring sets meet without a seam (scenery.scenery: fills
     to every box edge, the ground line reaching each side edge at `ground`), so the glide crosses an
     unbroken floor line and never bare paper (docs/DESIGN.md: ground and sky run past the screen edge
-    at every zoom). Between keys the camera
-    drifts, so no two consecutive keys are the same view. From frame to frame the centre moves at most
-    BOARD_STEP_MAX of seen(view)'s width and the zoom changes by at most a factor BOARD_ZOOM_STEP_MAX.
-    The loop beat goes back to beat 0's first view and ends on exactly the view of the first frame.
+    at every zoom). In an outdoor set the top of a resting screen(view) lies above the vertical middle
+    of the beat's free box, where scenery.scenery keeps the sky (p3i-look-land: a land beat at zoom
+    1.55 was flat green). Between keys the camera drifts, so no two consecutive keys are the same view.
+    From frame to frame the centre moves at most BOARD_STEP_MAX of seen(view)'s width and the zoom
+    changes by at most a factor BOARD_ZOOM_STEP_MAX. The loop beat goes back to beat 0's first view
+    and ends on exactly the view of the first frame.
 
     Raises toon.types.ToonError when the script has no board, a drawing is missing, or the timings are
     not the script's words."""

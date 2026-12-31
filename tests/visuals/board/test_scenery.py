@@ -1,15 +1,22 @@
 """Locked tests of pipeline/visuals/board/scenery (task p3i-scenery): the sets, read as points."""
 
+import json
+
 import numpy as np
 import pytest
 
 from pipeline import constants as c
-from pipeline.visuals.board import scenery
-from pipeline.visuals.board.scenery import PRINTABLE, SETS, Scenery, SetName
+from pipeline.schema import Script
+from pipeline.visuals import toon
+from pipeline.visuals.board import layout, scenery
+from pipeline.visuals.board.camera import view_at
+from pipeline.visuals.board.scenery import PRINTABLE, SETS, Scenery, SetName, kit
 from pipeline.visuals.board.scenery.kit import EDGE
-from pipeline.visuals.board.types import Box, Mark, done_at
+from pipeline.visuals.board.types import Box, Mark, done_at, judged_at, screen
 from pipeline.visuals.toon.types import ToonError
+from tests.visuals.board import plans
 from tests.visuals.board.kit import COLOURS, LENGTHS, box_in, enters, in_ring, inside, overlap, points, same
+from tests.visuals.board.test_layout import DRAWINGS
 
 STATION_W, SET_H = 1080.0, 1500.0
 
@@ -103,12 +110,53 @@ def sky_of(s: Scenery) -> Mark:
 @pytest.mark.parametrize("name", OUTDOOR)
 @pytest.mark.parametrize("stations", [1, 3])
 @pytest.mark.parametrize("seed", [0, 1])
-def test_an_outdoor_subject_has_sky_behind_its_head(name: SetName, stations: int, seed: int) -> None:
-    """The first render's land set filled a close view with a flat green ridge."""
+def test_an_outdoor_subject_has_sky_behind_it(name: SetName, stations: int, seed: int) -> None:
+    """The first render's land set filled a close view with a flat green ridge. p3i-look-land: sky at
+    the free box's top middle alone was not enough, since a resting view can start 52 px under the
+    free box's top; every point of its upper half, EDGE px inside its sides and top, and of its middle
+    column down to its bottom (behind a standing figure) shows the sky."""
     got = draw(name, stations, seed=seed)
-    for free in got.free:
-        seen_there = top_fill(flat(got), (free[0] + free[2]) / 2, free[1] + EDGE)
-        assert seen_there is sky_of(got), (name, free)
+    marks, sky = flat(got), sky_of(got)
+    for x0, y0, x1, y1 in got.free:
+        for x in np.arange(x0 + EDGE, x1 - EDGE + 1e-6, 30.0):
+            for y in np.arange(y0 + EDGE, (y0 + y1) / 2 + 1e-6, 30.0):
+                assert top_fill(marks, float(x), float(y)) is sky, (name, float(x), float(y))
+        for y in np.arange(y0 + EDGE, y1 + 1e-6, 30.0):
+            assert top_fill(marks, (x0 + x1) / 2, float(y)) is sky, (name, "middle", float(y))
+
+
+LAND_BEAT = 12  # antikythera's figure alone on the land set: the render's flat green frame at 60 s
+
+
+@pytest.mark.parametrize("name", OUTDOOR)
+def test_a_resting_view_of_an_outdoor_set_has_sky_at_its_top(name: SetName) -> None:
+    """p3i-look-land: antikythera's beat 12 rested at zoom 1.55 with the top of the frame 52 px under
+    its free box's top, below the ridges' valleys, so the frame was flat green above the ground.
+    Built through layout with that beat's set swapped for each outdoor set: at its critic frame the top
+    of the screen lies above the free box's vertical middle, across the free box every point EDGE px
+    under the top of the screen (or of the free box, when the screen's top is above it) shows sky, and
+    so does every point EDGE px left and right of the figure, from there down to its middle."""
+    data = json.loads(plans.ANTIKYTHERA.read_text(encoding="utf-8"))
+    data["board"]["beats"][LAND_BEAT]["scenery"] = name
+    script = Script.model_validate_json(json.dumps(data))
+    dry, duration = toon.dry_timings(script)
+    scene = layout.layout(script, dry, DRAWINGS, duration)
+    at = judged_at(scene, LAND_BEAT)
+    top = screen(view_at(scene.keys, at))[1]
+    station = scene.stations[LAND_BEAT]
+    st = next(th for th in scene.things if th.kind == "scenery" and box_in(station, th.station))
+    p = kit.plan(st.station, round((st.station[2] - st.station[0]) / c.WIDTH))
+    x0, y0, x1, y1 = p.free[round((station[0] - st.station[0]) / c.WIDTH)]
+    assert top < (y0 + y1) / 2, (name, top)
+    marks = list(st.draw(at).marks)
+    sky = next(m for m in marks if m.kind == "fill")
+    y = max(top, y0) + EDGE
+    for x in np.arange(x0 + EDGE, x1 - EDGE + 1e-6, 20.0):
+        assert top_fill(marks, float(x), y) is sky, (name, float(x), y)
+    fig = next(th for th in scene.things if th.beat == LAND_BEAT and th.kind == "figure").draw(at).box
+    for x in (fig[0] - EDGE, fig[2] + EDGE):
+        for fy in np.arange(y, (fig[1] + fig[3]) / 2 + 1e-6, 20.0):
+            assert top_fill(marks, x, float(fy)) is sky, (name, "beside the figure", x, float(fy))
 
 
 @pytest.mark.parametrize("name", [n for n in SETS if n != "sky"])

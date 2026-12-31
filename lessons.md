@@ -940,3 +940,11 @@ The first Sailing Stones render put a real photo on the easel for the 2 s line "
 ## 2026-12-31: a render launched with `&` inside a background command was reported finished at once
 
 The completion notice for the Sailing Stones render fired after a second while the render ran for 19 more minutes. Rule: run the render in the foreground of the background command, and before reading the result check that the file exists, that `ffprobe` gives the expected duration, and that the log has no error.
+
+## 2026-12-31: green sky test, flat green frame (land set)
+
+The land set's sky test sampled the free top plus the box edge, a point above the frame at zoom 1.55, and passed while the resting view was flat green. Rule: test what the resting view shows, not one fixed point of the set. (p3i-look-land)
+
+## 2026-12-31: a critic frame misses what happens after done
+
+A critic frame taken at a thing's done misses anything the thing does after done: a place's zoom ran past the critic's frame, so Greece was 19 px there. Rule: finish the motion a beat is about (a place's zoom) inside its reveal. (p3i-look-land)
