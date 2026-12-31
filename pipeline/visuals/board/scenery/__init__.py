@@ -44,8 +44,10 @@ def scenery(name: SetName, box: Box, stations: int, t: float, length: float, see
     BOARD_PALETTE and BOARD_INK only (no BOARD_ACCENT). Something moves in every second (water, weed,
     fish, clouds, smoke). Free box i lies inside column i, at least BOARD_FREE_SHARE of its width and of
     the box's height; no rope or line crosses it. In an outdoor set (sea, sky, land, ice, street) the
-    topmost fill over the middle of each free box's top edge, EDGE px inside it, is the set's sky (the
-    first fill of depth 0), so a close view of the subject shows sky behind it; and in every set but sky
+    topmost fill at every point of the upper half of each free box, EDGE px inside its sides and top, is
+    the set's sky (the first fill of depth 0), so a close view of the subject shows sky behind it
+    (p3i-look-land: the land set's ridges dipped only to 2 x EDGE under the free box's top, and a resting
+    view at zoom 1.55, its top 52 px under the free box's top, was flat green); and in every set but sky
     the topmost fill at each point of the ground line, every 20 px from EDGE px inside the box's left
     side to EDGE px inside its right side, and 3 px under
     `ground`, is not that sky, so no sky shows under the ground (p3i-look-contracts: the land set's

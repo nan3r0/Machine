@@ -1,6 +1,6 @@
 id: p3i-voice-wire
 title: Voice job with the key, keyless render with the tune, in render.yml (wave 7d)
-depends_on: [p3i-render, p3i-voice, p3i-music, p3i-voice-writer, p3i-voice-wire-tests]
+depends_on: [p3i-render, p3i-voice, p3i-music, p3i-voice-writer, p3i-voice-wire-tests, p3i-land-checks]
 role: implementer
 notes: |
   The test files below do not exist until p3i-voice-wire-tests writes them; do not start before that merges.

@@ -584,8 +584,10 @@ BOARD_SET_DEPTHS, BOARD_SET_COLOURS = 3, 4
 # things; one set spans at most BOARD_SET_STATIONS_MAX stations (scenery bounds its points up to 3). A
 # place's named part is at least BOARD_PLACE_MIN_PX across on screen before the next thing is cued
 # (p3i-look-contracts: Greece read as a black smudge; about 160 px shows its shape and the red). The
-# globe's own map zooms in on the place over BOARD_PLACE_ZOOM_S after its reveal, so no camera time is
-# spent: a camera zoom of 15x did not fit the 0.5 s between Greece's reveal and the next cue.
+# globe's own map zooms in on the place over the last BOARD_PLACE_ZOOM_S of its reveal, so no camera
+# time is spent (a camera zoom of 15x did not fit the 0.5 s between Greece's reveal and the next cue)
+# and the place is grown by its done (p3i-look-land: a zoom after done showed a 19 px Greece in the
+# critic frame). Layout still leaves BOARD_PLACE_ZOOM_S from done to the next cue, as a hold.
 # From the first frame to the last, no stretch longer than BOARD_EMPTY_MAX_S shows no drawn subject (the
 # first render showed empty rooms for seconds while a date waited for its word).
 # No hard cut: from one frame to the next the view's centre moves at most BOARD_STEP_MAX of the seen

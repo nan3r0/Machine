@@ -27,7 +27,7 @@ from pipeline.visuals.board.types import (
 )
 
 RULES = ("camera", "paper", "stays", "stray", "date", "count", "figure", "name", "reveal", "empty", "set",
-         "place")
+         "place", "stack")
 """Each problem's rule, the second part of its text. A thing's done frame is the first frame (a
 multiple of 1 / FPS) more than 1 ms after cue + draw(cue + BOARD_REVEAL_S).done, so float error never
 catches a drawing on its last stroke (ink.draw_object swaps its ink outlines for one fill at share 1);
@@ -66,7 +66,10 @@ its box and focus are that frame's Drawn's.
 - place: for every place thing, some frame from its done frame up to (not including) the first frame at
   or after the first cue later than its own of any other non-scenery thing (else up to the last frame;
   no such frame when that cue comes before the done frame) has its focus inside
-  seen(view) with the focus's larger side times the view's zoom at least BOARD_PLACE_MIN_PX."""
+  seen(view) with the focus's larger side times the view's zoom at least BOARD_PLACE_MIN_PX.
+- stack (p3i-look-land: antikythera's shipwreck stood on the 60 BC calendar): at types.judged_at(scene,
+  beat) of every plan beat, no object of the beat whose box overlaps in x the box of a date, count or
+  place of the same beat has its box's centre higher (a smaller y) than that box's centre."""
 
 
 EPS = 1e-6

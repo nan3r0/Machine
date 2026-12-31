@@ -68,7 +68,7 @@ A change to the look changes this file first, with the owner's yes.
 
 ## Places
 
-- A place is a globe that turns to it and zooms in, with the place coloured in the accent.
+- A place is a globe that turns to it and zooms in, with the place coloured in the accent. The zoom is part of its drawing, so the place is large while it is being named.
 - **Nothing is added on it**: no cross, pin, circle or arrow. A name may be lettered beside it.
 
 ## Numbers
@@ -79,6 +79,8 @@ A change to the look changes this file first, with the owner's yes.
 
 - The detail bar is the reference's seabed: a wreck with planks, ribs, nails and a torn sail, on sand with stones, shells, weed and coral, with fish swimming. A bare shape on empty paper is not done.
 - Scenery has at least three depths and one thing that moves, and leaves room for the beat's subject.
+- Outdoors the subject has sky behind it at every zoom the camera rests at: far hills and skylines part around it.
+- An object never stands on a calendar, a globe or a number. When a beat stacks them, the object goes below.
 - An object the library does not have is painted once as line art and traced into pen strokes (`TRACE_*`). Expect a detailed ink drawing in one flat colour. It moves as a whole: it can drift, sway or be carried, but its parts do not move.
 - An object that is cut off, unrecognisable or carries made-up lettering is not used. The beat is shown with something from the library instead.
 

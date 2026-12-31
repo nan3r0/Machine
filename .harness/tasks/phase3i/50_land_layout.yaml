@@ -1,0 +1,28 @@
+id: p3i-land-layout
+title: No object stacked above a date, count or place (wave 12)
+depends_on: [p3i-land-art]
+role: implementer
+notes: |
+  Causes in .harness/handoffs/p3i-look-land.md. layout.layout's docstring is the contract (Things: no
+  object's slot is above the slot of a date, count or place of its beat; only the slots are reordered,
+  cues keep the plan's order). Red until this lands:
+  - test_layout.py::test_no_object_stands_above_a_date_count_or_place: antikythera's beat 3 stacks the
+    shipwreck (plan order: object, then date) 17 px over the 60 BC calendar, and _object stands a drawing
+    on its slot's bottom, so it stood on the calendar. Give objects the lower slots in _slots (figures keep
+    theirs on the ground; an object above a figure is allowed).
+  Needs p3i-land-art (merged first), and then passes with no layout change:
+  - test_layout.py::test_a_place_is_grown_in_its_critic_frame (the globe's zoom now ends by done).
+  Beat 3 also carries the channel name's hold, and beat 2's place slot was enlarged in p3i-look-layout:
+  keep every other locked test green, including the name, place, empty and set tests. If reordering the
+  slots breaks one, write CONTRACT_CHANGE.md and stop.
+paths_allowed:
+  - pipeline/visuals/board/layout.py
+tests:
+  - tests/visuals/board/test_layout.py
+acceptance: tests/visuals/board/test_layout.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-look-land.md
+  - pipeline/visuals/board/layout.py
+  - pipeline/visuals/board/types.py
+  - lessons.md
+max_turns: 40

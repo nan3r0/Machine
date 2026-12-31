@@ -303,6 +303,38 @@ def test_every_place_is_zoomed_to_size_before_the_next_cue() -> None:
             assert _place_px(name, p) >= c.BOARD_PLACE_MIN_PX, (name, p.beat)
 
 
+def test_a_place_is_grown_in_its_critic_frame() -> None:
+    """p3i-look-land: antikythera's critic frame of beat 2 came at Greece's done, before the map's zoom,
+    and showed Greece 19 px across. The zoom now ends by done (globe.globe), so at types.judged_at of the
+    place's beat its focus is in view and at least BOARD_PLACE_MIN_PX across on screen."""
+    for name in ("antikythera", "tiny", "lone_place"):
+        s = scene(name)
+        for p in (t for t in s.things if t.kind == "place"):
+            at = judged_at(s, p.beat)
+            v, focus = view_at(s.keys, at), p.draw(at).focus
+            assert focus is not None and _inside(focus, seen(v)), (name, p.beat)
+            px = max(focus[2] - focus[0], focus[3] - focus[1]) * v.zoom
+            assert px >= c.BOARD_PLACE_MIN_PX, (name, p.beat, px)
+
+
+def test_no_object_stands_above_a_date_count_or_place() -> None:
+    """p3i-look-land: antikythera's beat 3 stacked the shipwreck, drawn standing on its slot's bottom,
+    17 px over the 60 BC calendar, so it stood on it. At every critic frame no object's box centre is
+    higher than that of a date, count or place of its beat whose box it overlaps in x (checks.RULES
+    stack)."""
+    for name in ("antikythera", "tiny", "lone_place", "fifty"):
+        s = scene(name)
+        for beat in range(len(s.stations)):
+            at = judged_at(s, beat)
+            own = [(t.kind, t.draw(at).box) for t in s.things if t.beat == beat]
+            objects = [a for kind, a in own if kind == "object"]
+            under = [b for kind, b in own if kind in ("date", "count", "place")]
+            for a in objects:
+                for b in under:
+                    if a[0] < b[2] and b[0] < a[2]:
+                        assert a[1] + a[3] > b[1] + b[3], (name, beat, b)
+
+
 # revisits and shows
 
 def test_shows_lists_each_beats_own_things() -> None:

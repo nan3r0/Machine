@@ -1,0 +1,23 @@
+id: p3i-land-checks
+title: The stack check (wave 13)
+depends_on: [p3i-land-layout, p3i-land-art]
+role: implementer
+notes: |
+  checks.RULES documents the new rule `stack`; checks.problems must report it in the existing
+  "beat N: rule: what" form. Red until this lands: test_checks.py::test_an_object_stacked_above_a_date_is_caught
+  (the shell moved over the calendar; the clean scene, shell under the calendar, must stay clean). The clean scene's Greece (_greece) is now held just after
+  its map's zoom starts, since p3i-land-art moves the zoom inside the reveal; every other checks test must
+  stay green with that. After it, a real layout must still pass
+  (test_render.py::test_build_of_tiny_passes_the_real_layout_and_checks, owned by p3i-look-captions, which
+  is done, so it runs in this session): run it, and on a stack failure write CONTRACT_CHANGE.md.
+paths_allowed:
+  - pipeline/visuals/board/checks.py
+tests:
+  - tests/visuals/board/test_checks.py
+acceptance: tests/visuals/board/test_checks.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-look-land.md
+  - pipeline/visuals/board/checks.py
+  - pipeline/visuals/board/types.py
+  - lessons.md
+max_turns: 30

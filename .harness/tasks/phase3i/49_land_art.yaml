@@ -1,0 +1,43 @@
+id: p3i-land-art
+title: Sky behind the whole upper half of a free box, and a place grown by its done (wave 11)
+depends_on: [p3i-look-land]
+role: implementer
+notes: |
+  Causes in .harness/handoffs/p3i-look-land.md. Contracts: scenery.scenery's docstring (in an outdoor set
+  the sky is the topmost fill over the whole upper half of each free box, EDGE px inside its sides and top)
+  and globe.globe's (the map's zoom takes the last BOARD_PLACE_ZOOM_S of the reveal on the reveal clock;
+  the turn ends and the place is coloured where the zoom starts, so at `done` the place is grown).
+  Red until this lands:
+  - test_scenery.py::test_an_outdoor_subject_has_sky_behind_it (land and ice): kit.valley_top dips each
+    far ridge only to 2 x EDGE under the free box's top, across the free box's width. The valley must be
+    deeper and wider: start it in the margins beside the free box and take it down to about the ground,
+    so the free box's upper half is sky edge to edge. Keep the edges smooth (no vertical edge), the crest
+    outline stopping where the valley begins, and the ground rules green.
+  - test_scenery.py::test_a_resting_view_of_an_outdoor_set_has_sky_at_its_top: antikythera's beat 12
+    (the render's flat green frame) built through layout with each outdoor set; it imports DRAWINGS from
+    test_layout.py. Layout is not changed by this task; it should pass once the unit test does.
+  - test_globe.py: the ring test at the zoom's start, and test_the_map_zooms_in_on_the_place_by_done. The
+    turn (now over the rim's end to the zoom's start) and the zoom share the reveal; keep done_at(length)
+    as `done`, so every other globe and layout test keeps its meaning. A short beat's reveal is
+    compressed (types.reveal), and the zoom with it.
+  Visual review: the land and ice sets must still look like hills and mountains with depth
+  (docs/DESIGN.md: three depths), now parting around the subject like the street set's skyline. Send
+  preview frames of land and ice at zoom 1 and at about 1.55 on a free box.
+paths_allowed:
+  - pipeline/visuals/board/globe.py
+  - pipeline/visuals/board/scenery/**
+tests:
+  - tests/visuals/board/test_globe.py
+  - tests/visuals/board/test_scenery.py
+acceptance: tests/visuals/board/test_scenery.py::test_acceptance
+context_files:
+  - .harness/handoffs/p3i-look-land.md
+  - docs/DESIGN.md
+  - pipeline/visuals/board/globe.py
+  - pipeline/visuals/board/scenery/__init__.py
+  - pipeline/visuals/board/scenery/kit.py
+  - pipeline/visuals/board/scenery/air.py
+  - pipeline/visuals/board/scenery/land.py
+  - pipeline/visuals/board/scenery/ice.py
+  - lessons.md
+max_turns: 40
