@@ -386,7 +386,8 @@ def test_a_place_zoom_after_the_next_cue_does_not_count() -> None:
 
 
 def test_a_globe_that_zooms_in_on_its_place_needs_no_camera_zoom() -> None:
-    """p3i-look-contracts, ruling (a): the real globe enlarges Greece itself after its reveal, so the
+    """p3i-look-contracts, ruling (a): the real globe enlarges Greece itself by the end of its reveal
+    (p3i-look-land), so the
     camera resting at zoom near 1 meets the place rule."""
     assert rules(swap(clean(zoom=False), PLACE, draw=_real_greece)) == set()
 

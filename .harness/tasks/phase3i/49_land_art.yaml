@@ -9,13 +9,16 @@ notes: |
   the turn ends and the place is coloured where the zoom starts, so at `done` the place is grown).
   Red until this lands:
   - test_scenery.py::test_an_outdoor_subject_has_sky_behind_it (land and ice): kit.valley_top dips each
-    far ridge only to 2 x EDGE under the free box's top, across the free box's width. The valley must be
-    deeper and wider: start it in the margins beside the free box and take it down to about the ground,
-    so the free box's upper half is sky edge to edge. Keep the edges smooth (no vertical edge), the crest
-    outline stopping where the valley begins, and the ground rules green.
+    far ridge only to 2 x EDGE under the free box's top, across the free box's width. The test samples
+    the free box's upper half (EDGE inside its sides and top) and its middle column down to its bottom.
+    The valley must be deeper and wider: start it in the margins beside the free box and take it down to
+    about the ground, so the free box's upper half is sky edge to edge. Keep the edges smooth (no
+    vertical edge), the crest outline stopping where the valley begins, and the ground rules green.
   - test_scenery.py::test_a_resting_view_of_an_outdoor_set_has_sky_at_its_top: antikythera's beat 12
     (the render's flat green frame) built through layout with each outdoor set; it imports DRAWINGS from
-    test_layout.py. Layout is not changed by this task; it should pass once the unit test does.
+    test_layout.py. It checks the view's top and the columns EDGE px left and right of the figure, from
+    the top down to the figure's middle (a valley floor at the free box's middle must not pass while the
+    figure stands on green). Layout is not changed by this task; it should pass once the unit test does.
   - test_globe.py: the ring test at the zoom's start, and test_the_map_zooms_in_on_the_place_by_done. The
     turn (now over the rim's end to the zoom's start) and the zoom share the reveal; keep done_at(length)
     as `done`, so every other globe and layout test keeps its meaning. A short beat's reveal is
