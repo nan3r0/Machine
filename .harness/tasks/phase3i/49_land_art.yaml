@@ -4,7 +4,8 @@ depends_on: [p3i-look-land]
 role: implementer
 notes: |
   Causes in .harness/handoffs/p3i-look-land.md. Contracts: scenery.scenery's docstring (in an outdoor set
-  the sky is the topmost fill over the whole upper half of each free box, EDGE px inside its sides and top)
+  the sky is the topmost fill over the whole upper half of each free box, EDGE px inside its sides and top,
+  and down its middle column to its bottom)
   and globe.globe's (the map's zoom takes the last BOARD_PLACE_ZOOM_S of the reveal on the reveal clock;
   the turn ends and the place is coloured where the zoom starts, so at `done` the place is grown).
   Red until this lands:
@@ -22,7 +23,8 @@ notes: |
   - test_globe.py: the ring test at the zoom's start, and test_the_map_zooms_in_on_the_place_by_done. The
     turn (now over the rim's end to the zoom's start) and the zoom share the reveal; keep done_at(length)
     as `done`, so every other globe and layout test keeps its meaning. A short beat's reveal is
-    compressed (types.reveal), and the zoom with it.
+    compressed (types.reveal), and the zoom with it. Update the private `_zoom` docstring too (its `u`
+    is no longer 0 at `done`).
   Visual review: the land and ice sets must still look like hills and mountains with depth
   (docs/DESIGN.md: three depths), now parting around the subject like the street set's skyline. Send
   preview frames of land and ice at zoom 1 and at about 1.55 on a free box.

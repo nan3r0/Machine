@@ -23,7 +23,7 @@ Probes `.harness/reviews/probe_land.py`, `probe_stack.py` and `probe_place2.py` 
 
 ## Rulings
 
-1. Scenery: in an outdoor set the sky is topmost over the whole upper half of each free box (EDGE inside its sides and top). Land and ice ridges must part around the free box: a valley that starts in the margins and goes down to about the ground. Layout gains only a docstring line (a resting view's top stays above the free box's middle, true today).
+1. Scenery: in an outdoor set the sky is topmost over the whole upper half of each free box (EDGE inside its sides and top) and down its middle column to its bottom. Land and ice ridges must part around the free box: a valley that starts in the margins and goes down to about the ground. Layout gains only a docstring line (a resting view's top stays above the free box's middle, true today).
 2. Globe (owner ruling (a) kept, timing moved): the map's zoom takes the last BOARD_PLACE_ZOOM_S of the reveal, on the reveal clock; the turn ends and the place is coloured where the zoom starts. At done the place is grown, so the critic frame shows it and the layout gap from done to the next cue (BOARD_PLACE_ZOOM_S) becomes a hold. This reopens the session 4 choice ("zoom after done keeps done's meaning"): the visual QA result shows the cost. `done_at(length)` is unchanged, so every globe and layout test at done keeps its meaning; only tests that need the unzoomed globe now look at the zoom's start.
 3. Layout: no object's slot is above the slot of a date, count or place of its beat; only slots are reordered, cues keep the plan's order. An object above a figure is allowed. A larger gap was rejected: a ship floating higher over a calendar still reads as standing or hovering on it.
 4. Checks: new rule `stack` (machine-judged, at judged_at, from boxes). No checks rule for the sky: a scenery Thing carries no set name, so checks cannot tell an outdoor set, and adding one means changing the locked types. The scenery unit rule plus the resting-view test hold it. No new checks rule for beat 2 either: with the zoom inside the reveal, the existing `reveal` rule (focus in view at judged_at), the 120 px globe radius and the zoom of at least 1 already give 160 px in the critic frame; test_layout locks it on the fixtures.
@@ -62,7 +62,7 @@ Probes `.harness/reviews/probe_land.py`, `probe_stack.py` and `probe_place2.py` 
 - The wider, deeper valley changes how land and ice look; visual QA of both is required (task 49 asks for frames at zoom 1 and about 1.55).
 - The sky rule is checked on the fixtures and in the unit test, not by checks.py at render time: a later layout zooming so far that the screen's top falls under the free box's middle would pass the checks. The layout docstring forbids it; test_scenery's resting-view test covers antikythera beat 12 only.
 - The zoom now takes a third of the globe's reveal, so the turn is faster (it ends at 2/3 of the reveal). A short beat compresses both.
-- Reordering slots in beat 3 moves the calendar up; the name hold and the camera limits must stay green (task 50 says to raise CONTRACT_CHANGE.md otherwise).
+- Reordering slots in beat 3 moves the calendar up. A throwaway reorder kept all 39 layout tests green (name hold and camera limits included) on the fixtures under dry timings; task 50 still says to raise CONTRACT_CHANGE.md otherwise.
 - The real voice's timings differ from dry timings; the next render's critic frames are the check.
 
 ## Next step
