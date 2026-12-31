@@ -80,6 +80,7 @@ A change to the look changes this file first, with the owner's yes.
 
 - The detail bar is the reference's seabed: a wreck with planks, ribs, nails and a torn sail, on sand with stones, shells, weed and coral, with fish swimming. A bare shape on empty paper is not done.
 - Scenery has at least three depths and one thing that moves, and leaves room for the beat's subject.
+- **A real photo goes on a drawn easel** when the story is about one (owner, 2026-12-31). The story's source file names its link, licence, credit and crop; it is never searched for at render time. It fills in tile by tile, the whole picture in view. No photo with unclear terms.
 - An object the library does not have is painted once as line art and traced into pen strokes (`TRACE_*`). Expect a detailed ink drawing in one flat colour. It moves as a whole: it can drift, sway or be carried, but its parts do not move.
 - An object that is cut off, unrecognisable or carries made-up lettering is not used. The beat is shown with something from the library instead.
 
