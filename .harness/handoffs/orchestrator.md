@@ -26,12 +26,14 @@ You are the Stage 0 orchestrator (HARNESS.md section 10, Stage 0). Model: Sonnet
 - Phase-end reviews follow HARNESS.md section 6b "Phase-end review policy": launch the full set only at its triggers, and put findings in `.harness/backlog.md`, not straight into new tasks.
 - Weekly limit near (the owner says so, or a limit message appears): finish the current task's close-out, then stop. Do not start a new wave or a new review. Write the State block so the next session can resume. HARNESS.md section 10b describes the 5-hour and weekly freeze; this session only does the close-out part by hand.
 
-## State (2026-12-30, end of 75th session; read this first, it replaces all earlier State blocks)
-- **Rotation:** 400k window, rotate at about 200k. Check-in cron :12 and :42 (session only, set it again in a new session). Low memory on this PC: one task window or review at a time, no long background waiters; the full local pytest run was killed for memory, so rely on CI for it.
-- **Done:** p3i-look-contracts to p3i-look-checks (#499 to #506), p3i-look-captions (#508).
-- **Next, before p3i-voice-wire-tests (Architect window, Opus):** antikythera beat 12 (60 s, land set) is flat green over the whole upper two thirds while the scenery test passes (render run 52853568404). First find the cause (compare screen(view) top, free box top and ridge crest at judged_at), then ruling, locked regression test and task YAML on main; check other outdoor sets at close zoom. Same session rules on: the shipwreck standing on the 60 BC calendar (beat 3), Greece still a tiny dot at beat 2's judged_at. Then re-render (`gh workflow run render.yml --ref <branch> -f script=tests/fixtures/board/antikythera-mechanism.json`) and visual QA again.
-- **Then:** p3i-voice-wire-tests, p3i-voice, p3i-music, p3i-voice-writer, p3i-voice-wire, voice CSO, **G2 video for the owner**; then retire-kokoro, director, workflow, batch, CSO, TikTok, G3.
+## State (2026-12-31, end of 76th session; read this first, it replaces all earlier State blocks)
+- **Rotation:** 400k window, rotate at about 200k. Set a :12 and :42 check-in cron when waiting. Low memory: one task window, render or review at a time, no long background waiters; rely on CI for the full test run.
+- **Done:** looks tasks #499 to #508; docs #509.
+- **#510 (p3i-look-land, Architect):** Gate 2 approved, owner approved its three DESIGN.md lines on 2026-12-31. When CI is green: mark ready, merge, add p3i-look-land to status.yaml done; add its two lessons (handoff Docs section).
+- **First job: the owner's comparison video,** brief in `.harness/handoffs/face-on-mars-compare.md`. Proposed rules not approved yet (shot variety; real photo on the drawn easel).
+- **Then:** p3i-land-art, p3i-land-layout, p3i-land-checks (tasks 49 to 51, one at a time), re-render antikythera and visual QA; p3i-voice-wire-tests, p3i-voice, p3i-music, p3i-voice-writer, p3i-voice-wire, voice CSO, **G2 video for the owner**; then retire-kokoro, director, workflow, batch, CSO, TikTok, G3.
 - **Ruling:** a hard colour edge between two different sets is accepted; a paper gap, a broken floor line or a cut inside one set is not. Tell visual QA.
+- **ffmpeg:** auto mode blocks `ffmpeg -y`; use `-n` with new names.
 - `weekly-scripts` stays disabled.
 - **Owner yes (2026-12-29):** tag pauses lengthened to 1.2 s; an out-of-range take voiced once more then fail; the voice jobs may hold `GEMINI_API_KEY`.
 - **Owner told, no answer yet:** render time (suggested: accept for now); TikTok needs one sandbox test draft or drop the automation; blood-falls runs about 59 s under the new length model (parked, so it does not publish); G2 antikythera may go red until its loop line is a full sentence (p3i-voice-writer).
