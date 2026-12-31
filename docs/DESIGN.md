@@ -37,6 +37,7 @@ A change to the look changes this file first, with the owner's yes.
 - One take from the first frame to the last. No cut, no dissolve, no wipe.
 - It glides and zooms from one thing to the next, eased at both ends, and arrives as the narration gets there. No bounce, no shake.
 - **Zoom only when the narration points at something, and centre on that thing** (owner, 2026-12-31). Otherwise it holds or drifts. No quota of shot sizes.
+- **The zoom stays gentle** (owner, 2026-12-31, Sailing Stones version 2 over version 1): at most `BOARD_ZOOM_MAX` (about 1.9x), reached as the narration names the thing and eased out after it. The thing is framed whole, with its lettering inside the frame. When two things are named close together, the camera glides from one to the other without zooming out in between. The constant is added by the task that builds the camera.
 - It never stands on finished drawings with nothing moving: a figure acts, the water moves, or the camera drifts.
 - The last beat returns to where the video opened, so the loop is seamless.
 
@@ -80,7 +81,10 @@ A change to the look changes this file first, with the owner's yes.
 
 - The detail bar is the reference's seabed: a wreck with planks, ribs, nails and a torn sail, on sand with stones, shells, weed and coral, with fish swimming. A bare shape on empty paper is not done.
 - Scenery has at least three depths and one thing that moves, and leaves room for the beat's subject.
-- **A real photo goes on a drawn easel** when the story is about one (owner, 2026-12-31). The story's source file names its link, licence, credit and crop; it is never searched for at render time. It fills in tile by tile, the whole picture in view. No photo with unclear terms.
+- **A real photo goes on a drawn easel** when the story is about one (owner, 2026-12-31). The story's source file names its link, licence, credit and crop; it is never searched for at render time. It fills in tile by tile (`BOARD_PHOTO_TILE_PX`, about 5 px), the whole picture in view and large on the easel (about 460 to 520 px high on screen), and the crop is the part that shows the story's subject, such as one rock and its track.
+  - The camera stays on the easel for at least `BOARD_PHOTO_HOLD_S` (about 4 s) from the first tile, even when the narration line about the photo is shorter: it leaves once the next sentence has started. A 2.5 s hold with 8 px tiles was tried and read as rushed (owner, 2026-12-31).
+  - A photo shown before the reveal must not show or hint at the answer: crop out standing water, ice or anything else that gives it away.
+  - No photo with unclear terms. A CC BY photo's credit goes in the upload description. The constants are added by the task that builds the easel.
 - An object the library does not have is painted once as line art and traced into pen strokes (`TRACE_*`). Expect a detailed ink drawing in one flat colour. It moves as a whole: it can drift, sway or be carried, but its parts do not move.
 - An object that is cut off, unrecognisable or carries made-up lettering is not used. The beat is shown with something from the library instead.
 
