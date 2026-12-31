@@ -6,21 +6,12 @@ Find why beat 12 of render run 52853568404 (antikythera, land set) was flat gree
 
 ## Status
 
-partial (paused by the owner). Contracts, locked tests and three implementer tasks (49 to 51) are written and committed. Order, in sequence: p3i-land-art (49), p3i-land-layout (50), p3i-land-checks (51). p3i-voice-wire now depends on p3i-land-checks.
+done. Owner confirmation of the three DESIGN.md lines is pending. Contracts, locked tests and three implementer tasks (49 to 51) are written and committed. Order, in sequence: p3i-land-art (49), p3i-land-layout (50), p3i-land-checks (51). p3i-voice-wire now depends on p3i-land-checks.
 
 Advisor review after the first commit found two gaps. Done in the second commit:
 - Sky contract extended: the free box's middle column is sky down to its bottom, and the resting-view test also checks EDGE px left and right of the figure, from the top down to its middle (an upper-half-only rule let a valley floor at the free box's middle pass while the whole figure stood on green). Red today for land and ice only (10 failed, 15 passed with `-k "sky_behind or sky_at_its_top"`); green with the throwaway valley patch (test_scenery and test_globe 198 passed).
 
-Done in the third session (paused again by the owner): items 3 and 4 (stale docstrings in test_layout and test_checks, task 49's notes, free box middle 1027).
-
-Still open for the next Architect session, before task 50 launches:
-1. Prove the stack order fits: apply a throwaway `_slots` reorder plus the throwaway globe patch, and run all of `LOOM_TASK=p3i-land-layout pytest tests/visuals/board/test_layout.py` on its own (started twice, stopped twice for pauses). Patches used in session 3, reverted before the commit:
-   - layout.py `_slots`: build `slots` as a dict keyed by index, iterate `sorted(range(len(things)), key=lambda k: isinstance(things[k], BoardObject))`, return `[slots[k] for k in range(len(things))]`.
-   - globe.py: `zs = 1 - c.BOARD_PLACE_ZOOM_S / c.BOARD_REVEAL_S`; `turn = ease(min((s - RIM_SHARE) / (zs - RIM_SHARE), 1.0))`; fill and zoom when `s >= zs`, zoom `u = (s - zs) / (1 - zs)`.
-   If the name, camera or place tests break, rule now instead of leaving it to CONTRACT_CHANGE.md.
-2. On the clean committed tree, run `test_a_place_is_grown_in_its_critic_frame` and `test_no_object_stands_above_a_date_count_or_place` with `LOOM_TASK=p3i-land-layout`: both must be red for the expected reasons (they were edited for line length after their only run).
-3. Then set Status to done.
-4. Owner confirmation of the three DESIGN.md lines: pending.
+Closed in later sessions: stale zoom docstrings in test_layout and test_checks, task 49's notes (middle column, figure flanks), free box middle 1027, and the two checks below (Evidence, "Final checks"). Owner confirmation of the three DESIGN.md lines is still pending.
 
 ## Causes (measured, not guessed)
 
@@ -100,3 +91,6 @@ The orchestrator: run p3i-land-art, p3i-land-layout, p3i-land-checks in order, t
   - Reference stack rule (`.harness/reviews/probe_stack_rule.py`): the clean scene gives no problem, the broken one `beat 0: stack: object over date`.
 - `ruff check tests pipeline .harness`: clean. `mypy --strict pipeline/`: clean. `tests/docs_check.py`: passed. `pytest .harness/tests`: 90 passed. The four board test files without LOOM_TASK: 272 skipped (owners not done), no import error.
 - Local test_layout and test_checks take 20 to 25 minutes each when run side by side.
+- Final checks:
+  - Clean committed tree, `LOOM_TASK=p3i-land-layout pytest tests/visuals/board/test_layout.py -k "grown_in_its_critic_frame or stands_above_a_date"`: 2 failed for the expected reasons (Greece 18.9 px at antikythera beat 2; beat 3's object slot above its date).
+  - Throwaway `_slots` reorder (objects take the lowest non-figure slots, slots returned in plan order) plus the throwaway globe patch (turn ends and zoom runs over the last BOARD_PLACE_ZOOM_S / BOARD_REVEAL_S of the share): all of `LOOM_TASK=p3i-land-layout pytest tests/visuals/board/test_layout.py` 39 passed (14 min). The stack order fits the name, camera and place tests; no ruling needed. Patches reverted (`git diff` of pipeline/ empty).
