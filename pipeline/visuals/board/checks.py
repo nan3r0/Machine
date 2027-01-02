@@ -395,6 +395,22 @@ def _places(run: _Run) -> list[str]:
     return out
 
 
+def _stacks(run: _Run) -> list[str]:
+    out: list[str] = []
+    scene = run.scene
+    for beat in range(len(scene.shows)):
+        at = judged_at(scene, beat)
+        objects = [t.draw(at).box for t in scene.things if t.beat == beat and t.kind == "object"]
+        labelled = [t.draw(at).box for t in scene.things
+                    if t.beat == beat and t.kind in ("date", "count", "place")]
+        for a in objects:
+            for b in labelled:
+                if a[0] < b[2] and b[0] < a[2] and a[1] + a[3] < b[1] + b[3]:
+                    out.append(f"beat {beat}: stack: an object (box {_rounded(a)}) stands above a date, "
+                               f"count or place (box {_rounded(b)}) at {at:.2f} s")
+    return out
+
+
 def problems(scene: Scene) -> list[str]:
     """Every broken rule of `scene`, as "beat <i>: <rule>: <what was measured>" (the beat the thing or the
     frame belongs to; a rule about the whole video says "video" for the beat), [] when it keeps them all.
@@ -410,4 +426,5 @@ def problems(scene: Scene) -> list[str]:
     out = [*_camera(run), *_paper(run, sets), *name_problems]
     for i, thing in enumerate(scene.things):
         out += _thing_problems(run, i, thing, finals, surfaces)
-    return [*out, *_critic_frames(run), *_empty(run), *_sets(run, sets), *_places(run)]
+    return [*out, *_critic_frames(run), *_empty(run), *_sets(run, sets), *_places(run),
+            *_stacks(run)]
