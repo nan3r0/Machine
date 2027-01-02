@@ -22,6 +22,7 @@ from pipeline.visuals.toon.types import Pt, ease
 # budget.
 RIM_SHARE, RIM_PTS, RIM_PEN, COAST_PEN = 0.3, 96, 9.0, 2.4
 COAST_DIV, PLACE_DIV = 110.0, 330.0
+TURN_END = 1 - c.BOARD_PLACE_ZOOM_S / c.BOARD_REVEAL_S  # the share where the turn ends and the zoom starts
 
 _Ring = tuple[Points, list[Points]]
 """A projected ring thinned for its fill, and the coast lines of its part on the front of the globe."""
@@ -139,8 +140,8 @@ def _rim(x: float, y: float, r: float) -> Points:
 
 def _zoom(rings: list[np.ndarray], lon0: float, lat0: float, centre: Pt, r: float, rim: Points, u: float
           ) -> _Zoom | None:
-    """The map's zoom `u` (0 at `done`, 1 when BOARD_PLACE_ZOOM_S is over) of the way to the place's size,
-    or None when it is not zoomed (u at 0, or the place already large enough)."""
+    """The map's zoom `u` (0 where the zoom starts, 1 at `done`) of the way to the place's size, or None
+    when it is not zoomed (u at 0, or the place already large enough)."""
     q = ease(u)
     box = _bounds(tuple(project(ring, lon0, lat0, r, centre) for ring in rings))
     side = max(box[2] - box[0], box[3] - box[1])
@@ -198,16 +199,16 @@ def globe(place: str, x: float, y: float, r: float, t: float, length: float) -> 
     if s < RIM_SHARE:
         return Drawn(tuple(outline), box, done)
 
-    turn = ease((s - RIM_SHARE) / (1 - RIM_SHARE))
+    turn = ease((s - RIM_SHARE) / (TURN_END - RIM_SHARE))
     lon0 = target.lon + c.GLOBE_SPIN_FROM[0] * (1 - turn)
     lat0 = target.lat * turn + c.GLOBE_SPIN_FROM[1] * (1 - turn)
     centre = (x, y)
 
     fill: Mark | None = None
     zoom: _Zoom | None = None
-    if s >= 1:
+    if s >= TURN_END:
         rings = _rings(target.kind, target.name, target.country)
-        zoom = _zoom(rings, lon0, lat0, centre, r, rim, (t - done) / c.BOARD_PLACE_ZOOM_S)
+        zoom = _zoom(rings, lon0, lat0, centre, r, rim, (s - TURN_END) / (1 - TURN_END))
         paths = tuple(ring for ring, _ in _front_rings(rings, lon0, lat0, r, centre, r / PLACE_DIV, zoom))
         fill = Mark("fill", paths, c.BOARD_ACCENT)
     # a sea lies under the land, a state or country over it and its coasts

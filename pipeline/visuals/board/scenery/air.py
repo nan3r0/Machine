@@ -86,16 +86,17 @@ def sky(sk: Sketch, p: Plan) -> None:
     hills(sk, p, 3, pal("grass"), 210, 18, 4.0)
 
 
-def ridge(sk: Sketch, p: Plan, depth: int, rgb: Rgb, lift: float, amp: float, phase: float,
+def ridge(sk: Sketch, p: Plan, depth: int, rgb: Rgb, height: float, amp: float, phase: float, ramp: float,
           peaky: bool = False) -> None:
-    """A far skyline that stands on the ground: the flat colour runs down to it and dips in a valley across
-    each free box (kit.valley_top), the outline only along the crest, which stays in the band above the
-    free boxes (`lift` px above its bottom, rising `amp`) and stops at each valley."""
+    """A far skyline that stands on the ground: the flat colour runs down to it, its crest `height` px over
+    the ground and rising `amp`, and parts in a valley around each free box down to the ground, the flanks
+    falling over `ramp` px (kit.valley_top). The outline follows the crest and the flanks, and stops EDGE px
+    from each free box."""
     x0, _, x1, _ = p.box
     xs = np.arange(x0 + EDGE, x1 - EDGE + 1, 45.0)
     wave = np.abs(np.sin(xs / 230 + phase)) if peaky else (1 + np.sin(xs / 170 + phase)) / 2
-    crest = np.c_[xs, p.band[1] - lift - amp * wave]
-    top = np.vstack([[(x0, crest[0, 1])], crest, [(x1, crest[-1, 1])]])
-    sk.fill(depth, np.vstack([kit.valley_top(p, top), [(x1, p.ground), (x0, p.ground)]]), rgb)
-    for run in kit.beside_free(p, crest):
+    crest = np.c_[xs, p.ground - height - amp * wave]
+    top = kit.valley_top(p, np.vstack([[(x0, crest[0, 1])], crest, [(x1, crest[-1, 1])]]), ramp)
+    sk.fill(depth, np.vstack([top, [(x1, p.ground), (x0, p.ground)]]), rgb)
+    for run in kit.beside_free(p, top):
         sk.line(depth, run, INK, 5, 1.0)

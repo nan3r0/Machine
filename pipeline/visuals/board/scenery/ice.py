@@ -64,8 +64,8 @@ def ice(sk: Sketch, p: Plan) -> None:
     sk.fill(0, rect(*p.box), pal("sky"))
     air.sun(sk, p, 0, 0.2)
     air.clouds(sk, p, 0, 2)
-    air.ridge(sk, p, 0, pal("ice"), 60, 160, sk.seed, True)
-    air.ridge(sk, p, 1, pal("snow"), 30, 26, 1.0 + sk.seed)
+    air.ridge(sk, p, 0, pal("grey"), 400, 220, sk.seed, 290.0, True)
+    air.ridge(sk, p, 1, pal("snow"), 130, 50, 1.0 + sk.seed, 150.0)
     kit.earth(sk, p, 1, pal("snow"), pal("ice"), 8.0)
     kit.decorate(sk, p, (igloo, crystals, fir))
     for i, side, a, b in p.slots():
