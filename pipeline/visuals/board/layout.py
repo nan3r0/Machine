@@ -348,7 +348,8 @@ FULL = 3 * c.BOARD_REVEAL_S  # a time at which every reveal is over
 def _slots(things: Sequence[BoardThing], free: Box, ground: float, top: float) -> list[Box]:
     """A box a thing, stacked in the free box from `top`; a figure's slot stands on `ground` and is as
     high as the figure. A place's slot is at least PLACE_SLOT high (r 120 px) when the others can keep
-    PLACE_REST."""
+    PLACE_REST. Objects take the lowest slots (an object stands on its slot's bottom, so one above a date,
+    count or place would stand on it); the boxes come back in the order of `things`."""
     rest = [t for t in things if not isinstance(t, BoardFigure)]
     places = sum(isinstance(t, BoardPlace) for t in rest)
     x0, x1 = free[0] + PAD_X, free[2] - PAD_X
@@ -361,14 +362,15 @@ def _slots(things: Sequence[BoardThing], free: Box, ground: float, top: float) -
         left = (bottom - top - places * PLACE_SLOT) / (len(rest) - places)
         if left >= PLACE_REST:
             big, small = PLACE_SLOT, left
-    slots: list[Box] = []
+    slots: list[Box] = [(0.0, 0.0, 0.0, 0.0)] * len(things)
     y = top
-    for t in things:
+    for i in sorted(range(len(things)), key=lambda i: isinstance(things[i], BoardObject)):
+        t = things[i]
         if isinstance(t, BoardFigure):
-            slots.append((x0, ground - height, x1, ground))
+            slots[i] = (x0, ground - height, x1, ground)
         else:
             each = big if isinstance(t, BoardPlace) else small
-            slots.append((x0, y + PAD_Y, x1, y + each - PAD_Y))
+            slots[i] = (x0, y + PAD_Y, x1, y + each - PAD_Y)
             y += each
     return slots
 
@@ -775,9 +777,10 @@ class _Layout:
 
     @staticmethod
     def _after_places(own: Sequence[_Spec], end: float, cues: dict[int, float]) -> list[float]:
-        """A place's globe zooms in on the place for BOARD_PLACE_ZOOM_S after its reveal, and nothing else
-        is drawn until it has (an unspoken thing cued later in the beat moves later; a spoken one stays on
-        its word). Returns when each place's zoom is over: the camera does not leave before."""
+        """A place's globe zooms in on the place inside its reveal, so BOARD_PLACE_ZOOM_S after the reveal
+        is a hold: nothing else is drawn until it is over (an unspoken thing cued later in the beat moves
+        later; a spoken one stays on its word). Returns when each hold is over: the camera does not leave
+        before."""
         zoomed = []
         for p in (s for s in own if s.kind == "place"):
             ready = cues[p.id] + done_at(end - cues[p.id]) + c.BOARD_PLACE_ZOOM_S
