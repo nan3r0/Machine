@@ -250,25 +250,37 @@ def edge_ease(xs: np.ndarray, x0: float, x1: float) -> np.ndarray:
     return np.asarray(u * u * (3 - 2 * u), np.float64)
 
 
+VALLEY_RAMP = 200.0  # a valley's sides rise over this, beside the free box; a margin is about 313 px wide
+VALLEY_STEP = 20.0
+
+
+def _valley_spans(p: Plan) -> list[tuple[float, float]]:
+    return [(fx0 - VALLEY_RAMP, fx1 + VALLEY_RAMP) for fx0, _, fx1, _ in p.free]
+
+
 def valley_top(p: Plan, top: Points) -> Points:
-    """The top edge of a far backdrop (left to right) dipped to a smooth valley across each free box, down
-    to EDGE under the free box's top, so the sky shows behind the subject's head and no edge is vertical."""
-    for fx0, fy0, fx1, _ in p.free:
-        aside = top[(top[:, 0] < fx0) | (top[:, 0] > fx1)]
-        gx = np.linspace(fx0, fx1, 9)
-        base = np.interp(gx, top[:, 0], top[:, 1])
-        low = fy0 + 2 * EDGE
-        top = np.vstack([aside, np.c_[gx, base + (low - base) * np.sin(np.pi * (gx - fx0) / (fx1 - fx0))]])
-        top = top[np.argsort(top[:, 0], kind="stable")]
-    return top
+    """The top edge of a far backdrop (left to right) parted around each free box: from VALLEY_RAMP px
+    beside the free box it falls in a smooth S (no vertical edge) to the ground and stays there across the
+    free box's width, so the free box's upper half and its middle column are sky, whatever the camera's
+    resting zoom. The line is the same outside every valley."""
+    xs = [top[:, 0]]
+    for a, b in _valley_spans(p):
+        xs.append(np.arange(a, b + 1e-6, VALLEY_STEP))
+    xs_all = np.unique(np.concatenate(xs))
+    xs_all = xs_all[(xs_all >= top[0, 0]) & (xs_all <= top[-1, 0])]
+    ys = np.interp(xs_all, top[:, 0], top[:, 1])
+    for a, b in _valley_spans(p):
+        u = np.clip(np.minimum(xs_all - a, b - xs_all) / VALLEY_RAMP, 0.0, 1.0)
+        ys = ys + (p.ground - ys) * u * u * (3 - 2 * u)
+    return np.asarray(np.c_[xs_all, ys], np.float64)
 
 
 def beside_free(p: Plan, crest: Points) -> list[Points]:
-    """The runs of a crest line that lie outside every free box's width: the line stops where the valley
-    (valley_top) begins, so no outline floats over the sky."""
+    """The runs of a crest line that lie outside every valley (valley_top): the line stops where the
+    valley begins, so no outline floats over the sky."""
     inside = np.zeros(len(crest), bool)
-    for fx0, _, fx1, _ in p.free:
-        inside |= (crest[:, 0] >= fx0) & (crest[:, 0] <= fx1)
+    for a, b in _valley_spans(p):
+        inside |= (crest[:, 0] >= a) & (crest[:, 0] <= b)
     idx = np.flatnonzero(~inside)
     return [crest[run] for run in np.split(idx, np.flatnonzero(np.diff(idx) > 1) + 1) if len(run) >= 2]
 

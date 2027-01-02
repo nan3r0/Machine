@@ -88,9 +88,10 @@ def sky(sk: Sketch, p: Plan) -> None:
 
 def ridge(sk: Sketch, p: Plan, depth: int, rgb: Rgb, lift: float, amp: float, phase: float,
           peaky: bool = False) -> None:
-    """A far skyline that stands on the ground: the flat colour runs down to it and dips in a valley across
-    each free box (kit.valley_top), the outline only along the crest, which stays in the band above the
-    free boxes (`lift` px above its bottom, rising `amp`) and stops at each valley."""
+    """A far skyline that stands on the ground: the flat colour runs down to it and parts in a valley
+    around each free box down to the ground (kit.valley_top), the outline only along the crest, which
+    stays in the band above the free boxes (`lift` px above its bottom, rising `amp`) and stops at each
+    valley."""
     x0, _, x1, _ = p.box
     xs = np.arange(x0 + EDGE, x1 - EDGE + 1, 45.0)
     wave = np.abs(np.sin(xs / 230 + phase)) if peaky else (1 + np.sin(xs / 170 + phase)) / 2
